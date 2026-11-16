@@ -17,6 +17,7 @@ import { OgmService } from '../ogm/ogm.service';
 import { maskedShareholderName } from '../../common/utils/mask-pii';
 import { RegisterSyncService } from '../register/register-sync.service';
 import { AppUrlService } from '../../common/urls/app-url.service';
+import { COMMITTED_SELL_STATUSES } from '../shareholders/shares-owned';
 
 @Injectable()
 export class RegistrationsService {
@@ -207,7 +208,7 @@ export class RegistrationsService {
       where: {
         sellsRegistrationId: registrationId,
         type: 'SELL',
-        status: { in: ['PENDING', 'PENDING_PAYMENT', 'ACTIVE', 'COMPLETED'] },
+        status: { in: [...COMMITTED_SELL_STATUSES] },
       },
       _sum: { quantity: true },
     });
