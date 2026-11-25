@@ -20,6 +20,7 @@ original SemVer-style tags.
 ### Changed
 
 - **Privacy policy covers the OpenCoop newsletter and product updates to coop administrators.** The four `/privacy` pages (NL/EN/FR/DE) get the approved sentences in sections 3 (data), 4 (purposes), 5 (legal basis: legitimate interests for product updates to administrators, next to the existing legitimate-interests and marketing-consent bullets) and 6 (retention). In the section 8 table only the Brevo purpose cell changes. For these mailings Armlab is the controller, so the DPA, its PDFs and the terms are unchanged. `PRIVACY_VERSION` stays `2026-12-01`, the date of the changed text; nothing asks users to accept the privacy policy again. `legal-content.spec.ts` checks each new line in its section in all four languages.
+- **UI polish pass.** Marketing hero titles get 1.15x line-height and hyphenate long Dutch and German words on phones; `<html lang>` now follows the page locale. Money and share figures use tabular numbers. Buttons, the theme toggle, and the mobile menu button have a 44px touch area and a short press effect. Motion is shorter (under 250ms, ease-out), never uses `transition: all`, scopes hover effects to devices with a mouse, and respects reduced motion. In dark mode, cards and popovers are lighter than the page. Menus, popovers, and selects grow from their trigger.
 
 ### Fixed
 
