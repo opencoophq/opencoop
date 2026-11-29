@@ -99,3 +99,54 @@ wave 2 work:
 - Entries carry a lot reference (`lotId`: the BUY registration), but the calculation is per
   class. `fullyPaidVotingShares` uses the class's current price; per-lot paid-in is
   possible later without a schema change.
+
+## Agreements with wave 2
+
+Recorded on 2026-11-29 for the designs in PR #293 (member voting) and PR #294
+(withdrawal and exclusion). Change them only together with those designs.
+
+### Member voting (`docs/design/member-voting.md` §2)
+
+The voting design assumes `getHoldings(coopId, asOf, { shareholderIds })` returning flat
+`HoldingRow`s. `getHoldingsAsOf` covers it; the voter snapshot flattens
+`members[].classes[]`:
+
+| `HoldingRow` field   | Source in `HoldingsAsOf`                                                                                                                                                                  |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `shareholderId`      | `members[].shareholderId`                                                                                                                                                                 |
+| `shareClassId`       | `members[].classes[].shareClassId`                                                                                                                                                        |
+| `hasVotingRights`    | `classes[].hasVotingRights` (current class flag)                                                                                                                                          |
+| `shares`             | `classes[].shares`                                                                                                                                                                        |
+| `paidUpAmount`       | `classes[].paidInAmount`                                                                                                                                                                  |
+| `calledUnpaidAmount` | Not available: OpenCoop has no capital calls (opgevraagde stortingen). Use `0` ("unknown"), as the design allows. `classes[].unpaidAmount` is subscribed minus paid, not the called part. |
+
+Differences from the assumed contract:
+
+- Money is a `number` in euros (cents precision), not a `Decimal`.
+- `asOf` is the end of the Europe/Brussels calendar day, as the design assumes. The result
+  returns `asOf` as that day (00:00 UTC form).
+- Pass `{ shareholderIds }` to limit the snapshot; ids from another coop are ignored.
+- `getVotingBasisAsOf` gives the same data already summed per member, if that is simpler.
+
+### Withdrawal and exclusion (`docs/design/withdrawal-exclusion.md` §11.1)
+
+1. A COMPLETED SELL with `memberExitId` (a wave 2 column) becomes `WITHDRAWAL` or
+   `EXCLUSION` according to `MemberExit.kind`. `IPSO_JURE` and `LOSS_OF_QUALIFICATION` are
+   written as `WITHDRAWAL` (uittreding), with the kind in `note`.
+   - **Divergence from the design:** `paidInAmount` is the paid-in capital on the cancelled
+     shares (quantity × price of the sold lot), not the SELL's `totalAmount`. `amount` holds
+     the exit value (`totalAmount`). The two differ when the value follows the net assets,
+     and the register must show both: capital that leaves, and the value paid.
+   - For such a SELL, payments on the SELL row do not produce `REPAYMENT`; the payouts come
+     from `ExitPayout` (next item), so nothing is counted twice.
+2. `RegisterSourceType.EXIT_PAYOUT` exists already (enum value only; no tables). An
+   `ExitPayout` row with status `PAID` becomes a `REPAYMENT` (effective date: payment day,
+   `lotId` empty, `groupId` = `memberExitId`). A `PAID` row that later becomes `REVERSED`
+   gets a `CORRECTION` of that `REPAYMENT`, through the normal source-changed rule.
+3. A plain SELL without `memberExitId` stays `WITHDRAWAL`, as today (the current sale is a
+   take-back by the coop).
+4. A transfer of shares stays `TRANSFER`, also for an heir after death; death itself is not
+   a register act yet (`deceasedAt` comes from `shareholders`).
+
+The derivation code is built so that these rules are one extra branch in
+`register-derive.ts`, with no schema change.
