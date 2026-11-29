@@ -155,4 +155,45 @@ describe('capital export files', () => {
     );
     expect(off).toContain('Totaal,Gestort kapitaal,0.00,1000.50,1000.50,1000.00,-0.50');
   });
+
+  describe('text that a spreadsheet would run as a formula', () => {
+    const risky = () =>
+      buildStatement({
+        from: '2024-01-01',
+        to: '2024-12-31',
+        lastSequenceNumber: 3,
+        entries: ENTRIES,
+        opening: new Map(),
+        closing: new Map([['cls-a', { shares: 10, subscribed: 1000.5, paidIn: 1000.5 }]]),
+        classes: [{ id: 'cls-a', code: '=1+1', name: 'x' }],
+        // sh-2 has no member number: the reference falls back to the id.
+        memberRefs: new Map([['sh-1', '17']]),
+        generatedAt: new Date('2026-11-29T10:00:00Z'),
+      });
+
+    it('CSV: a text cell starting with = + - @ gets a leading quote; numbers stay numbers', () => {
+      const lines = toCsv(risky(), 'en', 'movements').split('\n');
+      expect(lines[1]).toBe("2024-02-01,1,17,'=1+1,Issue,10,1000.50,0.00,,,");
+      // Negative amounts are numbers, not text: no quote.
+      expect(lines[3]).toBe("2024-03-01,3,17,'=1+1,Transfer,-2,-200.10,-200.10,,sh-2,");
+
+      const summary = toCsv(risky(), 'en', 'summary', '@coop');
+      expect(summary.split('\n')[0]).toMatch(/^Cooperative,'@coop,*$/);
+      expect(summary).toContain("'=1+1 x,Shares,0,10,10,10,0");
+      for (const first of ['+', '-', '\t']) {
+        const line = toCsv(risky(), 'en', 'summary', `${first}coop`).split('\n')[0];
+        expect(line.startsWith(`Cooperative,'${first}coop`)).toBe(true);
+      }
+    });
+
+    it('XLSX: such text is a text cell, never a formula', async () => {
+      const workbook = await load(await toXlsx(risky(), { coopName: '=2+2', locale: 'en' }));
+      const code = workbook.worksheets[0].getRow(2).getCell(4);
+      expect(code.type).toBe(ExcelJS.ValueType.String);
+      expect(code.value).toBe('=1+1');
+      const coop = workbook.worksheets[1].getRow(1).getCell(2);
+      expect(coop.type).toBe(ExcelJS.ValueType.String);
+      expect(coop.value).toBe('=2+2');
+    });
+  });
 });
