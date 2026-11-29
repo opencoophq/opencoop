@@ -37,6 +37,21 @@ interface MeetingDetail extends MeetingDto {
   agendaItems?: AgendaItemDto[];
 }
 
+interface ProxyPerson {
+  firstName?: string | null;
+  lastName?: string | null;
+  companyName?: string | null;
+}
+
+interface MeetingProxy {
+  id: string;
+  grantorShareholderId: string;
+  delegateShareholderId: string;
+  revokedAt?: string | null;
+  grantor?: ProxyPerson | null;
+  delegate?: ProxyPerson | null;
+}
+
 interface AttendanceRow {
   id: string;
   shareholderId: string;
@@ -74,6 +89,7 @@ export default function VotingPage() {
   const fmtVotes = useVoteNumber();
   const [weights, setWeights] = useState<VotingWeightsPreviewDto | null>(null);
   const [votesRefresh, setVotesRefresh] = useState(0);
+  const [proxies, setProxies] = useState<MeetingProxy[]>([]);
   const [closingId, setClosingId] = useState<string | null>(null);
 
   const [dialogResolutionId, setDialogResolutionId] = useState<string | null>(null);
@@ -118,15 +134,28 @@ export default function VotingPage() {
       setAttendance(a);
       setError(null);
       // Statutory voting rules: optional. A failure (e.g. 404) means nothing extra is shown.
+      let preview: VotingWeightsPreviewDto | null = null;
       try {
-        setWeights(
-          await api<VotingWeightsPreviewDto>(
-            `/admin/coops/${selectedCoop.id}/meetings/${meetingId}/voting-weights`,
-          ),
+        preview = await api<VotingWeightsPreviewDto>(
+          `/admin/coops/${selectedCoop.id}/meetings/${meetingId}/voting-weights`,
         );
       } catch {
-        setWeights(null);
+        preview = null;
       }
+      setWeights(preview);
+      // Proxy grantors can only vote through their delegate when the rules are active.
+      let proxyList: MeetingProxy[] = [];
+      if (preview?.active) {
+        try {
+          const list = await api<MeetingProxy[]>(
+            `/admin/coops/${selectedCoop.id}/meetings/${meetingId}/proxies`,
+          );
+          proxyList = Array.isArray(list) ? list : [];
+        } catch {
+          proxyList = [];
+        }
+      }
+      setProxies(proxyList);
       setVotesRefresh((n) => n + 1);
     } catch {
       setError(t('meetings.detail.loadError'));
@@ -153,11 +182,31 @@ export default function VotingPage() {
     return `${sh.firstName ?? ''} ${sh.lastName ?? ''}`.trim() || '—';
   };
 
+  const personName = (p?: ProxyPerson | null) => {
+    if (!p) return '—';
+    if (p.companyName) return p.companyName;
+    return `${p.firstName ?? ''} ${p.lastName ?? ''}`.trim() || '—';
+  };
+
+  // Grantors who vote through a checked-in delegate (only when the rules are active).
+  const proxyGrantors = useMemo(() => {
+    if (!rulesActive) return [];
+    const present = new Set(checkedIn.map((a) => a.shareholderId));
+    const seen = new Set<string>();
+    return proxies.filter((p) => {
+      if (p.revokedAt || !present.has(p.delegateShareholderId)) return false;
+      if (present.has(p.grantorShareholderId) || seen.has(p.grantorShareholderId)) return false;
+      seen.add(p.grantorShareholderId);
+      return true;
+    });
+  }, [rulesActive, proxies, checkedIn]);
+
   const openVoteDialog = (resolutionId: string) => {
     setDialogResolutionId(resolutionId);
     // Default all to ABSTAIN
     const initial: Record<string, VoteChoice> = {};
     for (const a of checkedIn) initial[a.shareholderId] = 'ABSTAIN';
+    for (const p of proxyGrantors) initial[p.grantorShareholderId] = 'ABSTAIN';
     setBallot(initial);
   };
 
@@ -165,10 +214,13 @@ export default function VotingPage() {
     if (!selectedCoop || !meeting || !dialogResolutionId) return;
     setSubmitting(true);
     try {
-      const votes = Object.entries(ballot).map(([shareholderId, choice]) => ({
-        shareholderId,
-        choice,
-      }));
+      const proxyByGrantor = new Map(proxyGrantors.map((p) => [p.grantorShareholderId, p.id]));
+      const votes = Object.entries(ballot).map(([shareholderId, choice]) => {
+        const castViaProxyId = proxyByGrantor.get(shareholderId);
+        return castViaProxyId
+          ? { shareholderId, choice, castViaProxyId }
+          : { shareholderId, choice };
+      });
       await api(
         `/admin/coops/${selectedCoop.id}/meetings/${meeting.id}/resolutions/${dialogResolutionId}/votes`,
         { method: 'POST', body: { votes } },
@@ -311,7 +363,7 @@ export default function VotingPage() {
                     {r.proposedText}
                   </blockquote>
 
-                  {rulesActive && r.cappedVotesFor != null ? (
+                  {r.cappedVotesFor != null ? (
                     <div className="space-y-2">
                       <div className="flex gap-4 text-sm flex-wrap items-center">
                         <span>
@@ -377,7 +429,7 @@ export default function VotingPage() {
                     </div>
                   )}
 
-                  {rulesActive && (
+                  {(rulesActive || r.cappedVotesFor != null) && (
                     <ResolutionVotesList
                       coopId={selectedCoop.id}
                       meetingId={meeting.id}
@@ -418,13 +470,29 @@ export default function VotingPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {checkedIn.map((a) => (
-                    <tr key={a.shareholderId} className="border-b last:border-0">
+                  {[
+                    ...checkedIn.map((a) => ({
+                      id: a.shareholderId,
+                      name: shName(a.shareholder),
+                      memberNumber: a.shareholder.memberNumber,
+                      viaProxyOf: null as string | null,
+                    })),
+                    ...proxyGrantors.map((p) => ({
+                      id: p.grantorShareholderId,
+                      name: personName(p.grantor),
+                      memberNumber: null,
+                      viaProxyOf: personName(p.delegate),
+                    })),
+                  ].map((a) => (
+                    <tr key={a.id} className="border-b last:border-0">
                       <td className="py-2">
-                        <div className="font-medium">{shName(a.shareholder)}</div>
-                        {a.shareholder.memberNumber && (
+                        <div className="font-medium">{a.name}</div>
+                        {a.memberNumber && (
+                          <div className="text-xs text-muted-foreground">#{a.memberNumber}</div>
+                        )}
+                        {a.viaProxyOf && (
                           <div className="text-xs text-muted-foreground">
-                            #{a.shareholder.memberNumber}
+                            {t('meetings.votingRules.viaProxyOf', { name: a.viaProxyOf })}
                           </div>
                         )}
                       </td>
@@ -432,12 +500,12 @@ export default function VotingPage() {
                         <td key={choice} className="text-center py-2">
                           <input
                             type="radio"
-                            name={`vote-${a.shareholderId}`}
-                            checked={ballot[a.shareholderId] === choice}
+                            name={`vote-${a.id}`}
+                            checked={ballot[a.id] === choice}
                             onChange={() =>
                               setBallot((prev) => ({
                                 ...prev,
-                                [a.shareholderId]: choice,
+                                [a.id]: choice,
                               }))
                             }
                             className="h-4 w-4"

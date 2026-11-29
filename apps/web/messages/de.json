@@ -2563,7 +2563,8 @@
       "votesAndWeights": "Stimmen und Gewichte",
       "noVotes": "Noch keine Stimmen erfasst.",
       "loadError": "Die Stimmen konnten nicht geladen werden.",
-      "viaProxy": "per Vollmacht"
+      "viaProxy": "per Vollmacht",
+      "viaProxyOf": "per Vollmacht von {name}"
     }
   },
   "emancipation": {

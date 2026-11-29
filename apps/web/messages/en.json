@@ -2566,7 +2566,8 @@
       "votesAndWeights": "Votes and weights",
       "noVotes": "No votes recorded yet.",
       "loadError": "Failed to load the votes.",
-      "viaProxy": "via proxy"
+      "viaProxy": "via proxy",
+      "viaProxyOf": "via proxy of {name}"
     }
   },
   "emancipation": {
