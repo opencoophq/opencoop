@@ -2564,7 +2564,8 @@
       "votesAndWeights": "Stemmen en gewichten",
       "noVotes": "Nog geen stemmen geregistreerd.",
       "loadError": "De stemmen konden niet geladen worden.",
-      "viaProxy": "via volmacht"
+      "viaProxy": "via volmacht",
+      "viaProxyOf": "via volmacht van {name}"
     }
   },
   "emancipation": {

@@ -2561,7 +2561,8 @@
       "votesAndWeights": "Votes et poids",
       "noVotes": "Aucun vote enregistré.",
       "loadError": "Impossible de charger les votes.",
-      "viaProxy": "par procuration"
+      "viaProxy": "par procuration",
+      "viaProxyOf": "par procuration de {name}"
     }
   },
   "emancipation": {
