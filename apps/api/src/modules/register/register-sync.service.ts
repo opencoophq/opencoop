@@ -1,11 +1,92 @@
-import { Injectable, NotImplementedException } from '@nestjs/common';
-import type { RegisterEntryOrigin } from '@opencoop/database';
+import { Injectable, Logger } from '@nestjs/common';
+import type { Prisma, RegisterEntryOrigin } from '@opencoop/database';
 import { PrismaService } from '../../prisma/prisma.service';
+import { HoldingsAsOfService } from './holdings-as-of.service';
+import { toRegisterDay } from './register-dates';
+import {
+  countOperationalHoldings,
+  deriveRegisterEntries,
+  RegisterSources,
+  toCents,
+} from './register-derive';
+import { computeEntryHash, HashableEntry } from './register-hash';
+import {
+  assertCorrectionLimit,
+  DEFAULT_MAX_CORRECTIONS,
+  ExistingEntry,
+  planRegisterSync,
+} from './register-plan';
 import type {
+  ReconciliationClassRow,
   ReconciliationReport,
   RegisterSyncOptions,
   RegisterSyncResult,
 } from './register.types';
+
+type Tx = Prisma.TransactionClient;
+
+/** A coop backfill may write ~10k entries in one transaction. */
+const SYNC_TIMEOUT_MS = 10 * 60 * 1000;
+/** Waiting for a pooled connection; the advisory lock wait itself counts toward the timeout. */
+const SYNC_MAX_WAIT_MS = 60 * 1000;
+const INSERT_CHUNK = 1000;
+const VERIFY_CHUNK = 2000;
+
+const REGISTRATION_SELECT = {
+  id: true,
+  shareholderId: true,
+  shareClassId: true,
+  type: true,
+  status: true,
+  quantity: true,
+  pricePerShare: true,
+  totalAmount: true,
+  registerDate: true,
+  processedAt: true,
+  createdAt: true,
+  sellsRegistrationId: true,
+  fromShareholderId: true,
+  toShareholderId: true,
+  shareTransferId: true,
+  processedByUserId: true,
+} as const;
+
+const PAYMENT_SELECT = {
+  id: true,
+  registrationId: true,
+  amount: true,
+  bankDate: true,
+  createdAt: true,
+  matchedByUserId: true,
+} as const;
+
+const EXISTING_SELECT = {
+  id: true,
+  sequenceNumber: true,
+  entryType: true,
+  sourceType: true,
+  sourceId: true,
+  sourceRevision: true,
+  correctsEntryId: true,
+  effectiveDate: true,
+  shareholderId: true,
+  counterpartyShareholderId: true,
+  shareClassId: true,
+  quantity: true,
+  amount: true,
+  paidInAmount: true,
+  pricePerShare: true,
+  lotId: true,
+  counterpartyLotId: true,
+  groupId: true,
+  transferReason: true,
+} as const;
+
+/** Integer cents as a 2-decimal string, exact (no float rounding). */
+const centsToDecimal = (cents: number): string => {
+  const abs = Math.abs(cents);
+  return `${cents < 0 ? '-' : ''}${Math.floor(abs / 100)}.${String(abs % 100).padStart(2, '0')}`;
+};
 
 /**
  * The only writer of register_entries. It derives the entries that the
@@ -21,17 +102,26 @@ import type {
  */
 @Injectable()
 export class RegisterSyncService {
-  constructor(private readonly prisma: PrismaService) {}
+  private readonly logger = new Logger(RegisterSyncService.name);
 
-  /** Sync the entries of one member (both sides of a transfer when called for each party). */
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly holdings: HoldingsAsOfService,
+  ) {}
+
+  /**
+   * Sync the entries of one member: entries where the member is a party, and entries
+   * of source rows that involve the member. Entries outside that scope are never
+   * corrected. A shareholder id that is not in this coop writes nothing and returns
+   * zero counts.
+   */
   async syncShareholder(
     coopId: string,
     shareholderId: string,
     origin: RegisterEntryOrigin = 'LIVE',
     opts: RegisterSyncOptions = {},
   ): Promise<RegisterSyncResult> {
-    void [coopId, shareholderId, origin, opts, this.prisma];
-    throw new NotImplementedException();
+    return this.sync(coopId, shareholderId, origin, opts);
   }
 
   /** Sync a whole coop. Backfill uses origin BACKFILL; new entries get chronological numbers. */
@@ -40,8 +130,7 @@ export class RegisterSyncService {
     origin: RegisterEntryOrigin,
     opts: RegisterSyncOptions = {},
   ): Promise<RegisterSyncResult> {
-    void [coopId, origin, opts];
-    throw new NotImplementedException();
+    return this.sync(coopId, null, origin, opts);
   }
 
   /**
@@ -50,19 +139,343 @@ export class RegisterSyncService {
    * catch-up fills the gap.
    */
   async syncAfterOperation(coopId: string, shareholderIds: string[]): Promise<void> {
-    void [coopId, shareholderIds];
-    throw new NotImplementedException();
+    const ids = [...new Set((shareholderIds ?? []).filter(Boolean))];
+    for (const shareholderId of ids) {
+      try {
+        await this.syncShareholder(coopId, shareholderId, 'LIVE');
+      } catch (error) {
+        const reason = error instanceof Error ? `${error.name}: ${error.message}` : 'unknown error';
+        this.logger.error(
+          `Register sync failed for coop ${coopId}, shareholder ${shareholderId}: ${reason}`,
+        );
+      }
+    }
   }
 
   /** Recompute the hash chain of a coop; returns the first broken sequence number, or null. */
   async verifyChain(coopId: string): Promise<number | null> {
-    void [coopId];
-    throw new NotImplementedException();
+    let previousHash: string | null = null;
+    let expectedSequence = 1;
+    for (;;) {
+      const rows = await this.prisma.registerEntry.findMany({
+        where: { coopId, sequenceNumber: { gte: expectedSequence } },
+        orderBy: { sequenceNumber: 'asc' },
+        take: VERIFY_CHUNK,
+      });
+      if (rows.length === 0) return null;
+      for (const row of rows) {
+        if (
+          row.sequenceNumber !== expectedSequence ||
+          row.previousHash !== previousHash ||
+          computeEntryHash(row.previousHash, row) !== row.entryHash
+        ) {
+          return row.sequenceNumber;
+        }
+        previousHash = row.entryHash;
+        expectedSequence += 1;
+      }
+    }
   }
 
-  /** Compare register holdings with the operational tables today, per class. Read-only. */
+  /**
+   * Compare register holdings today with the operational tables, per class and per
+   * member. Read-only. A member is listed in mismatchedShareholderIds when shares or
+   * paid-in capital of any class differ.
+   */
   async reconcile(coopId: string): Promise<ReconciliationReport> {
-    void [coopId];
-    throw new NotImplementedException();
+    const [registrations, payments, shareClasses] = await Promise.all([
+      this.prisma.registration.findMany({ where: { coopId }, select: REGISTRATION_SELECT }),
+      this.prisma.payment.findMany({
+        where: { coopId, registrationId: { not: null } },
+        select: PAYMENT_SELECT,
+      }),
+      this.prisma.shareClass.findMany({
+        where: { coopId },
+        select: { id: true, code: true },
+        orderBy: { code: 'asc' },
+      }),
+    ]);
+    const expected = countOperationalHoldings({
+      registrations,
+      payments: payments.map((p) => ({ ...p, registrationId: p.registrationId! })),
+    });
+    const register = await this.holdings.getHoldingsAsOf(coopId, toRegisterDay(new Date()), {
+      includeFormerMembers: false,
+    });
+
+    type Pair = { expShares: number; expPaid: number; regShares: number; regPaid: number };
+    const perMember = new Map<string, Map<string, Pair>>();
+    const pair = (shareholderId: string, classId: string): Pair => {
+      let byClass = perMember.get(shareholderId);
+      if (!byClass) perMember.set(shareholderId, (byClass = new Map()));
+      let p = byClass.get(classId);
+      if (!p) byClass.set(classId, (p = { expShares: 0, expPaid: 0, regShares: 0, regPaid: 0 }));
+      return p;
+    };
+    for (const h of expected) {
+      const p = pair(h.shareholderId, h.shareClassId);
+      p.expShares += h.shares;
+      p.expPaid += h.paidInCents;
+    }
+    for (const m of register.members) {
+      for (const c of m.classes) {
+        const p = pair(m.shareholderId, c.shareClassId);
+        p.regShares += c.shares;
+        p.regPaid += toCents(c.paidInAmount);
+      }
+    }
+
+    const classRows = new Map<string, ReconciliationClassRow>(
+      shareClasses.map((c) => [
+        c.id,
+        {
+          shareClassId: c.id,
+          shareClassCode: c.code,
+          expectedShares: 0,
+          expectedPaidIn: 0,
+          registerShares: 0,
+          registerPaidIn: 0,
+        },
+      ]),
+    );
+    const mismatched: string[] = [];
+    let expectedMembers = 0;
+    for (const [shareholderId, byClass] of perMember) {
+      let expTotal = 0;
+      let differs = false;
+      for (const [classId, p] of byClass) {
+        expTotal += p.expShares;
+        if (p.expShares !== p.regShares || p.expPaid !== p.regPaid) differs = true;
+        const row = classRows.get(classId);
+        if (row) {
+          row.expectedShares += p.expShares;
+          row.expectedPaidIn += p.expPaid;
+          row.registerShares += p.regShares;
+          row.registerPaidIn += p.regPaid;
+        }
+      }
+      if (expTotal > 0) expectedMembers += 1;
+      if (differs) mismatched.push(shareholderId);
+    }
+
+    const classes = [...classRows.values()].map((r) => ({
+      ...r,
+      expectedPaidIn: r.expectedPaidIn / 100,
+      registerPaidIn: r.registerPaidIn / 100,
+    }));
+    const registerMembers = register.members.filter((m) => m.isMember).length;
+    const ok =
+      mismatched.length === 0 &&
+      expectedMembers === registerMembers &&
+      classes.every(
+        (c) => c.expectedShares === c.registerShares && c.expectedPaidIn === c.registerPaidIn,
+      );
+    return {
+      coopId,
+      ok,
+      expectedMembers,
+      registerMembers,
+      classes,
+      mismatchedShareholderIds: mismatched.sort(),
+    };
+  }
+
+  private async sync(
+    coopId: string,
+    shareholderId: string | null,
+    origin: RegisterEntryOrigin,
+    opts: RegisterSyncOptions,
+  ): Promise<RegisterSyncResult> {
+    const dryRun = Boolean(opts.dryRun);
+    const maxCorrections = opts.maxCorrections ?? DEFAULT_MAX_CORRECTIONS;
+
+    return this.prisma.$transaction(
+      async (tx) => {
+        // Serialise register writers per coop until commit; read only after the lock.
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`register:${coopId}`}::text, 0))`;
+
+        const last = await tx.registerEntry.findFirst({
+          where: { coopId },
+          orderBy: { sequenceNumber: 'desc' },
+          select: { sequenceNumber: true, entryHash: true },
+        });
+        const result: RegisterSyncResult = {
+          coopId,
+          appended: 0,
+          corrected: 0,
+          lastSequenceNumber: last?.sequenceNumber ?? 0,
+          dryRun,
+        };
+        if (shareholderId) {
+          const inCoop = await tx.shareholder.findFirst({
+            where: { id: shareholderId, coopId },
+            select: { id: true },
+          });
+          if (!inCoop) return result;
+        }
+
+        const sources = await this.loadSources(tx, coopId, shareholderId);
+        let desired = deriveRegisterEntries(sources, origin);
+        if (shareholderId) {
+          desired = desired.filter(
+            (d) =>
+              d.shareholderId === shareholderId || d.counterpartyShareholderId === shareholderId,
+          );
+        }
+        const existing = await this.loadExisting(
+          tx,
+          coopId,
+          shareholderId,
+          desired.map((d) => d.sourceId),
+        );
+        const plan = planRegisterSync(existing, desired, origin);
+        assertCorrectionLimit(plan, maxCorrections);
+        result.appended = plan.appended;
+        result.corrected = plan.corrected;
+        if (dryRun || plan.entries.length === 0) return result;
+
+        const [{ now }] = await tx.$queryRaw<{ now: Date }[]>`SELECT clock_timestamp() AS now`;
+        let previousHash = last?.entryHash ?? null;
+        let sequenceNumber = result.lastSequenceNumber;
+        const rows = plan.entries.map((p) => {
+          sequenceNumber += 1;
+          const entry: HashableEntry = {
+            coopId,
+            sequenceNumber,
+            entryType: p.entryType,
+            effectiveDate: p.effectiveDate,
+            recordedAt: now,
+            shareholderId: p.shareholderId,
+            counterpartyShareholderId: p.counterpartyShareholderId,
+            shareClassId: p.shareClassId,
+            quantity: p.quantity,
+            amount: centsToDecimal(p.amountCents),
+            paidInAmount: centsToDecimal(p.paidInCents),
+            pricePerShare: p.priceCents === null ? null : centsToDecimal(p.priceCents),
+            lotId: p.lotId,
+            counterpartyLotId: p.counterpartyLotId,
+            groupId: p.groupId,
+            transferReason: p.transferReason,
+            correctsEntryId: p.correctsEntryId,
+            note: p.note,
+            actorType: p.actorType,
+            actorUserId: p.actorUserId,
+            origin: p.origin,
+            sourceType: p.sourceType,
+            sourceId: p.sourceId,
+            sourceRevision: p.sourceRevision,
+          };
+          const entryHash = computeEntryHash(previousHash, entry);
+          const row = { ...entry, previousHash, entryHash } as Prisma.RegisterEntryCreateManyInput;
+          previousHash = entryHash;
+          return row;
+        });
+        // One multi-row INSERT per chunk: the row trigger sees the rows inserted before
+        // it in the same statement, so the chain check holds (covered by the DB spec).
+        for (let i = 0; i < rows.length; i += INSERT_CHUNK) {
+          await tx.registerEntry.createMany({ data: rows.slice(i, i + INSERT_CHUNK) });
+        }
+        result.lastSequenceNumber = sequenceNumber;
+        return result;
+      },
+      { timeout: SYNC_TIMEOUT_MS, maxWait: SYNC_MAX_WAIT_MS },
+    );
+  }
+
+  /**
+   * Coop: every ACTIVE/COMPLETED registration. Member: rows where the member is the
+   * holder, the transferee or the transferor (this includes both rows of each
+   * transfer). Plus the sold BUYs, for their price. Payments of those rows.
+   */
+  private async loadSources(
+    tx: Tx,
+    coopId: string,
+    shareholderId: string | null,
+  ): Promise<RegisterSources> {
+    const status = { in: ['ACTIVE', 'COMPLETED'] as ('ACTIVE' | 'COMPLETED')[] };
+    const registrations = await tx.registration.findMany({
+      where: shareholderId
+        ? {
+            coopId,
+            status,
+            OR: [
+              { shareholderId },
+              { toShareholderId: shareholderId },
+              { fromShareholderId: shareholderId },
+            ],
+          }
+        : { coopId, status },
+      select: REGISTRATION_SELECT,
+    });
+    const loaded = new Set(registrations.map((r) => r.id));
+    const soldIds = [
+      ...new Set(
+        registrations.map((r) => r.sellsRegistrationId).filter((id): id is string => !!id),
+      ),
+    ].filter((id) => !loaded.has(id));
+    if (soldIds.length > 0) {
+      registrations.push(
+        ...(await tx.registration.findMany({
+          where: { coopId, id: { in: soldIds } },
+          select: REGISTRATION_SELECT,
+        })),
+      );
+    }
+
+    const payments = await tx.payment.findMany({
+      where: shareholderId
+        ? { coopId, registrationId: { in: [...loaded] } }
+        : { coopId, registrationId: { not: null } },
+      select: PAYMENT_SELECT,
+    });
+    const transferIds = [
+      ...new Set(registrations.map((r) => r.shareTransferId).filter((id): id is string => !!id)),
+    ];
+    const shareTransfers =
+      transferIds.length > 0
+        ? await tx.shareTransfer.findMany({
+            where: { coopId, id: { in: transferIds } },
+            select: { id: true, reason: true, processedByUserId: true },
+          })
+        : [];
+
+    return {
+      registrations,
+      payments: payments.map((p) => ({ ...p, registrationId: p.registrationId! })),
+      shareTransfers,
+    };
+  }
+
+  /**
+   * Coop: all entries. Member: entries where the member is a party, entries of the
+   * in-scope source rows (so a source that moved to this member continues its
+   * revision line), and all CORRECTION entries (to know what is reversed).
+   */
+  private async loadExisting(
+    tx: Tx,
+    coopId: string,
+    shareholderId: string | null,
+    sourceIds: string[],
+  ): Promise<ExistingEntry[]> {
+    const rows = await tx.registerEntry.findMany({
+      where: shareholderId
+        ? {
+            coopId,
+            OR: [
+              { shareholderId },
+              { counterpartyShareholderId: shareholderId },
+              { entryType: 'CORRECTION' },
+              { sourceId: { in: [...new Set(sourceIds)] } },
+            ],
+          }
+        : { coopId },
+      select: EXISTING_SELECT,
+    });
+    return rows.map(({ amount, paidInAmount, pricePerShare, ...rest }) => ({
+      ...rest,
+      amountCents: toCents(amount),
+      paidInCents: toCents(paidInAmount),
+      priceCents: pricePerShare === null ? null : toCents(pricePerShare),
+    }));
   }
 }
