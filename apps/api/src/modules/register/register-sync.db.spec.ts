@@ -10,6 +10,7 @@ import {
 } from '../../test-utils/test-db';
 import { HoldingsAsOfService } from './holdings-as-of.service';
 import { toRegisterDay } from './register-dates';
+import { RegisterSyncScheduler } from './register-sync.scheduler';
 import { RegisterSyncService } from './register-sync.service';
 import { ChainedEntryInput, insertChainedEntries } from './register-test-utils';
 
@@ -25,11 +26,20 @@ describeDb('RegisterSyncService (database)', () => {
   let service: RegisterSyncService;
   const coopIds: string[] = [];
 
-  async function newCoop() {
+  /** initialised: set Coop.registerInitialisedAt, as the backfill or coop creation does. */
+  async function newCoop({ initialised = false }: { initialised?: boolean } = {}) {
     const coop = await createTestCoop(prisma);
     coopIds.push(coop.id);
+    if (initialised) await markInitialised(coop.id);
     const cls = await createTestShareClass(prisma, coop.id);
     return { coopId: coop.id, classId: cls.id };
+  }
+
+  async function markInitialised(coopId: string) {
+    await prisma.coop.update({
+      where: { id: coopId },
+      data: { registerInitialisedAt: new Date() },
+    });
   }
 
   async function buy(
@@ -135,7 +145,7 @@ describeDb('RegisterSyncService (database)', () => {
     let alicePaymentId: string;
 
     beforeAll(async () => {
-      ({ coopId, classId } = await newCoop());
+      ({ coopId, classId } = await newCoop({ initialised: true }));
       alice = (await createTestShareholder(prisma, coopId)).id;
       bob = (await createTestShareholder(prisma, coopId)).id;
       const aliceBuy = await buy(coopId, classId, alice, 10, at('2024-01-10'));
@@ -299,7 +309,7 @@ describeDb('RegisterSyncService (database)', () => {
     });
   });
 
-  it('writes nothing for an uninitialised coop on a live operation; the backfill starts it', async () => {
+  it('writes nothing live without the marker, even with entries; the marker starts live writes', async () => {
     const { coopId, classId } = await newCoop();
     const alice = (await createTestShareholder(prisma, coopId)).id;
     const bob = (await createTestShareholder(prisma, coopId)).id;
@@ -311,7 +321,7 @@ describeDb('RegisterSyncService (database)', () => {
     await service.syncAfterOperation(coopId, [bob]);
     expect(await prisma.registerEntry.count({ where: { coopId } })).toBe(0);
 
-    // The backfill CLI calls syncCoop directly: whole coop, chronological numbers.
+    // The backfill syncs the whole coop with chronological numbers ...
     await service.syncCoop(coopId, 'BACKFILL');
     const entries = await prisma.registerEntry.findMany({
       where: { coopId },
@@ -323,14 +333,66 @@ describeDb('RegisterSyncService (database)', () => {
     expect(days).toEqual([...days].sort((a, b) => a - b));
     expect(await service.verifyChain(coopId)).toBeNull();
 
-    // Once initialised, live operations append per member.
+    // ... but entries alone do not initialise the register: no live write yet.
     const bobSecond = await buy(coopId, classId, bob, 1, at('2024-07-01'));
+    await service.syncAfterOperation(coopId, [bob]);
+    expect(await prisma.registerEntry.count({ where: { coopId, sourceId: bobSecond.id } })).toBe(0);
+
+    // Once the marker is set (the backfill CLI does that after a clean run), live
+    // operations append per member.
+    await markInitialised(coopId);
     await service.syncAfterOperation(coopId, [bob]);
     const live = await prisma.registerEntry.findMany({
       where: { coopId, sourceId: bobSecond.id },
     });
     expect(live.map((e) => [e.entryType, e.origin])).toEqual([['ISSUE', 'LIVE']]);
     expect(await service.verifyChain(coopId)).toBeNull();
+  });
+
+  it('a new coop with the marker and zero entries writes its first payment live', async () => {
+    const { coopId, classId } = await newCoop({ initialised: true });
+    const sh = (await createTestShareholder(prisma, coopId)).id;
+    const reg = await buy(coopId, classId, sh, 4, at('2026-11-20'), 'ACTIVE');
+    const paid = await payment(coopId, reg.id, 40, at('2026-11-21'));
+
+    await service.syncAfterOperation(coopId, [sh]);
+
+    const entries = await prisma.registerEntry.findMany({
+      where: { coopId },
+      orderBy: { sequenceNumber: 'asc' },
+    });
+    expect(entries.map((e) => [e.sequenceNumber, e.entryType, e.sourceId, e.origin])).toEqual([
+      [1, 'ISSUE', reg.id, 'LIVE'],
+      [2, 'PAYMENT', paid.id, 'LIVE'],
+    ]);
+    expect(await service.verifyChain(coopId)).toBeNull();
+  });
+
+  it('the nightly catch-up writes only for coops with the marker', async () => {
+    const without = await newCoop();
+    const withMarker = await newCoop({ initialised: true });
+    for (const coop of [without, withMarker]) {
+      const sh = (await createTestShareholder(prisma, coop.coopId)).id;
+      const r = await buy(coop.coopId, coop.classId, sh, 1, at('2024-05-01'));
+      await payment(coop.coopId, r.id, 25, at('2024-05-02'));
+    }
+    const scheduler = new RegisterSyncScheduler(prisma as unknown as PrismaService, service);
+    const log = jest
+      .spyOn((scheduler as unknown as { logger: Logger }).logger, 'log')
+      .mockImplementation(() => undefined);
+    const warn = jest
+      .spyOn((scheduler as unknown as { logger: Logger }).logger, 'warn')
+      .mockImplementation(() => undefined);
+
+    try {
+      await scheduler.nightlyTick();
+    } finally {
+      log.mockRestore();
+      warn.mockRestore();
+    }
+
+    expect(await prisma.registerEntry.count({ where: { coopId: without.coopId } })).toBe(0);
+    expect(await prisma.registerEntry.count({ where: { coopId: withMarker.coopId } })).toBe(2);
   });
 
   it('keeps tenants apart', async () => {
@@ -476,7 +538,7 @@ describeDb('RegisterSyncService (database)', () => {
   });
 
   it('a live sync gives up when the coop lock is held; the next one fills the gap', async () => {
-    const { coopId, classId } = await newCoop();
+    const { coopId, classId } = await newCoop({ initialised: true });
     const sh = (await createTestShareholder(prisma, coopId)).id;
     const lot = await buy(coopId, classId, sh, 10, at('2024-01-10'));
     await service.syncCoop(coopId, 'BACKFILL');
@@ -592,7 +654,7 @@ describeDb('RegisterSyncService (database)', () => {
     const count = (id: string) => prisma.registerEntry.count({ where: { coopId: id } });
 
     beforeAll(async () => {
-      ({ coopId, classId } = await newCoop());
+      ({ coopId, classId } = await newCoop({ initialised: true }));
       alice = (await createTestShareholder(prisma, coopId)).id;
       bob = (await createTestShareholder(prisma, coopId)).id;
       const b = await newCoop();

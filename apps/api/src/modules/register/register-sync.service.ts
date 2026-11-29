@@ -150,8 +150,9 @@ export class RegisterSyncService {
   /**
    * Best-effort live hook for services: syncs each member after an operation has
    * committed. Never throws; failures are logged (ids only) and the nightly
-   * catch-up fills the gap. A coop without entries is skipped: its register starts
-   * only with the explicit backfill, which derives everything from the source rows.
+   * catch-up fills the gap. A coop without Coop.registerInitialisedAt is skipped:
+   * its register starts with the explicit backfill, which derives everything from
+   * the source rows. A new coop gets the marker at creation.
    *
    * Each member's sync waits at most LIVE_LOCK_TIMEOUT_MS for the coop lock
    * (opts.lockTimeoutMs overrides it). A lock that is not free in time counts as a
@@ -167,12 +168,12 @@ export class RegisterSyncService {
     const lockTimeoutMs = opts.lockTimeoutMs ?? LIVE_LOCK_TIMEOUT_MS;
 
     try {
-      const hasEntries = await this.prisma.registerEntry.findFirst({
-        where: { coopId },
-        select: { id: true },
+      const coop = await this.prisma.coop.findUnique({
+        where: { id: coopId },
+        select: { registerInitialisedAt: true },
       });
-      if (!hasEntries) {
-        this.logger.debug(`Register sync skipped for coop ${coopId}: not backfilled yet`);
+      if (!coop?.registerInitialisedAt) {
+        this.logger.debug(`Register sync skipped for coop ${coopId}: register not initialised`);
         return;
       }
     } catch (error) {

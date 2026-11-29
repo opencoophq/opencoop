@@ -1,8 +1,13 @@
 import { LIVE_LOCK_TIMEOUT_MS, RegisterSyncService } from './register-sync.service';
 
+/** A coop lookup that answers with the given initialisation marker. */
+const initialisedPrisma = (marker: Date | null = new Date('2026-11-29T12:00:00.000Z')) => ({
+  coop: { findUnique: jest.fn().mockResolvedValue({ registerInitialisedAt: marker }) },
+});
+
 describe('RegisterSyncService.syncAfterOperation', () => {
   it('syncs each distinct member once with origin LIVE and never throws', async () => {
-    const prisma = { registerEntry: { findFirst: jest.fn().mockResolvedValue({ id: 'e1' }) } };
+    const prisma = initialisedPrisma();
     const service = new RegisterSyncService(prisma as any, {} as any);
     const error = jest.spyOn((service as any).logger, 'error').mockImplementation(() => undefined);
     const calls: string[] = [];
@@ -30,7 +35,7 @@ describe('RegisterSyncService.syncAfterOperation', () => {
   });
 
   it('passes a lock timeout override on, and never throws when the lock is not free', async () => {
-    const prisma = { registerEntry: { findFirst: jest.fn().mockResolvedValue({ id: 'e1' }) } };
+    const prisma = initialisedPrisma();
     const service = new RegisterSyncService(prisma as any, {} as any);
     const error = jest.spyOn((service as any).logger, 'error').mockImplementation(() => undefined);
     const sync = jest
@@ -49,8 +54,8 @@ describe('RegisterSyncService.syncAfterOperation', () => {
     expect(error.mock.calls[1][0]).toContain('coop c1, shareholder b');
   });
 
-  it('writes nothing for a coop without entries: only the explicit backfill starts a register', async () => {
-    const prisma = { registerEntry: { findFirst: jest.fn().mockResolvedValue(null) } };
+  it('writes nothing for a coop without the initialisation marker, even with entries', async () => {
+    const prisma = initialisedPrisma(null);
     const service = new RegisterSyncService(prisma as any, {} as any);
     const debug = jest.spyOn((service as any).logger, 'debug').mockImplementation(() => undefined);
     const syncCoop = jest.spyOn(service, 'syncCoop');
@@ -58,18 +63,28 @@ describe('RegisterSyncService.syncAfterOperation', () => {
 
     await expect(service.syncAfterOperation('c1', ['a'])).resolves.toBeUndefined();
 
-    expect(prisma.registerEntry.findFirst).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { coopId: 'c1' } }),
-    );
+    expect(prisma.coop.findUnique).toHaveBeenCalledWith({
+      where: { id: 'c1' },
+      select: { registerInitialisedAt: true },
+    });
     expect(syncCoop).not.toHaveBeenCalled();
     expect(syncShareholder).not.toHaveBeenCalled();
     expect(debug).toHaveBeenCalledWith(expect.stringContaining('c1'));
   });
 
+  it('writes nothing for an unknown coop', async () => {
+    const prisma = { coop: { findUnique: jest.fn().mockResolvedValue(null) } };
+    const service = new RegisterSyncService(prisma as any, {} as any);
+    jest.spyOn((service as any).logger, 'debug').mockImplementation(() => undefined);
+    const syncShareholder = jest.spyOn(service, 'syncShareholder');
+
+    await expect(service.syncAfterOperation('c1', ['a'])).resolves.toBeUndefined();
+
+    expect(syncShareholder).not.toHaveBeenCalled();
+  });
+
   it('never throws when the initialisation check fails', async () => {
-    const prisma = {
-      registerEntry: { findFirst: jest.fn().mockRejectedValue(new Error('db down')) },
-    };
+    const prisma = { coop: { findUnique: jest.fn().mockRejectedValue(new Error('db down')) } };
     const service = new RegisterSyncService(prisma as any, {} as any);
     const error = jest.spyOn((service as any).logger, 'error').mockImplementation(() => undefined);
     const syncShareholder = jest.spyOn(service, 'syncShareholder');
@@ -81,10 +96,10 @@ describe('RegisterSyncService.syncAfterOperation', () => {
   });
 
   it('does nothing for an empty id list', async () => {
-    const prisma = { registerEntry: { findFirst: jest.fn() } };
+    const prisma = initialisedPrisma();
     const service = new RegisterSyncService(prisma as any, {} as any);
     await service.syncAfterOperation('c1', []);
-    expect(prisma.registerEntry.findFirst).not.toHaveBeenCalled();
+    expect(prisma.coop.findUnique).not.toHaveBeenCalled();
   });
 });
 

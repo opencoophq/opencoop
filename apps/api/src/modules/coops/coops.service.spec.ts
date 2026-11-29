@@ -486,6 +486,8 @@ describe('CoopsService.create', () => {
     );
 
     expect(created.id).toBe('coop-9');
+    // A new coop has no history: its register starts now, without a backfill.
+    expect(tx.coop.create.mock.calls[0][0].data.registerInitialisedAt).toBeInstanceOf(Date);
     expect(tx.channel.create).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({ coopId: 'coop-9', isDefault: true }),
@@ -544,7 +546,9 @@ describe('CoopsService.create', () => {
 });
 
 describe('CoopsService.update — formalRegisterEnabled needs an initialised register', () => {
-  function build(coop: { formalRegisterEnabled: boolean }, entry: { id: string } | null) {
+  const MARKER = new Date('2026-11-29T12:00:00.000Z');
+
+  function build(coop: { formalRegisterEnabled: boolean; registerInitialisedAt: Date | null }) {
     const prisma = {
       coop: {
         findUnique: jest.fn().mockResolvedValue({ id: 'c1', ...coop }),
@@ -553,7 +557,8 @@ describe('CoopsService.update — formalRegisterEnabled needs an initialised reg
           ...data,
         })),
       },
-      registerEntry: { findFirst: jest.fn().mockResolvedValue(entry) },
+      // Entries exist either way: only the marker decides whether the register is initialised.
+      registerEntry: { findFirst: jest.fn().mockResolvedValue({ id: 'e1' }) },
     };
     const auditService = { diff: jest.fn().mockReturnValue([]), log: jest.fn() };
     const service = new CoopsService(
@@ -567,8 +572,11 @@ describe('CoopsService.update — formalRegisterEnabled needs an initialised reg
     return { service, prisma };
   }
 
-  it('refuses to turn the flag on without register entries and saves nothing', async () => {
-    const { service, prisma } = build({ formalRegisterEnabled: false }, null);
+  it('refuses to turn the flag on without the initialisation marker and saves nothing', async () => {
+    const { service, prisma } = build({
+      formalRegisterEnabled: false,
+      registerInitialisedAt: null,
+    });
 
     const result = service.update('c1', {
       formalRegisterEnabled: true,
@@ -579,14 +587,16 @@ describe('CoopsService.update — formalRegisterEnabled needs an initialised reg
     await expect(result).rejects.toThrow(
       'Register not initialised for this coop; run the backfill first',
     );
-    expect(prisma.registerEntry.findFirst).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { coopId: 'c1' } }),
-    );
+    expect(prisma.registerEntry.findFirst).not.toHaveBeenCalled();
     expect(prisma.coop.update).not.toHaveBeenCalled();
   });
 
-  it('turns the flag on once the register has an entry', async () => {
-    const { service, prisma } = build({ formalRegisterEnabled: false }, { id: 'e1' });
+  it('turns the flag on once the register is initialised, even with zero entries', async () => {
+    const { service, prisma } = build({
+      formalRegisterEnabled: false,
+      registerInitialisedAt: MARKER,
+    });
+    prisma.registerEntry.findFirst.mockResolvedValue(null);
 
     await service.update('c1', { formalRegisterEnabled: true } as never);
 
@@ -594,20 +604,18 @@ describe('CoopsService.update — formalRegisterEnabled needs an initialised reg
   });
 
   it('keeps an already enabled flag on without checking the register', async () => {
-    const { service, prisma } = build({ formalRegisterEnabled: true }, null);
+    const { service, prisma } = build({ formalRegisterEnabled: true, registerInitialisedAt: null });
 
     await service.update('c1', { formalRegisterEnabled: true, name: 'X' } as never);
 
-    expect(prisma.registerEntry.findFirst).not.toHaveBeenCalled();
     expect(prisma.coop.update).toHaveBeenCalled();
   });
 
   it('always allows turning the flag off', async () => {
-    const { service, prisma } = build({ formalRegisterEnabled: true }, null);
+    const { service, prisma } = build({ formalRegisterEnabled: true, registerInitialisedAt: null });
 
     await service.update('c1', { formalRegisterEnabled: false } as never);
 
-    expect(prisma.registerEntry.findFirst).not.toHaveBeenCalled();
     expect(prisma.coop.update.mock.calls[0][0].data.formalRegisterEnabled).toBe(false);
   });
 });

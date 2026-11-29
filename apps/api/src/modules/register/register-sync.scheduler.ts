@@ -10,8 +10,8 @@ const MAX_LOGGED_IDS = 20;
 /**
  * Nightly catch-up: syncs the register of every initialised coop (origin BACKFILL),
  * so anything a live write missed is filled in, then reconciles it with the
- * operational tables. A coop without entries is skipped: its register starts only
- * with the explicit backfill. Logs ids and counts only.
+ * operational tables. A coop without Coop.registerInitialisedAt is skipped: its
+ * register starts with the explicit backfill. Logs ids and counts only.
  */
 @Injectable()
 export class RegisterSyncScheduler {
@@ -26,18 +26,18 @@ export class RegisterSyncScheduler {
   @Cron('45 2 * * *', { timeZone: 'Europe/Brussels' })
   async nightlyTick(): Promise<void> {
     const coops = await this.prisma.coop.findMany({
-      select: { id: true, registerEntries: { select: { id: true }, take: 1 } },
+      select: { id: true, registerInitialisedAt: true },
       orderBy: { id: 'asc' },
     });
-    const skipped = coops.filter((c) => c.registerEntries.length === 0).map((c) => c.id);
+    const skipped = coops.filter((c) => !c.registerInitialisedAt).map((c) => c.id);
     if (skipped.length > 0) {
       this.logger.log(
-        `Register catch-up skipped ${skipped.length} coop(s) without entries (not backfilled): ` +
+        `Register catch-up skipped ${skipped.length} coop(s) not initialised (not backfilled): ` +
           skipped.slice(0, MAX_LOGGED_IDS).join(', '),
       );
     }
-    for (const { id, registerEntries } of coops) {
-      if (registerEntries.length === 0) continue;
+    for (const { id, registerInitialisedAt } of coops) {
+      if (!registerInitialisedAt) continue;
       try {
         const result = await this.registerSync.syncCoop(id, 'BACKFILL');
         if (result.appended > 0 || result.corrected > 0) {

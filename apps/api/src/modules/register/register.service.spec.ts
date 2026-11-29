@@ -147,15 +147,15 @@ function prismaStub(
               legalForm: 'CV',
               vatNumber: '0111.222.333',
               coopAddress: null,
+              registerInitialisedAt: initialised ? new Date('2026-11-29T12:00:00.000Z') : null,
             }
           : null,
       ),
     },
     user: { findUnique: jest.fn(async () => ({ preferredLanguage: 'fr' })) },
     registerEntry: {
-      findFirst: jest.fn(async ({ where }) =>
-        initialised && where.coopId === COOP ? { id: 'e1' } : null,
-      ),
+      // Entries exist either way: only the marker decides whether the register is initialised.
+      findFirst: jest.fn(async ({ where }) => (where.coopId === COOP ? { id: 'e1' } : null)),
     },
     registerExtract: {
       create: jest.fn(async (_args: any) => ({ id: 'ext-1' })),
@@ -213,6 +213,17 @@ describe('RegisterService reads', () => {
       [7, 'Fien Fictief', 'INDIVIDUAL'],
       [null, 'Proef NV', 'COMPANY'],
     ]);
+  });
+
+  it('says whether the register is initialised, from the marker and not from the entries', async () => {
+    const initialised = await build().service.getHoldings(COOP, {}, true);
+    expect(initialised.registerInitialised).toBe(true);
+    const fresh = await build(prismaStub([], { initialised: false })).service.getHoldings(
+      COOP,
+      {},
+      true,
+    );
+    expect(fresh.registerInitialised).toBe(false);
   });
 
   it('masks names without canViewPII, with the same label as the other admin lists', async () => {
@@ -361,14 +372,17 @@ describe('RegisterService.generateExtract', () => {
     expect(prisma.registerExtract.create).not.toHaveBeenCalled();
   });
 
-  it('returns 409 for a coop whose register was never backfilled, and syncs or writes nothing', async () => {
+  it('returns 409 for a coop without the initialisation marker, and syncs or writes nothing', async () => {
     const { service, prisma, sync } = build(prismaStub([], { initialised: false }));
     const call = service.generateExtract(COOP, {}, 'u-1');
     await expect(call).rejects.toBeInstanceOf(ConflictException);
     await expect(call).rejects.toThrow(
       'Register not initialised for this coop; run the backfill first',
     );
-    expect(prisma.registerEntry.findFirst.mock.calls[0][0].where).toEqual({ coopId: COOP });
+    expect(prisma.coop.findUnique).toHaveBeenCalledWith({
+      where: { id: COOP },
+      select: { registerInitialisedAt: true },
+    });
     expect(sync.syncCoop).not.toHaveBeenCalled();
     expect(renderMock).not.toHaveBeenCalled();
     expect(prisma.registerExtract.create).not.toHaveBeenCalled();
