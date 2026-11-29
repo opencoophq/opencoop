@@ -244,11 +244,13 @@ Rollback, in this order:
 
 The `*.db.spec.ts` suites test the triggers, the numbering under concurrency, tenant
 checks and the backfill against a real PostgreSQL. They run only when `TEST_DATABASE_URL`
-is set. The CI test job does not set it, so CI skips them. Run them locally before a
-change to this module or its migration:
+is set. The CI test job runs them in a separate step: it builds a throwaway PostgreSQL 16
+database with `prisma migrate deploy` (so triggers and CHECKs come from the migrations) and
+runs every `*.db.spec.ts` one at a time. To run them locally:
 
 ```bash
-TEST_DATABASE_URL=postgresql://… pnpm --filter @opencoop/api exec jest src/modules/register
+DATABASE_URL=postgresql://… pnpm --filter @opencoop/database exec prisma migrate deploy
+TEST_DATABASE_URL=postgresql://… pnpm --filter @opencoop/api exec jest --runInBand db.spec
 ```
 
 ## Hash chain format
@@ -334,5 +336,5 @@ must not depend on the subscription.
    generated. When a member is erased, their personal data in the extracts are
    pseudonymised; the printed fingerprint stays verifiable. See
    [extract-retention.md](extract-retention.md).
-7. The database suites do not run in CI (see Tests). Adding a PostgreSQL service to the CI
-   test job is a CI change and needs a decision.
+7. The database suites in CI: **decided** and built. The CI test job runs them against
+   PostgreSQL 16 (see Tests).
