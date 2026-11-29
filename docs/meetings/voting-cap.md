@@ -43,7 +43,9 @@ Per meeting, in `Meeting`:
 
 "Statutory voting rules active" means `votingCapEnabled` or `suspendVotesOnUnpaidCall` is
 on. The API refuses to turn either on while `formalRegisterEnabled` is off (`409`): without
-the register every weight would be 0.
+the register every weight would be 0. It also refuses while the register is not initialised
+(`Coop.registerInitialisedAt` is empty, `409`), whatever the switch says: the marker, not
+the switch or the presence of entries, tells that the backfill ran.
 
 **With both settings off, nothing changes.** `recordVotes` and `closeResolution` run the
 existing code path and write the same values as before. The new columns stay `null`.
@@ -212,7 +214,13 @@ MCP: `update_coop_settings` accepts the five settings (same `409` rules, same pe
 | GET    | `:id/resolutions/:resId/votes`               | Votes of one resolution: choice, raw, eligible, capped, reasons, proxy holder                             |
 
 Both use the meeting routes' existing guards and permission. Both return `404` for a
-meeting or resolution of another coop. `GET :id` returns the new `Resolution` and `Meeting`
+meeting or resolution of another coop.
+
+`GET :id/resolutions/:resId/votes` returns rows only for a resolution that was counted under
+the rules (it has a `votingRules` snapshot). For any other resolution it returns
+`{ rules: null, votes: [] }`. Before this feature no route returned individual votes, so
+with the rules off nobody can read back who voted what. With the rules on, an admin with
+`canManageMeetings` can (open question 13). `GET :id` returns the new `Resolution` and `Meeting`
 fields as they are.
 
 Response shapes are in `packages/shared/src/types.ts` (`VotingWeightsPreviewDto`,
@@ -286,3 +294,7 @@ conclusion.
     Accept with documentation, round capped weights to whole votes, or forbid secret
     ballots when the cap binds? For a secret round, the factor must be fixed at round open,
     so "cast or held" (item 3) needs a separate answer there.
+13. **Reading votes back.** With the rules on, the votes route shows each member's choice
+    next to the weights, to every admin with `canManageMeetings`. The admin flow records
+    votes on name, but no screen showed them again before. Keep the choice in that list, or
+    show weights only?
