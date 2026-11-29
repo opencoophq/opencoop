@@ -51,9 +51,7 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <AdminContext.Provider
-      value={{ selectedCoop, setSelectedCoop, adminCoops, setAdminCoops }}
-    >
+    <AdminContext.Provider value={{ selectedCoop, setSelectedCoop, adminCoops, setAdminCoops }}>
       {children}
     </AdminContext.Provider>
   );
