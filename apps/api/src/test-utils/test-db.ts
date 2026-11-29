@@ -2,8 +2,9 @@ import { PrismaClient, ShareholderStatus } from '@opencoop/database';
 
 /**
  * Helpers for *.db.spec.ts files. They run against the test Postgres
- * (docker-compose.test.yml, port 5433) after `prisma migrate deploy` + `db push`, and
- * skip when TEST_DATABASE_URL is not set (CI unit job, plain `pnpm test`).
+ * (docker-compose.test.yml, port 5433) after `prisma migrate deploy`, and skip when
+ * TEST_DATABASE_URL is not set (plain `pnpm test`). CI runs them in the test job's
+ * "Database tests" step.
  */
 const url = process.env.TEST_DATABASE_URL;
 const SLUG_PREFIX = 'dbtest-';
