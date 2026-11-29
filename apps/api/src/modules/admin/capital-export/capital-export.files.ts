@@ -65,7 +65,7 @@ const LABELS: Record<CapitalExportLocale, Labels> = {
       shareClass: 'Klasse',
       type: 'Soort',
       shares: 'Aandelen',
-      subscribed: 'Geplaatst kapitaal',
+      subscribed: 'Onderschreven kapitaal',
       paidIn: 'Gestort kapitaal',
       exitValue: 'Uittredingswaarde',
       repaid: 'Terugbetaald',
@@ -86,7 +86,7 @@ const LABELS: Record<CapitalExportLocale, Labels> = {
       period: 'Periode',
       dateRule: 'Datumregel',
       dateRuleText:
-        'Elk bedrag is gedateerd op de ingangsdatum in het register: geplaatst kapitaal op de inschrijvingsdatum, gestort kapitaal op de bankdatum van de betaling, overdrachten en uittredingen op de datum van de verrichting.',
+        'Elk bedrag is gedateerd op de ingangsdatum in het register: onderschreven kapitaal op de registratiedatum, gestort kapitaal op de bankdatum van de betaling, overdrachten en uittredingen op de datum van de verrichting.',
       cutoff: 'Register tot en met nr.',
       generatedAt: 'Aangemaakt op',
       measure: 'Grootheid',

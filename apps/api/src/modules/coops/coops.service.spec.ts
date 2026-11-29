@@ -692,4 +692,15 @@ describe('CoopsService.update — capitalExportEnabled needs the formal register
 
     expect(prisma.coop.update.mock.calls[0][0].data.capitalExportEnabled).toBe(false);
   });
+
+  it('turning the register off turns the export off too', async () => {
+    const { service, prisma } = build({ formalRegisterEnabled: true, capitalExportEnabled: true });
+
+    await service.update('c1', { formalRegisterEnabled: false } as never);
+
+    expect(prisma.coop.update.mock.calls[0][0].data).toMatchObject({
+      formalRegisterEnabled: false,
+      capitalExportEnabled: false,
+    });
+  });
 });

@@ -126,14 +126,14 @@ export function CapitalStatementPreview() {
           <ExportButtons
             reportType="capital-statement"
             // The register-based PDF is translated; the legacy request stays as it was.
-            params={selectedCoop?.capitalExportEnabled ? { from, to, locale: language } : { from, to }}
+            params={data?.register ? { from, to, locale: language } : { from, to }}
             disabled={!data}
             pdfSupported
           />
         </div>
       </div>
 
-      {selectedCoop?.capitalExportEnabled && (
+      {data?.register && (
         <CapitalExportButtons from={from} to={to} disabled={!data} />
       )}
 
