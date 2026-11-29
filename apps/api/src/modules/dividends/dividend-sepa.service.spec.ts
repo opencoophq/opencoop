@@ -110,7 +110,7 @@ describe('DividendSepaService', () => {
 
   describe('access', () => {
     it('scopes the period query by coop', async () => {
-      await service.getSummary(COOP, PERIOD);
+      await service.getSummary(COOP, PERIOD, true);
       const arg = prisma.dividendPeriod.findFirst.mock.calls[0][0];
       expect(arg.where).toEqual({ id: PERIOD, coopId: COOP });
       expect(arg.select.payouts.where).toEqual({ shareholder: { coopId: COOP } });
@@ -118,7 +118,7 @@ describe('DividendSepaService', () => {
 
     it('answers 404 for a period of another coop (not found under this coop)', async () => {
       prisma.dividendPeriod.findFirst.mockResolvedValue(null);
-      await expect(service.getSummary(COOP, PERIOD)).rejects.toThrow(NotFoundException);
+      await expect(service.getSummary(COOP, PERIOD, true)).rejects.toThrow(NotFoundException);
       await expect(service.buildFile(COOP, PERIOD, {})).rejects.toThrow(
         'Dividend period not found',
       );
@@ -128,7 +128,7 @@ describe('DividendSepaService', () => {
     it('answers 404 when the coop has SEPA export turned off', async () => {
       prisma.coop.findUnique.mockResolvedValue(makeCoop({ dividendSepaExportEnabled: false }));
       for (const call of [
-        () => service.getSummary(COOP, PERIOD),
+        () => service.getSummary(COOP, PERIOD, true),
         () => service.buildFile(COOP, PERIOD, {}),
         () => service.buildExcludedCsv(COOP, PERIOD),
       ]) {
@@ -141,18 +141,18 @@ describe('DividendSepaService', () => {
 
     it('answers 404 when the coop does not exist', async () => {
       prisma.coop.findUnique.mockResolvedValue(null);
-      await expect(service.getSummary(COOP, PERIOD)).rejects.toThrow(NotFoundException);
+      await expect(service.getSummary(COOP, PERIOD, true)).rejects.toThrow(NotFoundException);
     });
 
     it.each(['DRAFT'])('answers 409 for a %s period', async (status) => {
       prisma.dividendPeriod.findFirst.mockResolvedValue(makePeriod({ status }));
-      await expect(service.getSummary(COOP, PERIOD)).rejects.toThrow(ConflictException);
+      await expect(service.getSummary(COOP, PERIOD, true)).rejects.toThrow(ConflictException);
       await expect(service.buildFile(COOP, PERIOD, {})).rejects.toThrow(ConflictException);
     });
 
     it.each(['CALCULATED', 'PAID'])('accepts a %s period', async (status) => {
       prisma.dividendPeriod.findFirst.mockResolvedValue(makePeriod({ status }));
-      await expect(service.getSummary(COOP, PERIOD)).resolves.toMatchObject({ status });
+      await expect(service.getSummary(COOP, PERIOD, true)).resolves.toMatchObject({ status });
     });
   });
 
@@ -181,7 +181,7 @@ describe('DividendSepaService', () => {
         { createdAt: new Date('2026-11-26T09:00:00.000Z'), changes: null },
       ]);
 
-      const summary = await service.getSummary(COOP, PERIOD);
+      const summary = await service.getSummary(COOP, PERIOD, true);
 
       expect(prisma.auditLog.findMany).toHaveBeenCalledWith({
         where: { coopId: COOP, entity: 'DividendPeriod', entityId: PERIOD, action: 'EXPORT' },
@@ -200,7 +200,7 @@ describe('DividendSepaService', () => {
     });
 
     it('returns an empty list before the first export', async () => {
-      expect((await service.getSummary(COOP, PERIOD)).previousExports).toEqual([]);
+      expect((await service.getSummary(COOP, PERIOD, true)).previousExports).toEqual([]);
     });
 
     it('classifies every exclusion reason and totals the included payouts', async () => {
@@ -228,7 +228,7 @@ describe('DividendSepaService', () => {
         }),
       );
 
-      const summary = await service.getSummary(COOP, PERIOD);
+      const summary = await service.getSummary(COOP, PERIOD, true);
 
       expect(summary).toMatchObject({
         periodId: PERIOD,
@@ -258,9 +258,43 @@ describe('DividendSepaService', () => {
       expect(JSON.stringify(summary)).not.toMatch(/bankIban|NL91|DE89|BE68|TR33/i);
     });
 
+    it('masks the names of excluded members for an admin without canViewPII', async () => {
+      prisma.dividendPeriod.findFirst.mockResolvedValue(
+        makePeriod({
+          payouts: [
+            payout('p-noiban', '5.00', shareholder(4, { bankIban: null })),
+            payout(
+              'p-co',
+              '7.00',
+              shareholder(9, { type: 'COMPANY', companyName: 'Peeters & Zonen', bankIban: null }),
+            ),
+            payout('p-nonr', '3.00', shareholder(11, { memberNumber: null, bankIban: null })),
+          ],
+        }),
+      );
+      const full = await service.getSummary(COOP, PERIOD, true);
+
+      const masked = await service.getSummary(COOP, PERIOD, false);
+
+      expect(masked.excluded.map((e) => e.name)).toEqual([
+        'Aandeelhouder #4',
+        'Aandeelhouder #9',
+        `Aandeelhouder #${'sh-11'.slice(-4)}`,
+      ]);
+      for (const row of full.excluded) {
+        expect(row.name).not.toMatch(/^Aandeelhouder #/);
+        expect(JSON.stringify(masked)).not.toContain(row.name);
+      }
+      // Everything but the names is the same.
+      expect({ ...masked, excluded: masked.excluded.map((e) => ({ ...e, name: '' })) }).toEqual({
+        ...full,
+        excluded: full.excluded.map((e) => ({ ...e, name: '' })),
+      });
+    });
+
     it('reports a missing debtor BIC as null and an invalid debtor IBAN as false', async () => {
       prisma.coop.findUnique.mockResolvedValue(makeCoop({ bankIban: 'BE00', bankBic: null }));
-      const summary = await service.getSummary(COOP, PERIOD);
+      const summary = await service.getSummary(COOP, PERIOD, true);
       expect(summary.debtor).toEqual({
         name: 'Zonnecoöperatie Vlaanderen',
         ibanValid: false,
@@ -272,7 +306,7 @@ describe('DividendSepaService', () => {
       prisma.coop.findUnique.mockResolvedValue(
         makeCoop({ bankIban: 'TR330006100519786457841326' }),
       );
-      expect((await service.getSummary(COOP, PERIOD)).debtor.ibanValid).toBe(false);
+      expect((await service.getSummary(COOP, PERIOD, true)).debtor.ibanValid).toBe(false);
     });
 
     it('defaults the execution date to today in Brussels when the payment date is past', async () => {
@@ -281,19 +315,25 @@ describe('DividendSepaService', () => {
       prisma.dividendPeriod.findFirst.mockResolvedValue(
         makePeriod({ paymentDate: new Date('2026-06-01T00:00:00.000Z') }),
       );
-      expect((await service.getSummary(COOP, PERIOD)).executionDateDefault).toBe('2026-11-30');
+      expect((await service.getSummary(COOP, PERIOD, true)).executionDateDefault).toBe(
+        '2026-11-30',
+      );
     });
 
     it('defaults to today without a payment date', async () => {
       prisma.dividendPeriod.findFirst.mockResolvedValue(makePeriod({ paymentDate: null }));
-      expect((await service.getSummary(COOP, PERIOD)).executionDateDefault).toBe('2026-11-29');
+      expect((await service.getSummary(COOP, PERIOD, true)).executionDateDefault).toBe(
+        '2026-11-29',
+      );
     });
 
     it('keeps a payment date of today', async () => {
       prisma.dividendPeriod.findFirst.mockResolvedValue(
         makePeriod({ paymentDate: new Date('2026-11-29T00:00:00.000Z') }),
       );
-      expect((await service.getSummary(COOP, PERIOD)).executionDateDefault).toBe('2026-11-29');
+      expect((await service.getSummary(COOP, PERIOD, true)).executionDateDefault).toBe(
+        '2026-11-29',
+      );
     });
   });
 

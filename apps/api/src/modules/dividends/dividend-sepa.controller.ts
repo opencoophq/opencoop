@@ -28,10 +28,14 @@ export class DividendSepaController {
   summary(
     @Param('coopId') coopId: string,
     @Param('id') id: string,
+    @CurrentUser() user: CurrentUserData,
     @Res({ passthrough: true }) res: Response,
   ) {
     res.setHeader('Cache-Control', 'no-store');
-    return this.sepa.getSummary(coopId, id);
+    // Same rule as AdminController.canViewPII: names of excluded members are masked without it.
+    const canViewPII =
+      user.role === 'SYSTEM_ADMIN' || user.coopPermissions?.[coopId]?.canViewPII !== false;
+    return this.sepa.getSummary(coopId, id, canViewPII);
   }
 
   // Lists every member's IBAN and name, so PII access is required on top.

@@ -81,7 +81,7 @@ describeDb('DividendSepaService (database): tenant isolation', () => {
   });
 
   it('reads its own period', async () => {
-    const summary = await service.getSummary(coopA, periodA);
+    const summary = await service.getSummary(coopA, periodA, true);
     expect(summary).toMatchObject({ includedCount: 1, includedTotal: 10, excludedCount: 0 });
     const { xml } = await service.buildFile(coopA, periodA, {});
     expect(xml).toContain('NL91ABNA0417164300');
@@ -90,7 +90,7 @@ describeDb('DividendSepaService (database): tenant isolation', () => {
   });
 
   it("cannot read another coop's period through any method", async () => {
-    await expect(service.getSummary(coopA, periodB)).rejects.toThrow(NotFoundException);
+    await expect(service.getSummary(coopA, periodB, true)).rejects.toThrow(NotFoundException);
     await expect(service.buildFile(coopA, periodB, {})).rejects.toThrow(NotFoundException);
     await expect(service.buildExcludedCsv(coopA, periodB)).rejects.toThrow(NotFoundException);
   });
@@ -105,11 +105,11 @@ describeDb('DividendSepaService (database): tenant isolation', () => {
   });
 
   it('lists the earlier export in its own summary only', async () => {
-    const own = await service.getSummary(coopA, periodA);
+    const own = await service.getSummary(coopA, periodA, true);
     expect(own.previousExports).toHaveLength(1);
     expect(own.previousExports[0]).toMatchObject({ transactionCount: 1, total: 10 });
     expect(own.previousExports[0].msgId).toMatch(/^OCDIV-2025-[0-9a-f]{12}$/);
     expect(JSON.stringify(own.previousExports)).not.toMatch(/NL91|BE68|DE89/);
-    expect((await service.getSummary(coopB, periodB)).previousExports).toEqual([]);
+    expect((await service.getSummary(coopB, periodB, true)).previousExports).toEqual([]);
   });
 });
