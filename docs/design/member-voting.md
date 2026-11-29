@@ -34,19 +34,19 @@ Scope: Cooply-parity item 2 (online, advance, secret, and written voting by the 
 
 ## 1. What exists today (verified in code)
 
-| Area | Today | Gap for this feature |
-| --- | --- | --- |
-| Meeting types | `MeetingType` `ANNUAL`, `EXTRAORDINARY`, `WRITTEN`; `MeetingFormat` `PHYSICAL`, `HYBRID`, `DIGITAL` | `WRITTEN` has no deadline, no unanimity rule, no member action. |
-| Resolutions | `Resolution` per `AgendaItem`: `proposedText`, `majorityType` (`SIMPLE`, `TWO_THIRDS`, `THREE_QUARTERS`), `quorumRequired`, cached `votesFor/Against/Abstain`, `passed`, `closedAt` | No "open" state. A resolution accepts admin votes from creation until `closedAt`. No revote. |
-| Quorum | `quorumRequired` is stored (`agenda.service.ts`) | **Not enforced.** `closeResolution` ignores it. |
-| Votes | `Vote` unique on `[resolutionId, shareholderId]`, `choice`, `weight`, `castViaProxyId`, `castAt` | Only the admin writes votes (`VotesService.recordVotes`, upsert). No channel, no author, no secret mode. |
-| Weight | `PER_SHAREHOLDER` = 1; `PER_SHARE` = sum of BUY minus SELL of all ACTIVE/COMPLETED registrations, computed at vote time | Ignores record date, `ShareClass.hasVotingRights`, paid-up amounts, and stock moving during the meeting. |
-| Proxies | `Proxy` per meeting, unique per grantor, `maxProxiesPerPerson`, revocable | Fits. The delegate can vote for the grantor once member voting exists. |
-| Check-in | `MeetingAttendance` with `checkedInAt`, `checkInMethod` (`ADMIN`, `KIOSK`, `PAPER_RECONCILED`); kiosk with signature | No record of which voting channel the attendee uses. |
-| Paper ballots | `PdfService.ballotSheet`: N identical anonymous ballots, no weight, no number | Admin voting page (`admin/meetings/[meetingId]/voting`) enters a choice **per shareholder**, so an anonymous paper ballot loses its anonymity at entry, and unweighted ballots cannot be counted under `PER_SHARE`. |
-| Member API | `shareholder-meetings.controller.ts`: `GET upcoming`, `GET :id` (+ RSVP/proxy via token routes) | No POST. `GET :id` returns `resolution.votesFor/Against/Abstain` to members **while the vote is open** (live tally leak). `upcoming` filters `scheduledAt >= now`, so a meeting in progress drops off the list. |
-| Minutes | `MinutesService` writes results | Labels are hard-coded Dutch (`AANGENOMEN`, `VERWORPEN`). |
-| PII scrubbing | `@opencoop/shared` `scrubSentryEvent` (keys + regex), `sendDefaultPii: false`; `AuditService` masks `SENSITIVE_FIELDS` | A vote `choice` is not a sensitive key. For a secret round, a request body in an error event would link choice and user. |
+| Area          | Today                                                                                                                                                                               | Gap for this feature                                                                                                                                                                                                |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Meeting types | `MeetingType` `ANNUAL`, `EXTRAORDINARY`, `WRITTEN`; `MeetingFormat` `PHYSICAL`, `HYBRID`, `DIGITAL`                                                                                 | `WRITTEN` has no deadline, no unanimity rule, no member action.                                                                                                                                                     |
+| Resolutions   | `Resolution` per `AgendaItem`: `proposedText`, `majorityType` (`SIMPLE`, `TWO_THIRDS`, `THREE_QUARTERS`), `quorumRequired`, cached `votesFor/Against/Abstain`, `passed`, `closedAt` | No "open" state. A resolution accepts admin votes from creation until `closedAt`. No revote.                                                                                                                        |
+| Quorum        | `quorumRequired` is stored (`agenda.service.ts`)                                                                                                                                    | **Not enforced.** `closeResolution` ignores it.                                                                                                                                                                     |
+| Votes         | `Vote` unique on `[resolutionId, shareholderId]`, `choice`, `weight`, `castViaProxyId`, `castAt`                                                                                    | Only the admin writes votes (`VotesService.recordVotes`, upsert). No channel, no author, no secret mode.                                                                                                            |
+| Weight        | `PER_SHAREHOLDER` = 1; `PER_SHARE` = sum of BUY minus SELL of all ACTIVE/COMPLETED registrations, computed at vote time                                                             | Ignores record date, `ShareClass.hasVotingRights`, paid-up amounts, and stock moving during the meeting.                                                                                                            |
+| Proxies       | `Proxy` per meeting, unique per grantor, `maxProxiesPerPerson`, revocable                                                                                                           | Fits. The delegate can vote for the grantor once member voting exists.                                                                                                                                              |
+| Check-in      | `MeetingAttendance` with `checkedInAt`, `checkInMethod` (`ADMIN`, `KIOSK`, `PAPER_RECONCILED`); kiosk with signature                                                                | No record of which voting channel the attendee uses.                                                                                                                                                                |
+| Paper ballots | `PdfService.ballotSheet`: N identical anonymous ballots, no weight, no number                                                                                                       | Admin voting page (`admin/meetings/[meetingId]/voting`) enters a choice **per shareholder**, so an anonymous paper ballot loses its anonymity at entry, and unweighted ballots cannot be counted under `PER_SHARE`. |
+| Member API    | `shareholder-meetings.controller.ts`: `GET upcoming`, `GET :id` (+ RSVP/proxy via token routes)                                                                                     | No POST. `GET :id` returns `resolution.votesFor/Against/Abstain` to members **while the vote is open** (live tally leak). `upcoming` filters `scheduledAt >= now`, so a meeting in progress drops off the list.     |
+| Minutes       | `MinutesService` writes results                                                                                                                                                     | Labels are hard-coded Dutch (`AANGENOMEN`, `VERWORPEN`).                                                                                                                                                            |
+| PII scrubbing | `@opencoop/shared` `scrubSentryEvent` (keys + regex), `sendDefaultPii: false`; `AuditService` masks `SENSITIVE_FIELDS`                                                              | A vote `choice` is not a sensitive key. For a secret round, a request body in an error event would link choice and user.                                                                                            |
 
 ## 2. Dependency: holdings as of a date
 
@@ -60,15 +60,19 @@ voting logic does not.
 // Assumed contract. Owned by the register thread, not by this feature.
 interface HoldingsAsOfService {
   /** Holdings per shareholder per class at the end of `asOf` (Europe/Brussels). Scoped to coopId. */
-  getHoldings(coopId: string, asOf: Date, opts?: { shareholderIds?: string[] }): Promise<HoldingRow[]>;
+  getHoldings(
+    coopId: string,
+    asOf: Date,
+    opts?: { shareholderIds?: string[] },
+  ): Promise<HoldingRow[]>;
 }
 
 interface HoldingRow {
   shareholderId: string;
   shareClassId: string;
   hasVotingRights: boolean; // ShareClass.hasVotingRights
-  shares: number;           // after BUY, SELL, transfers, exits up to asOf
-  paidUpAmount: Decimal;    // paid on these shares up to asOf
+  shares: number; // after BUY, SELL, transfers, exits up to asOf
+  paidUpAmount: Decimal; // paid on these shares up to asOf
   calledUnpaidAmount: Decimal; // called but unpaid (art. 6:41 suspension), 0 if unknown
 }
 ```
@@ -90,6 +94,7 @@ pre-ticked secret; the admin can change it until the first round opens (Q-11).
 ### 3.1 Options
 
 **Option A — split record (recommended).**
+
 - `Vote` keeps "who voted, with what weight, through which channel, when". Its `choice` is
   `NULL` for a secret round.
 - `SecretBallot` holds `roundId`, `choice`, `weight`, a random UUIDv4 id, and **no**
@@ -112,6 +117,7 @@ pre-ticked secret; the admin can change it until the first round opens (Q-11).
   not a cryptographic one.
 
 **Option B — sealed envelope (encryption).**
+
 - At round open, the browser of a key holder (chair, teller, or notary) generates a key
   pair. The server stores only the public key.
 - The member's browser encrypts the choice to that public key. The server stores the
@@ -122,20 +128,21 @@ pre-ticked secret; the admin can change it until the first round opens (Q-11).
   key holder must be present and technical; cost is 5 to 7 extra days.
 
 **Option C — counters only.**
+
 - Increment `votesFor/Against/Abstain` and store "has voted". No ballot rows at all.
 - Simplest secrecy. No recount, no audit of the tally itself.
 
 ### 3.2 Who sees what
 
-| Role | Open vote | Secret A (recommended) | Secret B | Secret C |
-| --- | --- | --- | --- | --- |
-| Other members | Result after close; no individual choices | Result after close | Same | Same |
-| The room (screen) | Live turnout; result after close | Live turnout; result after close | Same | Same |
-| Board / coop admin | Who voted how (as today) | Who voted (turnout list), not how | Same | Same |
-| Chair / tellers (stemopnemers) | Who voted how | Live: who voted. After close: ballot totals, count check | + decrypts the tally | Totals after close |
-| Notary | Export of all votes | Turnout list + anonymous ballot list + count check | + can be the key holder | Totals only |
-| OpenCoop system admin (app) | Same as coop admin | Who voted, not how | Same | Same |
-| OpenCoop operator (database) | Everything | Can correlate in theory (row order, unique weights) | Cannot read choices | Cannot read choices |
+| Role                           | Open vote                                 | Secret A (recommended)                                   | Secret B                | Secret C            |
+| ------------------------------ | ----------------------------------------- | -------------------------------------------------------- | ----------------------- | ------------------- |
+| Other members                  | Result after close; no individual choices | Result after close                                       | Same                    | Same                |
+| The room (screen)              | Live turnout; result after close          | Live turnout; result after close                         | Same                    | Same                |
+| Board / coop admin             | Who voted how (as today)                  | Who voted (turnout list), not how                        | Same                    | Same                |
+| Chair / tellers (stemopnemers) | Who voted how                             | Live: who voted. After close: ballot totals, count check | + decrypts the tally    | Totals after close  |
+| Notary                         | Export of all votes                       | Turnout list + anonymous ballot list + count check       | + can be the key holder | Totals only         |
+| OpenCoop system admin (app)    | Same as coop admin                        | Who voted, not how                                       | Same                    | Same                |
+| OpenCoop operator (database)   | Everything                                | Can correlate in theory (row order, unique weights)      | Cannot read choices     | Cannot read choices |
 
 ### 3.3 Recommendation
 
@@ -241,13 +248,13 @@ sequenceDiagram
 The rule: **one participation row per shareholder per round**, whatever the channel.
 `Vote` is unique on `[roundId, shareholderId]`. The channel is recorded.
 
-| Channel | Who | How it reaches `Vote` |
-| --- | --- | --- |
-| `PORTAL` | Member online (at home or in the room on their own phone) | Member POST |
-| `PROXY_PORTAL` | Delegate online, for a grantor | Member POST with `onBehalfOf = grantor` |
-| `ADVANCE` | Member before the meeting | Advance-vote POST; becomes a `Vote` when the round opens |
-| `ADMIN` | Admin enters a hand vote or a named paper ballot | Existing admin `recordVotes` (open rounds only) |
-| `PAPER` | Anonymous paper ballot in the room | Turnout: one `Vote` row per paper attendee and per grantor they carry, `choice` NULL, written when the paper tally is confirmed. Choices: aggregate `PaperTally` |
+| Channel        | Who                                                       | How it reaches `Vote`                                                                                                                                            |
+| -------------- | --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PORTAL`       | Member online (at home or in the room on their own phone) | Member POST                                                                                                                                                      |
+| `PROXY_PORTAL` | Delegate online, for a grantor                            | Member POST with `onBehalfOf = grantor`                                                                                                                          |
+| `ADVANCE`      | Member before the meeting                                 | Advance-vote POST; becomes a `Vote` when the round opens                                                                                                         |
+| `ADMIN`        | Admin enters a hand vote or a named paper ballot          | Existing admin `recordVotes` (open rounds only)                                                                                                                  |
+| `PAPER`        | Anonymous paper ballot in the room                        | Turnout: one `Vote` row per paper attendee and per grantor they carry, `choice` NULL, written when the paper tally is confirmed. Choices: aggregate `PaperTally` |
 
 Check-in assigns a **voting channel** per attendee: `DIGITAL` (default when member voting is
 on) or `PAPER`. A `PAPER` attendee gets ballots and is locked out of the portal for that
@@ -518,34 +525,34 @@ differ). How the design leaves room for it:
 Member routes (JWT; the shareholder is derived from `user.id` + the meeting's `coopId`;
 never from the body except `onBehalfOf`, which must be self or an active proxy grantor):
 
-| Method | Route | Purpose | Flag |
-| --- | --- | --- | --- |
-| GET | `/meetings/upcoming` | Also returns meetings in progress (fix the `scheduledAt >= now` filter) | — |
-| GET | `/meetings/:id` | Stops returning running tallies of open rounds (fix the leak) | — |
-| GET | `/meetings/:id/live` | Shared, cached: open round, turnout, closed results | `memberVotingEnabled` |
-| GET | `/meetings/:id/live/me` | My cards (each linked shareholder + proxies) with weight, my receipts | `memberVotingEnabled` |
-| POST | `/meetings/:id/attend` | Online check-in during the meeting (`CheckInMethod.ONLINE`) | `memberVotingEnabled` |
-| POST | `/meetings/:id/rounds/:roundId/votes` | `{ onBehalfOf, choice, idempotencyKey }` | `memberVotingEnabled` |
-| GET | `/meetings/:id/advance-votes` | My advance ballot form and current choices | `advanceVotingEnabled` |
-| PUT | `/meetings/:id/advance-votes` | `{ onBehalfOf, votes: [{ resolutionId, choice }], confirmation }` | `advanceVotingEnabled` |
-| GET | `/meetings/:id/written` | Proposals and my approvals | `writtenResolutionsEnabled` |
-| POST | `/meetings/:id/written/:resolutionId` | `{ decision: APPROVE \| REJECT, confirmation }` | `writtenResolutionsEnabled` |
+| Method | Route                                 | Purpose                                                                 | Flag                        |
+| ------ | ------------------------------------- | ----------------------------------------------------------------------- | --------------------------- |
+| GET    | `/meetings/upcoming`                  | Also returns meetings in progress (fix the `scheduledAt >= now` filter) | —                           |
+| GET    | `/meetings/:id`                       | Stops returning running tallies of open rounds (fix the leak)           | —                           |
+| GET    | `/meetings/:id/live`                  | Shared, cached: open round, turnout, closed results                     | `memberVotingEnabled`       |
+| GET    | `/meetings/:id/live/me`               | My cards (each linked shareholder + proxies) with weight, my receipts   | `memberVotingEnabled`       |
+| POST   | `/meetings/:id/attend`                | Online check-in during the meeting (`CheckInMethod.ONLINE`)             | `memberVotingEnabled`       |
+| POST   | `/meetings/:id/rounds/:roundId/votes` | `{ onBehalfOf, choice, idempotencyKey }`                                | `memberVotingEnabled`       |
+| GET    | `/meetings/:id/advance-votes`         | My advance ballot form and current choices                              | `advanceVotingEnabled`      |
+| PUT    | `/meetings/:id/advance-votes`         | `{ onBehalfOf, votes: [{ resolutionId, choice }], confirmation }`       | `advanceVotingEnabled`      |
+| GET    | `/meetings/:id/written`               | Proposals and my approvals                                              | `writtenResolutionsEnabled` |
+| POST   | `/meetings/:id/written/:resolutionId` | `{ decision: APPROVE \| REJECT, confirmation }`                         | `writtenResolutionsEnabled` |
 
 Admin routes under `admin/coops/:coopId/meetings` (existing guards + `canManageMeetings`):
 
-| Method | Route | Purpose |
-| --- | --- | --- |
-| POST | `:id/voter-snapshot` | Take or retake the snapshot (refused after the first round opened) |
-| GET | `:id/voter-snapshot` | Eligible voters, weights, suspensions |
-| POST | `:id/resolutions/:resId/rounds` | Open a round |
-| POST | `:id/rounds/:roundId/close` | Close; compute quorum + outcome + digest |
-| POST | `:id/rounds/:roundId/void` | `{ reason }` |
-| GET | `:id/rounds/:roundId/turnout` | Who voted (never how, for secret rounds) |
-| PUT | `:id/rounds/:roundId/paper-tally` | Enter totals; second call by another admin confirms |
-| GET | `:id/rounds/:roundId/audit-export` | JSON/PDF for tellers or notary: turnout, ballots, digest. `ROUND_OPEN` for an open secret round |
-| PATCH | `:id/attendance/:shareholderId` | Existing; adds `votingChannel` |
-| POST | `:id/resolutions/:resId/votes` | Existing admin entry; targets the open round; **refused for secret rounds** |
-| POST | `:id/resolutions/:resId/close` | Existing; kept as alias of "close current round" |
+| Method | Route                              | Purpose                                                                                         |
+| ------ | ---------------------------------- | ----------------------------------------------------------------------------------------------- |
+| POST   | `:id/voter-snapshot`               | Take or retake the snapshot (refused after the first round opened)                              |
+| GET    | `:id/voter-snapshot`               | Eligible voters, weights, suspensions                                                           |
+| POST   | `:id/resolutions/:resId/rounds`    | Open a round                                                                                    |
+| POST   | `:id/rounds/:roundId/close`        | Close; compute quorum + outcome + digest                                                        |
+| POST   | `:id/rounds/:roundId/void`         | `{ reason }`                                                                                    |
+| GET    | `:id/rounds/:roundId/turnout`      | Who voted (never how, for secret rounds)                                                        |
+| PUT    | `:id/rounds/:roundId/paper-tally`  | Enter totals; second call by another admin confirms                                             |
+| GET    | `:id/rounds/:roundId/audit-export` | JSON/PDF for tellers or notary: turnout, ballots, digest. `ROUND_OPEN` for an open secret round |
+| PATCH  | `:id/attendance/:shareholderId`    | Existing; adds `votingChannel`                                                                  |
+| POST   | `:id/resolutions/:resId/votes`     | Existing admin entry; targets the open round; **refused for secret rounds**                     |
+| POST   | `:id/resolutions/:resId/close`     | Existing; kept as alias of "close current round"                                                |
 
 Kiosk: `POST /public/meetings/kiosk/:token/check-in` gains `votingChannel`. MCP: `record_votes` and
 `close_resolution` follow the round model; no member-voting MCP tool (a member votes only in
@@ -594,6 +601,7 @@ voting page and the member page behave as today; the leak fix in `GET /meetings/
 ## 9. Tests needed
 
 Unit:
+
 1. Weight from snapshot: `PER_SHARE` vs `PER_SHAREHOLDER`, non-voting class, sold before
    record date, bought after record date, suspension.
 2. Outcome: quorum not reached, tie, `TWO_THIRDS`/`THREE_QUARTERS` with abstentions,
@@ -606,37 +614,28 @@ Unit:
    they vote in.
 7. Secret round open: totals, ballot list, and audit export return `ROUND_OPEN`.
 
-Integration (API, real DB as in existing specs):
-8. Double voting: portal then admin, admin then portal, proxy then grantor, paper attendee
-   tries portal → one row or refusal each time.
-9. Idempotency: same key twice → one row, same receipt.
-10. Round closed between submit and arrival → `ROUND_CLOSED`.
-11. Tenant isolation: member of coop A cannot read or vote in coop B's meeting; admin of coop
-   A cannot open, close, tally, or export coop B's rounds; proxy from coop B is refused.
-12. Flags off: every new route returns `FLAG_DISABLED`; existing admin flow unchanged
-    (current `votes.service.spec.ts` stays green).
-13. Member `GET /meetings/:id` does not expose running tallies.
+Integration (API, real DB as in existing specs): 8. Double voting: portal then admin, admin then portal, proxy then grantor, paper attendee
+tries portal → one row or refusal each time. 9. Idempotency: same key twice → one row, same receipt. 10. Round closed between submit and arrival → `ROUND_CLOSED`. 11. Tenant isolation: member of coop A cannot read or vote in coop B's meeting; admin of coop
+A cannot open, close, tally, or export coop B's rounds; proxy from coop B is refused. 12. Flags off: every new route returns `FLAG_DISABLED`; existing admin flow unchanged
+(current `votes.service.spec.ts` stays green). 13. Member `GET /meetings/:id` does not expose running tallies.
 
-E2E (Playwright):
-14. Hybrid meeting: admin opens round, member votes on phone, paper tally entered, close,
-    result on room screen.
-15. Advance vote then check-in: kiosk shows "voted in advance".
-16. WRITTEN: all approve → adopted; minutes list approvals.
+E2E (Playwright): 14. Hybrid meeting: admin opens round, member votes on phone, paper tally entered, close,
+result on room screen. 15. Advance vote then check-in: kiosk shows "voted in advance". 16. WRITTEN: all approve → adopted; minutes list approvals.
 
 ## 10. Phased build plan
 
 Starts after holdings-as-of (`HoldingsAsOfService`) is merged. Days are Claude Code dev days
 (build, tests, i18n, PR), without review rounds or legal input.
 
-| Phase | Content | Days | Depends on |
-| --- | --- | --- | --- |
-| 1 | Voter snapshot, `VotingRound`, backfill, quorum enforcement, admin open/close/void, leak fix, `upcoming` fix | 3–4 | holdings-as-of |
-| 2 | Member live voting: `/live`, vote POST, proxies, idempotency, polling, receipts, voting channel at check-in, paper tally with weight, room screen | 3–4 | 1 |
-| 3 | Advance voting: window, form, re-confirmation, receipts, amendment policy, quorum counting | 2–3 | 2 |
-| 4 | Secret ballot option A, turnout view, digest, audit export, scrubber change | 2–3 | 2 |
-| 5 | WRITTEN 6:71 flow: deadline, unanimity, statutory-amendment block, e-mails, minutes | 1.5–2 | 1 |
-| 6 | i18n review, docs (`apps/docs`), E2E, minutes annex | 1.5–2 | 2–5 |
-| | **Total** | **13–18** | |
+| Phase | Content                                                                                                                                           | Days      | Depends on     |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | -------------- |
+| 1     | Voter snapshot, `VotingRound`, backfill, quorum enforcement, admin open/close/void, leak fix, `upcoming` fix                                      | 3–4       | holdings-as-of |
+| 2     | Member live voting: `/live`, vote POST, proxies, idempotency, polling, receipts, voting channel at check-in, paper tally with weight, room screen | 3–4       | 1              |
+| 3     | Advance voting: window, form, re-confirmation, receipts, amendment policy, quorum counting                                                        | 2–3       | 2              |
+| 4     | Secret ballot option A, turnout view, digest, audit export, scrubber change                                                                       | 2–3       | 2              |
+| 5     | WRITTEN 6:71 flow: deadline, unanimity, statutory-amendment block, e-mails, minutes                                                               | 1.5–2     | 1              |
+| 6     | i18n review, docs (`apps/docs`), E2E, minutes annex                                                                                               | 1.5–2     | 2–5            |
+|       | **Total**                                                                                                                                         | **13–18** |                |
 
 Wave 2: voting cap (2–4 days, Emiel's estimate) on top of phase 1. Option B (sealed
 envelope) only on request: 5–7 days.
