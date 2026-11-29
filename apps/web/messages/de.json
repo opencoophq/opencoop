@@ -2746,8 +2746,9 @@
     "description": "Das Anteilsregister zu einem Stichtag, mit dem Verlauf je Mitglied und PDF-Auszügen.",
     "settings": {
       "title": "Formelles Anteilsregister",
-      "description": "Zeigt das Anteilsregister zu einem Stichtag, mit PDF-Auszügen. Einträge werden im Hintergrund immer erfasst, auch wenn diese Option aus ist.",
-      "enabled": "Formelles Anteilsregister aktivieren"
+      "description": "Zeigt die Seite des Anteilsregisters zu einem Stichtag, mit PDF-Auszügen. Diese Option kann aktiviert werden, sobald ein Betreiber das Register initialisiert hat (Übernahme der Historie). Ab dann wird jeder Vorgang im Register erfasst.",
+      "enabled": "Formelles Anteilsregister aktivieren",
+      "notInitialised": "Das Anteilsregister dieser Genossenschaft wurde noch nicht initialisiert. Ein Betreiber muss zuerst die Übernahme der Historie ausführen, bevor das formelle Anteilsregister aktiviert werden kann. Es wurden keine Einstellungen gespeichert."
     },
     "referenceDate": "Stichtag",
     "includeFormer": "Ehemalige Mitglieder einbeziehen",

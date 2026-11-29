@@ -566,8 +566,14 @@ export default function AdminSettingsPage({ mcpUrl }: AdminSettingsPageProps) {
         setSelectedCoop({ ...selectedCoop, formalRegisterEnabled: form.formalRegisterEnabled });
       }
       showMessage(t('admin.settings.saved'));
-    } catch {
-      setError(t('admin.settings.error'));
+    } catch (err) {
+      // 409: the API refuses to turn on the register before the backfill, and saves nothing.
+      const status = (err as { status?: number }).status;
+      if (status === 409 && form.formalRegisterEnabled) {
+        setError(t('register.settings.notInitialised'));
+      } else {
+        setError(t('admin.settings.error'));
+      }
     }
   };
 

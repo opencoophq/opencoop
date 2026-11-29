@@ -542,3 +542,72 @@ describe('CoopsService.create', () => {
     expect(emailService.notifyCoopCreated).not.toHaveBeenCalled();
   });
 });
+
+describe('CoopsService.update — formalRegisterEnabled needs an initialised register', () => {
+  function build(coop: { formalRegisterEnabled: boolean }, entry: { id: string } | null) {
+    const prisma = {
+      coop: {
+        findUnique: jest.fn().mockResolvedValue({ id: 'c1', ...coop }),
+        update: jest.fn(async ({ data }: { data: Record<string, unknown> }) => ({
+          id: 'c1',
+          ...data,
+        })),
+      },
+      registerEntry: { findFirst: jest.fn().mockResolvedValue(entry) },
+    };
+    const auditService = { diff: jest.fn().mockReturnValue([]), log: jest.fn() };
+    const service = new CoopsService(
+      prisma as never,
+      {} as never,
+      {} as never,
+      auditService as never,
+      {} as never,
+      { add: jest.fn() } as never,
+    );
+    return { service, prisma };
+  }
+
+  it('refuses to turn the flag on without register entries and saves nothing', async () => {
+    const { service, prisma } = build({ formalRegisterEnabled: false }, null);
+
+    const result = service.update('c1', {
+      formalRegisterEnabled: true,
+      name: 'Nieuwe naam',
+    } as never);
+
+    await expect(result).rejects.toBeInstanceOf(ConflictException);
+    await expect(result).rejects.toThrow(
+      'Register not initialised for this coop; run the backfill first',
+    );
+    expect(prisma.registerEntry.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { coopId: 'c1' } }),
+    );
+    expect(prisma.coop.update).not.toHaveBeenCalled();
+  });
+
+  it('turns the flag on once the register has an entry', async () => {
+    const { service, prisma } = build({ formalRegisterEnabled: false }, { id: 'e1' });
+
+    await service.update('c1', { formalRegisterEnabled: true } as never);
+
+    expect(prisma.coop.update.mock.calls[0][0].data.formalRegisterEnabled).toBe(true);
+  });
+
+  it('keeps an already enabled flag on without checking the register', async () => {
+    const { service, prisma } = build({ formalRegisterEnabled: true }, null);
+
+    await service.update('c1', { formalRegisterEnabled: true, name: 'X' } as never);
+
+    expect(prisma.registerEntry.findFirst).not.toHaveBeenCalled();
+    expect(prisma.coop.update).toHaveBeenCalled();
+  });
+
+  it('always allows turning the flag off', async () => {
+    const { service, prisma } = build({ formalRegisterEnabled: true }, null);
+
+    await service.update('c1', { formalRegisterEnabled: false } as never);
+
+    expect(prisma.registerEntry.findFirst).not.toHaveBeenCalled();
+    expect(prisma.coop.update.mock.calls[0][0].data.formalRegisterEnabled).toBe(false);
+  });
+});

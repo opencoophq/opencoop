@@ -2749,8 +2749,9 @@
     "description": "The share register on a reference date, with the history behind each member and PDF extracts.",
     "settings": {
       "title": "Formal share register",
-      "description": "Shows the share register on a reference date, with PDF extracts. Entries are recorded in the background whether or not this is on.",
-      "enabled": "Enable the formal share register"
+      "description": "Shows the share register page on a reference date, with PDF extracts. This can be turned on once an operator has initialised the register (backfill). From then on, every operation is recorded in the register.",
+      "enabled": "Enable the formal share register",
+      "notInitialised": "The share register of this cooperative has not been initialised yet. An operator must run the backfill before the formal share register can be turned on. No settings were saved."
     },
     "referenceDate": "Reference date",
     "includeFormer": "Include former members",

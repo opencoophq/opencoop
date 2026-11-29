@@ -557,6 +557,21 @@ export class CoopsService {
       throw new NotFoundException('Cooperative not found');
     }
 
+    // The register starts only with the explicit backfill. Showing the register
+    // screens before that would show an empty register, so refuse the whole save.
+    // Entries are never deleted, so an initialised register stays initialised.
+    if (updateCoopDto.formalRegisterEnabled === true && !coop.formalRegisterEnabled) {
+      const entry = await this.prisma.registerEntry.findFirst({
+        where: { coopId: id },
+        select: { id: true },
+      });
+      if (!entry) {
+        throw new ConflictException(
+          'Register not initialised for this coop; run the backfill first',
+        );
+      }
+    }
+
     const data: Record<string, unknown> = { ...updateCoopDto };
     if (Array.isArray(data.volunteerInterests)) {
       data.volunteerInterests = sanitizeInterestTags(data.volunteerInterests as string[]);

@@ -84,7 +84,9 @@ The same code runs in four places, so it is idempotent:
 A coop's register is **initialised** once it has at least one entry. Only the explicit
 backfill initialises it. Live writes and the nightly job skip a coop without entries, and
 the extract endpoint answers `409 Conflict` for it. `Coop.formalRegisterEnabled` (default
-`false`) only controls whether the new screens, reports and PDF extracts are shown.
+`false`) only controls whether the new screens, reports and PDF extracts are shown. It can
+be turned on only for an initialised register: before that, a settings save that turns it on
+answers `409 Conflict` and saves nothing. Turning it off is always allowed.
 
 ### Correction cap
 

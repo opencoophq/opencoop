@@ -2749,8 +2749,9 @@
     "description": "Het aandelenregister op een peildatum, met de geschiedenis per vennoot en PDF-uittreksels.",
     "settings": {
       "title": "Formeel aandelenregister",
-      "description": "Toont het aandelenregister op een peildatum, met PDF-uittreksels. Inschrijvingen worden altijd op de achtergrond bijgehouden, ook als dit uit staat.",
-      "enabled": "Formeel aandelenregister inschakelen"
+      "description": "Toont de pagina met het aandelenregister op een peildatum, met PDF-uittreksels. Dit kan ingeschakeld worden zodra een operator het register heeft opgestart (backfill). Vanaf dan wordt elke verrichting in het register ingeschreven.",
+      "enabled": "Formeel aandelenregister inschakelen",
+      "notInitialised": "Het aandelenregister van deze coöperatie is nog niet opgestart. Een operator moet eerst de historiek inladen (backfill) voor het formeel aandelenregister ingeschakeld kan worden. Er werden geen instellingen bewaard."
     },
     "referenceDate": "Peildatum",
     "includeFormer": "Ook oud-vennoten tonen",
