@@ -27,19 +27,19 @@ meeting's **record date** (peildatum), not from the current registrations.
 Per coop, in `Coop` (admin settings, section "General meeting"). Changing them needs
 `canManageSettings`, like every other coop setting.
 
-| Field                      | Type                                       | Default                  | Meaning                                                                        |
-| -------------------------- | ------------------------------------------ | ------------------------ | ------------------------------------------------------------------------------ |
-| `votingCapEnabled`         | Boolean                                    | `false`                  | Apply the voting cap.                                                          |
-| `votingCapPercent`         | Decimal(5,2)                               | `10.00`                  | The cap, in percent. Allowed: more than 0, at most 100.                        |
-| `votingCapBasis`           | `PRESENT_OR_REPRESENTED` \| `ALL_VOTES`    | `PRESENT_OR_REPRESENTED` | The denominator: votes present or represented, or every vote in the coop.      |
-| `votingCapIncludesProxies` | Boolean                                    | `true`                   | Count proxy votes together with the holder's own votes.                        |
-| `suspendVotesOnUnpaidCall` | Boolean                                    | `false`                  | Art. 6:41: no vote on voting shares with an unpaid called contribution.         |
+| Field                      | Type                                    | Default                  | Meaning                                                                   |
+| -------------------------- | --------------------------------------- | ------------------------ | ------------------------------------------------------------------------- |
+| `votingCapEnabled`         | Boolean                                 | `false`                  | Apply the voting cap.                                                     |
+| `votingCapPercent`         | Decimal(5,2)                            | `10.00`                  | The cap, in percent. Allowed: more than 0, at most 100.                   |
+| `votingCapBasis`           | `PRESENT_OR_REPRESENTED` \| `ALL_VOTES` | `PRESENT_OR_REPRESENTED` | The denominator: votes present or represented, or every vote in the coop. |
+| `votingCapIncludesProxies` | Boolean                                 | `true`                   | Count proxy votes together with the holder's own votes.                   |
+| `suspendVotesOnUnpaidCall` | Boolean                                 | `false`                  | Art. 6:41: no vote on voting shares with an unpaid called contribution.   |
 
 Per meeting, in `Meeting`:
 
-| Field        | Type               | Default | Meaning                                                                 |
-| ------------ | ------------------ | ------- | ----------------------------------------------------------------------- |
-| `recordDate` | Date (`@db.Date`)  | `null`  | The peildatum. `null` means the meeting day (Europe/Brussels) of `scheduledAt`. |
+| Field        | Type              | Default | Meaning                                                                         |
+| ------------ | ----------------- | ------- | ------------------------------------------------------------------------------- |
+| `recordDate` | Date (`@db.Date`) | `null`  | The peildatum. `null` means the meeting day (Europe/Brussels) of `scheduledAt`. |
 
 "Statutory voting rules active" means `votingCapEnabled` or `suspendVotesOnUnpaidCall` is
 on. The API refuses to turn either on while `formalRegisterEnabled` is off (`409`): without
@@ -66,37 +66,45 @@ All steps run in `voting-rules.ts`, a pure module without database access. The s
 
 For each shareholder `s`, from `basis`:
 
-| Value          | `PER_SHARE`                                       | `PER_SHAREHOLDER`                                  |
-| -------------- | ------------------------------------------------- | -------------------------------------------------- |
-| `raw(s)`       | `votingShares`                                    | `1` if `votingShares > 0`, else `0`                |
-| `eligible(s)`  | `fullyPaidVotingShares` if suspension on, else `raw` | `1` if suspension is off and `raw = 1`, or if suspension is on and `fullyPaidVotingShares > 0`; else `0` |
+| Value         | `PER_SHARE`                                          | `PER_SHAREHOLDER`                                                                                        |
+| ------------- | ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `raw(s)`      | `votingShares`                                       | `1` if `votingShares > 0`, else `0`                                                                      |
+| `eligible(s)` | `fullyPaidVotingShares` if suspension on, else `raw` | `1` if suspension is off and `raw = 1`, or if suspension is on and `fullyPaidVotingShares > 0`; else `0` |
 
 A shareholder who is not in `basis` with `isMember = true` (no share on the record day)
 gets `raw = eligible = 0`.
 
 Reason codes on a vote (zero or more):
 
-| Code              | When                                                             |
-| ----------------- | ---------------------------------------------------------------- |
-| `NOT_A_MEMBER`    | No share on the record day.                                      |
-| `NO_VOTING_CLASS` | Member, but no share in a class with `hasVotingRights`.          |
-| `UNPAID_CALL`     | Suspension on and `eligible < raw`.                              |
-| `CAPPED`          | Cap on and `capped < eligible`.                                  |
+| Code              | When                                                    |
+| ----------------- | ------------------------------------------------------- |
+| `NOT_A_MEMBER`    | No share on the record day.                             |
+| `NO_VOTING_CLASS` | Member, but no share in a class with `hasVotingRights`. |
+| `UNPAID_CALL`     | Suspension on and `eligible < raw`.                     |
+| `CAPPED`          | Cap on and `capped < eligible`.                         |
 
 ### 3.3 Who holds the votes (the "person" of the cap)
 
 - With `votingCapIncludesProxies = true`: the holder of `s` is the delegate of the active
-  proxy that `s` granted for this meeting, or `s` itself when `s` granted none.
+  proxy that `s` granted for this meeting, or `s` itself when `s` granted none. A chain is
+  followed to its end: A→B and B→C make C the holder of A and B. In a cycle, each
+  shareholder in the cycle holds itself.
 - With `votingCapIncludesProxies = false`: the holder of `s` is always `s`.
 
-`total(h)` = sum of `eligible(s)` over every `s` held by `h`. The total depends on what `h`
-holds, not on what or how many `h` votes, so the order and the split of the votes do not
-change the result.
+`total(h)` = sum of `eligible(s)` over every `s` held by `h` **that has a vote on this
+resolution** (abstentions included). The cap limits the votes a person casts
+("deelnemen aan de stemming"), so a proxy that is never used does not shrink the holder's
+own votes. The total does not depend on the order of the votes or on how they split over
+FOR, AGAINST, and ABSTAIN.
+
+The meeting preview (`GET :id/voting-weights`) has no resolution. It treats every present
+or represented shareholder as a voter, so it shows the strongest cap that can apply.
 
 ### 3.4 Denominator `D`
 
 - `PRESENT_OR_REPRESENTED`: sum of `eligible(s)` over the set
-  present ∪ {grantors whose delegate is present} ∪ voters on this resolution.
+  present ∪ {grantors whose direct delegate is present} ∪ voters on this resolution.
+  In a chain A→B→C with only C present, A counts in `D` only when A's vote is cast.
   A shareholder with a recorded vote counts as present or represented, so a meeting that
   skips check-in does not end with `D = 0`.
 - `ALL_VOTES`: sum of `eligible(s)` over every member on the record day.
@@ -121,20 +129,25 @@ capped(s)       = floor_6(eligible(s) × f(holder(s)))
 
 Worked example (`PER_SHARE`, cap 10 %, `PRESENT_OR_REPRESENTED`, proxies counted):
 
-| Shareholder      | Eligible | Holder | Present |
-| ---------------- | -------- | ------ | ------- |
-| A                | 30       | A      | yes     |
-| B (proxy to A)   | 10       | A      | —       |
-| C … L (10 rows)  | 6 each   | self   | yes     |
+| Shareholder     | Eligible | Holder | Present |
+| --------------- | -------- | ------ | ------- |
+| A               | 30       | A      | yes     |
+| B (proxy to A)  | 10       | A      | —       |
+| C … L (10 rows) | 6 each   | self   | yes     |
 
 `D` = 30 + 10 + 60 = 100, `L` = 10. `total(A)` = 40, `f(A)` = 0.25. A's own vote counts
 7.5, B's vote (cast by A) 2.5. Everyone else: `f = 1`, 6 each.
+
+If A votes and B's vote is not cast: `total(A)` = 30, `f(A)` = 1/3, A's vote counts 10.
 
 ### 3.6 When it is computed
 
 - `recordVotes`: after writing the votes, the service recomputes **every** vote of the
   resolution and the resolution totals. The values are provisional while the resolution is
   open: a check-in or a new vote can change `D`.
+- Changing any of the five settings while the coop has an open resolution with votes is
+  refused (`409`). Close those resolutions first. So one resolution is never counted under
+  two sets of rules.
 - `closeResolution`: one final computation, then the outcome. After close, nothing is
   recomputed. A later change of the settings or the register does not change a closed
   result.
@@ -185,10 +198,18 @@ Abstain` hold the sums of `eligible` (uncapped). The capped values are in the ne
 
 ## 5. API
 
-| Method | Route (under `admin/coops/:coopId/meetings`) | Returns                                                          |
-| ------ | -------------------------------------------- | ---------------------------------------------------------------- |
+In the record-votes dialog, while the rules are active, the admin can also record the vote
+of a grantor whose delegate is checked in. The vote is sent with `castViaProxyId`. With the
+rules off the dialog is unchanged.
+
+MCP: `update_coop_settings` accepts the five settings (same `409` rules, same permission
+`canManageSettings`). `create_meeting` and `update_meeting` accept `recordDate`.
+`record_votes` and `close_resolution` apply the rules like the admin routes.
+
+| Method | Route (under `admin/coops/:coopId/meetings`) | Returns                                                                                                   |
+| ------ | -------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
 | GET    | `:id/voting-weights`                         | Preview for the meeting: settings, record day, `D`, `L`, rows for present, represented, and proxy holders |
-| GET    | `:id/resolutions/:resId/votes`               | Votes of one resolution: choice, raw, eligible, capped, reasons, proxy holder |
+| GET    | `:id/resolutions/:resId/votes`               | Votes of one resolution: choice, raw, eligible, capped, reasons, proxy holder                             |
 
 Both use the meeting routes' existing guards and permission. Both return `404` for a
 meeting or resolution of another coop. `GET :id` returns the new `Resolution` and `Meeting`
@@ -226,26 +247,42 @@ a name or a choice. Sentry scrubbing is unchanged; the new fields hold numbers a
 
 ## 9. Open questions for Wouter and the board
 
-1. **Denominator.** Is "present or represented" counted before the cap (this build) or after?
-   Are suspended votes left out of it (this build)?
-2. **Rounding.** This build allows fractions of a vote (rounded down to 6 decimals). Do the
+Each item is a choice this build makes so that it can run. None of them is a legal
+conclusion.
+
+1. **Source and default.** The 10 % default follows the usual recognition condition (KB of
+   8 January 1962, art. 1, as worded in typical statuten). Check the exact text on Justel
+   and each coop's statuten.
+2. **Denominator.** "Present or represented" is counted before the cap and without
+   suspended votes. A recorded vote counts as present. Abstainers count in `D` and their
+   votes are capped too. Correct?
+3. **Cast or held.** The holder's total counts only votes cast on the resolution (this
+   build), not every proxy held. Correct?
+4. **Pro rata.** When a holder is above the cap, own and proxy votes shrink by the same
+   factor. So a delegate who votes FOR and a grantor's vote AGAINST both lose the same share.
+   Do the statuten prescribe another order (for example own votes first)?
+5. **Rounding.** This build allows fractions of a vote (rounded down to 6 decimals). Do the
    statuten or practice require whole votes (round down per holder)?
-3. **Proxies.** Does the cap count proxy votes with the holder's own votes (default on)? Is a
-   grantor who also attends in person still held by the delegate (this build: yes, while the
-   proxy is active)?
-4. **Who is one person.** The cap groups per shareholder record. Must it group natural
+6. **Proxies.** Count proxy votes with the holder's own votes (default on)? A grantor who
+   also attends in person stays held by the delegate while the proxy is active. A chain of
+   proxies (sub-delegation) is followed to its end: is sub-delegation allowed at all?
+7. **Who is one person.** The cap groups per shareholder record. Must it group natural
    persons who hold through several records (household, own company), or related legal
    persons?
-5. **Art. 6:41: "called".** OpenCoop has no capital calls. This build assumes that the full
+8. **Art. 6:41: "called".** OpenCoop has no capital calls. This build assumes that the full
    price of a share is due at subscription, so every unpaid part counts as called and due.
-   Is that right for each coop, or are deferred payments (niet-opgevraagd) possible? Is the
-   suspension per share (this build, `PER_SHARE`) and per member only when no voting share
-   is fully paid (this build, `PER_SHAREHOLDER`)?
-6. **Secret ballots.** A unique capped weight can identify a secret ballot (Q12 in #293).
-   Accept with documentation, round capped weights to whole votes, or forbid secret
-   ballots when the cap binds?
-7. **Record date.** May the board set a peildatum before the meeting day (Q-2 in #293)?
+   Are deferred payments (niet-opgevraagd) possible in some coop? The register pools
+   payments per class, so two half-paid shares make one fully paid voting share. Under
+   `PER_SHAREHOLDER` a member keeps the vote while one voting share is fully paid.
+9. **Record date.** May the board set a peildatum before the meeting day (Q-2 in #293)?
    Should a payment made after the record date but before the meeting lift the suspension?
-8. **Late registrations.** `ISSUE` is written at the first payment and dated
-   `registerDate`. Someone who subscribed before the record date and paid later counts on the
-   record day once the payment is known (`knownAt` = computation time).
+   A record date after the meeting day is accepted today.
+10. **Late registrations.** `knownAt` is the computation time. Someone who subscribed
+    before the record date and paid later counts on the record day once the payment is
+    known.
+11. **Deceased members.** The register reports `deceasedAt`, but this build counts their
+    votes like any other member's. Should they count (until the heirs are registered)?
+12. **Secret ballots.** A unique capped weight can identify a secret ballot (Q12 in #293).
+    Accept with documentation, round capped weights to whole votes, or forbid secret
+    ballots when the cap binds? For a secret round, the factor must be fixed at round open,
+    so "cast or held" (item 3) needs a separate answer there.
