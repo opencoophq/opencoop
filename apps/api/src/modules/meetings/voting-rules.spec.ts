@@ -41,15 +41,16 @@ const input = (over: Partial<VotingRulesInput>): VotingRulesInput => ({
 
 const M = 1_000_000n;
 
-/** The worked example of docs/meetings/voting-cap.md §3.5. */
-const workedExample = () => {
-  const others = ['C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L'];
-  return input({
-    basis: [member('A', 30), member('B', 10), ...others.map((id) => member(id, 6))],
-    present: ['A', ...others],
+const OTHERS = ['C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L'];
+
+/** The worked example of docs/meetings/voting-cap.md §3.5: everyone votes, A also for B. */
+const workedExample = () =>
+  input({
+    basis: [member('A', 30), member('B', 10), ...OTHERS.map((id) => member(id, 6))],
+    present: ['A', ...OTHERS],
     proxies: [{ grantorShareholderId: 'B', delegateShareholderId: 'A' }],
+    voters: ['A', 'B', ...OTHERS],
   });
-};
 
 describe('percentToBasisPoints', () => {
   it('turns a Decimal(5,2) percent into whole basis points', () => {
@@ -116,6 +117,7 @@ describe('computeVotingWeights — cap', () => {
       input({
         basis: [member('big', 50), member('s1', 25), member('s2', 25)],
         present: ['big', 's1', 's2'],
+        voters: ['big', 's1', 's2'],
         settings: { ...CAP_10, capBasisPoints: 3000 },
       }),
     );
@@ -127,7 +129,9 @@ describe('computeVotingWeights — cap', () => {
 
   it('changes nothing when everyone is under the cap', () => {
     const ids = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l'];
-    const r = computeVotingWeights(input({ basis: ids.map((id) => member(id, 3)), present: ids }));
+    const r = computeVotingWeights(
+      input({ basis: ids.map((id) => member(id, 3)), present: ids, voters: ids }),
+    );
     // D = 36, L = 3.6; every member holds 3.
     for (const id of ids) {
       expect(r.weights.get(id)!.cappedMillionths).toBe(3n * M);
@@ -163,6 +167,7 @@ describe('computeVotingWeights — cap', () => {
           member('o2', 3),
         ],
         present: ['X', 'o1', 'o2'],
+        voters: ['X', 'g1', 'g2', 'g3', 'o1', 'o2'],
         proxies: ['g1', 'g2', 'g3'].map((g) => ({
           grantorShareholderId: g,
           delegateShareholderId: 'X',
@@ -180,6 +185,7 @@ describe('computeVotingWeights — cap', () => {
       input({
         basis: [member('Y', 1), member('h1', 1), member('h2', 1), member('p', 7)],
         present: ['Y', 'p'],
+        voters: ['Y', 'h1', 'h2', 'p'],
         proxies: ['h1', 'h2'].map((g) => ({ grantorShareholderId: g, delegateShareholderId: 'Y' })),
       }),
     );
@@ -195,6 +201,7 @@ describe('computeVotingWeights — cap', () => {
       input({
         basis,
         present: ['H', 'z'],
+        voters: ['H', 'q1', 'q2', 'z'],
         proxies: ['q1', 'q2'].map((g) => ({ grantorShareholderId: g, delegateShareholderId: 'H' })),
         settings: { ...CAP_10, capBasisPoints: 1733 },
       }),
@@ -214,16 +221,142 @@ describe('computeVotingWeights — cap', () => {
       ...base,
       basis: [...base.basis].reverse(),
       present: [...base.present].reverse(),
+      voters: [...base.voters].reverse(),
+      proxies: [...base.proxies].reverse(),
     };
     const a = computeVotingWeights(base);
     const b = computeVotingWeights(shuffled);
-    // B casting its own vote (instead of A for B) changes neither D nor A's total.
-    const c = computeVotingWeights({ ...base, voters: ['B'] });
+    // Who casts B's vote (A for B, or B itself) is not an input: only the set of voters is.
     for (const id of ['A', 'B', 'C', 'L']) {
       expect(b.weights.get(id)).toEqual(a.weights.get(id));
-      expect(c.weights.get(id)).toEqual(a.weights.get(id));
     }
     expect(b.denominator).toBe(a.denominator);
+  });
+
+  it("uncast proxy does not reduce the holder's own capped weight", () => {
+    // Spec example, but B never votes: total(A) = 30, D = 100, L = 10, f(A) = 1/3.
+    const r = computeVotingWeights({ ...workedExample(), voters: ['A', ...OTHERS] });
+
+    expect(r.denominator).toBe(100);
+    expect(r.weights.get('A')).toMatchObject({ holderShareholderId: 'A', holderTotal: 30 });
+    expect(r.weights.get('A')!.cappedMillionths).toBe(10n * M);
+    expect(r.weights.get('A')!.factorMillionths).toBe(333_333n);
+  });
+
+  it("an uncast proxy alone leaves the holder's own vote uncapped", () => {
+    // A 6 votes, holds B's 30 by proxy; B does not vote. Without B: total(A) = 6 <= L.
+    const r = computeVotingWeights(
+      input({
+        basis: [member('A', 6), member('B', 30), member('P', 64)],
+        present: ['A', 'P'],
+        proxies: [{ grantorShareholderId: 'B', delegateShareholderId: 'A' }],
+        voters: ['A', 'P'],
+      }),
+    );
+    // D = 6 + 30 + 64 = 100 (B is represented), L = 10.
+    expect(r.weights.get('A')!.cappedMillionths).toBe(6n * M);
+    expect(r.weights.get('A')!.reasons).toEqual([]);
+  });
+
+  it('counts every voter in D, so no holder total exceeds what D counts', () => {
+    // Nobody checked in and a proxy whose delegate is absent: voters still enter D.
+    const cases: VotingRulesInput[] = [
+      workedExample(),
+      input({
+        basis: [member('A', 30), member('B', 10), member('C', 5)],
+        present: [],
+        proxies: [{ grantorShareholderId: 'B', delegateShareholderId: 'A' }],
+        voters: ['A', 'B', 'C'],
+      }),
+      input({
+        basis: [member('A', 30), member('B', 10), member('C', 5), member('Z', 99)],
+        present: ['C'],
+        proxies: [
+          { grantorShareholderId: 'A', delegateShareholderId: 'B' },
+          { grantorShareholderId: 'B', delegateShareholderId: 'C' },
+        ],
+        voters: ['A', 'B', 'C'],
+      }),
+    ];
+    for (const c of cases) {
+      const r = computeVotingWeights(c);
+      const voters = new Set(c.voters);
+      const eligibleOfVoters = [...voters].reduce((s, id) => s + r.weights.get(id)!.eligible, 0);
+      expect(eligibleOfVoters).toBeLessThanOrEqual(r.denominator);
+      const holders = new Map<string, number>();
+      for (const id of voters) {
+        const w = r.weights.get(id)!;
+        holders.set(w.holderShareholderId, w.holderTotal);
+      }
+      const sumOfTotals = [...holders.values()].reduce((s, t) => s + t, 0);
+      expect(sumOfTotals).toBe(eligibleOfVoters);
+      for (const t of holders.values()) expect(t).toBeLessThanOrEqual(r.denominator);
+    }
+  });
+
+  it('follows a proxy chain to the last delegate', () => {
+    // A -> B -> C: C holds A, B and itself.
+    const r = computeVotingWeights(
+      input({
+        basis: [member('A', 10), member('B', 10), member('C', 10), member('P', 70)],
+        present: ['C', 'P'],
+        proxies: [
+          { grantorShareholderId: 'A', delegateShareholderId: 'B' },
+          { grantorShareholderId: 'B', delegateShareholderId: 'C' },
+        ],
+        voters: ['A', 'B', 'C', 'P'],
+        settings: { ...CAP_10, capBasisPoints: 1500 },
+      }),
+    );
+    // D = 100 (A is a voter, B is represented by C), L = 15; total(C) = 30 -> f = 0.5.
+    for (const id of ['A', 'B', 'C']) {
+      expect(r.weights.get(id)).toMatchObject({ holderShareholderId: 'C', holderTotal: 30 });
+      expect(r.weights.get(id)!.cappedMillionths).toBe(5n * M);
+    }
+  });
+
+  it('lets every member of a proxy cycle hold itself', () => {
+    // A -> B -> C -> A is a cycle; D -> A leads into it and is held by A.
+    const r = computeVotingWeights(
+      input({
+        basis: ['A', 'B', 'C', 'D'].map((id) => member(id, 10)).concat(member('P', 60)),
+        present: ['A', 'B', 'C', 'P'],
+        proxies: [
+          { grantorShareholderId: 'A', delegateShareholderId: 'B' },
+          { grantorShareholderId: 'B', delegateShareholderId: 'C' },
+          { grantorShareholderId: 'C', delegateShareholderId: 'A' },
+          { grantorShareholderId: 'D', delegateShareholderId: 'A' },
+        ],
+        voters: ['A', 'B', 'C', 'D', 'P'],
+        settings: { ...CAP_10, capBasisPoints: 1500 },
+      }),
+    );
+    expect(r.weights.get('A')!.holderShareholderId).toBe('A');
+    expect(r.weights.get('B')!.holderShareholderId).toBe('B');
+    expect(r.weights.get('C')!.holderShareholderId).toBe('C');
+    expect(r.weights.get('D')!.holderShareholderId).toBe('A');
+    // D = 100, L = 15. total(A) = 20 -> 7.5 each; B and C hold 10 each, under L.
+    expect(r.weights.get('A')!.cappedMillionths).toBe(7_500_000n);
+    expect(r.weights.get('D')!.cappedMillionths).toBe(7_500_000n);
+    expect(r.weights.get('B')!.cappedMillionths).toBe(10n * M);
+  });
+
+  it('holds every shareholder itself when proxies are not counted, even in a chain', () => {
+    const r = computeVotingWeights(
+      input({
+        basis: [member('A', 10), member('B', 10), member('C', 10)],
+        present: ['C'],
+        proxies: [
+          { grantorShareholderId: 'A', delegateShareholderId: 'B' },
+          { grantorShareholderId: 'B', delegateShareholderId: 'C' },
+        ],
+        voters: ['A', 'B', 'C'],
+        settings: { ...CAP_10, includesProxies: false },
+      }),
+    );
+    for (const id of ['A', 'B', 'C']) {
+      expect(r.weights.get(id)!.holderShareholderId).toBe(id);
+    }
   });
 
   it('uses every vote in the coop as D with the ALL_VOTES basis', () => {
@@ -231,6 +364,7 @@ describe('computeVotingWeights — cap', () => {
       input({
         basis: [member('A', 20), member('absent', 180)],
         present: ['A'],
+        voters: ['A'],
         settings: { ...CAP_10, basis: 'ALL_VOTES' },
       }),
     );
@@ -248,6 +382,7 @@ describe('computeVotingWeights — cap', () => {
         basis: [member('del', 5), member('gr', 100), ...ids.map((id) => member(id, 1))],
         present: ['del', ...ids],
         proxies: [{ grantorShareholderId: 'gr', delegateShareholderId: 'del' }],
+        voters: ['del', 'gr', ...ids],
       }),
     );
     // D = 10 (del, gr, 8 others), L = 1. del holds 2 -> f = 0.5.
@@ -320,6 +455,7 @@ describe('computeVotingWeights — art. 6:41 suspension', () => {
       input({
         basis: [member('x', 50, 10), member('y', 40)],
         present: ['x', 'y'],
+        voters: ['x', 'y'],
         settings: { ...CAP_10, suspendOnUnpaidCall: true, capBasisPoints: 2000 },
       }),
     );

@@ -43,7 +43,10 @@ export interface VotingRulesInput {
   present: Iterable<string>;
   /** Proxies of this meeting with revokedAt = null. */
   proxies: readonly ActiveProxy[];
-  /** Shareholders with a vote on the resolution. */
+  /**
+   * Shareholders with a vote on the resolution (any choice, abstain included). They
+   * count in D, and only their votes count in a holder's total.
+   */
   voters: Iterable<string>;
   /** Extra shareholders that need a row in the result. */
   subjects?: Iterable<string>;
@@ -51,11 +54,14 @@ export interface VotingRulesInput {
 
 export interface ShareholderWeight {
   shareholderId: string;
-  /** Who holds this vote for the cap: the proxy delegate, or the shareholder itself. */
+  /**
+   * Who holds this vote for the cap: the end of the proxy chain (A -> B -> C gives C),
+   * or the shareholder itself. Each member of a proxy cycle holds itself.
+   */
   holderShareholderId: string;
   raw: number;
   eligible: number;
-  /** Sum of eligible weights held by the holder. */
+  /** Sum of the eligible weights of the voters held by the holder. */
   holderTotal: number;
   /** Cap factor of the holder in millionths, rounded down; MILLION when not capped. */
   factorMillionths: bigint;
@@ -143,6 +149,50 @@ function eligibilityOf(
 }
 
 /**
+ * The holder of every id: follow the active proxies to the end of the chain. On a cycle,
+ * each member of the cycle holds itself, and an id that leads into the cycle is held by
+ * the first cycle member its chain reaches.
+ */
+function proxyHolders(
+  ids: Iterable<string>,
+  delegateOf: ReadonlyMap<string, string>,
+): Map<string, string> {
+  const holder = new Map<string, string>();
+  for (const start of ids) {
+    if (holder.has(start)) continue;
+    const path: string[] = [];
+    const onPath = new Map<string, number>();
+    let current = start;
+    let end: string;
+    for (;;) {
+      const known = holder.get(current);
+      if (known !== undefined) {
+        end = known;
+        break;
+      }
+      const seenAt = onPath.get(current);
+      if (seenAt !== undefined) {
+        // Cycle: path[seenAt..] are its members; each holds itself.
+        for (const member of path.slice(seenAt)) holder.set(member, member);
+        path.length = seenAt;
+        end = current;
+        break;
+      }
+      onPath.set(current, path.length);
+      path.push(current);
+      const next = delegateOf.get(current);
+      if (next === undefined) {
+        end = current;
+        break;
+      }
+      current = next;
+    }
+    for (const id of path) holder.set(id, end);
+  }
+  return holder;
+}
+
+/**
  * Weights of every shareholder under the rules (spec §3.2–3.5). The result depends on
  * the sets in the input only, not on their order or on who casts which vote.
  */
@@ -180,10 +230,13 @@ export function computeVotingWeights(input: VotingRulesInput): VotingRulesResult
   }
   const eligibleOf = (id: string) => eligibility.get(id)?.eligible ?? 0;
 
-  const holderOf = (id: string) => (settings.includesProxies ? (delegateOf.get(id) ?? id) : id);
+  const holders = settings.includesProxies ? proxyHolders(ids, delegateOf) : null;
+  const holderOf = (id: string) => holders?.get(id) ?? id;
 
+  // Cast-based: only votes on this resolution count towards the holder's total, so an
+  // uncast proxy never shrinks the holder's own votes (spec §3.3).
   const totals = new Map<string, number>();
-  for (const id of ids) {
+  for (const id of voters) {
     const h = holderOf(id);
     totals.set(h, (totals.get(h) ?? 0) + eligibleOf(id));
   }

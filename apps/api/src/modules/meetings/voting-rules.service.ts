@@ -249,16 +249,23 @@ export class VotingRulesService {
       }),
     ]);
     const voters = voterRows.map((v) => v.shareholderId);
+    // The holder total is cast-based (only votes on the resolution count), and the
+    // preview has no resolution. So the preview treats everyone present or represented as
+    // a voter, as if every vote were cast: its holder totals are an upper bound of those
+    // of any single resolution.
+    const presentSet = new Set(present);
+    const represented = proxies
+      .filter((p) => presentSet.has(p.delegateShareholderId))
+      .map((p) => p.grantorShareholderId);
     const result = computeVotingWeights({
       basis: prepared.basis,
       votingWeight: prepared.votingWeight,
       settings: prepared.settings,
       present,
       proxies,
-      voters,
+      voters: new Set([...present, ...represented, ...voters]),
     });
 
-    const presentSet = new Set(present);
     const rowIds = new Set<string>([
       ...present,
       ...voters,
