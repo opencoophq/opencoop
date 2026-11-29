@@ -623,11 +623,14 @@ describe('CoopsService.update — formalRegisterEnabled needs an initialised reg
 describe('CoopsService.update — statutory voting rules need the register', () => {
   type CoopState = {
     formalRegisterEnabled: boolean;
+    registerInitialisedAt: Date | null;
     votingCapEnabled: boolean;
     suspendVotesOnUnpaidCall: boolean;
   };
+  // The register is initialised (Coop.registerInitialisedAt), but not switched on.
   const OFF: CoopState = {
     formalRegisterEnabled: false,
+    registerInitialisedAt: new Date('2026-11-29T10:00:00Z'),
     votingCapEnabled: false,
     suspendVotesOnUnpaidCall: false,
   };
@@ -647,7 +650,6 @@ describe('CoopsService.update — statutory voting rules need the register', () 
           ...data,
         })),
       },
-      registerEntry: { findFirst: jest.fn().mockResolvedValue({ id: 'e1' }) },
       // No open resolution with votes: the mid-vote guard lets these saves through.
       resolution: { findFirst: jest.fn().mockResolvedValue(null) },
     };
@@ -714,6 +716,35 @@ describe('CoopsService.update — statutory voting rules need the register', () 
     expect(prisma.coop.update).toHaveBeenCalled();
   });
 
+  it.each(['votingCapEnabled', 'suspendVotesOnUnpaidCall'])(
+    'refuses to turn the register and %s on together before the backfill',
+    async (field) => {
+      const { service, prisma } = build({ registerInitialisedAt: null });
+
+      const result = service.update('c1', { formalRegisterEnabled: true, [field]: true } as never);
+
+      await expect(result).rejects.toBeInstanceOf(ConflictException);
+      expect(prisma.coop.update).not.toHaveBeenCalled();
+    },
+  );
+
+  // A coop can have the switch on without the marker (set outside the app). The rules
+  // would then weigh every vote 0, so turning one on is refused until the backfill ran.
+  it.each(['votingCapEnabled', 'suspendVotesOnUnpaidCall'])(
+    'refuses to turn %s on while the register is on but not initialised',
+    async (field) => {
+      const { service, prisma } = build({
+        formalRegisterEnabled: true,
+        registerInitialisedAt: null,
+      });
+
+      const result = service.update('c1', { [field]: true } as never);
+
+      await expect(result).rejects.toBeInstanceOf(ConflictException);
+      expect(prisma.coop.update).not.toHaveBeenCalled();
+    },
+  );
+
   it('turns the rules and the register off together', async () => {
     const { service, prisma } = build({ formalRegisterEnabled: true, votingCapEnabled: true });
 
@@ -734,6 +765,7 @@ describe('CoopsService.update — statutory voting rules need the register', () 
 describe('CoopsService.update — no voting rule change while a vote is open', () => {
   const CURRENT = {
     formalRegisterEnabled: true,
+    registerInitialisedAt: new Date('2026-11-29T10:00:00Z'),
     votingCapEnabled: true,
     // Prisma returns Decimal; the service compares its numeric value.
     votingCapPercent: { toString: () => '10' },
@@ -752,7 +784,6 @@ describe('CoopsService.update — no voting rule change while a vote is open', (
           ...data,
         })),
       },
-      registerEntry: { findFirst: jest.fn().mockResolvedValue({ id: 'e1' }) },
       resolution: { findFirst: jest.fn().mockResolvedValue(openResolution) },
     };
     const auditService = { diff: jest.fn().mockReturnValue([]), log: jest.fn() };

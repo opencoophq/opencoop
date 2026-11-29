@@ -586,6 +586,15 @@ export class CoopsService {
       );
     }
 
+    // "Initialised" is the marker, not the switch: a register that never had its backfill
+    // weighs every vote 0. Refused only when a rule is turned on, like the switch above.
+    const ruleTurnedOn =
+      (updateCoopDto.votingCapEnabled === true && !coop.votingCapEnabled) ||
+      (updateCoopDto.suspendVotesOnUnpaidCall === true && !coop.suspendVotesOnUnpaidCall);
+    if (ruleTurnedOn && !coop.registerInitialisedAt) {
+      throw new ConflictException('Register not initialised for this coop; run the backfill first');
+    }
+
     // Open votes are recomputed until close; changing the rules in between would mix two
     // rule sets in one result. Only a real change of value is refused.
     const ruleChanged =
