@@ -32,7 +32,9 @@ describeDb('charge card payments under concurrency (database)', () => {
     await cleanupTestCoops(prisma);
     ogm = new OgmService(prisma as any);
     // PaymentsService is registration-only; a card payment must never reach it.
-    const payments = { addPayment: jest.fn(() => Promise.reject(new Error('addPayment called for a card'))) };
+    const payments = {
+      addPayment: jest.fn(() => Promise.reject(new Error('addPayment called for a card'))),
+    };
     matcher = new BankMatchingService(prisma as any, payments as any, ogm);
     bankImport = new BankImportService(prisma as any, {} as any, {} as any, matcher, ogm);
     const email = { sendChargeCardCoopNotice: jest.fn().mockResolvedValue(undefined) };
@@ -60,8 +62,13 @@ describeDb('charge card payments under concurrency (database)', () => {
   /** A card whose shareholder has a login, so ChargeCardsService.cancel accepts the caller. */
   const setupOwned = async () => {
     const owned = await setup();
-    const user = await prisma.user.create({ data: { email: `${owned.shareholder.id}@dbtest.invalid` } });
-    await prisma.shareholder.update({ where: { id: owned.shareholder.id }, data: { userId: user.id } });
+    const user = await prisma.user.create({
+      data: { email: `${owned.shareholder.id}@dbtest.invalid` },
+    });
+    await prisma.shareholder.update({
+      where: { id: owned.shareholder.id },
+      data: { userId: user.id },
+    });
     return { ...owned, userId: user.id };
   };
 
@@ -93,7 +100,13 @@ describeDb('charge card payments under concurrency (database)', () => {
 
       const [payment, cancel] = await Promise.allSettled([
         bankImport.manualMatch(coop.id, row.id, { chargeCardId: card.id }, userId),
-        transitionCard(prisma as any, { id: card.id }, { status: 'REQUESTED' }, { status: 'CANCELLED' }, 'cancel'),
+        transitionCard(
+          prisma as any,
+          { id: card.id },
+          { status: 'REQUESTED' },
+          { status: 'CANCELLED' },
+          'cancel',
+        ),
       ]);
 
       const after = await prisma.chargeCard.findUniqueOrThrow({ where: { id: card.id } });
@@ -123,8 +136,14 @@ describeDb('charge card payments under concurrency (database)', () => {
       const tx = { id: row.id, date: row.date, amount: 6, ogmCode: card.ogmCode };
 
       const [match, cancel] = await Promise.allSettled([
-        matcher.matchTransaction(coop.id, tx, undefined, true, target!),
-        transitionCard(prisma as any, { id: card.id }, { status: 'REQUESTED' }, { status: 'CANCELLED' }, 'cancel'),
+        matcher.matchTransaction(coop.id, tx, { targetOverride: target! }),
+        transitionCard(
+          prisma as any,
+          { id: card.id },
+          { status: 'REQUESTED' },
+          { status: 'CANCELLED' },
+          'cancel',
+        ),
       ]);
 
       expect(match.status).toBe('fulfilled');
@@ -133,7 +152,9 @@ describeDb('charge card payments under concurrency (database)', () => {
       const bank = await prisma.bankTransaction.findUniqueOrThrow({ where: { id: row.id } });
       if (after.status === 'CANCELLED') {
         expect(cancel.status).toBe('fulfilled');
-        expect((match as PromiseFulfilledResult<{ status: string }>).value.status).toBe('UNMATCHED');
+        expect((match as PromiseFulfilledResult<{ status: string }>).value.status).toBe(
+          'UNMATCHED',
+        );
         expect(cardPayments).toBe(0);
         expect(bank.matchStatus).toBe('UNMATCHED');
       } else {
@@ -150,7 +171,9 @@ describeDb('charge card payments under concurrency (database)', () => {
     const row = await bankRow(coop.id, 3);
     await bankImport.manualMatch(coop.id, row.id, { chargeCardId: card.id }, userId);
 
-    await expect(cards.cancel(shareholder.id, owner, card.id)).rejects.toBeInstanceOf(ConflictException);
+    await expect(cards.cancel(shareholder.id, owner, card.id)).rejects.toBeInstanceOf(
+      ConflictException,
+    );
     const after = await prisma.chargeCard.findUniqueOrThrow({ where: { id: card.id } });
     expect(after.status).toBe('REQUESTED');
   });
@@ -173,7 +196,8 @@ describeDb('charge card payments under concurrency (database)', () => {
       // the payment waits for the card lock gives a 409.
       const refused = (result: PromiseSettledResult<unknown>) =>
         result.status === 'rejected' &&
-        (result.reason instanceof ConflictException || result.reason instanceof BadRequestException);
+        (result.reason instanceof ConflictException ||
+          result.reason instanceof BadRequestException);
       expect([payment.status, cancel.status].sort()).toEqual(['fulfilled', 'rejected']);
       if (after.status === 'CANCELLED') {
         expect(cancel.status).toBe('fulfilled');
@@ -199,13 +223,13 @@ describeDb('charge card payments under concurrency (database)', () => {
     const result = await matcher.matchTransaction(
       coop.id,
       { id: row.id, date: row.date, amount: 6, ogmCode: card.ogmCode },
-      undefined,
-      true,
-      stale!,
+      { targetOverride: stale! },
     );
 
     expect(result.status).toBe('UNMATCHED');
     expect(await prisma.payment.count({ where: { chargeCardId: card.id } })).toBe(0);
-    expect((await prisma.bankTransaction.findUniqueOrThrow({ where: { id: row.id } })).matchStatus).toBe('UNMATCHED');
+    expect(
+      (await prisma.bankTransaction.findUniqueOrThrow({ where: { id: row.id } })).matchStatus,
+    ).toBe('UNMATCHED');
   });
 });

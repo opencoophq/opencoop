@@ -9,6 +9,8 @@ import { PontoProcessor } from './ponto.processor';
 import { PontoScheduler } from './ponto.scheduler';
 import { PontoController } from './ponto.controller';
 import { PontoAdminController } from './ponto.admin.controller';
+import { PontoWebhookVerifier } from './ponto-webhook.verifier';
+import { PONTO_REDIS_STORE, RedisPontoStore } from './ponto-redis.store';
 
 @Module({
   imports: [
@@ -18,7 +20,14 @@ import { PontoAdminController } from './ponto.admin.controller';
     EmailModule,
   ],
   controllers: [PontoController, PontoAdminController],
-  providers: [PontoClient, PontoService, PontoProcessor, PontoScheduler],
+  providers: [
+    { provide: PONTO_REDIS_STORE, useClass: RedisPontoStore },
+    PontoClient,
+    PontoService,
+    PontoWebhookVerifier,
+    PontoProcessor,
+    PontoScheduler,
+  ],
   exports: [PontoService],
 })
 export class PontoModule {}

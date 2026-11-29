@@ -17,6 +17,17 @@ original SemVer-style tags.
 
 ## [Unreleased]
 
+### Changed
+
+- **Ponto Connect: fixes before any sandbox or live hookup.** Ponto stays off: `Coop.pontoEnabled` still defaults to `false` and no credentials ship. AIS only.
+  - Webhooks are verified the way Isabel documents it: an RS512 JWT in the `Signature` header, public keys from `https://api.ibanity.com/webhooks/keys` (mTLS, cached 1 hour), `iss`, `aud` (= `PONTO_APPLICATION_ID`), `exp`, `iat`, a SHA-512 digest of the raw body, and `jti` replay protection. `PONTO_WEBHOOK_SIGNING_KEY` is gone. `transactionsUpdated`, account added/revoked and integration revoked events are handled.
+  - The Ponto organisation id is stored after consent. Disconnect revokes the integration (client access token + organisation id), so Isabel stops billing. If the revoke fails, the connection waits in `DISCONNECT_PENDING` and the daily health check retries it.
+  - A coop keeps and syncs every account it shared in Ponto (new table `ponto_accounts`, per-account sync switch), not only the first one.
+  - A polling fallback reads the last 7 days (`PONTO_POLL_LOOKBACK_DAYS`) at 02:30, 08:30, 14:30 and 20:30 Europe/Brussels. It shares deduplication with the webhook on the Ponto transaction id, so a booking never creates two payments.
+  - The 90-day limit now counts from the last refresh-token use, as Ponto defines it. A used connection does not expire; admins are asked to reauthorize only when refreshes fail.
+  - New per-coop rule `pontoAutoMatchRule`, default `EXACT_REMAINING`: Ponto books a payment only with a valid OGM of this coop and an amount equal to the open balance (or an open payment of the same amount). Everything else goes to the bank-import review queue. `ANY_AMOUNT` keeps the old behaviour. CSV import and rematch are unchanged.
+  - Audit log entries for Ponto auto-matches, connect, disconnect, expiry and settings changes, with ids and amounts only. Ponto logs and errors no longer contain IBANs or API response bodies.
+
 ### Fixed
 
 - **Migrations now produce the full schema.** Migration `20261123120000_catch_up_schema_drift` adds what `schema.prisma` had without a migration: the tables `audit_logs` and `refresh_tokens`, the columns `coops.apiKeyHash`/`apiKeyPrefix` and the four gift columns on `registrations`, and the `DocumentType` value `CORRESPONDENCE`. It renames the table `"WebAuthnCredential"` to `webauthn_credentials` in place (passkeys are kept), renames an old foreign key on `shareholder_emancipation_tokens`, drops four join-table indexes that the schema does not declare, and gives six role foreign keys the schema's actions. Every statement is idempotent. On acc and prod it changes only those foreign keys, indexes, and the name: deleting a role that only the legacy `coop_admins.roleId` or `admin_invitations.roleId` column still points to now clears that column instead of failing. The CI drift check now allows no drift at all; `prisma/migration-drift.baseline.sql` is gone.

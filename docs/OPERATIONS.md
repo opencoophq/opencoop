@@ -257,6 +257,82 @@ Risk:
 
 ---
 
+## Ponto Connect (Isabel) bank sync
+
+Ponto is **not live**. `Coop.pontoEnabled` defaults to `false`; only a system admin can switch it
+on per coop (System → Coops). Without `PONTO_*` values every Ponto call fails closed with a 503 and
+the scheduled jobs do nothing. AIS only: no payment initiation. Design and doc sources:
+`docs/plans/2026-11-29-ponto-go-live-gaps.md`.
+
+### Enable on acc with the sandbox app (later, when Isabel sandbox credentials exist)
+
+Never copy `deploy/docker-compose.yml` onto the host: the host file sets `name: opencoop-acc`,
+and a copy without it starts on new, empty volumes. Edit the host files line by line.
+
+1. Store the sandbox values in secret-broker / 1Password, never in the repo or this doc.
+2. Copy the sandbox certificate and private key to fsn1, for example
+   `~/opencoop/acc/ponto/certificate.pem` and `~/opencoop/acc/ponto/private_key.pem` (`chmod 600`).
+   Check that both files exist before the next step: a bind mount of a missing file creates an
+   empty directory.
+3. In `~/opencoop/acc/docker-compose.yml`, `api` service only:
+   - under `environment:` add the lines that are missing from the repo file:
+     `PONTO_CLIENT_ID`, `PONTO_CLIENT_SECRET`, `PONTO_APPLICATION_ID`, `PONTO_REDIRECT_URI`,
+     `PONTO_CERT_PATH`, `PONTO_KEY_PATH`, `PONTO_KEY_PASSPHRASE`, `PONTO_SANDBOX`,
+     `PONTO_POLL_LOOKBACK_DAYS` (each `NAME: ${NAME:-}`, as in the repo);
+   - under `volumes:` add two read-only mounts, for example
+     `- ./ponto/certificate.pem:/app/ponto/certificate.pem:ro` and the key likewise.
+4. In `~/opencoop/acc/.env` set the values: `PONTO_SANDBOX=true`,
+   `PONTO_CERT_PATH=/app/ponto/certificate.pem`, `PONTO_KEY_PATH=/app/ponto/private_key.pem`,
+   `PONTO_REDIRECT_URI=https://acc.opencoop.be/api/ponto/callback`, and the ids/secrets from step 1.
+5. `docker compose up -d --force-recreate api` in `~/opencoop/acc`. Never `docker compose down`.
+   The API log shows `mTLS dispatcher initialized`.
+6. In the Isabel Developer Portal (sandbox app): redirect URI as in step 4; webhook URL
+   `https://acc.opencoop.be/api/ponto/webhooks`; subscribe to `pontoConnect.account.transactionsCreated`,
+   `pontoConnect.account.transactionsUpdated`, `pontoConnect.integration.accountAdded`,
+   `pontoConnect.integration.accountRevoked` and `pontoConnect.integration.revoked`.
+7. Switch `pontoEnabled` on for one test coop, connect from Settings → Bank, and check the
+   webhook notification log in the portal shows `200`.
+
+### How it works
+
+- **Webhook verification.** Each webhook carries an RS512 JWT in the `Signature` header. The API
+  fetches the public keys from `https://api.ibanity.com/webhooks/keys` with the mTLS certificate
+  (cached 1 hour; an unknown `kid` triggers one refetch, at most once a minute), checks the
+  signature with RS512 only, then `iss` = `https://api.ibanity.com`, `aud` = `PONTO_APPLICATION_ID`,
+  `exp`/`iat` (30 s skew), the Base64 SHA-512 `digest` of the raw body, and stores the `jti` in
+  Redis to drop replays. There is no shared webhook secret. Sandbox and live use different keys;
+  the certificate selects them. Invalid → `401`; `PONTO_APPLICATION_ID` missing → `503`.
+- **Tenant resolution.** A webhook names a Ponto account and organisation. The account maps to
+  exactly one `ponto_accounts` row (unique Ponto account id) and so to one coop; the organisation
+  id must equal the connection's. Rows and matches only ever use that coop.
+- **Polling fallback.** At 02:30, 08:30, 14:30 and 20:30 Europe/Brussels (30 minutes after Ponto's
+  own background syncs) one job per hour slot reads each synced account's transactions back
+  `PONTO_POLL_LOOKBACK_DAYS` days (default 7). It never creates a Ponto synchronization (PSD2
+  allows that only with the customer present). The Ponto transaction id is unique in
+  `bank_transactions`, so a webhook and a poll that see the same booking store it once and book at
+  most one payment. With no active connection the job makes no HTTP call.
+- **Auto-match.** `autoMatchPayments` switches auto-booking on or off. `pontoAutoMatchRule`
+  defaults to `EXACT_REMAINING`: a payment is booked only for a valid OGM of the same coop and an
+  amount equal to the open balance (or an open payment with the same amount). Everything else stays
+  `UNMATCHED` in the bank-import review queue. `ANY_AMOUNT` books any positive amount on a valid OGM.
+  Every Ponto auto-match writes an audit log entry (`PONTO_AUTO_MATCH`, ids and amounts only).
+- **Refresh token.** It expires after 90 days **without use**. Each refresh rotates and stores
+  the new refresh token and moves `authExpiresAt` 90 days ahead. The daily 08:00 health check
+  refreshes active connections, so a used connection does not expire. When a refresh is refused,
+  the connection becomes `EXPIRED` and coop admins get one email to reauthorize.
+- **Disconnect and billing.** Isabel bills per integration until it is revoked, also when the
+  refresh token has expired. Disconnect takes a client access token and calls
+  `DELETE /ponto-connect/organizations/{organizationId}/integration` with the organisation id
+  stored at consent. If that fails, the connection stays in `DISCONNECT_PENDING` (no syncing) and
+  the daily health check retries until it succeeds. Check the Isabel portal after a disconnect.
+
+### Before live (prod)
+
+Live needs Isabel's go-live approval, the live application's credentials and certificate, and
+`PONTO_SANDBOX` unset or `false`. Repeat the steps above on `~/opencoop/prod` with live values.
+
+---
+
 ## Quick reference
 
 ```bash

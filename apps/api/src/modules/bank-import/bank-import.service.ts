@@ -1,4 +1,9 @@
-import { Injectable, NotFoundException, BadRequestException, ConflictException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  BadRequestException,
+  ConflictException,
+} from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RegistrationsService } from '../registrations/registrations.service';
 import { ShareholderStatusService } from '../shareholder-status/shareholder-status.service';
@@ -6,7 +11,10 @@ import { computeTotalPaid, extractOgmCode } from '@opencoop/shared';
 import { BankPreset, BANK_PRESETS } from './bank-presets';
 import { BankMatchingService } from './bank-matching.service';
 import { OgmService } from '../ogm/ogm.service';
-import { ChargeCardNotPayableError, recordChargeCardPayment } from '../charge-cards/charge-card-payments';
+import {
+  ChargeCardNotPayableError,
+  recordChargeCardPayment,
+} from '../charge-cards/charge-card-payments';
 import { toCents } from '../ogm/payment-target';
 
 @Injectable()
@@ -124,10 +132,18 @@ export class BankImportService {
     }
 
     const minDate = new Date(
-      Math.min(...rows.map((row) => new Date(row.date.getFullYear(), row.date.getMonth(), row.date.getDate()).getTime())),
+      Math.min(
+        ...rows.map((row) =>
+          new Date(row.date.getFullYear(), row.date.getMonth(), row.date.getDate()).getTime(),
+        ),
+      ),
     );
     const maxDate = new Date(
-      Math.max(...rows.map((row) => new Date(row.date.getFullYear(), row.date.getMonth(), row.date.getDate()).getTime())),
+      Math.max(
+        ...rows.map((row) =>
+          new Date(row.date.getFullYear(), row.date.getMonth(), row.date.getDate()).getTime(),
+        ),
+      ),
     );
     maxDate.setHours(23, 59, 59, 999);
 
@@ -221,13 +237,20 @@ export class BankImportService {
         },
       });
 
-      const result = await this.bankMatchingService.matchTransaction(coopId, {
-        id: bankTransaction.id,
-        date: row.date,
-        amount: row.amount,
-        referenceText: row.reference || null,
-        ogmCode,
-      }, importedById, true, ogmCode ? targets.get(ogmCode) : undefined);
+      const result = await this.bankMatchingService.matchTransaction(
+        coopId,
+        {
+          id: bankTransaction.id,
+          date: row.date,
+          amount: row.amount,
+          referenceText: row.reference || null,
+          ogmCode,
+        },
+        {
+          matchedByUserId: importedById,
+          targetOverride: ogmCode ? targets.get(ogmCode) : undefined,
+        },
+      );
       if (result.status === 'AUTO_MATCHED') matchedCount++;
       else unmatchedCount++;
     }
@@ -248,7 +271,8 @@ export class BankImportService {
     const date = transaction.date;
     const calendarDate = `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`;
     const amountInCents = Math.round(Number(transaction.amount) * 100);
-    const normalize = (value: string | null | undefined) => (value ?? '').trim().replace(/\s+/g, ' ');
+    const normalize = (value: string | null | undefined) =>
+      (value ?? '').trim().replace(/\s+/g, ' ');
     return JSON.stringify([
       calendarDate,
       amountInCents,
@@ -405,7 +429,9 @@ export class BankImportService {
   ) {
     const { registrationId, paymentId, chargeCardId } = target;
     if ([registrationId, paymentId, chargeCardId].filter(Boolean).length !== 1) {
-      throw new BadRequestException('Provide exactly one of registrationId, paymentId and chargeCardId');
+      throw new BadRequestException(
+        'Provide exactly one of registrationId, paymentId and chargeCardId',
+      );
     }
 
     const bankTx = await this.prisma.bankTransaction.findFirst({
@@ -469,7 +495,9 @@ export class BankImportService {
         throw new BadRequestException('Payment is already matched');
       }
       if (this.toCents(payment.amount) !== this.toCents(bankTx.amount)) {
-        throw new BadRequestException('Payment amount must exactly match the bank transaction amount');
+        throw new BadRequestException(
+          'Payment amount must exactly match the bank transaction amount',
+        );
       }
 
       // Claim both rows only while they are still free, so a concurrent link cannot be
@@ -577,7 +605,11 @@ export class BankImportService {
     let ignoredOutgoing = 0;
     if (outgoing.length > 0) {
       const result = await this.prisma.bankTransaction.updateMany({
-        where: { coopId, id: { in: outgoing.map((transaction) => transaction.id) }, matchStatus: 'UNMATCHED' },
+        where: {
+          coopId,
+          id: { in: outgoing.map((transaction) => transaction.id) },
+          matchStatus: 'UNMATCHED',
+        },
         data: { matchStatus: 'IGNORED' },
       });
       ignoredOutgoing = result.count;
@@ -588,7 +620,9 @@ export class BankImportService {
     let createdPayments = 0;
     let stillUnmatched = 0;
     for (const transaction of incoming) {
-      const result = await this.bankMatchingService.matchTransaction(coopId, transaction, matchedByUserId);
+      const result = await this.bankMatchingService.matchTransaction(coopId, transaction, {
+        matchedByUserId,
+      });
       if (result.linkedExisting) linkedExisting++;
       if (result.createdPayment) createdPayments++;
       if (result.status === 'UNMATCHED') stillUnmatched++;
@@ -618,7 +652,8 @@ export class BankImportService {
     toStatus: 'UNMATCHED' | 'IGNORED',
   ) {
     const uniqueIds = [...new Set(ids)];
-    if (uniqueIds.length === 0) return { [toStatus === 'IGNORED' ? 'ignored' : 'unignored']: 0, skipped: 0 };
+    if (uniqueIds.length === 0)
+      return { [toStatus === 'IGNORED' ? 'ignored' : 'unignored']: 0, skipped: 0 };
 
     const transactions = await this.prisma.bankTransaction.findMany({
       where: { coopId, id: { in: uniqueIds } },
