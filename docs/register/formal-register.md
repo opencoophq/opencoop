@@ -85,23 +85,70 @@ controls whether the new screens, reports and PDF extracts are shown.
 
 ## Backfill
 
-Run once per environment after the migration is deployed:
+Run once per environment after the migration is deployed. In the production image (working
+directory of the API container, `DATABASE_URL` set):
 
 ```bash
-pnpm --filter @opencoop/api register:backfill            # all coops
-pnpm --filter @opencoop/api register:backfill -- --coop <slug>
-pnpm --filter @opencoop/api register:backfill -- --dry-run
+node dist/scripts/register-backfill.js                         # all coops
+node dist/scripts/register-backfill.js --coop <slug>
+node dist/scripts/register-backfill.js --dry-run
+node dist/scripts/register-backfill.js --max-corrections 200   # default 50
+```
+
+Locally, the same flags after `--`:
+
+```bash
+pnpm --filter @opencoop/api register:backfill -- --coop <slug> --dry-run
 ```
 
 - Non-destructive: it only inserts into `register_entries`. Existing tables are read, not
-  changed.
+  changed. It starts no HTTP server, queue or cron.
+- Per coop it verifies the hash chain first. A broken chain is reported and the coop is
+  skipped. Then it syncs, verifies the chain again, and reconciles.
 - Author unknown: `actorType = UNKNOWN_BACKFILL`, `origin = BACKFILL`.
 - Numbers are assigned in chronological order of `effectiveDate` (ties: source creation
   time, then id).
 - Idempotent: a second run appends nothing.
+- `--dry-run` prints what would be appended and corrected, and writes nothing. It skips the
+  reconciliation.
+- More than `--max-corrections` corrections in one coop: nothing is written for that coop,
+  and the run fails.
 - It ends with a reconciliation per coop: shares and paid-in capital per class, and the
-  number of members, from the register versus the operational tables. A mismatch is
-  printed and the exit code is non-zero.
+  number of members, from the register (as of today) versus the operational tables. A
+  mismatch is printed and the exit code is non-zero. Output holds ids, slugs and counts
+  only, no personal data.
+- Exit code: 0 when every coop is in order; 1 on an error, a broken chain or a mismatch; 2
+  on bad arguments.
+
+## Hash chain format
+
+Each entry links to the one before it in the same coop:
+
+```text
+entryHash = sha256_hex( (previousHash ?? "") + "\n" + canonical(entry) )
+```
+
+`previousHash` is `NULL` for sequence number 1 (the empty string in the formula) and the
+previous entry's `entryHash` otherwise. `canonical(entry)` is compact JSON (no spaces) of an
+object with exactly these keys, in this order:
+
+`coopId`, `sequenceNumber`, `entryType`, `effectiveDate`, `recordedAt`, `shareholderId`,
+`counterpartyShareholderId`, `shareClassId`, `quantity`, `amount`, `paidInAmount`,
+`pricePerShare`, `lotId`, `counterpartyLotId`, `groupId`, `transferReason`,
+`correctsEntryId`, `note`, `actorType`, `actorUserId`, `origin`, `sourceType`, `sourceId`,
+`sourceRevision`.
+
+- `effectiveDate`: `YYYY-MM-DD`.
+- `recordedAt`: ISO 8601 in UTC with milliseconds, e.g. `2026-11-29T10:11:12.345Z`.
+- `amount`, `paidInAmount`, `pricePerShare`: strings with exactly 2 decimals, e.g.
+  `"100.00"`.
+- `sequenceNumber`, `quantity`, `sourceRevision`: JSON integers.
+- Empty values are JSON `null`, never left out.
+- The entry `id`, `previousHash` and `entryHash` are not part of `canonical(entry)`.
+
+Anyone with a copy of `register_entries` can recompute the chain in sequence order.
+`RegisterSyncService.verifyChain` does this and returns the first sequence number whose
+link or hash does not match. Code: `apps/api/src/modules/register/register-hash.ts`.
 
 ## Extracts (PDF)
 
