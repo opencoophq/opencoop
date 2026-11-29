@@ -103,6 +103,10 @@ reference (transfer), corrected register number (correction). Amounts are signed
 member's point of view. The member reference is the member number. The export holds no
 names, e-mail addresses or bank details.
 
+In the CSV files, a text cell that starts with `=`, `+`, `-`, `@`, a tab or a carriage
+return gets a leading `'`, so a spreadsheet does not run it as a formula. This applies to
+free text (class code, class name, coop name), not to numbers. The XLSX stores text as text.
+
 The summary holds the coop name, the period, the date rule, the register cut-off, the
 time of export, the reconciliation per class and in total, the status line, and totals
 per entry type.

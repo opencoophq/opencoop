@@ -374,9 +374,17 @@ function summaryRows(
   return rows;
 }
 
+/**
+ * Excel and LibreOffice run a CSV cell that starts with = + - @ (or a tab or carriage
+ * return) as a formula. Class codes, class names and the coop name are free text, so
+ * such a cell gets a leading quote. Numbers and money are typed cells and stay as they
+ * are. XLSX needs nothing: its text cells are stored as text.
+ */
+const csvSafeText = (text: string) => (/^[=+\-@\t\r]/.test(text) ? `'${text}` : text);
+
 function csvText(cell: Cell): string {
   if (cell === null) return '';
-  if (typeof cell === 'string') return cell;
+  if (typeof cell === 'string') return csvSafeText(cell);
   if (typeof cell === 'number') return String(cell);
   if ('day' in cell) return cell.day;
   return cell.money === null ? '' : cell.money.toFixed(2);
