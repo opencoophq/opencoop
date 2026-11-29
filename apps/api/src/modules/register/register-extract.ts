@@ -123,6 +123,26 @@ export function extractIdentity(s: ExtractShareholder): RegisterExtractIdentity 
   return { name: displayName(s), residence: city, companyNumber: null, registeredOffice: null };
 }
 
+/** The entry fields that decide who its parties are. */
+export type PartyEntry = Pick<
+  RegisterEntryView,
+  'id' | 'entryType' | 'shareholderId' | 'counterpartyShareholderId' | 'correctsEntryId'
+>;
+
+/**
+ * Parties of an entry as an extract prints them: `from` is the member, `to` the
+ * transferee of a TRANSFER. A correction normally copies its target's parties; fall
+ * back to the target if not. `type` is the act (for a correction: the reversed act).
+ */
+export function entryParties(e: PartyEntry, entryById: ReadonlyMap<string, PartyEntry>) {
+  const target = e.correctsEntryId ? entryById.get(e.correctsEntryId) : undefined;
+  return {
+    from: e.shareholderId ?? target?.shareholderId,
+    to: e.counterpartyShareholderId ?? target?.counterpartyShareholderId ?? null,
+    type: e.entryType === 'CORRECTION' ? (target?.entryType ?? null) : e.entryType,
+  };
+}
+
 const day = (d: Date | null): string | null => (d ? formatRegisterDay(toRegisterDay(d)) : null);
 
 /** Entry days are already register days (00:00 UTC); never shift them through a time zone. */
@@ -167,15 +187,7 @@ export function buildRegisterExtractContent(
     return { memberNumber: s?.memberNumber ?? null, name: s ? displayName(s) : '?' };
   };
 
-  // A correction normally copies its target's parties; fall back to the target if not.
-  const partiesOf = (e: RegisterEntryView) => {
-    const target = e.correctsEntryId ? entryById.get(e.correctsEntryId) : undefined;
-    return {
-      from: e.shareholderId ?? target?.shareholderId,
-      to: e.counterpartyShareholderId ?? target?.counterpartyShareholderId ?? null,
-      type: e.entryType === 'CORRECTION' ? (target?.entryType ?? null) : e.entryType,
-    };
-  };
+  const partiesOf = (e: RegisterEntryView) => entryParties(e, entryById);
 
   const historyOf = (shareholderId: string): RegisterExtractLine[] =>
     entries
