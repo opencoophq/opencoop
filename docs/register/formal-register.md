@@ -110,9 +110,9 @@ depends on it:
   would then block payments.
 - **Bounded wait.** The live sync gives up when the coop's register lock is not free
   within 5 seconds (`LIVE_LOCK_TIMEOUT_MS`), for example while the nightly job or an
-  extract holds it. That write then returns without a register entry. The limit is per
-  write: a bank import that books many payments while the lock is held waits up to 5
-  seconds for each of them.
+  extract holds it. That write then returns without a register entry. One live sync call
+  takes the lock once, for all its members together (a transfer has two), so the limit
+  is per call, not per member.
 - **Retry.** A skipped or failed live sync is retried by the nightly catch-up and by the
   sync that runs before every extract. Until then the register lacks that entry; an
   extract never does. The entry's `effectiveDate` comes from the source row, so a late
@@ -126,6 +126,16 @@ depends on it:
   `formalRegisterEnabled` is on or off. Turning the flag off and on again leaves no hole.
 - **Nothing before approval.** A registration in `PENDING` or `PENDING_PAYMENT`, and a
   SELL that is not `COMPLETED`, produce no entry.
+
+**Bulk paths.** The bank CSV import, the re-match of unmatched bank rows and the Ponto
+sync book many payments in one run. Their rows do not run the live hook: `matchTransaction`
+books the payment with `addPayment(…, { deferRegisterSync: true })` and returns the member
+in `registerShareholderId`. The bulk path collects these members and calls
+`syncAfterOperation` once after its loop, also when a row fails halfway. An import of N
+rows therefore waits at most one lock timeout, not N. When that sync fails or times out,
+nothing is written for any member of the run; the retry rules above apply. Single
+operations (a manual match, a payment added in the UI or through MCP) keep their own live
+sync.
 
 A new coop is initialised at creation: its first paid registration is written live, as
 entry 1. An existing coop that is not initialised yet needs one backfill run, also when it
