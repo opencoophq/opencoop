@@ -151,6 +151,15 @@ export class UpdateCoopDto {
 
   @ApiProperty({
     required: false,
+    description:
+      'Base the capital statement on the formal register and offer the accountant export (CSV/XLSX). Needs formalRegisterEnabled.',
+  })
+  @IsOptional()
+  @IsBoolean()
+  capitalExportEnabled?: boolean;
+
+  @ApiProperty({
+    required: false,
     description: 'Interest tags for volunteers. Empty uses the built-in defaults.',
     type: [String],
   })
