@@ -613,6 +613,7 @@ export class AuthService {
                 trialEndsAt: true,
                 chargeCardsEnabled: true,
                 volunteersEnabled: true,
+                formalRegisterEnabled: true,
                 channels: {
                   where: { isDefault: true },
                   select: { logoUrl: true },
@@ -746,6 +747,7 @@ export class AuthService {
           trialEndsAt: true,
           chargeCardsEnabled: true,
           volunteersEnabled: true,
+          formalRegisterEnabled: true,
           channels: { where: { isDefault: true }, select: { logoUrl: true }, take: 1 },
         },
         orderBy: { name: 'asc' },

@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { renderToBuffer } from '@react-pdf/renderer';
 import {
   AnnualOverviewReport,
@@ -9,6 +9,8 @@ import {
 import { Prisma } from '@opencoop/database';
 import React from 'react';
 import { PrismaService } from '../../prisma/prisma.service';
+import { HoldingsAsOfService } from '../register/holdings-as-of.service';
+import { parseRegisterDay, toRegisterDay } from '../register/register-dates';
 
 // ============================================================================
 // HELPER TYPES
@@ -143,7 +145,10 @@ export interface ShareholdersPerProject {
 
 @Injectable()
 export class ReportsService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private holdingsAsOf: HoldingsAsOfService,
+  ) {}
 
   // --------------------------------------------------------------------------
   // PRIVATE HELPERS
@@ -497,6 +502,14 @@ export class ReportsService {
   // --------------------------------------------------------------------------
 
   async getShareholderRegister(coopId: string, date?: string): Promise<ShareholderRegister> {
+    if (date) {
+      const coop = await this.prisma.coop.findUnique({
+        where: { id: coopId },
+        select: { formalRegisterEnabled: true },
+      });
+      if (coop?.formalRegisterEnabled) return this.getShareholderRegisterAsOf(coopId, date);
+    }
+
     const cutoff = date ? new Date(date) : undefined;
 
     const shareholders = await this.prisma.shareholder.findMany({
@@ -556,6 +569,50 @@ export class ReportsService {
     });
 
     return { shareholders: entries };
+  }
+
+  /**
+   * Formal register on: members on `date` and their holdings, rebuilt from
+   * register_entries (former members and later changes are handled correctly).
+   * shareCount is the register share count; totalValue the paid-in capital.
+   */
+  private async getShareholderRegisterAsOf(
+    coopId: string,
+    date: string,
+  ): Promise<ShareholderRegister> {
+    const asOf = registerDayOf(date);
+    const holdings = await this.holdingsAsOf.getHoldingsAsOf(coopId, asOf);
+    const byId = new Map(holdings.members.map((m) => [m.shareholderId, m]));
+    const shareholders = await this.prisma.shareholder.findMany({
+      where: { coopId, id: { in: [...byId.keys()] } },
+      select: {
+        id: true,
+        type: true,
+        firstName: true,
+        lastName: true,
+        companyName: true,
+        email: true,
+      },
+      orderBy: [{ lastName: 'asc' }, { firstName: 'asc' }, { companyName: 'asc' }],
+    });
+    return {
+      shareholders: shareholders.flatMap((sh) => {
+        const member = byId.get(sh.id);
+        if (!member) return [];
+        return [
+          {
+            name: this.getShareholderName(sh),
+            type: sh.type,
+            email: sh.email,
+            // A member on `date`, whatever the status is today.
+            status: 'ACTIVE',
+            shareCount: member.totalShares,
+            totalValue: member.totalPaidInAmount,
+            joinDate: member.memberSince ?? asOf,
+          },
+        ];
+      }),
+    };
   }
 
   // --------------------------------------------------------------------------
@@ -1018,5 +1075,16 @@ export class ReportsService {
     }
 
     return renderToBuffer(element as any) as Promise<Buffer>;
+  }
+}
+
+/** A report `date` (YYYY-MM-DD, or any parseable date) as a register day. */
+function registerDayOf(date: string): Date {
+  try {
+    return /^\d{4}-\d{2}-\d{2}$/.test(date)
+      ? parseRegisterDay(date)
+      : toRegisterDay(new Date(date));
+  } catch {
+    throw new BadRequestException('date must be a valid day in the form YYYY-MM-DD');
   }
 }

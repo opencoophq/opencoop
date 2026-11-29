@@ -33,6 +33,11 @@ export function maskShareholderListPII(result: any) {
   return result;
 }
 
+/** The label that replaces a shareholder's name for an admin without canViewPII. */
+export function maskedShareholderName(memberNumber: number | null, shareholderId: string): string {
+  return `Aandeelhouder #${memberNumber || shareholderId.slice(-4)}`;
+}
+
 /**
  * Masks a row that references a shareholder (for example a charge card) for
  * an admin without canViewPII. The name gets the same label scheme as
@@ -48,7 +53,7 @@ export function maskShareholderRowPII<
 >(row: T): T {
   return {
     ...row,
-    shareholderName: `Aandeelhouder #${row.shareholderNumber || row.shareholderId.slice(-4)}`,
+    shareholderName: maskedShareholderName(row.shareholderNumber, row.shareholderId),
     shareholderEmail: row.shareholderEmail ? '***' : null,
   };
 }

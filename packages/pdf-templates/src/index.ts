@@ -17,3 +17,20 @@ export { VolmachtFormPdf, type VolmachtFormProps } from './templates/volmacht-fo
 export { AttendanceSheetPdf, type AttendanceSheetProps } from './templates/attendance-sheet';
 export { MeetingMinutesPdf, type MeetingMinutesPdfProps } from './templates/meeting-minutes';
 export { BallotSheetPdf, type BallotSheetProps } from './templates/ballot-sheet';
+export {
+  RegisterExtract,
+  REGISTER_EXTRACT_STRINGS,
+  REGISTER_EXTRACT_LOCALES,
+} from './templates/register-extract';
+export type {
+  RegisterExtractProps,
+  RegisterExtractContent,
+  RegisterExtractClass,
+  RegisterExtractMember,
+  RegisterExtractLine,
+  RegisterExtractHolding,
+  RegisterExtractIdentity,
+  RegisterExtractLocale,
+  RegisterExtractEntryType,
+  RegisterExtractStrings,
+} from './templates/register-extract';

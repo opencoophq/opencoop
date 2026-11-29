@@ -49,21 +49,21 @@ describe('scrubValue', () => {
     const out = scrubValue({
       email: 'a@b.be',
       password: 'x',
-      nested: { iban: 'BE68539007547034', note: 'mail me at a@b.be', count: 3 },
+      nested: { iban: 'BE68539007547034', text: 'mail me at a@b.be', count: 3 },
       list: ['c@d.be', 7],
     });
     expect(out).toEqual({
       email: FILTERED,
       password: FILTERED,
-      nested: { iban: FILTERED, note: `mail me at ${FILTERED}`, count: 3 },
+      nested: { iban: FILTERED, text: `mail me at ${FILTERED}`, count: 3 },
       list: [FILTERED, 7],
     });
   });
 
   it('survives cycles and deep nesting', () => {
-    const a: Record<string, unknown> = { note: 'x' };
+    const a: Record<string, unknown> = { text: 'x' };
     a.self = a;
-    expect(scrubValue(a)).toEqual({ note: 'x', self: FILTERED });
+    expect(scrubValue(a)).toEqual({ text: 'x', self: FILTERED });
   });
 
   it('passes null, undefined and numbers through', () => {
@@ -74,12 +74,67 @@ describe('scrubValue', () => {
   });
 });
 
+describe('scrubValue share register keys', () => {
+  it('masks the personal fields of register entries and extracts', () => {
+    const out = scrubValue({
+      note: 'erfenis van tante',
+      notes: 'x',
+      holder: 'Jana Voorbeeld',
+      identity: { name: 'Jana Voorbeeld', residence: 'Gent' },
+      residence: 'Gent',
+      registeredOffice: 'Liège',
+      registered_office: 'Liège',
+      companyName: 'Fictief Bouw BV',
+      company_name: 'Fictief Bouw BV',
+      shareholderName: 'Jana Voorbeeld',
+      holderName: 'Jana Voorbeeld',
+      counterpartyName: 'Lou Voorbeeld',
+      memberName: 'Lou Voorbeeld',
+      displayName: 'Lou Voorbeeld',
+      counterparty: { memberNumber: 3, name: 'Lou Voorbeeld' },
+    }) as Record<string, unknown>;
+    for (const key of [
+      'note',
+      'notes',
+      'holder',
+      'identity',
+      'residence',
+      'registeredOffice',
+      'registered_office',
+      'companyName',
+      'company_name',
+      'shareholderName',
+      'holderName',
+      'counterpartyName',
+      'memberName',
+      'displayName',
+    ]) {
+      expect(out[key]).toBe(FILTERED);
+    }
+    expect(out.counterparty).toEqual({ memberNumber: 3, name: FILTERED });
+  });
+
+  it('keeps register ids, numbers and class codes readable', () => {
+    const row = {
+      shareholderId: 'cm3x9y0abc0001lq08hzk1k2',
+      counterpartyShareholderId: 'cm3x9y0abc0002lq08hzk1k2',
+      holders: 2,
+      shareClassCode: 'A',
+      memberNumber: 7,
+      notEnabled: true,
+      contentHash: 'ab'.repeat(32),
+      sequenceNumber: 12,
+    };
+    expect(scrubValue(row)).toEqual(row);
+  });
+});
+
 describe('scrubValue edge cases', () => {
   it('scrubs an object referenced twice, both times', () => {
-    const shared = { note: 'a@b.be' };
+    const shared = { text: 'a@b.be' };
     expect(scrubValue({ a: shared, b: shared })).toEqual({
-      a: { note: FILTERED },
-      b: { note: FILTERED },
+      a: { text: FILTERED },
+      b: { text: FILTERED },
     });
   });
 

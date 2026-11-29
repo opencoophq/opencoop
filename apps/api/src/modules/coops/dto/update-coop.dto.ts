@@ -119,6 +119,14 @@ export class UpdateCoopDto {
 
   @ApiProperty({
     required: false,
+    description: 'Show the formal share register screens and PDF extracts (WVV 6:24/6:25).',
+  })
+  @IsOptional()
+  @IsBoolean()
+  formalRegisterEnabled?: boolean;
+
+  @ApiProperty({
+    required: false,
     description: 'Interest tags for volunteers. Empty uses the built-in defaults.',
     type: [String],
   })
