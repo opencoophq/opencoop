@@ -277,6 +277,8 @@ export class AuthService {
             plan: coopPlan,
             trialEndsAt,
             ogmPrefix,
+            // No history yet, so the register is complete from the start: no backfill.
+            registerInitialisedAt: new Date(),
           },
         });
 

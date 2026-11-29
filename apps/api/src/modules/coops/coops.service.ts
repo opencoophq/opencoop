@@ -466,6 +466,8 @@ export class CoopsService {
         data: {
           ...createCoopDto,
           ogmPrefix,
+          // No history yet, so the register is complete from the start: no backfill.
+          registerInitialisedAt: new Date(),
         },
       });
 
@@ -557,19 +559,15 @@ export class CoopsService {
       throw new NotFoundException('Cooperative not found');
     }
 
-    // The register starts only with the explicit backfill. Showing the register
-    // screens before that would show an empty register, so refuse the whole save.
-    // Entries are never deleted, so an initialised register stays initialised.
-    if (updateCoopDto.formalRegisterEnabled === true && !coop.formalRegisterEnabled) {
-      const entry = await this.prisma.registerEntry.findFirst({
-        where: { coopId: id },
-        select: { id: true },
-      });
-      if (!entry) {
-        throw new ConflictException(
-          'Register not initialised for this coop; run the backfill first',
-        );
-      }
+    // An existing coop's register starts with the explicit backfill, which sets
+    // registerInitialisedAt. Showing the register screens before that would show an
+    // incomplete register, so refuse the whole save. The marker is never cleared.
+    if (
+      updateCoopDto.formalRegisterEnabled === true &&
+      !coop.formalRegisterEnabled &&
+      !coop.registerInitialisedAt
+    ) {
+      throw new ConflictException('Register not initialised for this coop; run the backfill first');
     }
 
     const data: Record<string, unknown> = { ...updateCoopDto };
