@@ -82,12 +82,20 @@ The same code runs in four places, so it is idempotent:
 3. **Before an extract**: the same catch-up sync, so an extract is never stale.
 4. **Backfill**: the one-off migration of history (below).
 
-A coop's register is **initialised** once it has at least one entry. Only the explicit
-backfill initialises it. Live writes and the nightly job skip a coop without entries, and
-the extract endpoint answers `409 Conflict` for it. `Coop.formalRegisterEnabled` (default
-`false`) only controls whether the new screens, reports and PDF extracts are shown. It can
-be turned on only for an initialised register: before that, a settings save that turns it on
-answers `409 Conflict` and saves nothing. Turning it off is always allowed.
+A coop's register is **initialised** once `Coop.registerInitialisedAt` is set. The marker
+means: the register holds the coop's whole history, so live writes can start. Two places
+set it, and nothing clears it:
+
+- **Coop creation** (`CoopsService.create`, self-signup in `AuthService.onboard`): a new
+  coop has no history, so its register starts empty and needs no backfill.
+- **The backfill CLI**, for an existing coop, after a clean run (see Backfill).
+
+Live writes and the nightly job skip a coop without the marker, even when it has entries.
+The extract endpoint answers `409 Conflict` for it, and the holdings endpoint reports
+`registerInitialised: false`. `Coop.formalRegisterEnabled` (default `false`) only controls
+whether the new screens, reports and PDF extracts are shown. It can be turned on only for an
+initialised register: before that, a settings save that turns it on answers `409 Conflict`
+and saves nothing. Turning it off is always allowed.
 
 ### Write policy
 
@@ -107,17 +115,19 @@ depends on it:
   sync that runs before every extract. Until then the register lacks that entry; an
   extract never does. The entry's `effectiveDate` comes from the source row, so a late
   write changes only `recordedAt` and the sequence number.
-- **Only after the backfill.** A coop without entries gets no live write and no nightly
-  write. There are no gaps in the numbering: the backfill writes the whole history in
-  one transaction, and the insert trigger accepts only `previous + 1`.
+- **Only after initialisation.** A coop without `registerInitialisedAt` gets no live write
+  and no nightly write. Entries alone do not count: a backfill whose reconciliation failed
+  leaves entries but no marker. There are no gaps in the numbering: the backfill writes
+  the whole history in one transaction, and the insert trigger accepts only
+  `previous + 1`.
 - **Independent of the feature flag.** Once initialised, the register is written whether
   `formalRegisterEnabled` is on or off. Turning the flag off and on again leaves no hole.
 - **Nothing before approval.** A registration in `PENDING` or `PENDING_PAYMENT`, and a
   SELL that is not `COMPLETED`, produce no entry.
 
-A new coop, and a coop that had no registration at the time of the backfill, has no
-entries and is therefore not initialised. An operator runs the backfill for it once it has
-its first paid registration. See the open questions.
+A new coop is initialised at creation: its first paid registration is written live, as
+entry 1. An existing coop that is not initialised yet needs one backfill run, also when it
+has no registrations (the run then writes no entries and sets the marker).
 
 ### Correction cap
 
@@ -131,16 +141,18 @@ logs an error. An operator checks the change, then runs the backfill CLI with
 
 ## Backfill
 
-The register of a coop starts with this explicit backfill. Before it, live writes and the
-nightly job skip the coop. Nothing is lost: the backfill derives every entry from the source
-rows.
+The register of an existing coop starts with this explicit backfill. Before it, live writes
+and the nightly job skip the coop. Nothing is lost: the backfill derives every entry from the
+source rows. A coop created after the marker was introduced needs no backfill.
 
 Operator procedure, per coop:
 
 1. Run `--dry-run` on a restored copy of the production database. Check the planned
    counts. `--dry-run` does not reconcile.
 2. Run it for real (on production).
-3. Check the reconciliation in the output. A mismatch needs an explanation before step 4.
+3. Check the reconciliation in the output. A clean run sets `registerInitialisedAt`
+   (output: `register initialised`). A mismatch leaves the marker unset: fix the source
+   rows, then run again.
 4. Turn on `formalRegisterEnabled` for the coop.
 
 In the production image (working directory of the API container, `DATABASE_URL` set):
@@ -166,8 +178,11 @@ pnpm --filter @opencoop/api register:backfill -- --coop <slug> --dry-run
 - Numbers are assigned in chronological order of `effectiveDate` (ties: source creation
   time, then id).
 - Idempotent: a second run appends nothing.
-- `--dry-run` prints what would be appended and corrected, and writes nothing. It skips the
-  reconciliation.
+- Sets `Coop.registerInitialisedAt` when the coop's chain is valid before and after the
+  sync and the reconciliation is clean, and only while the marker is still empty: a later
+  run keeps the first timestamp.
+- `--dry-run` prints what would be appended and corrected, and writes nothing, the marker
+  included. It skips the reconciliation.
 - More than `--max-corrections` corrections in one coop: nothing is written for that coop,
   and the run fails.
 - It ends with a reconciliation per coop: shares and paid-in capital per class, and the
@@ -185,6 +200,12 @@ default, no table rewrite). It changes and deletes no existing row. The triggers
 two new tables only, so existing writes are not affected. The new tables are empty at
 deploy time, so the foreign keys validate at once.
 
+Migration `20261129121000_register_initialised_at` adds the nullable column
+`coops.registerInitialisedAt` (no default, no table rewrite). It then sets the marker,
+only where it is `NULL`, to the earliest `recordedAt` of each coop that already has
+register entries. Only development databases have entries at that point; production has
+none, so there every coop stays `NULL` until its backfill. It changes no other row.
+
 Once a coop is backfilled, a shareholder or share class with register entries cannot be
 deleted (foreign key without cascade). The application deletes neither today.
 
@@ -192,13 +213,20 @@ Rollback, in this order:
 
 1. Turn `formalRegisterEnabled` off for every coop. The screens disappear; the register
    stays.
-2. Deploy the previous application version. It ignores the new tables and the new column.
-3. Only if the tables must go: `DROP TABLE "register_extracts", "register_entries"`, drop
-   the functions `register_reject_update`, `register_entries_reject_delete` and
-   `register_entries_check_insert`, drop the five `Register*` enum types, drop the column
-   `coops.formalRegisterEnabled`, and delete the migration's row from `_prisma_migrations`.
-   This loses the register and the extract log. The source rows are untouched, so a later
-   backfill rebuilds the entries, with new sequence numbers and new hashes.
+2. Deploy the previous application version. It ignores the new tables and the new columns.
+   An application version from before the marker treats a coop with entries as
+   initialised again.
+3. Only if the marker must go: `ALTER TABLE "coops" DROP COLUMN "registerInitialisedAt"`,
+   and delete the row of `20261129121000_register_initialised_at` from
+   `_prisma_migrations`. Nothing else depends on the column. A later deploy of this version
+   re-adds it and marks the coops that have entries.
+4. Only if the tables must go: do step 3 first. Then drop the tables `register_extracts`
+   and `register_entries`, drop the functions `register_reject_update`,
+   `register_entries_reject_delete` and `register_entries_check_insert`, drop the five
+   `Register*` enum types, drop the column `coops.formalRegisterEnabled`, and delete the
+   row of `20261129120000_formal_share_register` from `_prisma_migrations`. This loses the
+   register and the extract log. The source rows are untouched, so a later backfill
+   rebuilds the entries, with new sequence numbers and new hashes.
 
 ## Tests
 
@@ -292,10 +320,5 @@ must not depend on the subscription.
 6. Retention of `register_extracts`: how long to keep the rows, and their personal data in
    `content`. A decision for the board and the DPO. A full extract holds the names of all
    members and is not removed when one member is erased.
-7. Initialisation marker: a register counts as initialised when it has at least one entry.
-   A coop without paid registrations can therefore not be initialised, and every new coop
-   needs a manual backfill later. An explicit `Coop.registerInitialisedAt` (set by the
-   backfill, and at creation for a new coop) would remove that step. Additive schema
-   change; not built.
-8. The database suites do not run in CI (see Tests). Adding a PostgreSQL service to the CI
+7. The database suites do not run in CI (see Tests). Adding a PostgreSQL service to the CI
    test job is a CI change and needs a decision.
