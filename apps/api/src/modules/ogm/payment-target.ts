@@ -8,6 +8,8 @@ export interface RegistrationTarget {
   kind: 'registration';
   id: string;
   coopId: string;
+  /** The member whose register a payment on this registration changes. */
+  shareholderId: string;
   status: string;
   totalAmount?: unknown;
   ogmCode?: string | null;

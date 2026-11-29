@@ -208,10 +208,29 @@ export class BankImportService {
     // One batched lookup for every OGM in the file (no per-row N+1).
     const targets = await this.ogm.resolveOgmTargets(coopId, uniqueOgms);
 
-    for (const row of importRows) {
-      const ogmCode = extractOgmCode(row.reference);
-      if (row.amount <= 0) {
-        await this.prisma.bankTransaction.create({
+    // Members whose register changed. Synced once after the loop, also when a row
+    // fails halfway: one register sync, one coop lock, one bounded wait per import.
+    const registerMembers = new Set<string>();
+    try {
+      for (const row of importRows) {
+        const ogmCode = extractOgmCode(row.reference);
+        if (row.amount <= 0) {
+          await this.prisma.bankTransaction.create({
+            data: {
+              coopId,
+              bankImportId: bankImport.id,
+              date: row.date,
+              amount: row.amount,
+              counterparty: row.counterparty || null,
+              ogmCode,
+              referenceText: row.reference || null,
+              matchStatus: 'IGNORED',
+            },
+          });
+          continue;
+        }
+
+        const bankTransaction = await this.prisma.bankTransaction.create({
           data: {
             coopId,
             bankImportId: bankImport.id,
@@ -220,40 +239,29 @@ export class BankImportService {
             counterparty: row.counterparty || null,
             ogmCode,
             referenceText: row.reference || null,
-            matchStatus: 'IGNORED',
+            matchStatus: 'UNMATCHED',
           },
         });
-        continue;
-      }
 
-      const bankTransaction = await this.prisma.bankTransaction.create({
-        data: {
+        const result = await this.bankMatchingService.matchTransaction(
           coopId,
-          bankImportId: bankImport.id,
-          date: row.date,
-          amount: row.amount,
-          counterparty: row.counterparty || null,
-          ogmCode,
-          referenceText: row.reference || null,
-          matchStatus: 'UNMATCHED',
-        },
-      });
-
-      const result = await this.bankMatchingService.matchTransaction(
-        coopId,
-        {
-          id: bankTransaction.id,
-          date: row.date,
-          amount: row.amount,
-          referenceText: row.reference || null,
-          ogmCode,
-        },
-        importedById,
-        true,
-        ogmCode ? targets.get(ogmCode) : undefined,
-      );
-      if (result.status === 'AUTO_MATCHED') matchedCount++;
-      else unmatchedCount++;
+          {
+            id: bankTransaction.id,
+            date: row.date,
+            amount: row.amount,
+            referenceText: row.reference || null,
+            ogmCode,
+          },
+          importedById,
+          true,
+          ogmCode ? targets.get(ogmCode) : undefined,
+        );
+        if (result.status === 'AUTO_MATCHED') matchedCount++;
+        else unmatchedCount++;
+        if (result.registerShareholderId) registerMembers.add(result.registerShareholderId);
+      }
+    } finally {
+      await this.syncRegister(coopId, registerMembers);
     }
 
     const updatedImport = await this.prisma.bankImport.update({
@@ -261,6 +269,15 @@ export class BankImportService {
       data: { matchedCount, unmatchedCount },
     });
     return { ...updatedImport, skippedCount };
+  }
+
+  /**
+   * The register sync of a bulk path: one call for all members it booked payments for,
+   * so the coop lock is taken, and waited for, once. Never throws.
+   */
+  private async syncRegister(coopId: string, members: Set<string>): Promise<void> {
+    if (members.size === 0) return;
+    await this.registerSync.syncAfterOperation(coopId, [...members]);
   }
 
   private getDedupeKey(transaction: {
@@ -622,15 +639,22 @@ export class BankImportService {
     let linkedExisting = 0;
     let createdPayments = 0;
     let stillUnmatched = 0;
-    for (const transaction of incoming) {
-      const result = await this.bankMatchingService.matchTransaction(
-        coopId,
-        transaction,
-        matchedByUserId,
-      );
-      if (result.linkedExisting) linkedExisting++;
-      if (result.createdPayment) createdPayments++;
-      if (result.status === 'UNMATCHED') stillUnmatched++;
+    // As in the CSV import: one register sync for the whole run, after the loop.
+    const registerMembers = new Set<string>();
+    try {
+      for (const transaction of incoming) {
+        const result = await this.bankMatchingService.matchTransaction(
+          coopId,
+          transaction,
+          matchedByUserId,
+        );
+        if (result.linkedExisting) linkedExisting++;
+        if (result.createdPayment) createdPayments++;
+        if (result.status === 'UNMATCHED') stillUnmatched++;
+        if (result.registerShareholderId) registerMembers.add(result.registerShareholderId);
+      }
+    } finally {
+      await this.syncRegister(coopId, registerMembers);
     }
 
     return {

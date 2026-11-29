@@ -253,6 +253,7 @@ describe('bank reconciliation regressions', () => {
         amount: 100,
         bankTransactionId: 'bank-1',
       }),
+      { deferRegisterSync: true },
     );
   });
 

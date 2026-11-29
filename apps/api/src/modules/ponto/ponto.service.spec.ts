@@ -20,6 +20,7 @@ import { PontoClient } from './ponto.client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { BankMatchingService } from '../bank-import/bank-matching.service';
 import { EmailService } from '../email/email.service';
+import { RegisterSyncService } from '../register/register-sync.service';
 
 // ---------------------------------------------------------------------------
 // Mocks
@@ -111,6 +112,8 @@ describe('PontoService', () => {
     )),
   };
 
+  const mockRegisterSync = { syncAfterOperation: jest.fn().mockResolvedValue(undefined) };
+
   const mockEmailService = {
     sendPaymentConfirmation: jest.fn(),
     send: jest.fn(),
@@ -124,6 +127,7 @@ describe('PontoService', () => {
         { provide: PontoClient, useValue: mockPontoClient },
         { provide: EmailService, useValue: mockEmailService },
         { provide: BankMatchingService, useValue: mockBankMatchingService },
+        { provide: RegisterSyncService, useValue: mockRegisterSync },
       ],
     }).compile();
 
@@ -748,6 +752,62 @@ describe('PontoService', () => {
         'coop-1',
         true,
       );
+    });
+
+    it('syncs the register once, after all transactions, for every member with a new payment', async () => {
+      mockPrisma.pontoConnection.findFirst.mockResolvedValue({
+        id: 'conn-1',
+        coopId: 'coop-1',
+        pontoAccountId: 'acc-1',
+        status: 'ACTIVE',
+        coop: { id: 'coop-1', autoMatchPayments: true },
+      });
+      mockPontoClient.getValidAccessToken.mockResolvedValue('valid-token');
+      const txn = (id: string) => ({
+        id,
+        amount: 100,
+        currency: 'EUR',
+        remittanceInformation: `+++090/9337/5549${id.slice(-1)}+++`,
+        remittanceInformationType: 'structured',
+        counterpartName: 'Member',
+        counterpartReference: '',
+        valueDate: '2024-01-15',
+        executionDate: '2024-01-15',
+        description: 'incoming',
+      });
+      mockPontoClient.getUpdatedTransactions.mockResolvedValue([
+        txn('tx-1'),
+        txn('tx-2'),
+        txn('tx-3'),
+      ]);
+      mockPrisma.bankTransaction.findUnique.mockResolvedValue(null);
+      mockPrisma.bankTransaction.create.mockImplementation(async ({ data }: any) => ({
+        id: `bt-${data.pontoTransactionId}`,
+        ...data,
+      }));
+      const order: string[] = [];
+      const matched = (registerShareholderId?: string) => async () => {
+        order.push('match');
+        return {
+          status: 'AUTO_MATCHED',
+          linkedExisting: !registerShareholderId,
+          createdPayment: !!registerShareholderId,
+          ...(registerShareholderId ? { registerShareholderId } : {}),
+        };
+      };
+      mockBankMatchingService.matchTransaction
+        .mockImplementationOnce(matched('sh-1') as any)
+        .mockImplementationOnce(matched() as any)
+        .mockImplementationOnce(matched('sh-3') as any);
+      mockRegisterSync.syncAfterOperation.mockImplementationOnce(async () => {
+        order.push('sync');
+      });
+
+      await service.processNewTransactions('sync-1', 'acc-1');
+
+      expect(mockRegisterSync.syncAfterOperation).toHaveBeenCalledTimes(1);
+      expect(mockRegisterSync.syncAfterOperation).toHaveBeenCalledWith('coop-1', ['sh-1', 'sh-3']);
+      expect(order).toEqual(['match', 'match', 'match', 'sync']);
     });
 
     it('should throw if no active connection found', async () => {
