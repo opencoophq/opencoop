@@ -19,7 +19,7 @@ original SemVer-style tags.
 
 ### Docs
 
-- **Design: member voting at the general assembly** (`docs/design/member-voting.md`). Draft design, no code. Covers live portal voting during a physical, hybrid, or digital AV; advance voting where the statuten allow it; secret ballot per resolution (split record of turnout and anonymous ballots, with options and who-sees-what); the unanimous written procedure of art. 6:71 WVV for the existing `WRITTEN` type; the hook for the wave-2 voting cap; data model on top of holdings-as-of, API, per-coop flags (default off), i18n, tenant isolation, PII scrubbing, tests, a phased plan (13 to 18 dev days), and 24 open legal and statutory questions.
+- **Design: member voting at the general assembly** (`docs/design/member-voting.md`). Draft design, no code. Covers live portal voting during a physical, hybrid, or digital AV; advance voting behind a coop switch and a per-AV switch, counted for quorum (Q1 decided 2026-11-29); strongly secret ballot per resolution, unlinkable also for database administrators: a participation register plus a ballot box of weight-only buckets, final once cast, with residual risks listed (Q13 decided 2026-11-29); the unanimous written procedure of art. 6:71 WVV for the existing `WRITTEN` type; the hook for the wave-2 voting cap; data model on top of holdings-as-of, API, per-coop flags (default off), i18n, tenant isolation, PII scrubbing, tests, a phased plan (13.5 to 18.5 dev days), and 24 open legal and statutory questions.
 
 ### Fixed
 
