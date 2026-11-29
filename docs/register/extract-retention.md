@@ -119,6 +119,12 @@ pnpm --filter @opencoop/api register:extracts -- --purge-expired --dry-run
 - Exit code: 0 on success, 1 on an error, 2 on bad arguments.
 - The job changes only `register_extracts`. It does not change the shareholder row or the
   register entries.
+- Order on an erasure request: first remove the personal data from the shareholder row (by
+  hand; OpenCoop has no erasure flow yet), then run the job. An extract generated in between
+  prints the member's data again from the shareholder row.
+- The job refuses a full extract with a member block that has no history lines, because it
+  cannot tell whose block it is. That content does not occur today; the error says which
+  member number to check by hand.
 
 ## Migration and rollback
 

@@ -161,11 +161,13 @@ Operator procedure, per coop:
 
 1. Run `--dry-run` on a restored copy of the production database. Check the planned
    counts. `--dry-run` does not reconcile.
-2. Run it for real (on production).
-3. Check the reconciliation in the output. A clean run sets `registerInitialisedAt`
+2. Run it for real on that restored copy and check the reconciliation there. Entries are
+   append-only: a mismatch found on production cannot be undone, only corrected.
+3. Run it for real (on production).
+4. Check the reconciliation in the output. A clean run sets `registerInitialisedAt`
    (output: `register initialised`). A mismatch leaves the marker unset: fix the source
    rows, then run again.
-4. Turn on `formalRegisterEnabled` for the coop.
+5. Turn on `formalRegisterEnabled` for the coop.
 
 In the production image (working directory of the API container, `DATABASE_URL` set):
 
