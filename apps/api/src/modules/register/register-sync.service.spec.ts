@@ -6,31 +6,26 @@ const initialisedPrisma = (marker: Date | null = new Date('2026-11-29T12:00:00.0
 });
 
 describe('RegisterSyncService.syncAfterOperation', () => {
-  it('syncs each distinct member once with origin LIVE and never throws', async () => {
+  it('syncs all distinct members in one call with origin LIVE and a bounded lock wait', async () => {
     const prisma = initialisedPrisma();
     const service = new RegisterSyncService(prisma as any, {} as any);
-    const error = jest.spyOn((service as any).logger, 'error').mockImplementation(() => undefined);
-    const calls: string[] = [];
-    const sync = jest.spyOn(service, 'syncShareholder');
-    sync.mockImplementation(async (coopId, id, origin) => {
-      calls.push(`${coopId}:${id}:${origin}`);
-      if (id === 'bad') throw new Error('trigger said no');
-      return { coopId, appended: 0, corrected: 0, lastSequenceNumber: 0, dryRun: false };
+    const sync = jest.spyOn(service, 'syncShareholders').mockResolvedValue({
+      coopId: 'c1',
+      appended: 0,
+      corrected: 0,
+      lastSequenceNumber: 0,
+      dryRun: false,
     });
+    const perMember = jest.spyOn(service, 'syncShareholder');
 
     await expect(
-      service.syncAfterOperation('c1', ['a', 'bad', 'a', '', 'b']),
+      service.syncAfterOperation('c1', ['a', 'b', 'a', '', 'c']),
     ).resolves.toBeUndefined();
 
-    expect(calls).toEqual(['c1:a:LIVE', 'c1:bad:LIVE', 'c1:b:LIVE']);
-    expect(error).toHaveBeenCalledTimes(1);
-    expect(error.mock.calls[0][0]).toContain('coop c1, shareholder bad');
-    // every live sync has a bounded lock wait
-    expect(sync.mock.calls.map((c) => c[3])).toEqual([
-      { lockTimeoutMs: LIVE_LOCK_TIMEOUT_MS },
-      { lockTimeoutMs: LIVE_LOCK_TIMEOUT_MS },
-      { lockTimeoutMs: LIVE_LOCK_TIMEOUT_MS },
+    expect(sync.mock.calls).toEqual([
+      ['c1', ['a', 'b', 'c'], 'LIVE', { lockTimeoutMs: LIVE_LOCK_TIMEOUT_MS }],
     ]);
+    expect(perMember).not.toHaveBeenCalled();
     expect(LIVE_LOCK_TIMEOUT_MS).toBe(5000);
   });
 
@@ -39,19 +34,17 @@ describe('RegisterSyncService.syncAfterOperation', () => {
     const service = new RegisterSyncService(prisma as any, {} as any);
     const error = jest.spyOn((service as any).logger, 'error').mockImplementation(() => undefined);
     const sync = jest
-      .spyOn(service, 'syncShareholder')
+      .spyOn(service, 'syncShareholders')
       .mockRejectedValue(new Error('canceling statement due to lock timeout'));
 
     await expect(
       service.syncAfterOperation('c1', ['a', 'b'], { lockTimeoutMs: 300 }),
     ).resolves.toBeUndefined();
 
-    expect(sync.mock.calls).toEqual([
-      ['c1', 'a', 'LIVE', { lockTimeoutMs: 300 }],
-      ['c1', 'b', 'LIVE', { lockTimeoutMs: 300 }],
-    ]);
-    expect(error).toHaveBeenCalledTimes(2);
-    expect(error.mock.calls[1][0]).toContain('coop c1, shareholder b');
+    expect(sync.mock.calls).toEqual([['c1', ['a', 'b'], 'LIVE', { lockTimeoutMs: 300 }]]);
+    // One log line with ids only: the whole batch was skipped.
+    expect(error).toHaveBeenCalledTimes(1);
+    expect(error.mock.calls[0][0]).toContain('coop c1, shareholders a, b');
   });
 
   it('writes nothing for a coop without the initialisation marker, even with entries', async () => {
@@ -127,6 +120,14 @@ describe('RegisterSyncService lock timeout', () => {
     expect(statements[0]).toContain("set_config('lock_timeout', ?, true)");
     expect(statements[0]).toContain('["300ms"]');
     expect(statements[1]).toContain('pg_advisory_xact_lock');
+  });
+
+  it('takes the coop lock once for all members of one call', async () => {
+    const { statements, prisma, service } = setup();
+    await service.syncShareholders('c1', ['a', 'b', 'c'], 'LIVE', { lockTimeoutMs: 300 });
+    expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+    expect(statements.filter((st) => st.includes('pg_advisory_xact_lock'))).toHaveLength(1);
+    expect(statements.filter((st) => st.includes('lock_timeout'))).toHaveLength(1);
   });
 
   it('sets no lock_timeout without the option: the sync waits for the lock', async () => {
