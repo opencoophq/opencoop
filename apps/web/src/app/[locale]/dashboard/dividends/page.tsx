@@ -4,7 +4,14 @@ import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useLocale } from '@/contexts/locale-context';
 import { Card, CardContent } from '@/components/ui/card';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { api } from '@/lib/api';
@@ -16,12 +23,16 @@ interface PayoutData {
   grossAmount: number;
   withholdingTax: number;
   netAmount: number;
+  uncappedGrossAmount?: number | string | null;
+  capAmount?: number | string | null;
+  paidInCapital?: number | string | null;
   paidAt: string | null;
   statementDocumentId: string | null;
   dividendPeriod: {
     id: string;
     year: number;
     name: string | null;
+    capRate?: number | string | null;
     coop: { name: string };
   };
 }
@@ -37,7 +48,9 @@ export default function DividendsPage() {
   useEffect(() => {
     async function loadData() {
       try {
-        const profile = await api<{ shareholders: Array<{ id: string; coopId: string; dividendPayouts: PayoutData[] }> }>('/auth/me');
+        const profile = await api<{
+          shareholders: Array<{ id: string; coopId: string; dividendPayouts: PayoutData[] }>;
+        }>('/auth/me');
         if (profile.shareholders?.[0]) {
           setShareholderId(profile.shareholders[0].id);
           setPayouts(profile.shareholders[0].dividendPayouts || []);
@@ -61,15 +74,20 @@ export default function DividendsPage() {
       });
       // Update the payout to show it now has a statement
       setPayouts((prev) =>
-        prev.map((p) =>
-          p.id === payout.id ? { ...p, statementDocumentId: 'generated' } : p,
-        ),
+        prev.map((p) => (p.id === payout.id ? { ...p, statementDocumentId: 'generated' } : p)),
       );
     } catch {
       // ignore
     } finally {
       setGeneratingId(null);
     }
+  };
+
+  const capLabel = (payout: PayoutData) => {
+    const rate = Number(payout.dividendPeriod.capRate ?? Number.NaN);
+    return Number.isFinite(rate)
+      ? t('dividends.cap', { rate: String(Number((rate * 100).toFixed(2))) })
+      : t('dividends.capNoRate');
   };
 
   if (loading) {
@@ -107,9 +125,27 @@ export default function DividendsPage() {
                       {payout.dividendPeriod.name || `${payout.dividendPeriod.year}`}
                     </TableCell>
                     <TableCell>{payout.dividendPeriod.year}</TableCell>
-                    <TableCell className="text-right">{formatCurrency(Number(payout.grossAmount), locale)}</TableCell>
-                    <TableCell className="text-right">{formatCurrency(Number(payout.withholdingTax), locale)}</TableCell>
-                    <TableCell className="text-right font-medium">{formatCurrency(Number(payout.netAmount), locale)}</TableCell>
+                    <TableCell className="text-right">
+                      {formatCurrency(Number(payout.grossAmount), locale)}
+                      {payout.uncappedGrossAmount != null && (
+                        <div className="text-xs font-normal text-muted-foreground">
+                          {t('dividends.grossBeforeCap')}:{' '}
+                          {formatCurrency(Number(payout.uncappedGrossAmount), locale)}
+                          {payout.capAmount != null && (
+                            <>
+                              <br />
+                              {capLabel(payout)}: {formatCurrency(Number(payout.capAmount), locale)}
+                            </>
+                          )}
+                        </div>
+                      )}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      {formatCurrency(Number(payout.withholdingTax), locale)}
+                    </TableCell>
+                    <TableCell className="text-right font-medium">
+                      {formatCurrency(Number(payout.netAmount), locale)}
+                    </TableCell>
                     <TableCell>
                       <Badge variant={payout.paidAt ? 'default' : 'secondary'}>
                         {payout.paidAt ? t('dividends.paid') : t('dividends.pending')}

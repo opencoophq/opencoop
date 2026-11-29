@@ -15,6 +15,8 @@ interface AdminCoop {
   hasChargeCards?: boolean;
   volunteersEnabled?: boolean;
   formalRegisterEnabled?: boolean;
+  dividendCapEnabled?: boolean;
+  dividendSepaExportEnabled?: boolean;
 }
 
 interface AdminContextValue {

@@ -78,6 +78,9 @@ interface FormState {
   ecoPowerMinThreshold: string;
   volunteersEnabled: boolean;
   formalRegisterEnabled: boolean;
+  dividendCapEnabled: boolean;
+  dividendCapRate: string;
+  dividendSepaExportEnabled: boolean;
   volunteerInterests: string;
   chargeCardsEnabled: boolean;
   chargeCardFee: string;
@@ -124,6 +127,9 @@ interface SettingsResponse {
   ecoPowerMinThreshold: number | null;
   volunteersEnabled: boolean;
   formalRegisterEnabled: boolean;
+  dividendCapEnabled?: boolean;
+  dividendCapRate?: number | null;
+  dividendSepaExportEnabled?: boolean;
   volunteerInterests: string[] | null;
   chargeCardsEnabled: boolean;
   chargeCardFee: string | null;
@@ -245,6 +251,9 @@ export default function AdminSettingsPage({ mcpUrl }: AdminSettingsPageProps) {
     ecoPowerMinThreshold: '',
     volunteersEnabled: false,
     formalRegisterEnabled: false,
+    dividendCapEnabled: false,
+    dividendCapRate: '6',
+    dividendSepaExportEnabled: false,
     volunteerInterests: '',
     chargeCardsEnabled: false,
     chargeCardFee: '6.00',
@@ -405,6 +414,10 @@ export default function AdminSettingsPage({ mcpUrl }: AdminSettingsPageProps) {
           chargeCardsEnabled: settings.chargeCardsEnabled || false,
           volunteersEnabled: settings.volunteersEnabled || false,
           formalRegisterEnabled: settings.formalRegisterEnabled || false,
+          dividendCapEnabled: settings.dividendCapEnabled || false,
+          dividendCapRate:
+            settings.dividendCapRate != null ? String(settings.dividendCapRate) : '6',
+          dividendSepaExportEnabled: settings.dividendSepaExportEnabled || false,
           volunteerInterests: (settings.volunteerInterests || []).join(', '),
           chargeCardFee:
             settings.chargeCardFee != null ? Number(settings.chargeCardFee).toFixed(2) : '6.00',
@@ -488,6 +501,20 @@ export default function AdminSettingsPage({ mcpUrl }: AdminSettingsPageProps) {
       return;
     }
 
+    // Percent with at most 2 decimals, 0.01 to 100. Sent only when valid.
+    const parsedCapRate = Number(form.dividendCapRate);
+    const capRateValid =
+      form.dividendCapRate.trim() !== '' &&
+      Number.isFinite(parsedCapRate) &&
+      parsedCapRate >= 0.01 &&
+      parsedCapRate <= 100 &&
+      Math.abs(parsedCapRate * 100 - Math.round(parsedCapRate * 100)) < 1e-6;
+    if (form.dividendCapEnabled && !capRateValid) {
+      setError(t('admin.settings.dividends.capRateInvalid'));
+      return;
+    }
+    const capRate = capRateValid ? parsedCapRate : null;
+
     try {
       const body: Record<string, unknown> = {
         name: form.name,
@@ -505,6 +532,8 @@ export default function AdminSettingsPage({ mcpUrl }: AdminSettingsPageProps) {
         chargeCardsEnabled: form.chargeCardsEnabled,
         volunteersEnabled: form.volunteersEnabled,
         formalRegisterEnabled: form.formalRegisterEnabled,
+        dividendCapEnabled: form.dividendCapEnabled,
+        dividendSepaExportEnabled: form.dividendSepaExportEnabled,
         volunteerInterests: form.volunteerInterests
           .split(',')
           .map((tag) => tag.trim())
@@ -534,6 +563,8 @@ export default function AdminSettingsPage({ mcpUrl }: AdminSettingsPageProps) {
               }
             : null,
       };
+
+      if (capRate !== null) body.dividendCapRate = capRate;
 
       if (isSystemAdmin) {
         body.emailEnabled = form.emailEnabled;
@@ -565,12 +596,25 @@ export default function AdminSettingsPage({ mcpUrl }: AdminSettingsPageProps) {
       if (!!selectedCoop.formalRegisterEnabled !== form.formalRegisterEnabled) {
         setSelectedCoop({ ...selectedCoop, formalRegisterEnabled: form.formalRegisterEnabled });
       }
+      if (
+        !!selectedCoop.dividendSepaExportEnabled !== form.dividendSepaExportEnabled ||
+        !!selectedCoop.dividendCapEnabled !== form.dividendCapEnabled
+      ) {
+        setSelectedCoop({
+          ...selectedCoop,
+          formalRegisterEnabled: form.formalRegisterEnabled,
+          dividendCapEnabled: form.dividendCapEnabled,
+          dividendSepaExportEnabled: form.dividendSepaExportEnabled,
+        });
+      }
       showMessage(t('admin.settings.saved'));
     } catch (err) {
-      // 409: the API refuses to turn on the register before the backfill, and saves nothing.
+      // 409: the API refuses to turn on the register or the dividend cap before the backfill, and saves nothing.
       const status = (err as { status?: number }).status;
       if (status === 409 && form.formalRegisterEnabled) {
         setError(t('register.settings.notInitialised'));
+      } else if (status === 409 && form.dividendCapEnabled) {
+        setError(t('admin.settings.dividends.capNotInitialised'));
       } else {
         setError(t('admin.settings.error'));
       }
@@ -1267,6 +1311,59 @@ export default function AdminSettingsPage({ mcpUrl }: AdminSettingsPageProps) {
                 onCheckedChange={(c) => setForm({ ...form, formalRegisterEnabled: !!c })}
               />
               <Label htmlFor="formal-register-enabled">{t('register.settings.enabled')}</Label>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Dividends */}
+        <Card>
+          <CardHeader>
+            <CardTitle>{t('admin.settings.dividends.title')}</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="space-y-2">
+              <div className="flex items-center gap-2">
+                <Checkbox
+                  id="dividend-cap-enabled"
+                  checked={form.dividendCapEnabled}
+                  onCheckedChange={(c) => setForm({ ...form, dividendCapEnabled: !!c })}
+                />
+                <Label htmlFor="dividend-cap-enabled">
+                  {t('admin.settings.dividends.capEnabled')}
+                </Label>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                {t('admin.settings.dividends.capHelp')}
+              </p>
+              {form.dividendCapEnabled && (
+                <div className="space-y-1 pl-6 border-l-2 border-muted max-w-xs">
+                  <Label htmlFor="dividend-cap-rate">{t('admin.settings.dividends.capRate')}</Label>
+                  <Input
+                    id="dividend-cap-rate"
+                    type="number"
+                    min={0.01}
+                    max={100}
+                    step="0.01"
+                    value={form.dividendCapRate}
+                    onChange={(e) => setForm({ ...form, dividendCapRate: e.target.value })}
+                  />
+                </div>
+              )}
+            </div>
+            <div className="space-y-2">
+              <div className="flex items-center gap-2">
+                <Checkbox
+                  id="dividend-sepa-enabled"
+                  checked={form.dividendSepaExportEnabled}
+                  onCheckedChange={(c) => setForm({ ...form, dividendSepaExportEnabled: !!c })}
+                />
+                <Label htmlFor="dividend-sepa-enabled">
+                  {t('admin.settings.dividends.sepaEnabled')}
+                </Label>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                {t('admin.settings.dividends.sepaHelp')}
+              </p>
             </div>
           </CardContent>
         </Card>
