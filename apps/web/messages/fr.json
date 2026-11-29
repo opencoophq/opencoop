@@ -2756,6 +2756,7 @@
     "downloadFull": "Télécharger le registre complet (PDF)",
     "downloadExtract": "Télécharger l'extrait (PDF)",
     "fingerprintCreated": "Empreinte de l'extrait pour {label} :",
+    "notInitialised": "Le registre des parts n'a pas encore été initialisé : il n'affiche donc aucun associé et aucun extrait ne peut être généré. Un opérateur le démarre en lançant la reprise de l'historique.",
     "yes": "Oui",
     "no": "Non",
     "summary": {
@@ -2868,7 +2869,8 @@
       "extractForbidden": "Il faut l'autorisation de consulter les données personnelles pour télécharger un extrait.",
       "extractUnavailable": "Le registre n'a pas pu être mis à jour. Réessayez dans un instant.",
       "extractNotFound": "Cet associé n'a aucune inscription, il n'y a donc rien à extraire.",
-      "extractFailed": "L'extrait n'a pas pu être téléchargé."
+      "extractFailed": "L'extrait n'a pas pu être téléchargé.",
+      "extractNotInitialised": "Le registre des parts n'a pas encore été initialisé. Un opérateur doit d'abord lancer la reprise de l'historique ; d'ici là, aucun extrait ne peut être généré."
     }
   },
   "validation": {

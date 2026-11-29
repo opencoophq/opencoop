@@ -247,12 +247,13 @@ export function calculateHoldings(input: CalculateHoldingsInput): CalculatedMemb
   return members;
 }
 
-/** Raw vote-weighting input. No weighting rule is applied here. */
-export function calculateVotingBasis(
-  members: readonly MemberHoldingAsOf[],
-  shareClasses: readonly CalcShareClass[],
-): VotingBasisAsOf[] {
-  const priceCents = new Map(shareClasses.map((c) => [c.id, toCents(c.pricePerShare)]));
+/**
+ * Raw vote-weighting input. No weighting rule is applied here. A share is fully
+ * paid against its nominal value from the register (subscribed / shares of the
+ * class holding), not the class's current price: exact when all lots share one
+ * price, the average otherwise. A nominal of 0 means fully paid.
+ */
+export function calculateVotingBasis(members: readonly MemberHoldingAsOf[]): VotingBasisAsOf[] {
   return members.map((m) => {
     let votingShares = 0;
     let fullyPaidVotingShares = 0;
@@ -260,8 +261,12 @@ export function calculateVotingBasis(
     for (const c of m.classes) {
       if (!c.hasVotingRights) continue;
       const shares = Math.max(0, c.shares);
-      const price = priceCents.get(c.shareClassId) ?? 0;
-      const paidShares = price > 0 ? Math.floor(toCents(c.paidInAmount) / price) : shares;
+      const subscribedCents = toCents(c.subscribedAmount);
+      // paidIn / (subscribed / shares), in integer cents to avoid float rounding.
+      const paidShares =
+        subscribedCents > 0
+          ? Math.floor((toCents(c.paidInAmount) * shares) / subscribedCents)
+          : shares;
       votingShares += shares;
       fullyPaidVotingShares += Math.max(0, Math.min(shares, paidShares));
       unpaidCents += toCents(c.unpaidAmount);

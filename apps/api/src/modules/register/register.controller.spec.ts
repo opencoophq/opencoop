@@ -1,7 +1,12 @@
 jest.mock('@react-pdf/renderer', () => ({ renderToBuffer: jest.fn() }));
 jest.mock('@opencoop/pdf-templates', () => ({ RegisterExtract: function RegisterExtract() {} }));
 
-import { ExecutionContext, ForbiddenException, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  ExecutionContext,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import { GUARDS_METADATA, METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
 import { Reflector } from '@nestjs/core';
 import { PermissionGuard } from '../../common/guards/permission.guard';
@@ -160,5 +165,18 @@ describe('RegisterController handlers', () => {
       'X-Register-Extract-Hash': 'b'.repeat(64),
     });
     expect((res.send.mock.calls[0] as unknown[])[0]).toEqual(Buffer.from('%PDF-1.3'));
+  });
+
+  it('answers 409 and sends nothing for a coop whose register was never backfilled', async () => {
+    const { controller, service } = build();
+    service.generateExtract.mockRejectedValueOnce(
+      new ConflictException('Register not initialised for this coop; run the backfill first'),
+    );
+    const res = { setHeader: jest.fn(), send: jest.fn() };
+    await expect(controller.extract(COOP, {}, admin({}), res as never)).rejects.toMatchObject({
+      status: 409,
+    });
+    expect(res.setHeader).not.toHaveBeenCalled();
+    expect(res.send).not.toHaveBeenCalled();
   });
 });

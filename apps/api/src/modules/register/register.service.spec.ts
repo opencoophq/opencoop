@@ -1,7 +1,7 @@
 jest.mock('@react-pdf/renderer', () => ({ renderToBuffer: jest.fn() }));
 jest.mock('@opencoop/pdf-templates', () => ({ RegisterExtract: function RegisterExtract() {} }));
 
-import { NotFoundException, ServiceUnavailableException } from '@nestjs/common';
+import { ConflictException, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { renderToBuffer } from '@react-pdf/renderer';
 import { RegisterService } from './register.service';
 import { registerExtractHash } from './register-extract';
@@ -107,7 +107,10 @@ const ENTRIES: RegisterEntryView[] = [
 ];
 
 /** Prisma stub whose reads honour the coopId filter, so a wrong coop finds nothing. */
-function prismaStub(extracts: Array<Record<string, unknown>> = []) {
+function prismaStub(
+  extracts: Array<Record<string, unknown>> = [],
+  { initialised = true }: { initialised?: boolean } = {},
+) {
   const inCoop = (where: { coopId?: string }) => (row: { coopId: string }) =>
     row.coopId === where.coopId;
   return {
@@ -149,6 +152,11 @@ function prismaStub(extracts: Array<Record<string, unknown>> = []) {
       ),
     },
     user: { findUnique: jest.fn(async () => ({ preferredLanguage: 'fr' })) },
+    registerEntry: {
+      findFirst: jest.fn(async ({ where }) =>
+        initialised && where.coopId === COOP ? { id: 'e1' } : null,
+      ),
+    },
     registerExtract: {
       create: jest.fn(async (_args: any) => ({ id: 'ext-1' })),
       findFirst: jest.fn(
@@ -298,6 +306,45 @@ describe('RegisterService.generateExtract', () => {
     expect(out.pdf.subarray(0, 4).toString()).toBe('%PDF');
   });
 
+  it('reads holdings and entries with one cut-off: the last sequence number of the sync', async () => {
+    const { service, holdings, sync } = build();
+    sync.syncCoop.mockResolvedValueOnce({
+      coopId: COOP,
+      appended: 1,
+      corrected: 0,
+      lastSequenceNumber: 41,
+      dryRun: false,
+    });
+    await service.generateExtract(COOP, { asOf: '2025-06-30' }, 'u-1');
+
+    const [, , holdingsOpts] = holdings.getHoldingsAsOf.mock.calls[0] as unknown as [
+      string,
+      Date,
+      { knownAt: Date; maxSequenceNumber: number },
+    ];
+    const [, , entriesOpts] = holdings.getEntriesAsOf.mock.calls[0] as unknown as [
+      string,
+      Date,
+      { knownAt: Date; maxSequenceNumber: number },
+    ];
+    expect(holdingsOpts.maxSequenceNumber).toBe(41);
+    expect(entriesOpts.maxSequenceNumber).toBe(41);
+    expect(entriesOpts.knownAt).toBe(holdingsOpts.knownAt);
+  });
+
+  it('returns 409 for a coop whose register was never backfilled, and syncs or writes nothing', async () => {
+    const { service, prisma, sync } = build(prismaStub([], { initialised: false }));
+    const call = service.generateExtract(COOP, {}, 'u-1');
+    await expect(call).rejects.toBeInstanceOf(ConflictException);
+    await expect(call).rejects.toThrow(
+      'Register not initialised for this coop; run the backfill first',
+    );
+    expect(prisma.registerEntry.findFirst.mock.calls[0][0].where).toEqual({ coopId: COOP });
+    expect(sync.syncCoop).not.toHaveBeenCalled();
+    expect(renderMock).not.toHaveBeenCalled();
+    expect(prisma.registerExtract.create).not.toHaveBeenCalled();
+  });
+
   it('renders the PDF before it writes the row', async () => {
     const { service, prisma } = build();
     await service.generateExtract(COOP, {}, 'u-1');
@@ -321,6 +368,7 @@ describe('RegisterService.generateExtract', () => {
     const out = await service.generateExtract(COOP, { shareholderId: 'sh-1' }, 'u-1');
     expect(holdings.getEntriesAsOf).toHaveBeenCalledWith(COOP, expect.any(Date), {
       knownAt: expect.any(Date),
+      maxSequenceNumber: 2,
       shareholderIds: ['sh-1'],
     });
     const row = prisma.registerExtract.create.mock.calls[0][0].data;

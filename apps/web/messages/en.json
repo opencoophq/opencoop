@@ -2759,6 +2759,7 @@
     "downloadFull": "Download full register (PDF)",
     "downloadExtract": "Download extract (PDF)",
     "fingerprintCreated": "Fingerprint of the extract for {label}:",
+    "notInitialised": "The share register has not been initialised yet, so it shows no members and no extract can be made. An operator starts it by running the backfill.",
     "yes": "Yes",
     "no": "No",
     "summary": {
@@ -2871,7 +2872,8 @@
       "extractForbidden": "You need permission to view personal data to download an extract.",
       "extractUnavailable": "The register could not be brought up to date. Try again in a moment.",
       "extractNotFound": "This member has no register entries, so there is nothing to extract.",
-      "extractFailed": "The extract could not be downloaded."
+      "extractFailed": "The extract could not be downloaded.",
+      "extractNotInitialised": "The share register has not been initialised yet. An operator must run the backfill first; until then no extract can be made."
     }
   },
   "validation": {

@@ -21,6 +21,12 @@ export interface HoldingsAsOfOptions {
    * including later corrections of earlier facts).
    */
   knownAt?: Date;
+  /**
+   * Upper bound on the sequence cut-off. The cut-off is the lower of this and the
+   * one knownAt resolves to. Pass the same value to several reads to see one
+   * register prefix, even while new entries are being written.
+   */
+  maxSequenceNumber?: number;
   /** Restrict to these members (ids are checked against the coop). */
   shareholderIds?: string[];
   /** Also return members who held shares before asOf but none on asOf. Default false. */
@@ -82,7 +88,10 @@ export interface VotingBasisAsOf {
   isMember: boolean;
   /** Shares in classes with hasVotingRights = true. */
   votingShares: number;
-  /** Of those, shares whose nominal value is fully paid (floor(paidIn / price) per class). */
+  /**
+   * Of those, shares whose nominal value is fully paid: per class
+   * floor(paidIn / (subscribed / shares)), the nominal from the register.
+   */
   fullyPaidVotingShares: number;
   /** Unpaid amount on voting shares (input for art. 6:41 suspension). */
   unpaidAmountOnVotingShares: number;

@@ -3,6 +3,7 @@ import {
   entryTypeKey,
   extractLanguageFor,
   formatRegisterDay,
+  isRegisterUninitialised,
   isValidFingerprint,
   registerErrorKey,
   safeNumber,
@@ -64,7 +65,17 @@ describe('share register helpers', () => {
     expect(registerErrorKey(404, 'extract')).toBe('extractNotFound');
     expect(registerErrorKey(403, 'extract')).toBe('extractForbidden');
     expect(registerErrorKey(503, 'extract')).toBe('extractUnavailable');
+    expect(registerErrorKey(409, 'extract')).toBe('extractNotInitialised');
     expect(registerErrorKey(500, 'load')).toBe('loadFailed');
     expect(registerErrorKey(undefined, 'extract')).toBe('extractFailed');
+  });
+
+  it('treats only a loaded register with last sequence 0 as not initialised', () => {
+    expect(isRegisterUninitialised({ lastSequenceNumber: 0 })).toBe(true);
+    expect(isRegisterUninitialised({ lastSequenceNumber: 12 })).toBe(false);
+    expect(isRegisterUninitialised(null)).toBe(false);
+    expect(isRegisterUninitialised(undefined)).toBe(false);
+    expect(isRegisterUninitialised({})).toBe(false);
+    expect(isRegisterUninitialised({ lastSequenceNumber: Number.NaN })).toBe(false);
   });
 });

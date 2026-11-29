@@ -419,7 +419,7 @@ describe('holdings calculator: voting basis and class totals', () => {
 
   it('counts only voting classes and floors fully paid shares per class', () => {
     const members = holdings(entries(), d('2024-02-01'));
-    const basis = calculateVotingBasis(members, classes);
+    const basis = calculateVotingBasis(members);
     expect(basis.find((b) => b.shareholderId === 'x')).toEqual({
       shareholderId: 'x',
       isMember: true,
@@ -435,9 +435,39 @@ describe('holdings calculator: voting basis and class totals', () => {
     });
   });
 
+  it('uses the nominal per share from the register, not a class price changed after issue', () => {
+    // Issued at 25 per share; class A is priced at 10 today. 50 paid = 2 shares fully paid.
+    const members = holdings([issue('x', 4, '2024-01-01', 'A', 25), pay('x', 50)], d('2024-02-01'));
+    expect(calculateVotingBasis(members)[0]).toMatchObject({
+      votingShares: 4,
+      fullyPaidVotingShares: 2,
+      unpaidAmountOnVotingShares: 50,
+    });
+  });
+
+  it('averages the nominal per share over lots issued at different prices', () => {
+    // 2 x 10 + 2 x 30 = 80 for 4 shares: 20 per share on average. 50 paid = 2 shares.
+    const members = holdings(
+      [issue('x', 2, '2024-01-01', 'A', 10), issue('x', 2, '2024-03-01', 'A', 30), pay('x', 50)],
+      d('2024-06-01'),
+    );
+    expect(calculateVotingBasis(members)[0]).toMatchObject({
+      votingShares: 4,
+      fullyPaidVotingShares: 2,
+    });
+  });
+
+  it('shares issued at a nominal of 0 are fully paid', () => {
+    const members = holdings([issue('x', 3, '2024-01-01', 'A', 0)], d('2024-02-01'));
+    expect(calculateVotingBasis(members)[0]).toMatchObject({
+      votingShares: 3,
+      fullyPaidVotingShares: 3,
+    });
+  });
+
   it('a member with only non-voting shares has no voting shares', () => {
     const members = holdings([issue('z', 4, '2024-01-01', 'N', 25)], d('2024-02-01'));
-    expect(calculateVotingBasis(members, classes)[0]).toMatchObject({
+    expect(calculateVotingBasis(members)[0]).toMatchObject({
       isMember: true,
       votingShares: 0,
       fullyPaidVotingShares: 0,
