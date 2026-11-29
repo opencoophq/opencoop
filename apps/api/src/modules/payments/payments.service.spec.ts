@@ -33,7 +33,10 @@ describe('PaymentsService.addPayment tenant isolation', () => {
         PaymentsService,
         { provide: PrismaService, useValue: prisma },
         { provide: RegistrationsService, useValue: registrationsService },
-        { provide: AdminNotificationsService, useValue: { notifyAdminsOnEvent: jest.fn().mockResolvedValue(undefined) } },
+        {
+          provide: AdminNotificationsService,
+          useValue: { notifyAdminsOnEvent: jest.fn().mockResolvedValue(undefined) },
+        },
         { provide: ShareholderStatusService, useValue: shareholderStatus },
         { provide: RegisterSyncService, useValue: registerSync },
       ],
@@ -43,10 +46,19 @@ describe('PaymentsService.addPayment tenant isolation', () => {
 
   it('rejects a payment when the registration belongs to another coop', async () => {
     prisma.registration.findUnique.mockResolvedValue({
-      id: 'reg-B', coopId: 'coop-B', status: 'PENDING_PAYMENT', totalAmount: 100, payments: [],
+      id: 'reg-B',
+      coopId: 'coop-B',
+      status: 'PENDING_PAYMENT',
+      totalAmount: 100,
+      payments: [],
     });
     await expect(
-      service.addPayment({ registrationId: 'reg-B', coopId: 'coop-A', amount: 50, bankDate: new Date() }),
+      service.addPayment({
+        registrationId: 'reg-B',
+        coopId: 'coop-A',
+        amount: 50,
+        bankDate: new Date(),
+      }),
     ).rejects.toThrow(NotFoundException);
     expect(prisma.payment.create).not.toHaveBeenCalled();
     expect(registerSync.syncAfterOperation).not.toHaveBeenCalled();
@@ -54,11 +66,27 @@ describe('PaymentsService.addPayment tenant isolation', () => {
 
   it('accepts a payment for a registration in the caller coop', async () => {
     prisma.registration.findUnique
-      .mockResolvedValueOnce({ id: 'reg-A', coopId: 'coop-A', shareholderId: 'sh-A', status: 'PENDING_PAYMENT', totalAmount: 100, payments: [] })
-      .mockResolvedValueOnce({ id: 'reg-A', coopId: 'coop-A', shareholder: { firstName: 'Jan', lastName: 'Peeters', companyName: null } });
+      .mockResolvedValueOnce({
+        id: 'reg-A',
+        coopId: 'coop-A',
+        shareholderId: 'sh-A',
+        status: 'PENDING_PAYMENT',
+        totalAmount: 100,
+        payments: [],
+      })
+      .mockResolvedValueOnce({
+        id: 'reg-A',
+        coopId: 'coop-A',
+        shareholder: { firstName: 'Jan', lastName: 'Peeters', companyName: null },
+      });
     prisma.payment.create.mockResolvedValue({ id: 'pay-1', amount: 50 });
     prisma.registration.update.mockResolvedValue({});
-    const result = await service.addPayment({ registrationId: 'reg-A', coopId: 'coop-A', amount: 50, bankDate: new Date() });
+    const result = await service.addPayment({
+      registrationId: 'reg-A',
+      coopId: 'coop-A',
+      amount: 50,
+      bankDate: new Date(),
+    });
     expect(result).toEqual({ id: 'pay-1', amount: 50 });
     expect(prisma.payment.create).toHaveBeenCalled();
     expect(shareholderStatus.recompute).toHaveBeenCalledWith('sh-A');
@@ -85,7 +113,12 @@ describe('PaymentsService.addPayment tenant isolation', () => {
       });
     prisma.payment.create.mockResolvedValue({ id: 'pay-2', amount: 30 });
 
-    await service.addPayment({ registrationId: 'reg-A', coopId: 'coop-A', amount: 30, bankDate: new Date() });
+    await service.addPayment({
+      registrationId: 'reg-A',
+      coopId: 'coop-A',
+      amount: 30,
+      bankDate: new Date(),
+    });
 
     expect(prisma.registration.update).not.toHaveBeenCalled();
     expect(registerSync.syncAfterOperation).toHaveBeenCalledTimes(1);

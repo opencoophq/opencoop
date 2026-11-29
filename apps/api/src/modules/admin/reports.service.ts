@@ -681,7 +681,11 @@ export class ReportsService {
   // 5. PROJECT INVESTMENT
   // --------------------------------------------------------------------------
 
-  async getProjectInvestment(coopId: string, projectId?: string, projectIds?: string[]): Promise<ProjectInvestment> {
+  async getProjectInvestment(
+    coopId: string,
+    projectId?: string,
+    projectIds?: string[],
+  ): Promise<ProjectInvestment> {
     const projectFilter = projectIds?.length
       ? { id: { in: projectIds } }
       : projectId
@@ -729,8 +733,7 @@ export class ReportsService {
       const totalCapital = regCapital(p.registrations);
       const shareCount = p.registrations.reduce((sum, r) => sum + r.quantity, 0);
       const uniqueShareholders = new Set(p.registrations.map((r) => r.shareholderId)).size;
-      const percentage =
-        totalCapitalAll > 0 ? (totalCapital / totalCapitalAll) * 100 : 0;
+      const percentage = totalCapitalAll > 0 ? (totalCapital / totalCapitalAll) * 100 : 0;
 
       return {
         id: p.id,
@@ -766,7 +769,10 @@ export class ReportsService {
   // 6. SHAREHOLDERS PER PROJECT
   // --------------------------------------------------------------------------
 
-  async getShareholdersPerProject(coopId: string, projectId: string): Promise<ShareholdersPerProject> {
+  async getShareholdersPerProject(
+    coopId: string,
+    projectId: string,
+  ): Promise<ShareholdersPerProject> {
     // Validate project belongs to coop
     const project = await this.prisma.project.findFirst({
       where: { id: projectId, coopId },
@@ -782,7 +788,16 @@ export class ReportsService {
         status: { in: ['ACTIVE', 'COMPLETED'] },
       },
       include: {
-        shareholder: { select: { id: true, firstName: true, lastName: true, companyName: true, type: true, email: true } },
+        shareholder: {
+          select: {
+            id: true,
+            firstName: true,
+            lastName: true,
+            companyName: true,
+            type: true,
+            email: true,
+          },
+        },
         shareClass: { select: { name: true, code: true } },
         payments: { select: { amount: true } },
       },
@@ -795,9 +810,10 @@ export class ReportsService {
     for (const reg of registrations) {
       const key = `${reg.shareholderId}-${reg.shareClassId}`;
       const capital = reg.payments.reduce((sum, p) => sum + Number(p.amount), 0);
-      const name = reg.shareholder.type === 'COMPANY'
-        ? (reg.shareholder.companyName ?? '')
-        : `${reg.shareholder.lastName ?? ''} ${reg.shareholder.firstName ?? ''}`.trim();
+      const name =
+        reg.shareholder.type === 'COMPANY'
+          ? (reg.shareholder.companyName ?? '')
+          : `${reg.shareholder.lastName ?? ''} ${reg.shareholder.firstName ?? ''}`.trim();
 
       if (map.has(key)) {
         const entry = map.get(key)!;
@@ -864,7 +880,17 @@ export class ReportsService {
       case 'annual-overview': {
         const year = parseInt(params.year, 10) || new Date().getFullYear();
         const data = await this.getAnnualOverview(coopId, year);
-        const headers = ['Year', 'Capital Start', 'Capital End', 'Shareholders Start', 'Shareholders End', 'Total Purchases', 'Total Sales', 'Dividends Gross', 'Dividends Net'];
+        const headers = [
+          'Year',
+          'Capital Start',
+          'Capital End',
+          'Shareholders Start',
+          'Shareholders End',
+          'Total Purchases',
+          'Total Sales',
+          'Dividends Gross',
+          'Dividends Net',
+        ];
         const rows = [
           [
             String(data.year),
@@ -898,7 +924,15 @@ export class ReportsService {
 
       case 'shareholder-register': {
         const data = await this.getShareholderRegister(coopId, params.date);
-        const headers = ['Name', 'Type', 'Email', 'Status', 'Share Count', 'Total Value', 'Join Date'];
+        const headers = [
+          'Name',
+          'Type',
+          'Email',
+          'Status',
+          'Share Count',
+          'Total Value',
+          'Join Date',
+        ];
         const rows = data.shareholders.map((sh) => [
           sh.name,
           sh.type,
@@ -917,7 +951,13 @@ export class ReportsService {
         if (!data) {
           return { data: null, csv: this.generateCsv(['No dividend period found for year'], []) };
         }
-        const headers = ['Shareholder', 'Share Count', 'Gross Amount', 'Withholding Tax', 'Net Amount'];
+        const headers = [
+          'Shareholder',
+          'Share Count',
+          'Gross Amount',
+          'Withholding Tax',
+          'Net Amount',
+        ];
         const rows = data.payouts.map((p) => [
           p.shareholderName,
           String(p.shareCount),
@@ -931,7 +971,14 @@ export class ReportsService {
       case 'project-investment': {
         const ids = params.projectIds ? params.projectIds.split(',') : undefined;
         const data = await this.getProjectInvestment(coopId, params.projectId, ids);
-        const headers = ['Project', 'Type', 'Total Capital', 'Shareholders', 'Share Count', 'Percentage'];
+        const headers = [
+          'Project',
+          'Type',
+          'Total Capital',
+          'Shareholders',
+          'Share Count',
+          'Percentage',
+        ];
         const rows = data.projects.map((p) => [
           p.name,
           p.type,
@@ -946,7 +993,16 @@ export class ReportsService {
       case 'shareholders-per-project': {
         if (!params.projectId) return { data: null, csv: '' };
         const data = await this.getShareholdersPerProject(coopId, params.projectId);
-        const headers = ['Shareholder', 'Type', 'Email', 'Share Class', 'Code', 'Shares', 'Capital', 'Register Date'];
+        const headers = [
+          'Shareholder',
+          'Type',
+          'Email',
+          'Share Class',
+          'Code',
+          'Shares',
+          'Capital',
+          'Register Date',
+        ];
         const rows = data.shareholders.map((s) => [
           s.shareholderName,
           s.shareholderType,
@@ -955,7 +1011,9 @@ export class ReportsService {
           s.shareClassCode,
           String(s.shareCount),
           s.totalCapital.toFixed(2),
-          s.registerDate instanceof Date ? s.registerDate.toISOString().split('T')[0] : String(s.registerDate).split('T')[0],
+          s.registerDate instanceof Date
+            ? s.registerDate.toISOString().split('T')[0]
+            : String(s.registerDate).split('T')[0],
         ]);
         return { data, csv: this.generateCsv(headers, rows) };
       }
@@ -969,11 +1027,7 @@ export class ReportsService {
   // 8. PDF GENERATION
   // --------------------------------------------------------------------------
 
-  async generatePdf(
-    coopId: string,
-    type: string,
-    params: Record<string, string>,
-  ): Promise<Buffer> {
+  async generatePdf(coopId: string, type: string, params: Record<string, string>): Promise<Buffer> {
     const coop = await this.prisma.coop.findUnique({
       where: { id: coopId },
       select: { name: true },

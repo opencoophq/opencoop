@@ -123,7 +123,13 @@ describe('RegistrationsService', () => {
         ogmCode: null,
         isSavings: false,
         createdAt: new Date('2024-06-01T00:00:00Z'),
-        shareholder: { id: 'sh-2', type: 'INDIVIDUAL', firstName: 'Els', lastName: 'Devos', companyName: null },
+        shareholder: {
+          id: 'sh-2',
+          type: 'INDIVIDUAL',
+          firstName: 'Els',
+          lastName: 'Devos',
+          companyName: null,
+        },
         shareClass: { name: 'A' },
         payments: [],
       };
@@ -225,7 +231,9 @@ describe('RegistrationsService', () => {
     it('sends gift certificate using user.email when shareholder.email is null (shared household)', async () => {
       // Mock the DocumentsService that was created in the module
       const documentsService = service['documentsService'];
-      documentsService.generateGiftCertificatePdf = jest.fn().mockResolvedValue('/path/to/cert.pdf');
+      documentsService.generateGiftCertificatePdf = jest
+        .fn()
+        .mockResolvedValue('/path/to/cert.pdf');
 
       // Setup findUnique to handle both the initial registration fetch and gift code uniqueness check
       prisma.registration.findUnique.mockImplementation(async (args: any) => {
@@ -251,7 +259,7 @@ describe('RegistrationsService', () => {
             email: null,
             user: {
               preferredLanguage: 'nl',
-              email: 'alice@shared-family.com'
+              email: 'alice@shared-family.com',
             },
           },
           shareClass: { id: 'sc1', name: 'Class A' },
@@ -286,11 +294,19 @@ describe('RegistrationsService', () => {
       };
       prisma.shareholder = {
         findFirst: jest.fn().mockResolvedValue({
-          id: 'sh-1', firstName: 'Jan', lastName: 'Peeters', companyName: null, email: null, user: null,
+          id: 'sh-1',
+          firstName: 'Jan',
+          lastName: 'Peeters',
+          companyName: null,
+          email: null,
+          user: null,
         }),
       };
       prisma.coop.findUnique.mockResolvedValue({
-        requiresApproval: false, emailEnabled: false, bankIban: null, bankBic: null,
+        requiresApproval: false,
+        emailEnabled: false,
+        bankIban: null,
+        bankBic: null,
       });
       const tx = {
         registration: {
@@ -302,7 +318,12 @@ describe('RegistrationsService', () => {
       prisma.registration.count.mockResolvedValue(1);
       ogm.nextOgmCode.mockResolvedValue(ogmCode);
 
-      await service.createBuy({ coopId: 'coop-1', shareholderId: 'sh-1', shareClassId: 'sc-1', quantity: 1 });
+      await service.createBuy({
+        coopId: 'coop-1',
+        shareholderId: 'sh-1',
+        shareClassId: 'sc-1',
+        quantity: 1,
+      });
 
       expect(ogm.nextOgmCode).toHaveBeenCalledWith(tx, 'coop-1');
       expect(tx.registration.count).not.toHaveBeenCalled();
