@@ -1812,7 +1812,38 @@
       "shareholder": "Anteilseigner",
       "shareClass": "Anteilsklasse",
       "qty": "Anz.",
-      "amount": "Betrag"
+      "amount": "Betrag",
+      "dateRule": "Datumsregel: gezeichnetes Kapital zählt am Registrierungsdatum, eingezahltes Kapital am Bankdatum der Zahlung, Übertragungen und Austritte an ihrem Datum im Register.",
+      "reconciliation": {
+        "title": "Abstimmung mit dem Anteilsregister",
+        "cutoff": "Register bis Eintrag Nr. {n}",
+        "ok": "Abgestimmt",
+        "difference": "Differenz festgestellt",
+        "okText": "Anfang + Bewegungen = Ende, und das Ende entspricht den Beständen je Anteilsklasse.",
+        "differenceText": "Das Ende weicht bei mindestens einer Anteilsklasse von Anfang + Bewegungen ab. Die Differenzen stehen unten.",
+        "class": "Anteilsklasse",
+        "row": "Zeile",
+        "opening": "Anfang",
+        "mutations": "Bewegungen",
+        "closing": "Ende",
+        "difference_row": "Differenz",
+        "shares": "Anteile",
+        "subscribed": "Gezeichnet",
+        "paidIn": "Eingezahlt",
+        "total": "Gesamt"
+      },
+      "openingSubscribed": "Anfangssaldo gezeichnetes Kapital",
+      "closingSubscribed": "Endsaldo gezeichnetes Kapital",
+      "openingPaidIn": "Anfangssaldo eingezahltes Kapital",
+      "closingPaidIn": "Endsaldo eingezahltes Kapital",
+      "paidInAmount": "Eingezahlter Betrag",
+      "export": {
+        "title": "Export für den Buchhalter",
+        "csvMovements": "CSV (Bewegungen)",
+        "csvSummary": "CSV (Zusammenfassung)",
+        "xlsx": "XLSX",
+        "error": "Der Download ist fehlgeschlagen. Versuchen Sie es erneut."
+      }
     },
     "shareholderRegister": {
       "name": "Name",
@@ -1862,6 +1893,15 @@
       "registerDate": "Registrierungsdatum",
       "shareholders": "Aktionäre",
       "details": "Aktionärsdetails"
+    },
+    "registerTypes": {
+      "ISSUE": "Ausgabe",
+      "PAYMENT": "Zahlung",
+      "TRANSFER": "Übertragung",
+      "WITHDRAWAL": "Austritt",
+      "EXCLUSION": "Ausschluss",
+      "REPAYMENT": "Rückzahlung",
+      "CORRECTION": "Korrektur"
     }
   },
   "feedback": {
@@ -2913,5 +2953,13 @@
     "timeFormat": "Geben Sie die Uhrzeit als HH:MM ein",
     "slugFormat": "Verwenden Sie nur Kleinbuchstaben, Zahlen und Bindestriche",
     "invalid": "Dieses Feld ist ungültig"
+  },
+  "capitalExport": {
+    "settings": {
+      "enabled": "Registerbasierte Kapitalübersicht und Export für den Buchhalter",
+      "description": "Die Kapitalübersicht wird dann aus dem formellen Anteilsregister mit einer einzigen Datumsregel berechnet, und die Berichtsseite bietet CSV- und XLSX-Downloads für Ihren Buchhalter.",
+      "needsRegister": "Aktivieren Sie zuerst das formelle Anteilsregister. Der Kapitalexport basiert darauf.",
+      "conflict": "Der Kapitalexport konnte nicht aktiviert werden. Das formelle Anteilsregister muss zuerst aktiv sein. Es wurden keine Einstellungen gespeichert."
+    }
   }
 }
