@@ -60,7 +60,9 @@ describe('AuthService.onboard', () => {
     const emailService = { notifyCoopCreated: jest.fn() };
     const authEmail = { sendVerificationEmail: jest.fn().mockResolvedValue(undefined) };
     const tokenService = {
-      issueJwtForUser: jest.fn().mockResolvedValue({ accessToken: 'access', refreshToken: 'refresh' }),
+      issueJwtForUser: jest
+        .fn()
+        .mockResolvedValue({ accessToken: 'access', refreshToken: 'refresh' }),
     };
     const coopsService = { generateUniqueOgmPrefix: jest.fn().mockResolvedValue('004') };
 

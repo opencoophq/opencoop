@@ -3,8 +3,16 @@ import { computeTotalPaid, extractOgmCode } from '@opencoop/shared';
 import { PrismaService } from '../../prisma/prisma.service';
 import { PaymentsService } from '../payments/payments.service';
 import { OgmService } from '../ogm/ogm.service';
-import { ChargeCardTarget, PaymentTarget, acceptsCardPayment, toCents } from '../ogm/payment-target';
-import { ChargeCardNotPayableError, recordChargeCardPayment } from '../charge-cards/charge-card-payments';
+import {
+  ChargeCardTarget,
+  PaymentTarget,
+  acceptsCardPayment,
+  toCents,
+} from '../ogm/payment-target';
+import {
+  ChargeCardNotPayableError,
+  recordChargeCardPayment,
+} from '../charge-cards/charge-card-payments';
 
 export interface BankTransactionMatchInput {
   id: string;
@@ -66,7 +74,14 @@ export class BankMatchingService {
       return { status: 'UNMATCHED', linkedExisting: false, createdPayment: false };
     }
     if (target.kind === 'chargeCard') {
-      return this.matchChargeCard(target, transaction, ogmCode, amount, matchedByUserId, allowCreate);
+      return this.matchChargeCard(
+        target,
+        transaction,
+        ogmCode,
+        amount,
+        matchedByUserId,
+        allowCreate,
+      );
     }
     const registration = target;
     const cached = targetOverride ? registration : undefined;

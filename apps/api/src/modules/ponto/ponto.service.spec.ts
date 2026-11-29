@@ -100,16 +100,19 @@ describe('PontoService', () => {
   };
 
   const mockBankMatchingService = {
-    matchTransaction: jest.fn((
-      _coopId: string,
-      transaction: { ogmCode: string | null },
-      _userId?: string,
-      allowCreate = true,
-    ) => Promise.resolve(
-      transaction.ogmCode && allowCreate
-        ? { status: 'AUTO_MATCHED', linkedExisting: false, createdPayment: true }
-        : { status: 'UNMATCHED', linkedExisting: false, createdPayment: false },
-    )),
+    matchTransaction: jest.fn(
+      (
+        _coopId: string,
+        transaction: { ogmCode: string | null },
+        _userId?: string,
+        allowCreate = true,
+      ) =>
+        Promise.resolve(
+          transaction.ogmCode && allowCreate
+            ? { status: 'AUTO_MATCHED', linkedExisting: false, createdPayment: true }
+            : { status: 'UNMATCHED', linkedExisting: false, createdPayment: false },
+        ),
+    ),
   };
 
   const mockRegisterSync = { syncAfterOperation: jest.fn().mockResolvedValue(undefined) };
@@ -144,9 +147,7 @@ describe('PontoService', () => {
     it('should throw BadRequestException if coop does not exist', async () => {
       mockPrisma.coop.findUnique.mockResolvedValue(null);
 
-      await expect(service.initiateConnection('coop-1')).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(service.initiateConnection('coop-1')).rejects.toThrow(NotFoundException);
     });
 
     it('should throw BadRequestException if pontoEnabled is false', async () => {
@@ -155,9 +156,7 @@ describe('PontoService', () => {
         pontoEnabled: false,
       });
 
-      await expect(service.initiateConnection('coop-1')).rejects.toThrow(
-        BadRequestException,
-      );
+      await expect(service.initiateConnection('coop-1')).rejects.toThrow(BadRequestException);
     });
 
     it('should throw if ACTIVE connection already exists', async () => {
@@ -170,9 +169,7 @@ describe('PontoService', () => {
         status: 'ACTIVE',
       });
 
-      await expect(service.initiateConnection('coop-1')).rejects.toThrow(
-        BadRequestException,
-      );
+      await expect(service.initiateConnection('coop-1')).rejects.toThrow(BadRequestException);
     });
 
     it('should delete existing PENDING connection and create new one', async () => {
@@ -219,9 +216,7 @@ describe('PontoService', () => {
 
       const result = await service.initiateConnection('coop-1');
 
-      expect(result.authorizationUrl).toBe(
-        'https://ponto.example.com/auth?state=abc',
-      );
+      expect(result.authorizationUrl).toBe('https://ponto.example.com/auth?state=abc');
       expect(mockPrisma.pontoConnection.create).toHaveBeenCalledWith({
         data: expect.objectContaining({
           coopId: 'coop-1',
@@ -261,9 +256,7 @@ describe('PontoService', () => {
       await expect(service.initiateConnection('coop-1')).rejects.toThrow(
         ServiceUnavailableException,
       );
-      await expect(service.initiateConnection('coop-1')).rejects.toThrow(
-        'PONTO_REDIRECT_URI',
-      );
+      await expect(service.initiateConnection('coop-1')).rejects.toThrow('PONTO_REDIRECT_URI');
     });
 
     // The happy path deletes any stale connection and creates a PENDING one. A server that
@@ -322,15 +315,11 @@ describe('PontoService', () => {
         id: 'conn-new',
         status: 'PENDING',
       });
-      mockPontoClient.generateAuthorizationUrl.mockReturnValue(
-        'https://ponto.example.com/auth',
-      );
+      mockPontoClient.generateAuthorizationUrl.mockReturnValue('https://ponto.example.com/auth');
 
       await service.initiateConnection('coop-1');
 
-      expect(mockPontoClient.generateAuthorizationUrl.mock.calls[0][0]).toBe(
-        redirectUri,
-      );
+      expect(mockPontoClient.generateAuthorizationUrl.mock.calls[0][0]).toBe(redirectUri);
     });
   });
 
@@ -361,9 +350,11 @@ describe('PontoService', () => {
 
       await service.handleCallback('conn-1', 'auth-code', 'code-verifier');
 
-      expect(
-        mockPontoClient.exchangeAuthorizationCode,
-      ).toHaveBeenCalledWith('auth-code', 'code-verifier', expect.any(String));
+      expect(mockPontoClient.exchangeAuthorizationCode).toHaveBeenCalledWith(
+        'auth-code',
+        'code-verifier',
+        expect.any(String),
+      );
 
       expect(mockPrisma.pontoConnection.update).toHaveBeenCalledWith({
         where: { id: 'conn-1' },
@@ -421,9 +412,7 @@ describe('PontoService', () => {
 
       await service.disconnect('coop-1');
 
-      expect(mockPontoClient.revokeToken).toHaveBeenCalledWith(
-        'token-to-revoke',
-      );
+      expect(mockPontoClient.revokeToken).toHaveBeenCalledWith('token-to-revoke');
       expect(mockPrisma.pontoConnection.delete).toHaveBeenCalledWith({
         where: { id: 'conn-1' },
       });
@@ -432,9 +421,7 @@ describe('PontoService', () => {
     it('should throw NotFoundException if no connection exists', async () => {
       mockPrisma.pontoConnection.findUnique.mockResolvedValue(null);
 
-      await expect(service.disconnect('coop-1')).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(service.disconnect('coop-1')).rejects.toThrow(NotFoundException);
     });
 
     it('should still delete connection if revoke fails', async () => {
@@ -546,11 +533,7 @@ describe('PontoService', () => {
       };
       mockPrisma.bankTransaction.create.mockResolvedValue(createdBankTxn);
 
-      await (service as any).processTransaction(
-        unstructuredTxn,
-        'coop-1',
-        true,
-      );
+      await (service as any).processTransaction(unstructuredTxn, 'coop-1', true);
 
       expect(mockPrisma.bankTransaction.create).toHaveBeenCalledWith({
         data: expect.objectContaining({
@@ -569,7 +552,10 @@ describe('PontoService', () => {
     it('should accept the ***…*** OGM notation in unstructured remittance text', async () => {
       mockPrisma.bankTransaction.findUnique.mockResolvedValue(null);
       mockPrisma.registration.findFirst.mockResolvedValue(null);
-      mockPrisma.bankTransaction.create.mockResolvedValue({ id: 'bt-stars', matchStatus: 'UNMATCHED' });
+      mockPrisma.bankTransaction.create.mockResolvedValue({
+        id: 'bt-stars',
+        matchStatus: 'UNMATCHED',
+      });
 
       await (service as any).processTransaction(
         { ...unstructuredTxn, remittanceInformation: 'aandelen ***090/9337/55493***' },
@@ -673,11 +659,7 @@ describe('PontoService', () => {
       };
       mockPrisma.bankTransaction.create.mockResolvedValue(createdBankTxn);
 
-      await (service as any).processTransaction(
-        structuredTxn,
-        'coop-1',
-        false,
-      );
+      await (service as any).processTransaction(structuredTxn, 'coop-1', false);
 
       expect(mockPrisma.bankTransaction.create).toHaveBeenCalledWith({
         data: expect.objectContaining({
@@ -813,9 +795,9 @@ describe('PontoService', () => {
     it('should throw if no active connection found', async () => {
       mockPrisma.pontoConnection.findFirst.mockResolvedValue(null);
 
-      await expect(
-        service.processNewTransactions('sync-1', 'acc-1'),
-      ).rejects.toThrow(NotFoundException);
+      await expect(service.processNewTransactions('sync-1', 'acc-1')).rejects.toThrow(
+        NotFoundException,
+      );
     });
   });
 
@@ -908,10 +890,7 @@ describe('PontoService', () => {
         status: 'ACTIVE',
       });
 
-      const coopId = await service.handleCallbackByState(
-        'auth-code',
-        'matching-state',
-      );
+      const coopId = await service.handleCallbackByState('auth-code', 'matching-state');
 
       expect(coopId).toBe('coop-1');
       expect(mockPontoClient.exchangeAuthorizationCode).toHaveBeenCalledWith(

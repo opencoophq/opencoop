@@ -75,9 +75,7 @@ export class PontoService {
 
     // Generate PKCE
     const codeVerifier = randomBytes(32).toString('base64url');
-    const codeChallenge = createHash('sha256')
-      .update(codeVerifier)
-      .digest('base64url');
+    const codeChallenge = createHash('sha256').update(codeVerifier).digest('base64url');
 
     // Generate state for CSRF protection
     const state = randomBytes(16).toString('hex');
@@ -144,11 +142,7 @@ export class PontoService {
    * Complete the OAuth flow: exchange authorization code for tokens,
    * fetch accounts, and activate the connection.
    */
-  async handleCallback(
-    connectionId: string,
-    code: string,
-    codeVerifier: string,
-  ): Promise<void> {
+  async handleCallback(connectionId: string, code: string, codeVerifier: string): Promise<void> {
     const redirectUri = this.getRedirectUri();
 
     const tokens = await this.pontoClient.exchangeAuthorizationCode(
@@ -264,19 +258,14 @@ export class PontoService {
    * Process new transactions from a Ponto synchronization.
    * Fetches updated transactions, filters for incoming payments, and processes each.
    */
-  async processNewTransactions(
-    synchronizationId: string,
-    pontoAccountId: string,
-  ): Promise<void> {
+  async processNewTransactions(synchronizationId: string, pontoAccountId: string): Promise<void> {
     const connection = await this.prisma.pontoConnection.findFirst({
       where: { pontoAccountId, status: 'ACTIVE' },
       include: { coop: true },
     });
 
     if (!connection) {
-      throw new NotFoundException(
-        `No active Ponto connection found for account ${pontoAccountId}`,
-      );
+      throw new NotFoundException(`No active Ponto connection found for account ${pontoAccountId}`);
     }
 
     const accessToken = await this.pontoClient.getValidAccessToken(connection.id);
@@ -357,7 +346,13 @@ export class PontoService {
     if (txn.amount > 0) {
       const result = await this.bankMatchingService.matchTransaction(
         coopId,
-        { ...bankTransaction, date: bankDate, amount: txn.amount, referenceText: txn.remittanceInformation, ogmCode },
+        {
+          ...bankTransaction,
+          date: bankDate,
+          amount: txn.amount,
+          referenceText: txn.remittanceInformation,
+          ogmCode,
+        },
         undefined,
         autoMatch,
       );
