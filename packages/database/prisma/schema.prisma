@@ -1384,25 +1384,33 @@ enum RegisterExtractScope {
 
 // One row per generated PDF extract, so a fingerprint on paper can be checked later.
 model RegisterExtract {
-  id                 String               @id @default(cuid())
-  coopId             String
-  scope              RegisterExtractScope
-  shareholderId      String?
-  asOf               DateTime             @db.Date
-  language           String // nl | fr | de | en
-  // Canonical extract content as printed (names, addresses: personal data). Kept
-  // so the fingerprint stays reproducible after the member's data changes.
-  content            Json
-  contentHash        String // sha256 hex of the canonical JSON in `content`
-  lastSequenceNumber Int // highest register sequence number included
-  generatedByUserId  String? // plain id, no FK
-  createdAt          DateTime             @default(now())
+  id                  String               @id @default(cuid())
+  coopId              String
+  scope               RegisterExtractScope
+  shareholderId       String?
+  asOf                DateTime             @db.Date
+  language            String // nl | fr | de | en
+  // Canonical extract content as printed (names, residence: personal data). Kept 10
+  // years after createdAt, so the fingerprint stays reproducible after the member's
+  // data change. When a member is erased, their data in it are pseudonymised: the row
+  // is replaced (same id) and the printed fingerprint moves to originalContentHash.
+  // See docs/register/extract-retention.md.
+  content             Json
+  contentHash         String // sha256 hex of the canonical JSON in `content`
+  lastSequenceNumber  Int // highest register sequence number included
+  generatedByUserId   String? // plain id, no FK
+  createdAt           DateTime             @default(now())
+  // Set together: when `content` was first pseudonymised, and the fingerprint
+  // printed on the extract as issued (kept through later pseudonymisations).
+  pseudonymisedAt     DateTime?
+  originalContentHash String?
 
   coop        Coop         @relation(fields: [coopId], references: [id], onDelete: Cascade, onUpdate: NoAction)
   shareholder Shareholder? @relation(fields: [shareholderId], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@index([coopId, createdAt])
   @@index([contentHash])
+  @@index([originalContentHash])
   @@map("register_extracts")
 }
 
