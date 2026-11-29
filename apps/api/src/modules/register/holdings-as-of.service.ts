@@ -28,11 +28,6 @@ interface ScopedShareholder {
   deceasedAt: Date | null;
 }
 
-interface Computed {
-  holdings: HoldingsAsOf;
-  shareClasses: CalcShareClass[];
-}
-
 const toCalcEntry = (r: RegisterEntry): CalcEntry => ({
   id: r.id,
   sequenceNumber: r.sequenceNumber,
@@ -81,7 +76,7 @@ export class HoldingsAsOfService {
     asOf: Date,
     opts: HoldingsAsOfOptions = {},
   ): Promise<HoldingsAsOf> {
-    return (await this.compute(coopId, asOf, opts)).holdings;
+    return this.compute(coopId, asOf, opts);
   }
 
   /** One member; null when the id is not a shareholder of this coop. */
@@ -96,7 +91,7 @@ export class HoldingsAsOfService {
       select: SHAREHOLDER_SELECT,
     });
     if (!shareholder) return null;
-    const { holdings } = await this.compute(coopId, asOf, { ...opts, includeFormerMembers: true }, [
+    const holdings = await this.compute(coopId, asOf, { ...opts, includeFormerMembers: true }, [
       shareholder,
     ]);
     return (
@@ -117,14 +112,14 @@ export class HoldingsAsOfService {
   async getMembershipHistory(
     coopId: string,
     shareholderId: string,
-    opts: Pick<HoldingsAsOfOptions, 'knownAt'> = {},
+    opts: Pick<HoldingsAsOfOptions, 'knownAt' | 'maxSequenceNumber'> = {},
   ): Promise<MembershipPeriod[]> {
     const shareholder = await this.prisma.shareholder.findFirst({
       where: { coopId, id: shareholderId },
       select: { id: true },
     });
     if (!shareholder) return [];
-    const cutoff = await this.sequenceCutoff(coopId, opts.knownAt ?? new Date());
+    const cutoff = await this.sequenceCutoff(coopId, opts);
     const rows = await this.loadEntries(coopId, null, cutoff, [shareholderId]);
     return calculateMembershipPeriods(rows.map(toCalcEntry), shareholderId, cutoff);
   }
@@ -135,8 +130,8 @@ export class HoldingsAsOfService {
     asOf: Date,
     opts: HoldingsAsOfOptions = {},
   ): Promise<VotingBasisAsOf[]> {
-    const { holdings, shareClasses } = await this.compute(coopId, asOf, opts);
-    return calculateVotingBasis(holdings.members, shareClasses);
+    const holdings = await this.compute(coopId, asOf, opts);
+    return calculateVotingBasis(holdings.members);
   }
 
   /** Register entries with effectiveDate <= asOf (and recorded by knownAt), by sequence. */
@@ -150,7 +145,7 @@ export class HoldingsAsOfService {
       ? (await this.findShareholders(coopId, opts.shareholderIds)).map((s) => s.id)
       : undefined;
     if (scope && scope.length === 0) return [];
-    const cutoff = await this.sequenceCutoff(coopId, opts.knownAt ?? new Date());
+    const cutoff = await this.sequenceCutoff(coopId, opts);
     const rows = await this.loadEntries(coopId, asOfDay, cutoff, scope);
     const { reversedIds } = effectiveEntries(rows.map(toCalcEntry), asOfDay, cutoff);
     return rows.map((r) => ({
@@ -190,7 +185,7 @@ export class HoldingsAsOfService {
     asOf: Date,
     opts: HoldingsAsOfOptions,
     scoped?: ScopedShareholder[],
-  ): Promise<Computed> {
+  ): Promise<HoldingsAsOf> {
     const asOfDay = toRegisterDay(asOf);
     const knownAt = opts.knownAt ?? new Date();
     const scope =
@@ -198,7 +193,10 @@ export class HoldingsAsOfService {
       (opts.shareholderIds ? await this.findShareholders(coopId, opts.shareholderIds) : undefined);
     const scopeIds = scope?.map((s) => s.id);
 
-    const cutoff = await this.sequenceCutoff(coopId, knownAt);
+    const cutoff = await this.sequenceCutoff(coopId, {
+      knownAt,
+      maxSequenceNumber: opts.maxSequenceNumber,
+    });
     const [rows, classRows] = await Promise.all([
       scopeIds && scopeIds.length === 0
         ? Promise.resolve([])
@@ -233,26 +231,33 @@ export class HoldingsAsOfService {
       .map(withoutInternals);
 
     return {
-      shareClasses,
-      holdings: {
-        coopId,
-        asOf: asOfDay,
-        knownAt,
-        lastSequenceNumber: cutoff,
-        members,
-        classTotals: calculateClassTotals(members, shareClasses),
-      },
+      coopId,
+      asOf: asOfDay,
+      knownAt,
+      lastSequenceNumber: cutoff,
+      members,
+      classTotals: calculateClassTotals(members, shareClasses),
     };
   }
 
-  /** Highest sequence number recorded by knownAt; 0 when nothing was recorded yet. */
-  private async sequenceCutoff(coopId: string, knownAt: Date): Promise<number> {
+  /**
+   * Highest sequence number recorded by knownAt (default now), capped by
+   * maxSequenceNumber; 0 when nothing was recorded yet.
+   */
+  private async sequenceCutoff(
+    coopId: string,
+    opts: Pick<HoldingsAsOfOptions, 'knownAt' | 'maxSequenceNumber'>,
+  ): Promise<number> {
     const last = await this.prisma.registerEntry.findFirst({
-      where: { coopId, recordedAt: { lte: knownAt } },
+      where: { coopId, recordedAt: { lte: opts.knownAt ?? new Date() } },
       orderBy: { sequenceNumber: 'desc' },
       select: { sequenceNumber: true },
     });
-    return last?.sequenceNumber ?? 0;
+    const known = last?.sequenceNumber ?? 0;
+    const max = opts.maxSequenceNumber;
+    if (max === undefined) return known;
+    if (!Number.isInteger(max)) throw new Error('maxSequenceNumber must be an integer');
+    return Math.max(0, Math.min(known, max));
   }
 
   private findShareholders(coopId: string, ids: string[]): Promise<ScopedShareholder[]> {

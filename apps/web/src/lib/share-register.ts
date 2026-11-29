@@ -74,10 +74,22 @@ export function isValidFingerprint(value: string): boolean {
   return /^[0-9a-f]{64}$/i.test(value.trim());
 }
 
+/**
+ * True when the register has no entries at all: the coop was never backfilled.
+ * The holdings read without knownAt counts every recorded entry, so the last
+ * sequence number is 0 only for an empty register. Unknown data is not "empty".
+ */
+export function isRegisterUninitialised(
+  holdings: { lastSequenceNumber?: unknown } | null | undefined,
+): boolean {
+  return holdings?.lastSequenceNumber === 0;
+}
+
 /** Message key (under `register.errors`) for an HTTP status from the register API. */
 export function registerErrorKey(status: number | undefined, context: 'load' | 'extract'): string {
   if (status === 404) return context === 'extract' ? 'extractNotFound' : 'notEnabled';
   if (status === 403) return context === 'extract' ? 'extractForbidden' : 'forbidden';
+  if (status === 409) return 'extractNotInitialised';
   if (status === 503) return 'extractUnavailable';
   return context === 'extract' ? 'extractFailed' : 'loadFailed';
 }

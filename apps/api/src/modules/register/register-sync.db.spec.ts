@@ -293,7 +293,7 @@ describeDb('RegisterSyncService (database)', () => {
     });
   });
 
-  it('backfills the whole coop chronologically on the first live operation', async () => {
+  it('writes nothing for an uninitialised coop on a live operation; the backfill starts it', async () => {
     const { coopId, classId } = await newCoop();
     const alice = (await createTestShareholder(prisma, coopId)).id;
     const bob = (await createTestShareholder(prisma, coopId)).id;
@@ -303,7 +303,10 @@ describeDb('RegisterSyncService (database)', () => {
     await payment(coopId, bobBuy.id, 25, at('2024-06-02'));
 
     await service.syncAfterOperation(coopId, [bob]);
+    expect(await prisma.registerEntry.count({ where: { coopId } })).toBe(0);
 
+    // The backfill CLI calls syncCoop directly: whole coop, chronological numbers.
+    await service.syncCoop(coopId, 'BACKFILL');
     const entries = await prisma.registerEntry.findMany({
       where: { coopId },
       orderBy: { sequenceNumber: 'asc' },
@@ -312,6 +315,15 @@ describeDb('RegisterSyncService (database)', () => {
     expect(entries.every((e) => e.origin === 'BACKFILL')).toBe(true);
     const days = entries.map((e) => e.effectiveDate.getTime());
     expect(days).toEqual([...days].sort((a, b) => a - b));
+    expect(await service.verifyChain(coopId)).toBeNull();
+
+    // Once initialised, live operations append per member.
+    const bobSecond = await buy(coopId, classId, bob, 1, at('2024-07-01'));
+    await service.syncAfterOperation(coopId, [bob]);
+    const live = await prisma.registerEntry.findMany({
+      where: { coopId, sourceId: bobSecond.id },
+    });
+    expect(live.map((e) => [e.entryType, e.origin])).toEqual([['ISSUE', 'LIVE']]);
     expect(await service.verifyChain(coopId)).toBeNull();
   });
 

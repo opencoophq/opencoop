@@ -178,6 +178,33 @@ describe('HoldingsAsOfService (mocked Prisma, tenant isolation)', () => {
     );
   });
 
+  it('maxSequenceNumber caps the cut-off for every read', async () => {
+    const holdings = await service.getHoldingsAsOf('coopA', d('2024-06-01'), {
+      maxSequenceNumber: 2,
+    });
+    expect(holdings.lastSequenceNumber).toBe(2);
+    expect(holdings.members.map((m) => m.shareholderId)).toEqual(['a1']);
+
+    const entries = await service.getEntriesAsOf('coopA', d('2024-06-01'), {
+      maxSequenceNumber: 2,
+    });
+    expect(entries.map((e) => e.sequenceNumber)).toEqual([1, 2]);
+
+    const basis = await service.getVotingBasisAsOf('coopA', d('2024-06-01'), {
+      maxSequenceNumber: 1,
+    });
+    expect(basis.map((b) => b.shareholderId)).toEqual(['a1']);
+  });
+
+  it('the lower of the knownAt cut-off and maxSequenceNumber wins', async () => {
+    entries[2].recordedAt = d('2024-05-01');
+    const holdings = await service.getHoldingsAsOf('coopA', d('2024-06-01'), {
+      knownAt: d('2024-03-01'),
+      maxSequenceNumber: 3,
+    });
+    expect(holdings.lastSequenceNumber).toBe(2);
+  });
+
   it('counts an entry effective on the Brussels day of the asOf instant', async () => {
     entries.push(
       row('coopA', {

@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   Logger,
   NotFoundException,
@@ -141,9 +142,12 @@ export class RegisterService {
 
   /**
    * Brings the register up to date, builds the canonical content, renders the PDF
-   * and logs it in register_extracts. A failed sync aborts: a stale extract is
-   * never printed. The row is written only after the PDF rendered, so every
-   * logged fingerprint belongs to a PDF that was handed out.
+   * and logs it in register_extracts. A coop whose register was never backfilled
+   * gets 409 and nothing is written: only the explicit backfill starts a register.
+   * A failed sync aborts: a stale extract is never printed. Holdings and entries
+   * are read with one sequence cut-off, so a concurrent write cannot split them.
+   * The row is written only after the PDF rendered, so every logged fingerprint
+   * belongs to a PDF that was handed out.
    */
   async generateExtract(
     coopId: string,
@@ -163,8 +167,17 @@ export class RegisterService {
     }
     const language = await this.extractLanguage(query.locale, userId);
 
+    const initialised = await this.prisma.registerEntry.findFirst({
+      where: { coopId },
+      select: { id: true },
+    });
+    if (!initialised) {
+      throw new ConflictException('Register not initialised for this coop; run the backfill first');
+    }
+
+    let maxSequenceNumber: number;
     try {
-      await this.sync.syncCoop(coopId, 'BACKFILL');
+      ({ lastSequenceNumber: maxSequenceNumber } = await this.sync.syncCoop(coopId, 'BACKFILL'));
     } catch (err) {
       this.logger.error(
         `Register sync before extract failed for coop ${coopId}: ${(err as Error)?.name ?? 'Error'}`,
@@ -174,16 +187,17 @@ export class RegisterService {
       );
     }
 
-    const knownAt = new Date();
+    // One cut-off for both reads: the register as the catch-up sync left it.
+    const cut = { knownAt: new Date(), maxSequenceNumber };
     const [coop, shareClasses, holdings, entries] = await Promise.all([
       this.prisma.coop.findUnique({
         where: { id: coopId },
         select: { name: true, legalForm: true, vatNumber: true, coopAddress: true },
       }),
       this.prisma.shareClass.findMany({ where: { coopId } }),
-      this.holdings.getHoldingsAsOf(coopId, asOf, { knownAt, includeFormerMembers: true }),
+      this.holdings.getHoldingsAsOf(coopId, asOf, { ...cut, includeFormerMembers: true }),
       this.holdings.getEntriesAsOf(coopId, asOf, {
-        knownAt,
+        ...cut,
         ...(shareholderId ? { shareholderIds: [shareholderId] } : {}),
       }),
     ]);

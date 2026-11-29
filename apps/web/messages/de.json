@@ -2754,6 +2754,7 @@
     "downloadFull": "Gesamtes Register herunterladen (PDF)",
     "downloadExtract": "Auszug herunterladen (PDF)",
     "fingerprintCreated": "Fingerabdruck des Auszugs für {label}:",
+    "notInitialised": "Das Anteilsregister wurde noch nicht initialisiert. Es zeigt daher keine Mitglieder, und es kann kein Auszug erstellt werden. Ein Betreiber startet es, indem er die Übernahme der Historie ausführt.",
     "yes": "Ja",
     "no": "Nein",
     "summary": {
@@ -2866,7 +2867,8 @@
       "extractForbidden": "Für den Download eines Auszugs ist die Berechtigung zum Einsehen personenbezogener Daten nötig.",
       "extractUnavailable": "Das Register konnte nicht aktualisiert werden. Versuchen Sie es gleich noch einmal.",
       "extractNotFound": "Dieses Mitglied hat keine Registereinträge, daher gibt es nichts auszuziehen.",
-      "extractFailed": "Der Auszug konnte nicht heruntergeladen werden."
+      "extractFailed": "Der Auszug konnte nicht heruntergeladen werden.",
+      "extractNotInitialised": "Das Anteilsregister wurde noch nicht initialisiert. Ein Betreiber muss zuerst die Übernahme der Historie ausführen; bis dahin kann kein Auszug erstellt werden."
     }
   },
   "validation": {

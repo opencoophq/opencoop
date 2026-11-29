@@ -2757,6 +2757,7 @@
     "downloadFull": "Volledig register downloaden (PDF)",
     "downloadExtract": "Uittreksel downloaden (PDF)",
     "fingerprintCreated": "Vingerafdruk van het uittreksel voor {label}:",
+    "notInitialised": "Het aandelenregister is nog niet opgestart. Het toont daarom geen vennoten en er kan geen uittreksel gemaakt worden. Een operator start het register door de historiek in te laden (backfill).",
     "yes": "Ja",
     "no": "Nee",
     "summary": {
@@ -2869,7 +2870,8 @@
       "extractForbidden": "Je hebt toestemming nodig om persoonsgegevens te bekijken om een uittreksel te downloaden.",
       "extractUnavailable": "Het register kon niet bijgewerkt worden. Probeer het zo meteen opnieuw.",
       "extractNotFound": "Deze vennoot heeft geen inschrijvingen, dus er is niets om uit te trekken.",
-      "extractFailed": "Het uittreksel kon niet gedownload worden."
+      "extractFailed": "Het uittreksel kon niet gedownload worden.",
+      "extractNotInitialised": "Het aandelenregister is nog niet opgestart. Een operator moet eerst de historiek inladen (backfill); tot dan kan er geen uittreksel gemaakt worden."
     }
   },
   "validation": {

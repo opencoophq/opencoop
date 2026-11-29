@@ -2,6 +2,12 @@ jest.mock('@sentry/nestjs', () => ({ captureException: jest.fn() }));
 
 import { RegisterSyncScheduler } from './register-sync.scheduler';
 
+/** Coop rows as the scheduler selects them: one entry id when the register is initialised. */
+const coopRow = (id: string, initialised = true) => ({
+  id,
+  registerEntries: initialised ? [{ id: `${id}-e1` }] : [],
+});
+
 const okReport = (coopId: string) => ({
   coopId,
   ok: true,
@@ -12,10 +18,10 @@ const okReport = (coopId: string) => ({
 });
 
 describe('RegisterSyncScheduler.nightlyTick', () => {
-  it('syncs every coop with origin BACKFILL, then reconciles it', async () => {
+  it('syncs every initialised coop with origin BACKFILL, then reconciles it', async () => {
     const order: string[] = [];
     const prisma = {
-      coop: { findMany: jest.fn().mockResolvedValue([{ id: 'c1' }, { id: 'c2' }]) },
+      coop: { findMany: jest.fn().mockResolvedValue([coopRow('c1'), coopRow('c2')]) },
     };
     const sync = {
       syncCoop: jest.fn(async (coopId: string, origin: string) => {
@@ -36,7 +42,7 @@ describe('RegisterSyncScheduler.nightlyTick', () => {
 
   it('continues with the next coop when one fails, and logs mismatches', async () => {
     const prisma = {
-      coop: { findMany: jest.fn().mockResolvedValue([{ id: 'c1' }, { id: 'c2' }]) },
+      coop: { findMany: jest.fn().mockResolvedValue([coopRow('c1'), coopRow('c2')]) },
     };
     const sync = {
       syncCoop: jest.fn().mockRejectedValueOnce(new Error('boom')).mockResolvedValue({
@@ -64,5 +70,35 @@ describe('RegisterSyncScheduler.nightlyTick', () => {
     expect(sync.reconcile).toHaveBeenCalledTimes(1);
     expect(error).toHaveBeenCalledWith(expect.stringContaining('c1'));
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('sh1'));
+  });
+
+  it('skips coops without register entries and logs how many, by id only', async () => {
+    const prisma = {
+      coop: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([coopRow('c1', false), coopRow('c2'), coopRow('c3', false)]),
+      },
+    };
+    const sync = {
+      syncCoop: jest.fn(async (coopId: string) => ({
+        coopId,
+        appended: 0,
+        corrected: 0,
+        lastSequenceNumber: 1,
+        dryRun: false,
+      })),
+      reconcile: jest.fn(async (coopId: string) => okReport(coopId)),
+    };
+    const scheduler = new RegisterSyncScheduler(prisma as any, sync as any);
+    const log = jest.spyOn((scheduler as any).logger, 'log').mockImplementation(() => undefined);
+
+    await scheduler.nightlyTick();
+
+    expect(sync.syncCoop).toHaveBeenCalledTimes(1);
+    expect(sync.syncCoop).toHaveBeenCalledWith('c2', 'BACKFILL');
+    expect(sync.reconcile).toHaveBeenCalledTimes(1);
+    expect(sync.reconcile).toHaveBeenCalledWith('c2');
+    expect(log).toHaveBeenCalledWith(expect.stringMatching(/skipped 2 coop.*c1, c3/));
   });
 });

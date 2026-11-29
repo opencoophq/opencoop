@@ -21,25 +21,35 @@ describe('RegisterSyncService.syncAfterOperation', () => {
     expect(error.mock.calls[0][0]).toContain('coop c1, shareholder bad');
   });
 
-  it('backfills the whole coop instead when the coop has no entries yet', async () => {
+  it('writes nothing for a coop without entries: only the explicit backfill starts a register', async () => {
     const prisma = { registerEntry: { findFirst: jest.fn().mockResolvedValue(null) } };
     const service = new RegisterSyncService(prisma as any, {} as any);
-    const syncCoop = jest.spyOn(service, 'syncCoop').mockResolvedValue({
-      coopId: 'c1',
-      appended: 7,
-      corrected: 0,
-      lastSequenceNumber: 7,
-      dryRun: false,
-    });
+    const debug = jest.spyOn((service as any).logger, 'debug').mockImplementation(() => undefined);
+    const syncCoop = jest.spyOn(service, 'syncCoop');
     const syncShareholder = jest.spyOn(service, 'syncShareholder');
 
-    await service.syncAfterOperation('c1', ['a']);
+    await expect(service.syncAfterOperation('c1', ['a'])).resolves.toBeUndefined();
 
     expect(prisma.registerEntry.findFirst).toHaveBeenCalledWith(
       expect.objectContaining({ where: { coopId: 'c1' } }),
     );
-    expect(syncCoop).toHaveBeenCalledWith('c1', 'BACKFILL');
+    expect(syncCoop).not.toHaveBeenCalled();
     expect(syncShareholder).not.toHaveBeenCalled();
+    expect(debug).toHaveBeenCalledWith(expect.stringContaining('c1'));
+  });
+
+  it('never throws when the initialisation check fails', async () => {
+    const prisma = {
+      registerEntry: { findFirst: jest.fn().mockRejectedValue(new Error('db down')) },
+    };
+    const service = new RegisterSyncService(prisma as any, {} as any);
+    const error = jest.spyOn((service as any).logger, 'error').mockImplementation(() => undefined);
+    const syncShareholder = jest.spyOn(service, 'syncShareholder');
+
+    await expect(service.syncAfterOperation('c1', ['a'])).resolves.toBeUndefined();
+
+    expect(syncShareholder).not.toHaveBeenCalled();
+    expect(error).toHaveBeenCalledWith(expect.stringContaining('coop c1'));
   });
 
   it('does nothing for an empty id list', async () => {

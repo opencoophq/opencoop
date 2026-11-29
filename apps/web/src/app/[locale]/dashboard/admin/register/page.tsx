@@ -13,6 +13,7 @@ import {
   entryTypeKey,
   extractLanguageFor,
   formatRegisterDay,
+  isRegisterUninitialised,
   isValidFingerprint,
   registerErrorKey,
   safeNumber,
@@ -381,6 +382,14 @@ export default function AdminRegisterPage() {
         </CardContent>
       </Card>
 
+      {!loading && !errorKey && isRegisterUninitialised(holdings) && (
+        <Alert>
+          <AlertDescription className="flex items-start gap-2">
+            <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>{t('notInitialised')}</span>
+          </AlertDescription>
+        </Alert>
+      )}
       {downloadError && (
         <Alert variant="destructive" role="alert">
           <AlertDescription>{t(`errors.${downloadError}`)}</AlertDescription>

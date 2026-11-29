@@ -22,6 +22,10 @@ Options:
 - `knownAt` — only entries with `recordedAt <= knownAt` count. This gives "the register as
   it was written at that moment". Default: now, so later corrections of earlier facts are
   included.
+- `maxSequenceNumber` — only entries up to this sequence number count. The cut-off is the
+  lower of this and the one `knownAt` gives. Pass the same value to several reads to see
+  one register prefix while new entries are written. The extract does this with the last
+  sequence number of its catch-up sync.
 - `shareholderIds` — restrict to these members. Ids from another coop are ignored.
 - `includeFormerMembers` — also return members with 0 shares on `asOf` who held shares
   before. Default `false`.
@@ -72,8 +76,13 @@ before `asOf`.
 `getVotingBasisAsOf` returns, per member:
 
 - `votingShares` — shares in classes with `hasVotingRights = true`
-- `fullyPaidVotingShares` — per class `min(shares, floor(paidIn / pricePerShare))`
+- `fullyPaidVotingShares` — per class `min(shares, floor(paidIn / nominalPerShare))`
 - `unpaidAmountOnVotingShares` — input for the art. 6:41 suspension check
+
+`nominalPerShare` comes from the register, not from the share class: `subscribed / shares`
+of the member's holding in that class. It is exact when all lots have one price, and the
+average otherwise. A later change of the class price does not change it. A nominal of 0
+counts as fully paid.
 
 `hasVotingRights` is the current flag on the share class. Its history is not tracked.
 
@@ -93,12 +102,12 @@ wave 2 work:
 - The service only knows what is in `register_entries`. A coop whose register was not yet
   backfilled returns empty holdings. Run the backfill (see formal-register.md) and check
   the reconciliation first.
-- Share class flags (`hasVotingRights`, price) are current values, not historical values.
+- Share class flags (`hasVotingRights`) are current values, not historical values.
 - `deceasedAt` is read from the `shareholders` table, not from the register. Death is not
   yet a register act.
 - Entries carry a lot reference (`lotId`: the BUY registration), but the calculation is per
-  class. `fullyPaidVotingShares` uses the class's current price; per-lot paid-in is
-  possible later without a schema change.
+  class. `fullyPaidVotingShares` uses the average nominal of the class holding; per-lot
+  paid-in is possible later without a schema change.
 
 ## Agreements with wave 2
 
@@ -127,6 +136,10 @@ Differences from the assumed contract:
   returns `asOf` as that day (00:00 UTC form).
 - Pass `{ shareholderIds }` to limit the snapshot; ids from another coop are ignored.
 - `getVotingBasisAsOf` gives the same data already summed per member, if that is simpler.
+- `ISSUE` is dated `registerDate` but written at the first payment. Someone who registered
+  before the record date and paid after it therefore appears as a member on the record
+  date in any later view. Wave 2 decides: pass `knownAt` (the moment the voter list is
+  frozen) to use the register as it was known then.
 
 ### Withdrawal and exclusion (`docs/design/withdrawal-exclusion.md` §11.1)
 
