@@ -2500,6 +2500,73 @@
       "backToMeeting": "Terug naar vergadering",
       "filterPlaceholder": "Filter",
       "statusSummary": "{total} ontvangers — {sent} verstuurd, {failed} mislukt, {opened} geopend, {downloaded} gedownload"
+    },
+    "votingRules": {
+      "settings": {
+        "title": "Algemene vergadering: wettelijke stemregels",
+        "description": "Regels uit de statuten of de wet die bepalen hoe stemmen op de algemene vergadering geteld worden. Het gewicht van elke stem komt uit het formele aandeelhoudersregister op de peildatum, dus het formele register moet aanstaan. Beide regels staan standaard uit.",
+        "capEnabled": "Stemplafond toepassen",
+        "capHelp": "Standaard brengt niemand meer dan 10 % van de aanwezige of vertegenwoordigde stemmen uit, eigen stemmen en volmachten samen.",
+        "capPercent": "Plafond (% van de stemmen)",
+        "capBasis": "Het plafond is een percentage van",
+        "includesProxies": "Volmachten samentellen met eigen stemmen",
+        "includesProxiesHelp": "Aan: de stemmen die iemand via volmacht uitbrengt tellen mee voor het plafond van die persoon.",
+        "suspendUnpaid": "Stemrecht op niet-volgestorte aandelen schorsen (art. 6:41 WVV)",
+        "suspendUnpaidHelp": "Aandelen met een niet-gestorte opgevraagde inbreng hebben geen stemrecht. In OpenCoop geldt elk onbetaald deel van een aandeel als opgevraagd.",
+        "percentInvalid": "Het plafond moet groter zijn dan 0 en hoogstens 100 procent.",
+        "needsRegister": "Zet eerst het formele aandelenregister aan: de stemregels halen het stemgewicht daaruit.",
+        "registerInUse": "Het formele aandelenregister kan niet uit zolang een stemregel aanstaat. Zet eerst de stemregels uit. Er is niets opgeslagen."
+      },
+      "recordDate": {
+        "label": "Peildatum",
+        "help": "Leeg = de dag van de vergadering. Het stemgewicht komt uit het aandelenregister op deze dag.",
+        "invalid": "De peildatum moet een geldige datum zijn (DD/MM/JJJJ)."
+      },
+      "basis": {
+        "PRESENT_OR_REPRESENTED": "aanwezige of vertegenwoordigde stemmen",
+        "ALL_VOTES": "alle stemmen van de coöperatie"
+      },
+      "reason": {
+        "NOT_A_MEMBER": "Geen lid",
+        "NO_VOTING_CLASS": "Geen stemgerechtigde klasse",
+        "UNPAID_CALL": "Onbetaalde inbreng",
+        "CAPPED": "Begrensd"
+      },
+      "reasonHelp": {
+        "NOT_A_MEMBER": "Had op de peildatum geen aandeel.",
+        "NO_VOTING_CLASS": "Lid, maar geen aandeel in een klasse met stemrecht.",
+        "UNPAID_CALL": "Stemmen op aandelen met een niet-gestorte opgevraagde inbreng zijn geschorst (art. 6:41 WVV).",
+        "CAPPED": "De stemmen van deze houder overschrijden het plafond en zijn verlaagd."
+      },
+      "weightsTitle": "Stemgewichten",
+      "weightsHelp": "Gewicht op de peildatum, uit het formele aandelenregister. Voorlopig tot de resolutie gesloten is.",
+      "recordDay": "Peildatum",
+      "basisLabel": "Basis van het plafond",
+      "capPercent": "Plafond",
+      "capOff": "Uit",
+      "denominator": "Stemmen (D)",
+      "limit": "Limiet per houder (L)",
+      "noRows": "Nog geen aanwezige of vertegenwoordigde aandeelhouders.",
+      "yes": "Ja",
+      "no": "Nee",
+      "columns": {
+        "shareholder": "Aandeelhouder",
+        "present": "Aanwezig",
+        "heldBy": "Gehouden door",
+        "raw": "Ruw",
+        "eligible": "Stemgerechtigd",
+        "capped": "Begrensd",
+        "reasons": "Redenen",
+        "choice": "Keuze",
+        "counted": "Geteld"
+      },
+      "provisional": "Voorlopig",
+      "final": "Definitief",
+      "beforeCap": "Vóór het plafond: {for} voor, {against} tegen, {abstain} onthoudingen",
+      "votesAndWeights": "Stemmen en gewichten",
+      "noVotes": "Nog geen stemmen geregistreerd.",
+      "loadError": "De stemmen konden niet geladen worden.",
+      "viaProxy": "via volmacht"
     }
   },
   "emancipation": {

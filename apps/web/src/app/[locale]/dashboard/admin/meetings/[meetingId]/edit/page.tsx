@@ -9,10 +9,7 @@ import { Button } from '@/components/ui/button';
 import { useAdmin } from '@/contexts/admin-context';
 import { ArrowLeft } from 'lucide-react';
 import type { MeetingDto } from '@opencoop/shared';
-import {
-  MeetingForm,
-  type MeetingSubmitPayload,
-} from '../../_components/meeting-form';
+import { MeetingForm, type MeetingSubmitPayload } from '../../_components/meeting-form';
 
 export default function EditMeetingPage() {
   const params = useParams();
@@ -26,9 +23,7 @@ export default function EditMeetingPage() {
   const fetchMeeting = useCallback(async () => {
     if (!selectedCoop) return;
     try {
-      const data = await api<MeetingDto>(
-        `/admin/coops/${selectedCoop.id}/meetings/${meetingId}`,
-      );
+      const data = await api<MeetingDto>(`/admin/coops/${selectedCoop.id}/meetings/${meetingId}`);
       setMeeting(data);
     } finally {
       setLoading(false);
@@ -41,10 +36,10 @@ export default function EditMeetingPage() {
 
   const submit = async (payload: MeetingSubmitPayload) => {
     if (!selectedCoop) return;
-    await api<MeetingDto>(
-      `/admin/coops/${selectedCoop.id}/meetings/${meetingId}`,
-      { method: 'PATCH', body: payload },
-    );
+    await api<MeetingDto>(`/admin/coops/${selectedCoop.id}/meetings/${meetingId}`, {
+      method: 'PATCH',
+      body: payload,
+    });
     router.push(`/dashboard/admin/meetings/${meetingId}`);
   };
 
@@ -100,6 +95,7 @@ export default function EditMeetingPage() {
           votingWeight: meeting.votingWeight,
           maxProxiesPerPerson: meeting.maxProxiesPerPerson,
           reminderDaysBefore: meeting.reminderDaysBefore,
+          recordDate: meeting.recordDate,
         }}
         onSubmit={submit}
       />

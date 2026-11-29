@@ -2497,6 +2497,73 @@
       "backToMeeting": "Terug naar vergadering",
       "filterPlaceholder": "Filter",
       "statusSummary": "{total} ontvangers — {sent} verstuurd, {failed} mislukt, {opened} geopend, {downloaded} gedownload"
+    },
+    "votingRules": {
+      "settings": {
+        "title": "Generalversammlung: gesetzliche Stimmregeln",
+        "description": "Regeln aus der Satzung oder dem Gesetz, die bestimmen, wie Stimmen in der Generalversammlung gezählt werden. Das Gewicht jeder Stimme stammt aus dem formellen Anteilsregister am Stichtag, daher muss das formelle Register aktiv sein. Beide Regeln sind standardmäßig aus.",
+        "capEnabled": "Stimmrechtsbegrenzung anwenden",
+        "capHelp": "Standardmäßig gibt niemand mehr als 10 % der anwesenden oder vertretenen Stimmen ab, eigene Stimmen und Vollmachten zusammen.",
+        "capPercent": "Obergrenze (% der Stimmen)",
+        "capBasis": "Die Obergrenze ist ein Prozentsatz der",
+        "includesProxies": "Vollmachten mit eigenen Stimmen zusammenzählen",
+        "includesProxiesHelp": "An: Stimmen, die jemand per Vollmacht abgibt, zählen für die Obergrenze dieser Person.",
+        "suspendUnpaid": "Stimmrecht auf nicht eingezahlte Anteile aussetzen (Art. 6:41 GesGB)",
+        "suspendUnpaidHelp": "Anteile mit einer eingeforderten, nicht gezahlten Einlage haben kein Stimmrecht. In OpenCoop gilt jeder unbezahlte Teil eines Anteils als eingefordert.",
+        "percentInvalid": "Die Obergrenze muss größer als 0 und höchstens 100 Prozent sein.",
+        "needsRegister": "Aktivieren Sie zuerst das formelle Anteilsregister: Die Stimmregeln beziehen das Stimmgewicht daraus.",
+        "registerInUse": "Das formelle Anteilsregister kann nicht deaktiviert werden, solange eine Stimmregel aktiv ist. Deaktivieren Sie zuerst die Stimmregeln. Es wurde nichts gespeichert."
+      },
+      "recordDate": {
+        "label": "Stichtag",
+        "help": "Leer = der Tag der Versammlung. Das Stimmgewicht stammt aus dem Anteilsregister an diesem Tag.",
+        "invalid": "Der Stichtag muss ein gültiges Datum sein (TT/MM/JJJJ)."
+      },
+      "basis": {
+        "PRESENT_OR_REPRESENTED": "anwesenden oder vertretenen Stimmen",
+        "ALL_VOTES": "allen Stimmen der Genossenschaft"
+      },
+      "reason": {
+        "NOT_A_MEMBER": "Kein Mitglied",
+        "NO_VOTING_CLASS": "Keine stimmberechtigte Klasse",
+        "UNPAID_CALL": "Unbezahlte Einforderung",
+        "CAPPED": "Begrenzt"
+      },
+      "reasonHelp": {
+        "NOT_A_MEMBER": "Hielt am Stichtag keinen Anteil.",
+        "NO_VOTING_CLASS": "Mitglied, aber kein Anteil in einer Klasse mit Stimmrecht.",
+        "UNPAID_CALL": "Stimmen auf Anteilen mit eingeforderter, nicht gezahlter Einlage sind ausgesetzt (Art. 6:41 GesGB).",
+        "CAPPED": "Die Stimmen dieses Inhabers überschreiten die Obergrenze und wurden gekürzt."
+      },
+      "weightsTitle": "Stimmgewichte",
+      "weightsHelp": "Gewicht am Stichtag, aus dem formellen Anteilsregister. Vorläufig bis zum Abschluss des Beschlusses.",
+      "recordDay": "Stichtag",
+      "basisLabel": "Basis der Obergrenze",
+      "capPercent": "Obergrenze",
+      "capOff": "Aus",
+      "denominator": "Stimmen (D)",
+      "limit": "Limit pro Inhaber (L)",
+      "noRows": "Noch keine anwesenden oder vertretenen Gesellschafter.",
+      "yes": "Ja",
+      "no": "Nein",
+      "columns": {
+        "shareholder": "Gesellschafter",
+        "present": "Anwesend",
+        "heldBy": "Gehalten von",
+        "raw": "Roh",
+        "eligible": "Stimmberechtigt",
+        "capped": "Begrenzt",
+        "reasons": "Gründe",
+        "choice": "Wahl",
+        "counted": "Gezählt"
+      },
+      "provisional": "Vorläufig",
+      "final": "Endgültig",
+      "beforeCap": "Vor der Begrenzung: {for} dafür, {against} dagegen, {abstain} Enthaltungen",
+      "votesAndWeights": "Stimmen und Gewichte",
+      "noVotes": "Noch keine Stimmen erfasst.",
+      "loadError": "Die Stimmen konnten nicht geladen werden.",
+      "viaProxy": "per Vollmacht"
     }
   },
   "emancipation": {

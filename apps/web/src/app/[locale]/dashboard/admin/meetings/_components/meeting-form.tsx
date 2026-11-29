@@ -46,6 +46,27 @@ function parseDateTime(dateStr: string, timeStr: string): Date | null {
   return dt;
 }
 
+/** YYYY-MM-DD (or an ISO string starting with it) -> DD/MM/YYYY. */
+function isoDayToInput(iso: string | null | undefined): string {
+  const m = iso?.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : '';
+}
+
+/** DD/MM/YYYY -> YYYY-MM-DD, or null when it is not a real calendar day. */
+function inputToIsoDay(input: string): string | null {
+  const m = input.trim().match(DATE_RE);
+  if (!m) return null;
+  const day = Number(m[1]);
+  const month = Number(m[2]);
+  const year = Number(m[3]);
+  const dt = new Date(year, month - 1, day);
+  if (dt.getFullYear() !== year || dt.getMonth() !== month - 1 || dt.getDate() !== day) {
+    return null;
+  }
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${year}-${pad(month)}-${pad(day)}`;
+}
+
 function formatDateParts(iso: string | undefined): { dateStr: string; timeStr: string } {
   if (!iso) return { dateStr: '', timeStr: '' };
   const d = new Date(iso);
@@ -62,9 +83,7 @@ function parseReminderDays(input: string): number[] {
     .split(/[,\s]+/)
     .map((s) => s.trim())
     .filter(Boolean);
-  const nums = parts
-    .map((p) => Number(p))
-    .filter((n) => Number.isInteger(n) && n >= 0 && n <= 365);
+  const nums = parts.map((p) => Number(p)).filter((n) => Number.isInteger(n) && n >= 0 && n <= 365);
   return [...new Set(nums)].sort((a, b) => b - a);
 }
 
@@ -73,12 +92,17 @@ const meetingFormSchema = z.object({
   title: z.string().min(1),
   dateStr: z.string().regex(DATE_RE),
   timeStr: z.string().regex(TIME_RE),
-  durationMinutes: z.coerce.number().int().min(1).max(24 * 60),
+  durationMinutes: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(24 * 60),
   location: z.string().optional(),
   format: z.enum(['PHYSICAL', 'HYBRID', 'DIGITAL']),
   votingWeight: z.enum(['PER_SHAREHOLDER', 'PER_SHARE']),
   maxProxiesPerPerson: z.coerce.number().int().min(0).max(50),
   reminderDaysInput: z.string(),
+  recordDateStr: z.string().optional(),
 });
 
 export type MeetingFormValues = z.infer<typeof meetingFormSchema>;
@@ -93,6 +117,8 @@ export interface MeetingSubmitPayload {
   votingWeight: 'PER_SHAREHOLDER' | 'PER_SHARE';
   maxProxiesPerPerson: number;
   reminderDaysBefore: number[];
+  /** Peildatum, YYYY-MM-DD. null = the meeting day. */
+  recordDate: string | null;
 }
 
 export interface MeetingFormInitialValues {
@@ -105,6 +131,7 @@ export interface MeetingFormInitialValues {
   votingWeight?: 'PER_SHAREHOLDER' | 'PER_SHARE';
   maxProxiesPerPerson?: number;
   reminderDaysBefore?: number[];
+  recordDate?: string | null;
 }
 
 interface MeetingFormProps {
@@ -143,6 +170,7 @@ export function MeetingForm({
       votingWeight: initialValues?.votingWeight ?? 'PER_SHAREHOLDER',
       maxProxiesPerPerson: initialValues?.maxProxiesPerPerson ?? 1,
       reminderDaysInput: (initialValues?.reminderDaysBefore ?? [3]).join(', '),
+      recordDateStr: isoDayToInput(initialValues?.recordDate),
     },
   });
 
@@ -158,6 +186,12 @@ export function MeetingForm({
       setError(t('meetings.new.invalidReminderDays'));
       return;
     }
+    const recordDateInput = values.recordDateStr?.trim() ?? '';
+    const recordDate = recordDateInput ? inputToIsoDay(recordDateInput) : null;
+    if (recordDateInput && !recordDate) {
+      setError(t('meetings.votingRules.recordDate.invalid'));
+      return;
+    }
     setSubmitting(true);
     try {
       await onSubmit({
@@ -170,6 +204,7 @@ export function MeetingForm({
         votingWeight: values.votingWeight,
         maxProxiesPerPerson: values.maxProxiesPerPerson,
         reminderDaysBefore,
+        recordDate,
       });
     } catch {
       setError(t('meetings.new.errorSaving'));
@@ -236,14 +271,9 @@ export function MeetingForm({
 
           <div className="space-y-2">
             <Label>{t('meetings.new.titleLabel')}</Label>
-            <Input
-              {...form.register('title')}
-              placeholder={t('meetings.new.titlePlaceholder')}
-            />
+            <Input {...form.register('title')} placeholder={t('meetings.new.titlePlaceholder')} />
             {form.formState.errors.title && (
-              <p className="text-sm text-destructive">
-                {form.formState.errors.title.message}
-              </p>
+              <p className="text-sm text-destructive">{form.formState.errors.title.message}</p>
             )}
           </div>
 
@@ -252,28 +282,19 @@ export function MeetingForm({
               <Label>{t('meetings.new.dateInputLabel')}</Label>
               <Input {...form.register('dateStr')} placeholder="09/05/2026" />
               {form.formState.errors.dateStr && (
-                <p className="text-sm text-destructive">
-                  {form.formState.errors.dateStr.message}
-                </p>
+                <p className="text-sm text-destructive">{form.formState.errors.dateStr.message}</p>
               )}
             </div>
             <div className="space-y-2">
               <Label>{t('meetings.new.timeInputLabel')}</Label>
               <Input {...form.register('timeStr')} placeholder="10:00" />
               {form.formState.errors.timeStr && (
-                <p className="text-sm text-destructive">
-                  {form.formState.errors.timeStr.message}
-                </p>
+                <p className="text-sm text-destructive">{form.formState.errors.timeStr.message}</p>
               )}
             </div>
             <div className="space-y-2">
               <Label>{t('meetings.new.durationLabel')}</Label>
-              <Input
-                type="number"
-                min={15}
-                step={15}
-                {...form.register('durationMinutes')}
-              />
+              <Input type="number" min={15} step={15} {...form.register('durationMinutes')} />
             </div>
           </div>
 
@@ -310,12 +331,7 @@ export function MeetingForm({
             </div>
             <div className="space-y-2">
               <Label>{t('meetings.new.maxProxiesLabel')}</Label>
-              <Input
-                type="number"
-                min={0}
-                max={50}
-                {...form.register('maxProxiesPerPerson')}
-              />
+              <Input type="number" min={0} max={50} {...form.register('maxProxiesPerPerson')} />
             </div>
           </div>
 
@@ -323,6 +339,14 @@ export function MeetingForm({
             <Label>{t('meetings.new.reminderLabel')}</Label>
             <Input {...form.register('reminderDaysInput')} placeholder="7, 3, 1" />
             <p className="text-xs text-muted-foreground">{t('meetings.new.reminderHint')}</p>
+          </div>
+
+          <div className="space-y-2">
+            <Label>{t('meetings.votingRules.recordDate.label')}</Label>
+            <Input {...form.register('recordDateStr')} placeholder="09/05/2026" />
+            <p className="text-xs text-muted-foreground">
+              {t('meetings.votingRules.recordDate.help')}
+            </p>
           </div>
 
           <div className="flex justify-end gap-2 pt-2">
