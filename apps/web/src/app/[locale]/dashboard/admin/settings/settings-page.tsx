@@ -41,6 +41,7 @@ import {
   Building2,
   Key,
 } from 'lucide-react';
+import type { VotingCapBasis } from '@opencoop/shared';
 import { Link } from '@/i18n/routing';
 import { SenderDomainCard, type SenderDomainState } from './sender-domain-card';
 
@@ -78,6 +79,11 @@ interface FormState {
   ecoPowerMinThreshold: string;
   volunteersEnabled: boolean;
   formalRegisterEnabled: boolean;
+  votingCapEnabled: boolean;
+  votingCapPercent: string;
+  votingCapBasis: VotingCapBasis;
+  votingCapIncludesProxies: boolean;
+  suspendVotesOnUnpaidCall: boolean;
   volunteerInterests: string;
   chargeCardsEnabled: boolean;
   chargeCardFee: string;
@@ -124,6 +130,11 @@ interface SettingsResponse {
   ecoPowerMinThreshold: number | null;
   volunteersEnabled: boolean;
   formalRegisterEnabled: boolean;
+  votingCapEnabled?: boolean;
+  votingCapPercent?: string | number | null;
+  votingCapBasis?: VotingCapBasis;
+  votingCapIncludesProxies?: boolean;
+  suspendVotesOnUnpaidCall?: boolean;
   volunteerInterests: string[] | null;
   chargeCardsEnabled: boolean;
   chargeCardFee: string | null;
@@ -245,6 +256,11 @@ export default function AdminSettingsPage({ mcpUrl }: AdminSettingsPageProps) {
     ecoPowerMinThreshold: '',
     volunteersEnabled: false,
     formalRegisterEnabled: false,
+    votingCapEnabled: false,
+    votingCapPercent: '10',
+    votingCapBasis: 'PRESENT_OR_REPRESENTED',
+    votingCapIncludesProxies: true,
+    suspendVotesOnUnpaidCall: false,
     volunteerInterests: '',
     chargeCardsEnabled: false,
     chargeCardFee: '6.00',
@@ -405,6 +421,12 @@ export default function AdminSettingsPage({ mcpUrl }: AdminSettingsPageProps) {
           chargeCardsEnabled: settings.chargeCardsEnabled || false,
           volunteersEnabled: settings.volunteersEnabled || false,
           formalRegisterEnabled: settings.formalRegisterEnabled || false,
+          votingCapEnabled: settings.votingCapEnabled || false,
+          votingCapPercent:
+            settings.votingCapPercent != null ? String(Number(settings.votingCapPercent)) : '10',
+          votingCapBasis: settings.votingCapBasis || 'PRESENT_OR_REPRESENTED',
+          votingCapIncludesProxies: settings.votingCapIncludesProxies ?? true,
+          suspendVotesOnUnpaidCall: settings.suspendVotesOnUnpaidCall || false,
           volunteerInterests: (settings.volunteerInterests || []).join(', '),
           chargeCardFee:
             settings.chargeCardFee != null ? Number(settings.chargeCardFee).toFixed(2) : '6.00',
@@ -505,6 +527,11 @@ export default function AdminSettingsPage({ mcpUrl }: AdminSettingsPageProps) {
         chargeCardsEnabled: form.chargeCardsEnabled,
         volunteersEnabled: form.volunteersEnabled,
         formalRegisterEnabled: form.formalRegisterEnabled,
+        votingCapEnabled: form.votingCapEnabled,
+        votingCapPercent: Number(form.votingCapPercent) || 10,
+        votingCapBasis: form.votingCapBasis,
+        votingCapIncludesProxies: form.votingCapIncludesProxies,
+        suspendVotesOnUnpaidCall: form.suspendVotesOnUnpaidCall,
         volunteerInterests: form.volunteerInterests
           .split(',')
           .map((tag) => tag.trim())
@@ -560,6 +587,14 @@ export default function AdminSettingsPage({ mcpUrl }: AdminSettingsPageProps) {
       body.brevoProspectsListId = form.brevoProspectsListId || null;
       if (form.brevoApiKey) body.brevoApiKey = form.brevoApiKey;
 
+      if (form.votingCapEnabled) {
+        const pct = Number(form.votingCapPercent);
+        if (!(pct > 0 && pct <= 100)) {
+          setError(t('meetings.votingRules.settings.percentInvalid'));
+          return;
+        }
+      }
+
       await api(`/admin/coops/${selectedCoop.id}/settings`, { method: 'PUT', body });
       // Keep the sidebar in step: the register nav item depends on this flag.
       if (!!selectedCoop.formalRegisterEnabled !== form.formalRegisterEnabled) {
@@ -569,7 +604,14 @@ export default function AdminSettingsPage({ mcpUrl }: AdminSettingsPageProps) {
     } catch (err) {
       // 409: the API refuses to turn on the register before the backfill, and saves nothing.
       const status = (err as { status?: number }).status;
-      if (status === 409 && form.formalRegisterEnabled) {
+      const votingRuleOn = form.votingCapEnabled || form.suspendVotesOnUnpaidCall;
+      if (status === 409 && votingRuleOn && form.formalRegisterEnabled) {
+        setError(t('register.settings.notInitialised'));
+      } else if (status === 409 && votingRuleOn) {
+        setError(t('meetings.votingRules.settings.needsRegister'));
+      } else if (status === 409 && !form.formalRegisterEnabled) {
+        setError(t('meetings.votingRules.settings.registerInUse'));
+      } else if (status === 409 && form.formalRegisterEnabled) {
         setError(t('register.settings.notInitialised'));
       } else {
         setError(t('admin.settings.error'));
@@ -1268,6 +1310,106 @@ export default function AdminSettingsPage({ mcpUrl }: AdminSettingsPageProps) {
               />
               <Label htmlFor="formal-register-enabled">{t('register.settings.enabled')}</Label>
             </div>
+          </CardContent>
+        </Card>
+
+        {/* General meeting: statutory voting rules */}
+        <Card>
+          <CardHeader>
+            <CardTitle>{t('meetings.votingRules.settings.title')}</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <p className="text-sm text-muted-foreground">
+              {t('meetings.votingRules.settings.description')}
+            </p>
+            <div className="space-y-1">
+              <div className="flex items-center gap-2">
+                <Checkbox
+                  id="voting-cap-enabled"
+                  checked={form.votingCapEnabled}
+                  onCheckedChange={(c) => setForm({ ...form, votingCapEnabled: !!c })}
+                />
+                <Label htmlFor="voting-cap-enabled">
+                  {t('meetings.votingRules.settings.capEnabled')}
+                </Label>
+              </div>
+              <p className="text-xs text-muted-foreground pl-6">
+                {t('meetings.votingRules.settings.capHelp')}
+              </p>
+            </div>
+            {form.votingCapEnabled && (
+              <div className="grid gap-4 pl-6 border-l-2 border-muted sm:grid-cols-2">
+                <div className="space-y-1">
+                  <Label htmlFor="voting-cap-percent">
+                    {t('meetings.votingRules.settings.capPercent')}
+                  </Label>
+                  <Input
+                    id="voting-cap-percent"
+                    type="number"
+                    min={0.01}
+                    max={100}
+                    step="0.01"
+                    value={form.votingCapPercent}
+                    onChange={(e) => setForm({ ...form, votingCapPercent: e.target.value })}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label>{t('meetings.votingRules.settings.capBasis')}</Label>
+                  <Select
+                    value={form.votingCapBasis}
+                    onValueChange={(v) => setForm({ ...form, votingCapBasis: v as VotingCapBasis })}
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="PRESENT_OR_REPRESENTED">
+                        {t('meetings.votingRules.basis.PRESENT_OR_REPRESENTED')}
+                      </SelectItem>
+                      <SelectItem value="ALL_VOTES">
+                        {t('meetings.votingRules.basis.ALL_VOTES')}
+                      </SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-1 sm:col-span-2">
+                  <div className="flex items-center gap-2">
+                    <Checkbox
+                      id="voting-cap-includes-proxies"
+                      checked={form.votingCapIncludesProxies}
+                      onCheckedChange={(c) => setForm({ ...form, votingCapIncludesProxies: !!c })}
+                    />
+                    <Label htmlFor="voting-cap-includes-proxies">
+                      {t('meetings.votingRules.settings.includesProxies')}
+                    </Label>
+                  </div>
+                  <p className="text-xs text-muted-foreground pl-6">
+                    {t('meetings.votingRules.settings.includesProxiesHelp')}
+                  </p>
+                </div>
+              </div>
+            )}
+            <div className="space-y-1">
+              <div className="flex items-center gap-2">
+                <Checkbox
+                  id="suspend-votes-unpaid"
+                  checked={form.suspendVotesOnUnpaidCall}
+                  onCheckedChange={(c) => setForm({ ...form, suspendVotesOnUnpaidCall: !!c })}
+                />
+                <Label htmlFor="suspend-votes-unpaid">
+                  {t('meetings.votingRules.settings.suspendUnpaid')}
+                </Label>
+              </div>
+              <p className="text-xs text-muted-foreground pl-6">
+                {t('meetings.votingRules.settings.suspendUnpaidHelp')}
+              </p>
+            </div>
+            {(form.votingCapEnabled || form.suspendVotesOnUnpaidCall) &&
+              !form.formalRegisterEnabled && (
+                <p className="text-sm text-amber-600">
+                  {t('meetings.votingRules.settings.needsRegister')}
+                </p>
+              )}
           </CardContent>
         </Card>
 

@@ -37,7 +37,7 @@ import {
   Pencil,
   FileText,
 } from 'lucide-react';
-import { formatDateTime } from '@opencoop/shared';
+import { formatDate, formatDateTime } from '@opencoop/shared';
 import type {
   MeetingDto,
   MeetingStatus,
@@ -244,9 +244,7 @@ export default function MeetingDetailPage() {
       key: 'check-in',
       icon: <ClipboardCheck className="h-5 w-5" />,
       title: t('meetings.detail.meetingHeld'),
-      status: meetingHeld
-        ? t('meetings.detail.meetingHeld')
-        : t('meetings.detail.meetingUpcoming'),
+      status: meetingHeld ? t('meetings.detail.meetingHeld') : t('meetings.detail.meetingUpcoming'),
       done: meetingHeld,
       cta: t('meetings.detail.goToCheckIn'),
       href: `/dashboard/admin/meetings/${meeting.id}/check-in`,
@@ -255,9 +253,7 @@ export default function MeetingDetailPage() {
       key: 'voting',
       icon: <Vote className="h-5 w-5" />,
       title: t('meetings.detail.votes'),
-      status: votesDone
-        ? t('meetings.detail.votesRecorded')
-        : t('meetings.detail.votesPending'),
+      status: votesDone ? t('meetings.detail.votesRecorded') : t('meetings.detail.votesPending'),
       done: votesDone,
       cta: t('meetings.detail.goToVoting'),
       href: `/dashboard/admin/meetings/${meeting.id}/voting`,
@@ -308,7 +304,10 @@ export default function MeetingDetailPage() {
             <div className="space-y-1">
               <CardTitle className="text-2xl">{meeting.title}</CardTitle>
               <p className="text-sm text-muted-foreground">
-                {formatDateTime(meeting.scheduledAt, dateLocale, { dateStyle: 'long', timeStyle: 'short' })}
+                {formatDateTime(meeting.scheduledAt, dateLocale, {
+                  dateStyle: 'long',
+                  timeStyle: 'short',
+                })}
               </p>
             </div>
             <Badge variant={statusBadgeVariant(meeting.status)}>
@@ -334,6 +333,18 @@ export default function MeetingDetailPage() {
                 {t('meetings.detail.durationMinutes', { minutes: meeting.durationMinutes })}
               </dd>
             </div>
+            {meeting.recordDate && (
+              <div>
+                <dt className="text-muted-foreground">
+                  {t('meetings.votingRules.recordDate.label')}
+                </dt>
+                <dd className="font-medium">
+                  {formatDate(`${meeting.recordDate.slice(0, 10)}T12:00:00`, dateLocale, {
+                    dateStyle: 'long',
+                  })}
+                </dd>
+              </div>
+            )}
           </dl>
         </CardContent>
       </Card>
@@ -355,9 +366,7 @@ export default function MeetingDetailPage() {
                     <Circle className="h-5 w-5 text-muted-foreground" />
                   )}
                 </div>
-                <p className="text-sm text-muted-foreground mb-4 min-h-[2.5em]">
-                  {card.status}
-                </p>
+                <p className="text-sm text-muted-foreground mb-4 min-h-[2.5em]">{card.status}</p>
                 <Button
                   asChild={!card.disabled}
                   variant="outline"
@@ -406,9 +415,7 @@ export default function MeetingDetailPage() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{t('meetings.detail.cancelMeeting')}</DialogTitle>
-            <DialogDescription>
-              {t('meetings.detail.cancelMeetingConfirm')}
-            </DialogDescription>
+            <DialogDescription>{t('meetings.detail.cancelMeetingConfirm')}</DialogDescription>
           </DialogHeader>
           <div className="space-y-2">
             <Label>{t('meetings.detail.cancelReasonLabel')}</Label>
@@ -439,9 +446,7 @@ export default function MeetingDetailPage() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{t('meetings.detail.deleteMeeting')}</DialogTitle>
-            <DialogDescription>
-              {t('meetings.detail.deleteMeetingConfirm')}
-            </DialogDescription>
+            <DialogDescription>{t('meetings.detail.deleteMeetingConfirm')}</DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button
