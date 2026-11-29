@@ -17,6 +17,10 @@ original SemVer-style tags.
 
 ## [Unreleased]
 
+### Docs
+
+- **Design: statutory withdrawal and exclusion (WVV 6:120-6:123).** `docs/design/withdrawal-exclusion.md` proposes how a member withdraws or is excluded at the cooperative's expense: a per-coop policy for the statutory options (window, all or part, minimum term, valuation, competent body), admin-entered net asset value confirmed by a board decision, a board confirmation of the distribution tests before any payout, a step-by-step exclusion file, signals instead of automatic ipso jure exits, manual payout in v1, and register entries on the formal register. Design only: no code, no schema change. Every feature stays behind per-coop flags that default to off. The document ends with 25 open legal and product questions.
+
 ### Fixed
 
 - **Migrations now produce the full schema.** Migration `20261123120000_catch_up_schema_drift` adds what `schema.prisma` had without a migration: the tables `audit_logs` and `refresh_tokens`, the columns `coops.apiKeyHash`/`apiKeyPrefix` and the four gift columns on `registrations`, and the `DocumentType` value `CORRESPONDENCE`. It renames the table `"WebAuthnCredential"` to `webauthn_credentials` in place (passkeys are kept), renames an old foreign key on `shareholder_emancipation_tokens`, drops four join-table indexes that the schema does not declare, and gives six role foreign keys the schema's actions. Every statement is idempotent. On acc and prod it changes only those foreign keys, indexes, and the name: deleting a role that only the legacy `coop_admins.roleId` or `admin_invitations.roleId` column still points to now clears that column instead of failing. The CI drift check now allows no drift at all; `prisma/migration-drift.baseline.sql` is gone.
