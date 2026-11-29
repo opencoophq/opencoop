@@ -20,6 +20,7 @@ import {
   todayBrussels,
   toDay,
   type ExtractLanguage,
+  paidInShown,
 } from '@/lib/share-register';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -836,7 +837,7 @@ function EntriesTimeline({
               <TableCell>{e.shareClassCode || '—'}</TableCell>
               <TableCell className="text-right">{safeNumber(e.quantity)}</TableCell>
               <TableCell className="text-right">{money(e.amount)}</TableCell>
-              <TableCell className="text-right">{money(e.paidInAmount)}</TableCell>
+              <TableCell className="text-right">{money(paidInShown(e))}</TableCell>
               <TableCell>{partyLabel(e.counterparty)}</TableCell>
               <TableCell>{e.transferReason ? reasonLabel(e.transferReason) : '—'}</TableCell>
               <TableCell>{actorLabel(e.actorType)}</TableCell>
