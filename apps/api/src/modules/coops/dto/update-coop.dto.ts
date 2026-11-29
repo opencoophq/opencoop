@@ -9,13 +9,14 @@ import {
   MaxLength,
   IsNumber,
   IsEnum,
+  IsPositive,
   ValidateIf,
   IsArray,
   ArrayMaxSize,
   Matches,
 } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
-import { EcoPowerThresholdType } from '@opencoop/database';
+import { EcoPowerThresholdType, VotingCapBasis } from '@opencoop/database';
 
 export class UpdateCoopDto {
   @ApiProperty({ required: false })
@@ -148,6 +149,47 @@ export class UpdateCoopDto {
   @IsOptional()
   @IsBoolean()
   formalRegisterEnabled?: boolean;
+
+  @ApiProperty({
+    required: false,
+    description:
+      'Statutory voting cap: nobody casts more than votingCapPercent of the votes (docs/meetings/voting-cap.md). Needs formalRegisterEnabled.',
+  })
+  @IsOptional()
+  @IsBoolean()
+  votingCapEnabled?: boolean;
+
+  @ApiProperty({
+    required: false,
+    description: 'The voting cap in percent: more than 0, at most 100, 2 decimals.',
+  })
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 2, allowNaN: false, allowInfinity: false })
+  @IsPositive()
+  @Max(100)
+  votingCapPercent?: number;
+
+  @ApiProperty({ required: false, enum: VotingCapBasis })
+  @IsOptional()
+  @IsEnum(VotingCapBasis)
+  votingCapBasis?: VotingCapBasis;
+
+  @ApiProperty({
+    required: false,
+    description: "Count proxy votes together with the holder's own votes for the cap.",
+  })
+  @IsOptional()
+  @IsBoolean()
+  votingCapIncludesProxies?: boolean;
+
+  @ApiProperty({
+    required: false,
+    description:
+      'Art. 6:41 WVV: no vote on voting shares with an unpaid called contribution. Needs formalRegisterEnabled.',
+  })
+  @IsOptional()
+  @IsBoolean()
+  suspendVotesOnUnpaidCall?: boolean;
 
   @ApiProperty({
     required: false,
