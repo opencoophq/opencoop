@@ -293,6 +293,28 @@ describeDb('RegisterSyncService (database)', () => {
     });
   });
 
+  it('backfills the whole coop chronologically on the first live operation', async () => {
+    const { coopId, classId } = await newCoop();
+    const alice = (await createTestShareholder(prisma, coopId)).id;
+    const bob = (await createTestShareholder(prisma, coopId)).id;
+    const aliceBuy = await buy(coopId, classId, alice, 2, at('2023-01-10'));
+    await payment(coopId, aliceBuy.id, 50, at('2023-01-12'));
+    const bobBuy = await buy(coopId, classId, bob, 1, at('2024-06-01'));
+    await payment(coopId, bobBuy.id, 25, at('2024-06-02'));
+
+    await service.syncAfterOperation(coopId, [bob]);
+
+    const entries = await prisma.registerEntry.findMany({
+      where: { coopId },
+      orderBy: { sequenceNumber: 'asc' },
+    });
+    expect(entries.map((e) => e.shareholderId)).toEqual([alice, alice, bob, bob]);
+    expect(entries.every((e) => e.origin === 'BACKFILL')).toBe(true);
+    const days = entries.map((e) => e.effectiveDate.getTime());
+    expect(days).toEqual([...days].sort((a, b) => a - b));
+    expect(await service.verifyChain(coopId)).toBeNull();
+  });
+
   it('keeps tenants apart', async () => {
     const a = await newCoop();
     const b = await newCoop();
