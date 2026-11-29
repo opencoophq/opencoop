@@ -1199,10 +1199,32 @@ export class AdminController {
     @Res() res: Response,
   ) {
     this.assertCanExportReport(user, coopId, type);
-    const { csv } = await this.reportsService.exportReport(coopId, type, params);
+    const { csv, filename } = await this.reportsService.exportReport(coopId, type, params);
     res.setHeader('Content-Type', 'text/csv');
-    res.setHeader('Content-Disposition', `attachment; filename="${type}-${Date.now()}.csv"`);
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="${filename ?? `${type}-${Date.now()}.csv`}"`,
+    );
     res.send(csv);
+  }
+
+  @Get('reports/:type/xlsx')
+  @ApiOperation({ summary: 'Export report as XLSX (capital-export only)' })
+  async exportReportXlsx(
+    @Param('coopId') coopId: string,
+    @Param('type') type: string,
+    @Query() params: Record<string, string>,
+    @CurrentUser() user: CurrentUserData,
+    @Res() res: Response,
+  ) {
+    this.assertCanExportReport(user, coopId, type);
+    const { buffer, filename } = await this.reportsService.exportReportXlsx(coopId, type, params);
+    res.setHeader(
+      'Content-Type',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    );
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    res.send(buffer);
   }
 
   @Get('reports/:type/pdf')

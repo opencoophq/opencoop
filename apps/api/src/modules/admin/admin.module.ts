@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { AdminController } from './admin.controller';
 import { AnalyticsService } from './analytics.service';
 import { ReportsService } from './reports.service';
+import { CapitalExportService } from './capital-export/capital-export.service';
 import { PrismaModule } from '../../prisma/prisma.module';
 import { ShareholdersModule } from '../shareholders/shareholders.module';
 import { SharesModule } from '../shares/shares.module';
@@ -37,7 +38,7 @@ import { RegisterModule } from '../register/register.module';
     RegisterModule,
   ],
   controllers: [AdminController],
-  providers: [AnalyticsService, ReportsService],
+  providers: [AnalyticsService, ReportsService, CapitalExportService],
   exports: [AnalyticsService, ReportsService],
 })
 export class AdminModule {}
