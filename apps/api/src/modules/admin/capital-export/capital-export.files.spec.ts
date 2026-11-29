@@ -107,7 +107,7 @@ describe('capital export files', () => {
     const transferor = movements.getRow(4);
     expect(transferor.getCell(6).value).toBe(-2);
     expect(transferor.getCell(8).value).toBe(-200.1);
-    expect(transferor.getCell(11).value).toBe('18');
+    expect(transferor.getCell(10).value).toBe('18');
 
     const summary = nl.worksheets[1];
     const summaryText = summary
@@ -126,11 +126,11 @@ describe('capital export files', () => {
     const csv = toCsv(statement(true), 'en', 'movements');
     const lines = csv.split('\n');
     expect(lines[0]).toBe(
-      'Date,Register no.,Member ref,Class,Type,Shares,Subscribed,Paid-in,Exit value,Repaid,Counterparty ref,Corrects register no.',
+      'Date,Register no.,Member ref,Class,Type,Shares,Subscribed,Paid-in,Repaid,Counterparty ref,Corrects register no.',
     );
     expect(lines).toHaveLength(5);
-    expect(lines[1]).toBe('2024-02-01,1,17,A,Issue,10,1000.50,0.00,,,,');
-    expect(lines[3]).toBe('2024-03-01,3,17,A,Transfer,-2,-200.10,-200.10,,,18,');
+    expect(lines[1]).toBe('2024-02-01,1,17,A,Issue,10,1000.50,0.00,,,');
+    expect(lines[3]).toBe('2024-03-01,3,17,A,Transfer,-2,-200.10,-200.10,,18,');
 
     expect(toCsv(statement(true), 'fr', 'movements').split('\n')[0]).toMatch(
       /^Date,N° registre,N° de membre,Classe,/,

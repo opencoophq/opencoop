@@ -159,7 +159,6 @@ export function entryRows(entry: ExportEntry, lookup: EntryLookup): CapitalExpor
       shares: clean(-row.shares),
       subscribed: clean(-row.subscribed),
       paidIn: clean(-row.paidIn),
-      exitValue: row.exitValue === null ? null : clean(-row.exitValue),
       repaid: row.repaid === null ? null : clean(-row.repaid),
       correctsSequenceNumber: target.sequenceNumber,
     }));
@@ -188,7 +187,6 @@ export function entryRows(entry: ExportEntry, lookup: EntryLookup): CapitalExpor
     shares: clean(shares),
     subscribed: clean(toEuros(subscribedCents)),
     paidIn: clean(toEuros(paidCents)),
-    exitValue: null,
     repaid: null,
     counterpartyMemberRef: null,
     transferReason: null,
@@ -221,11 +219,9 @@ export function entryRows(entry: ExportEntry, lookup: EntryLookup): CapitalExpor
     }
     case 'WITHDRAWAL':
     case 'EXCLUSION':
-      return [
-        row(entry.shareholderId, -qty, -valueCents, -paidInCents, {
-          exitValue: toEuros(amountCents),
-        }),
-      ];
+      // `amount` is the paid-in capital that lapses (= paidInAmount); the exit value
+      // reaches the register as REPAYMENT entries (docs/register/holdings-as-of.md).
+      return [row(entry.shareholderId, -qty, -valueCents, -paidInCents)];
     case 'REPAYMENT':
       // A payout to the member, not a capital movement.
       return [row(entry.shareholderId, 0, 0, 0, { repaid: toEuros(amountCents) })];
@@ -309,7 +305,6 @@ export function buildStatement(input: BuildStatementInput): RegisterCapitalState
       shares: clean(ofType.reduce((s, r) => s + r.shares, 0)),
       subscribed: sum((r) => r.subscribed),
       paidIn: sum((r) => r.paidIn),
-      exitValue: sum((r) => r.exitValue),
       repaid: sum((r) => r.repaid),
     };
   });

@@ -38,9 +38,10 @@ export interface CapitalExportRow {
   shares: number;
   subscribed: number;
   paidIn: number;
-  /** WITHDRAWAL / EXCLUSION: value owed to the member for the cancelled shares. */
-  exitValue: number | null;
-  /** REPAYMENT: amount paid out to the member. Not a capital movement. */
+  /**
+   * REPAYMENT: amount paid out to the member, including the exit value of a withdrawal
+   * or exclusion. Not a capital movement: the capital left on the WITHDRAWAL date.
+   */
   repaid: number | null;
   /** TRANSFER: the other party. */
   counterpartyMemberRef: string | null;
@@ -73,7 +74,6 @@ export interface CapitalExportTypeTotal {
   shares: number;
   subscribed: number;
   paidIn: number;
-  exitValue: number;
   repaid: number;
 }
 
