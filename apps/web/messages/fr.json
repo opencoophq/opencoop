@@ -2744,8 +2744,9 @@
     "description": "Le registre des parts à une date de référence, avec l'historique de chaque associé et des extraits PDF.",
     "settings": {
       "title": "Registre des parts formel",
-      "description": "Affiche le registre des parts à une date de référence, avec des extraits PDF. Les inscriptions sont enregistrées en arrière-plan, que cette option soit activée ou non.",
-      "enabled": "Activer le registre des parts formel"
+      "description": "Affiche la page du registre des parts à une date de référence, avec des extraits PDF. Cette option peut être activée dès qu'un opérateur a initialisé le registre (reprise de l'historique). À partir de ce moment, chaque opération est inscrite au registre.",
+      "enabled": "Activer le registre des parts formel",
+      "notInitialised": "Le registre des parts de cette coopérative n'a pas encore été initialisé. Un opérateur doit d'abord lancer la reprise de l'historique avant que le registre des parts formel puisse être activé. Aucun paramètre n'a été enregistré."
     },
     "referenceDate": "Date de référence",
     "includeFormer": "Inclure les anciens associés",
