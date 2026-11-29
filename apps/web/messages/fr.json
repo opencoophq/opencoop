@@ -383,7 +383,10 @@
     "netAmount": "Montant net",
     "payout": "Versement",
     "statement": "Relevé de dividende",
-    "useDefault": "Utiliser la valeur par défaut"
+    "useDefault": "Utiliser la valeur par défaut",
+    "grossBeforeCap": "Brut avant plafond",
+    "cap": "Plafond ({rate}% du capital libéré)",
+    "capNoRate": "Plafond (capital libéré)"
   },
   "documents": {
     "title": "Documents",
@@ -857,7 +860,48 @@
       "taxAmount": "Impôt",
       "netAmount": "Net",
       "exportPayouts": "Exporter les versements",
-      "confirmMarkPaid": "Êtes-vous sûr de vouloir marquer cette période de dividende comme payée ?"
+      "confirmMarkPaid": "Êtes-vous sûr de vouloir marquer cette période de dividende comme payée ?",
+      "capApplied": "Plafond de dividende de {rate}% du capital libéré appliqué (inscription au registre n°{sequence})",
+      "capAppliedNoEntry": "Plafond de dividende de {rate}% du capital libéré appliqué",
+      "paidInCapital": "Capital libéré",
+      "grossBeforeCap": "Brut avant plafond",
+      "capAmount": "Plafond",
+      "grossCapped": "Brut (plafonné)",
+      "capMismatch": "{count, plural, one {# associé : le registre indique moins de capital libéré que la base du dividende.} other {# associés : le registre indique moins de capital libéré que la base du dividende.}} Vérifiez le rapprochement du registre.",
+      "sepa": {
+        "title": "Fichier de paiement SEPA (pain.001.001.09)",
+        "debtor": "Compte débiteur",
+        "debtorIbanInvalid": "L'IBAN de la coopérative est absent ou invalide. Aucun fichier ne peut être créé tant que vous ne l'avez pas corrigé dans les paramètres.",
+        "openSettings": "Ouvrir les paramètres",
+        "summary": "{count, plural, one {# paiement} other {# paiements}}, total {total}",
+        "executionDate": "Date d'exécution",
+        "download": "Télécharger le fichier pain.001",
+        "excludedTitle": "Non inclus dans le fichier",
+        "memberNumber": "N° associé",
+        "member": "Associé",
+        "reason": "Motif",
+        "netAmount": "Net",
+        "downloadExcluded": "Télécharger les exclus (CSV)",
+        "note": "Rien n'est envoyé à la banque. Téléversez le fichier dans le service bancaire professionnel de votre banque et vérifiez-le sur place avant de signer.",
+        "loadError": "Les données SEPA n'ont pas pu être chargées.",
+        "errorDate": "Choisissez une date d'exécution d'aujourd'hui ou ultérieure.",
+        "errorIban": "L'IBAN de la coopérative est absent ou invalide. Renseignez-le dans les paramètres de la coopérative.",
+        "debtorBicInvalid": "Le BIC de la coopérative est invalide. Aucun fichier ne peut être créé tant que vous ne l'avez pas corrigé ou laissé vide dans les paramètres.",
+        "errorBic": "Le BIC de la coopérative est invalide. Corrigez-le ou laissez-le vide dans les paramètres de la coopérative.",
+        "previousExportsWarning": "Cette période a déjà été exportée {count, plural, one {# fois} other {# fois}} ; dernière fois le {date} : {payments, plural, one {# paiement} other {# paiements}}, {total}. Charger un autre fichier peut payer les membres deux fois. Ne chargez que les paiements qui n'ont pas encore été effectués.",
+        "previousExportRow": "{date} : {payments, plural, one {# paiement} other {# paiements}}, {total}, date d’exécution {executionDate}",
+        "confirmReexport": "J'ai vérifié quels paiements la banque a déjà effectués. Je ne chargerai que les paiements qui n'ont pas encore été effectués.",
+        "errorNoPayouts": "Aucun paiement avec un IBAN valide n'est à inclure.",
+        "errorGeneric": "Le fichier n'a pas pu être téléchargé.",
+        "reasons": {
+          "NO_IBAN": "Pas d'IBAN",
+          "INVALID_IBAN": "IBAN invalide",
+          "NON_SEPA_IBAN": "IBAN hors SEPA",
+          "INVALID_BIC": "BIC invalide",
+          "ZERO_AMOUNT": "Rien à payer"
+        },
+        "needsPii": "Pour télécharger ces fichiers, vous devez avoir l'autorisation de consulter les données personnelles."
+      }
     },
     "settings": {
       "title": "Paramètres de la coopérative",
@@ -1034,6 +1078,16 @@
         "copyConfig": "Copier la config Claude",
         "claudeConfig": "Configuration MCP Claude",
         "revoked": "Clé API révoquée"
+      },
+      "dividends": {
+        "title": "Dividendes",
+        "capEnabled": "Appliquer le plafond de dividende",
+        "capRate": "Plafond (% du capital libéré)",
+        "capHelp": "Plafonne le dividende brut de chaque associé à ce pourcentage du capital libéré à la date de référence, par catégorie de parts. Le précompte mobilier est calculé sur le montant plafonné. Nécessite le registre des parts.",
+        "sepaEnabled": "Fichier de paiement SEPA (pain.001)",
+        "sepaHelp": "Téléchargez un fichier pain.001.001.09 par période de dividende à téléverser dans le service bancaire professionnel de votre banque. Rien n'est envoyé à la banque. Utilise l'IBAN et le BIC de la coopérative indiqués dans ces paramètres.",
+        "capNotInitialised": "Le registre des parts de cette coopérative n'a pas encore été initialisé. Un opérateur doit d'abord exécuter le backfill avant que le plafond de dividende puisse être activé. Aucun paramètre n'a été enregistré.",
+        "capRateInvalid": "Saisissez un plafond entre 0,01 et 100 pour cent, avec au maximum 2 décimales."
       }
     },
     "branding": {
