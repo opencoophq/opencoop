@@ -2849,7 +2849,9 @@
       "scopeFull": "Registre complet",
       "asOf": "Date de référence",
       "language": "Langue",
-      "createdAt": "Délivré le"
+      "createdAt": "Délivré le",
+      "pseudonymisedAt": "Pseudonymisé le",
+      "pseudonymisedNote": "Les données personnelles d'un associé dans cet extrait ont été pseudonymisées par la suite. Ce registre a délivré l'extrait, mais l'enregistrement conservé ne permet plus d'en reproduire le contenu."
     },
     "reconciliation": {
       "title": "Rapprochement",

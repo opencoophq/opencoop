@@ -2852,7 +2852,9 @@
       "scopeFull": "Full register",
       "asOf": "Reference date",
       "language": "Language",
-      "createdAt": "Issued on"
+      "createdAt": "Issued on",
+      "pseudonymisedAt": "Pseudonymised on",
+      "pseudonymisedNote": "A member's personal data in this extract were pseudonymised later. This register issued the extract, but the stored record can no longer reproduce its content."
     },
     "reconciliation": {
       "title": "Reconciliation",
