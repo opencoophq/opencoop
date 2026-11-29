@@ -1,9 +1,9 @@
 'use client';
 
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
-import Link from 'next/link';
 import { useLocale as useIntlLocale, useTranslations } from 'next-intl';
 import { useLocale } from '@/contexts/locale-context';
+import { Link } from '@/i18n/routing';
 import { useAdmin } from '@/contexts/admin-context';
 import { api, apiFetch } from '@/lib/api';
 import { formatCurrency } from '@opencoop/shared';
@@ -16,6 +16,7 @@ import {
   formatRegisterDay,
   isRegisterUninitialised,
   isValidFingerprint,
+  otherParty,
   registerErrorKey,
   safeNumber,
   todayBrussels,
@@ -110,6 +111,9 @@ interface RegisterEntry {
   reversed: boolean;
   actorType: string;
   shareClassCode: string | null;
+  shareholderId: string;
+  counterpartyShareholderId: string | null;
+  shareholder: PartyRef | null;
   counterparty: PartyRef | null;
 }
 
@@ -590,6 +594,7 @@ export default function AdminRegisterPage() {
                                 <TableCell colSpan={9} className="bg-muted/30">
                                   <EntriesTimeline
                                     state={entriesById[m.shareholderId]}
+                                    memberId={m.shareholderId}
                                     onRetry={() => loadEntries(m.shareholderId)}
                                     typeLabel={typeLabel}
                                     actorLabel={actorLabel}
@@ -781,6 +786,7 @@ export default function AdminRegisterPage() {
 
 function EntriesTimeline({
   state,
+  memberId,
   onRetry,
   typeLabel,
   actorLabel,
@@ -791,6 +797,7 @@ function EntriesTimeline({
   t,
 }: {
   state: EntriesState | undefined;
+  memberId: string;
   onRetry: () => void;
   typeLabel: (type: string | null | undefined) => string;
   actorLabel: (type: string | null | undefined) => string;
@@ -856,7 +863,7 @@ function EntriesTimeline({
               <TableCell className="text-right">{safeNumber(e.quantity)}</TableCell>
               <TableCell className="text-right">{money(e.amount)}</TableCell>
               <TableCell className="text-right">{money(paidInShown(e))}</TableCell>
-              <TableCell>{partyLabel(e.counterparty)}</TableCell>
+              <TableCell>{partyLabel(otherParty(e, memberId))}</TableCell>
               <TableCell>{e.transferReason ? reasonLabel(e.transferReason) : '—'}</TableCell>
               <TableCell>{actorLabel(e.actorType)}</TableCell>
             </TableRow>

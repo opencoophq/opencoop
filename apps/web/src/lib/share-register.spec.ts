@@ -6,6 +6,7 @@ import {
   formatRegisterDay,
   isRegisterUninitialised,
   isValidFingerprint,
+  otherParty,
   paidInShown,
   registerErrorKey,
   safeNumber,
@@ -119,5 +120,36 @@ describe('filenameFromContentDisposition', () => {
     expect(filenameFromContentDisposition('attachment')).toBeNull();
     expect(filenameFromContentDisposition('attachment; filename=""')).toBeNull();
     expect(filenameFromContentDisposition("attachment; filename*=UTF-8''%E0%A4%A")).toBeNull();
+  });
+
+  describe('otherParty', () => {
+    const alice = { name: 'Alice', memberNumber: 1, type: 'INDIVIDUAL' };
+    const bob = { name: 'Bob', memberNumber: 2, type: 'INDIVIDUAL' };
+    const transfer = {
+      counterpartyShareholderId: 'b',
+      shareholder: alice,
+      counterparty: bob,
+    };
+
+    it('shows the transferee in the transferor timeline', () => {
+      expect(otherParty(transfer, 'a')).toBe(bob);
+    });
+
+    it('shows the transferor in the transferee timeline', () => {
+      expect(otherParty(transfer, 'b')).toBe(alice);
+    });
+
+    it('returns null for an entry without a counterparty', () => {
+      expect(
+        otherParty(
+          {
+            counterpartyShareholderId: null,
+            shareholder: alice,
+            counterparty: null,
+          },
+          'a',
+        ),
+      ).toBeNull();
+    });
   });
 });

@@ -128,3 +128,22 @@ export function filenameFromContentDisposition(header: string | null | undefined
   const base = name?.split(/[\\/]/).pop()?.trim();
   return base ? base : null;
 }
+
+/**
+ * The party on the other side of an entry, seen from the timeline of `memberId`.
+ * An entry is booked on `shareholder` (for a TRANSFER: the transferor). When the viewed
+ * member is the counterparty (the transferee), the other party is `shareholder`.
+ */
+export function otherParty<P>(
+  entry: {
+    counterpartyShareholderId: string | null;
+    shareholder: P | null | undefined;
+    counterparty: P | null | undefined;
+  },
+  memberId: string,
+): P | null {
+  if (entry.counterpartyShareholderId && entry.counterpartyShareholderId === memberId) {
+    return entry.shareholder ?? null;
+  }
+  return entry.counterparty ?? null;
+}
