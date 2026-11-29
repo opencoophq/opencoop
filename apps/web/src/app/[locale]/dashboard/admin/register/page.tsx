@@ -1,6 +1,6 @@
 'use client';
 
-import { Fragment, useCallback, useEffect, useState } from 'react';
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useLocale as useIntlLocale, useTranslations } from 'next-intl';
 import { useLocale } from '@/contexts/locale-context';
@@ -12,6 +12,7 @@ import {
   actorTypeKey,
   entryTypeKey,
   extractLanguageFor,
+  filenameFromContentDisposition,
   formatRegisterDay,
   isRegisterUninitialised,
   isValidFingerprint,
@@ -180,8 +181,13 @@ export default function AdminRegisterPage() {
   const money = (value: unknown) => formatCurrency(safeNumber(value), locale);
   const day = (value: string | null | undefined) => formatRegisterDay(value, locale);
 
+  // Each load gets a number. A response that comes back after a newer load started
+  // (the date or toggle changed quickly) is dropped, and so are its member entries.
+  const loadSeq = useRef(0);
+
   const load = useCallback(async () => {
     if (!base) return;
+    const seq = ++loadSeq.current;
     setLoading(true);
     setErrorKey(null);
     setExpanded(null);
@@ -189,12 +195,14 @@ export default function AdminRegisterPage() {
     try {
       const params = new URLSearchParams({ asOf, includeFormerMembers: String(includeFormer) });
       const data = await api<HoldingsAsOf>(`${base}?${params.toString()}`);
+      if (seq !== loadSeq.current) return;
       setHoldings(data ?? null);
     } catch (err) {
+      if (seq !== loadSeq.current) return;
       setHoldings(null);
       setErrorKey(registerErrorKey(statusOf(err), 'load'));
     } finally {
-      setLoading(false);
+      if (seq === loadSeq.current) setLoading(false);
     }
   }, [base, asOf, includeFormer]);
 
@@ -220,15 +228,18 @@ export default function AdminRegisterPage() {
 
   const loadEntries = async (shareholderId: string) => {
     if (!base) return;
+    const seq = loadSeq.current;
     setEntriesById((prev) => ({ ...prev, [shareholderId]: { status: 'loading' } }));
     try {
       const params = new URLSearchParams({ shareholderId, asOf });
       const data = await api<RegisterEntry[]>(`${base}/entries?${params.toString()}`);
+      if (seq !== loadSeq.current) return;
       const entries = (Array.isArray(data) ? data : [])
         .slice()
         .sort((a, b) => safeNumber(a.sequenceNumber) - safeNumber(b.sequenceNumber));
       setEntriesById((prev) => ({ ...prev, [shareholderId]: { status: 'ready', entries } }));
     } catch {
+      if (seq !== loadSeq.current) return;
       setEntriesById((prev) => ({ ...prev, [shareholderId]: { status: 'error' } }));
     }
   };
@@ -259,9 +270,11 @@ export default function AdminRegisterPage() {
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.download = shareholderId
-        ? `share-register-extract-${asOf}-${shareholderId}.pdf`
-        : `share-register-${asOf}.pdf`;
+      link.download =
+        filenameFromContentDisposition(response.headers.get('Content-Disposition')) ??
+        (shareholderId
+          ? `share-register-extract-${asOf}-${shareholderId}.pdf`
+          : `share-register-${asOf}.pdf`);
       link.click();
       URL.revokeObjectURL(url);
       if (hash) setLastExtract({ hash, label });
@@ -308,6 +321,8 @@ export default function AdminRegisterPage() {
   };
 
   if (!selectedCoop) return null;
+
+  const uninitialised = !loading && !errorKey && isRegisterUninitialised(holdings);
 
   if (errorKey === 'notEnabled') {
     return (
@@ -383,7 +398,7 @@ export default function AdminRegisterPage() {
         </CardContent>
       </Card>
 
-      {!loading && !errorKey && isRegisterUninitialised(holdings) && (
+      {uninitialised && (
         <Alert>
           <AlertDescription className="flex items-start gap-2">
             <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
@@ -667,95 +682,98 @@ export default function AdminRegisterPage() {
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>{t('reconciliation.title')}</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            {reconciliationFailed ? (
-              <ErrorState message={t('reconciliation.error')} onRetry={loadReconciliation} />
-            ) : !reconciliation ? (
-              <Skeleton className="h-16 w-full" />
-            ) : reconciliation.ok ? (
-              <div className="flex items-center gap-2">
-                <CheckCircle2 className="h-5 w-5 text-green-600" aria-hidden="true" />
-                <Badge variant="secondary">{t('reconciliation.ok')}</Badge>
-                <span className="text-sm text-muted-foreground">
-                  {t('reconciliation.okDetail', {
-                    count: safeNumber(reconciliation.registerMembers),
-                  })}
-                </span>
-              </div>
-            ) : (
-              <div className="space-y-3">
-                <Alert variant="destructive" role="alert">
-                  <AlertDescription className="flex items-start gap-2">
-                    <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                    <span>
-                      {t('reconciliation.mismatch', {
-                        expected: safeNumber(reconciliation.expectedMembers),
-                        register: safeNumber(reconciliation.registerMembers),
-                        count: (reconciliation.mismatchedShareholderIds ?? []).length,
-                      })}
-                    </span>
-                  </AlertDescription>
-                </Alert>
-                {(reconciliation.classes ?? []).length > 0 && (
-                  <div className="overflow-x-auto">
-                    <Table>
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead>{t('classTotals.code')}</TableHead>
-                          <TableHead className="text-right">
-                            {t('reconciliation.expectedShares')}
-                          </TableHead>
-                          <TableHead className="text-right">
-                            {t('reconciliation.registerShares')}
-                          </TableHead>
-                          <TableHead className="text-right">
-                            {t('reconciliation.expectedPaidIn')}
-                          </TableHead>
-                          <TableHead className="text-right">
-                            {t('reconciliation.registerPaidIn')}
-                          </TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {reconciliation.classes.map((c) => {
-                          const differs =
-                            safeNumber(c.expectedShares) !== safeNumber(c.registerShares) ||
-                            safeNumber(c.expectedPaidIn) !== safeNumber(c.registerPaidIn);
-                          return (
-                            <TableRow
-                              key={c.shareClassId}
-                              className={differs ? 'text-red-700 dark:text-red-300' : undefined}
-                            >
-                              <TableCell className="font-medium">
-                                {c.shareClassCode || '—'}
-                              </TableCell>
-                              <TableCell className="text-right">
-                                {safeNumber(c.expectedShares)}
-                              </TableCell>
-                              <TableCell className="text-right">
-                                {safeNumber(c.registerShares)}
-                              </TableCell>
-                              <TableCell className="text-right">
-                                {money(c.expectedPaidIn)}
-                              </TableCell>
-                              <TableCell className="text-right">
-                                {money(c.registerPaidIn)}
-                              </TableCell>
-                            </TableRow>
-                          );
+        {/* Before the backfill the notice above says enough; a reconciliation would only list gaps. */}
+        {!uninitialised && (
+          <Card>
+            <CardHeader>
+              <CardTitle>{t('reconciliation.title')}</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              {reconciliationFailed ? (
+                <ErrorState message={t('reconciliation.error')} onRetry={loadReconciliation} />
+              ) : !reconciliation ? (
+                <Skeleton className="h-16 w-full" />
+              ) : reconciliation.ok ? (
+                <div className="flex items-center gap-2">
+                  <CheckCircle2 className="h-5 w-5 text-green-600" aria-hidden="true" />
+                  <Badge variant="secondary">{t('reconciliation.ok')}</Badge>
+                  <span className="text-sm text-muted-foreground">
+                    {t('reconciliation.okDetail', {
+                      count: safeNumber(reconciliation.registerMembers),
+                    })}
+                  </span>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  <Alert variant="destructive" role="alert">
+                    <AlertDescription className="flex items-start gap-2">
+                      <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span>
+                        {t('reconciliation.mismatch', {
+                          expected: safeNumber(reconciliation.expectedMembers),
+                          register: safeNumber(reconciliation.registerMembers),
+                          count: (reconciliation.mismatchedShareholderIds ?? []).length,
                         })}
-                      </TableBody>
-                    </Table>
-                  </div>
-                )}
-              </div>
-            )}
-          </CardContent>
-        </Card>
+                      </span>
+                    </AlertDescription>
+                  </Alert>
+                  {(reconciliation.classes ?? []).length > 0 && (
+                    <div className="overflow-x-auto">
+                      <Table>
+                        <TableHeader>
+                          <TableRow>
+                            <TableHead>{t('classTotals.code')}</TableHead>
+                            <TableHead className="text-right">
+                              {t('reconciliation.expectedShares')}
+                            </TableHead>
+                            <TableHead className="text-right">
+                              {t('reconciliation.registerShares')}
+                            </TableHead>
+                            <TableHead className="text-right">
+                              {t('reconciliation.expectedPaidIn')}
+                            </TableHead>
+                            <TableHead className="text-right">
+                              {t('reconciliation.registerPaidIn')}
+                            </TableHead>
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                          {reconciliation.classes.map((c) => {
+                            const differs =
+                              safeNumber(c.expectedShares) !== safeNumber(c.registerShares) ||
+                              safeNumber(c.expectedPaidIn) !== safeNumber(c.registerPaidIn);
+                            return (
+                              <TableRow
+                                key={c.shareClassId}
+                                className={differs ? 'text-red-700 dark:text-red-300' : undefined}
+                              >
+                                <TableCell className="font-medium">
+                                  {c.shareClassCode || '—'}
+                                </TableCell>
+                                <TableCell className="text-right">
+                                  {safeNumber(c.expectedShares)}
+                                </TableCell>
+                                <TableCell className="text-right">
+                                  {safeNumber(c.registerShares)}
+                                </TableCell>
+                                <TableCell className="text-right">
+                                  {money(c.expectedPaidIn)}
+                                </TableCell>
+                                <TableCell className="text-right">
+                                  {money(c.registerPaidIn)}
+                                </TableCell>
+                              </TableRow>
+                            );
+                          })}
+                        </TableBody>
+                      </Table>
+                    </div>
+                  )}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        )}
       </div>
     </div>
   );

@@ -105,3 +105,26 @@ export function paidInShown(entry: {
 }): number {
   return entry.entryType === 'PAYMENT' ? safeNumber(entry.amount) : safeNumber(entry.paidInAmount);
 }
+
+/**
+ * File name from a Content-Disposition header, or null when there is none.
+ * Prefers the RFC 5987 `filename*`. Path parts are dropped.
+ */
+export function filenameFromContentDisposition(header: string | null | undefined): string | null {
+  if (!header) return null;
+  let name: string | null = null;
+  const extended = /filename\*\s*=\s*([^;]+)/i.exec(header);
+  if (extended) {
+    const value = extended[1].trim().replace(/^[^']*'[^']*'/, '');
+    try {
+      name = decodeURIComponent(value.replace(/^"|"$/g, ''));
+    } catch {
+      return null;
+    }
+  } else {
+    const plain = /filename\s*=\s*("([^"]*)"|[^;]*)/i.exec(header);
+    if (plain) name = (plain[2] ?? plain[1]).trim();
+  }
+  const base = name?.split(/[\\/]/).pop()?.trim();
+  return base ? base : null;
+}

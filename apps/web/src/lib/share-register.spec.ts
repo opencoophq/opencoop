@@ -2,6 +2,7 @@ import {
   actorTypeKey,
   entryTypeKey,
   extractLanguageFor,
+  filenameFromContentDisposition,
   formatRegisterDay,
   isRegisterUninitialised,
   isValidFingerprint,
@@ -85,5 +86,38 @@ describe('share register helpers', () => {
     expect(paidInShown({ entryType: 'TRANSFER', amount: 300, paidInAmount: 200 })).toBe(200);
     expect(paidInShown({ entryType: 'ISSUE', amount: 500, paidInAmount: 0 })).toBe(0);
     expect(paidInShown({ entryType: 'PAYMENT', amount: Number.NaN, paidInAmount: 0 })).toBe(0);
+  });
+});
+
+describe('filenameFromContentDisposition', () => {
+  it('reads a quoted filename', () => {
+    expect(
+      filenameFromContentDisposition('attachment; filename="register-extract-2025-06-30.pdf"'),
+    ).toBe('register-extract-2025-06-30.pdf');
+  });
+
+  it('reads an unquoted filename', () => {
+    expect(filenameFromContentDisposition('attachment; filename=extract.pdf')).toBe('extract.pdf');
+  });
+
+  it('prefers the RFC 5987 filename*', () => {
+    expect(
+      filenameFromContentDisposition(
+        'attachment; filename="a.pdf"; filename*=UTF-8\'\'uittreksel%20lid.pdf',
+      ),
+    ).toBe('uittreksel lid.pdf');
+  });
+
+  it('strips path parts', () => {
+    expect(filenameFromContentDisposition('attachment; filename="../../etc/x.pdf"')).toBe('x.pdf');
+  });
+
+  it('returns null for a missing, empty or malformed header', () => {
+    expect(filenameFromContentDisposition(null)).toBeNull();
+    expect(filenameFromContentDisposition(undefined)).toBeNull();
+    expect(filenameFromContentDisposition('')).toBeNull();
+    expect(filenameFromContentDisposition('attachment')).toBeNull();
+    expect(filenameFromContentDisposition('attachment; filename=""')).toBeNull();
+    expect(filenameFromContentDisposition("attachment; filename*=UTF-8''%E0%A4%A")).toBeNull();
   });
 });
