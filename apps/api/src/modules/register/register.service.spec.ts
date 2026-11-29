@@ -315,21 +315,41 @@ describe('RegisterService.generateExtract', () => {
       lastSequenceNumber: 41,
       dryRun: false,
     });
+    holdings.getHoldingsAsOf.mockResolvedValueOnce({ ...HOLDINGS, lastSequenceNumber: 41 });
     await service.generateExtract(COOP, { asOf: '2025-06-30' }, 'u-1');
 
     const [, , holdingsOpts] = holdings.getHoldingsAsOf.mock.calls[0] as unknown as [
       string,
       Date,
-      { knownAt: Date; maxSequenceNumber: number },
+      { knownAt?: Date; maxSequenceNumber: number },
     ];
     const [, , entriesOpts] = holdings.getEntriesAsOf.mock.calls[0] as unknown as [
       string,
       Date,
-      { knownAt: Date; maxSequenceNumber: number },
+      { knownAt?: Date; maxSequenceNumber: number },
     ];
     expect(holdingsOpts.maxSequenceNumber).toBe(41);
     expect(entriesOpts.maxSequenceNumber).toBe(41);
-    expect(entriesOpts.knownAt).toBe(holdingsOpts.knownAt);
+    // No app-clock knownAt: clock skew with the database must not drop synced entries.
+    expect(holdingsOpts).not.toHaveProperty('knownAt');
+    expect(entriesOpts).not.toHaveProperty('knownAt');
+  });
+
+  it('returns 503 and writes no row when the holdings stop short of the synced sequence', async () => {
+    const { service, prisma, holdings, sync } = build();
+    sync.syncCoop.mockResolvedValueOnce({
+      coopId: COOP,
+      appended: 1,
+      corrected: 0,
+      lastSequenceNumber: 41,
+      dryRun: false,
+    });
+    holdings.getHoldingsAsOf.mockResolvedValueOnce({ ...HOLDINGS, lastSequenceNumber: 40 });
+    await expect(service.generateExtract(COOP, {}, 'u-1')).rejects.toBeInstanceOf(
+      ServiceUnavailableException,
+    );
+    expect(renderMock).not.toHaveBeenCalled();
+    expect(prisma.registerExtract.create).not.toHaveBeenCalled();
   });
 
   it('returns 409 for a coop whose register was never backfilled, and syncs or writes nothing', async () => {
@@ -367,7 +387,6 @@ describe('RegisterService.generateExtract', () => {
     const { service, prisma, holdings } = build();
     const out = await service.generateExtract(COOP, { shareholderId: 'sh-1' }, 'u-1');
     expect(holdings.getEntriesAsOf).toHaveBeenCalledWith(COOP, expect.any(Date), {
-      knownAt: expect.any(Date),
       maxSequenceNumber: 2,
       shareholderIds: ['sh-1'],
     });

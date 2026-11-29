@@ -35,7 +35,10 @@ export interface CalcShareClass {
   code: string;
   name: string;
   hasVotingRights: boolean;
-  /** Current price; only used for fullyPaidVotingShares. */
+  /**
+   * Current class price. The calculations do not use it: fully paid shares are counted
+   * against the nominal value in the register (see calculateVotingBasis).
+   */
   pricePerShare: number;
 }
 

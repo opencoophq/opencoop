@@ -187,8 +187,9 @@ export class RegisterService {
       );
     }
 
-    // One cut-off for both reads: the register as the catch-up sync left it.
-    const cut = { knownAt: new Date(), maxSequenceNumber };
+    // One cut-off for both reads: the register as the catch-up sync left it. No knownAt:
+    // recordedAt is database time, and an app-clock knownAt could drop just-synced entries.
+    const cut = { maxSequenceNumber };
     const [coop, shareClasses, holdings, entries] = await Promise.all([
       this.prisma.coop.findUnique({
         where: { id: coopId },
@@ -202,6 +203,15 @@ export class RegisterService {
       }),
     ]);
     if (!coop) throw new NotFoundException('Coop not found');
+    if (holdings.lastSequenceNumber !== maxSequenceNumber) {
+      this.logger.error(
+        `Register extract for coop ${coopId} read up to entry ${holdings.lastSequenceNumber}, ` +
+          `the sync left ${maxSequenceNumber}`,
+      );
+      throw new ServiceUnavailableException(
+        'The register could not be read up to date, so no extract was generated. Try again later.',
+      );
+    }
     if (shareholderId && !holdings.members.some((m) => m.shareholderId === shareholderId)) {
       throw new NotFoundException('This member has no register entries up to this date');
     }

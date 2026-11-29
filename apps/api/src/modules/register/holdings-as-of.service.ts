@@ -194,7 +194,7 @@ export class HoldingsAsOfService {
     const scopeIds = scope?.map((s) => s.id);
 
     const cutoff = await this.sequenceCutoff(coopId, {
-      knownAt,
+      knownAt: opts.knownAt,
       maxSequenceNumber: opts.maxSequenceNumber,
     });
     const [rows, classRows] = await Promise.all([
@@ -241,15 +241,16 @@ export class HoldingsAsOfService {
   }
 
   /**
-   * Highest sequence number recorded by knownAt (default now), capped by
-   * maxSequenceNumber; 0 when nothing was recorded yet.
+   * Highest sequence number recorded by knownAt, capped by maxSequenceNumber; 0 when
+   * nothing was recorded yet. Without knownAt every entry counts: recordedAt comes from
+   * the database clock, so comparing it with the app clock could drop fresh entries.
    */
   private async sequenceCutoff(
     coopId: string,
     opts: Pick<HoldingsAsOfOptions, 'knownAt' | 'maxSequenceNumber'>,
   ): Promise<number> {
     const last = await this.prisma.registerEntry.findFirst({
-      where: { coopId, recordedAt: { lte: opts.knownAt ?? new Date() } },
+      where: opts.knownAt ? { coopId, recordedAt: { lte: opts.knownAt } } : { coopId },
       orderBy: { sequenceNumber: 'desc' },
       select: { sequenceNumber: true },
     });
