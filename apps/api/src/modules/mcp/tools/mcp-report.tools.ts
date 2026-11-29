@@ -117,7 +117,7 @@ export class McpReportTools {
   })
   async getShareholderRegister(params: ShareholderRegisterParams) {
     return this.toolkit.run({ permission: 'canViewShareholderRegister' }, params, async (ctx) =>
-      this.reportsService.getShareholderRegister(ctx.coopId, params.date),
+      this.reportsService.getShareholderRegister(ctx.coopId, params.date, ctx.canViewPII),
     );
   }
 

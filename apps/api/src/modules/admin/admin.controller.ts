@@ -1212,8 +1212,12 @@ export class AdminController {
   @Get('reports/shareholder-register')
   @RequirePermission('canViewShareholderRegister')
   @ApiOperation({ summary: 'Get shareholder register report data' })
-  async getShareholderRegister(@Param('coopId') coopId: string, @Query('date') date?: string) {
-    return this.reportsService.getShareholderRegister(coopId, date);
+  async getShareholderRegister(
+    @Param('coopId') coopId: string,
+    @CurrentUser() user: CurrentUserData,
+    @Query('date') date?: string,
+  ) {
+    return this.reportsService.getShareholderRegister(coopId, date, this.mayViewPII(user, coopId));
   }
 
   @Get('reports/dividend-summary')
