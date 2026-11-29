@@ -16,6 +16,11 @@ describe('UpdateCoopSettingsDto', () => {
       vatNumber: 'BE0123456789',
       coopAddress: { street: 'Main Street', city: 'Brussels' },
       volunteerInterests: ['flyers', 'stands', 'workshops', 'technical', 'admin', 'board'],
+      votingCapEnabled: true,
+      votingCapPercent: 10,
+      votingCapBasis: 'PRESENT_OR_REPRESENTED',
+      votingCapIncludesProxies: true,
+      suspendVotesOnUnpaidCall: false,
     });
 
     await expect(validate(dto, { whitelist: true, forbidNonWhitelisted: true })).resolves.toEqual(
