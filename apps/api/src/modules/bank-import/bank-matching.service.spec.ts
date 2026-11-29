@@ -107,6 +107,7 @@ describe('BankMatchingService', () => {
     prisma.registration.findFirst.mockResolvedValue({
       id: 'reg-1',
       coopId: 'coop-1',
+      shareholderId: 'sh-1',
       status: 'ACTIVE',
       ogmCode: OGM,
     });
@@ -114,15 +115,24 @@ describe('BankMatchingService', () => {
 
     const result = await service.matchTransaction('coop-1', bankTransaction, 'user-1');
 
-    expect(result).toEqual({ status: 'AUTO_MATCHED', linkedExisting: false, createdPayment: true });
-    expect(paymentsService.addPayment).toHaveBeenCalledWith({
-      registrationId: 'reg-1',
-      coopId: 'coop-1',
-      amount: 100,
-      bankDate: bankTransaction.date,
-      bankTransactionId: 'bank-tx-1',
-      matchedByUserId: 'user-1',
+    // The caller syncs the register for this member; addPayment must not do it per row.
+    expect(result).toEqual({
+      status: 'AUTO_MATCHED',
+      linkedExisting: false,
+      createdPayment: true,
+      registerShareholderId: 'sh-1',
     });
+    expect(paymentsService.addPayment).toHaveBeenCalledWith(
+      {
+        registrationId: 'reg-1',
+        coopId: 'coop-1',
+        amount: 100,
+        bankDate: bankTransaction.date,
+        bankTransactionId: 'bank-tx-1',
+        matchedByUserId: 'user-1',
+      },
+      { deferRegisterSync: true },
+    );
     expect(prisma.bankTransaction.update).toHaveBeenCalledWith({
       where: { id: 'bank-tx-1' },
       data: { matchStatus: 'AUTO_MATCHED', ogmCode: OGM },
