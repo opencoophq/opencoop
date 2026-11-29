@@ -51,13 +51,13 @@ leaving a gap. A rolled-back transaction leaves no entry, so numbers are never r
 reads the operational rows (registrations, payments, share transfers) of a member or a
 coop, derives the entries they imply, and appends what is missing:
 
-| Source | Entries |
-|---|---|
-| BUY registration in ACTIVE or COMPLETED, not part of a transfer | `ISSUE` (effective: `registerDate`) |
-| Payment on such a BUY | `PAYMENT` (effective: `bankDate`) |
+| Source                                                             | Entries                                                                                                                                                                                                                                                           |
+| ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| BUY registration in ACTIVE or COMPLETED, not part of a transfer    | `ISSUE` (effective: `registerDate`)                                                                                                                                                                                                                               |
+| Payment on such a BUY                                              | `PAYMENT` (effective: `bankDate`)                                                                                                                                                                                                                                 |
 | SELL registration in COMPLETED with `toShareholderId` (a transfer) | one `TRANSFER` per SELL row (effective: `processedAt`, which the transfer flow sets to the transfer date; reason from `ShareTransfer`, `OTHER` for older transfers; `groupId` = `shareTransferId`). The matching BUY row and both synthetic payments are skipped. |
-| SELL registration in COMPLETED without `toShareholderId` | `WITHDRAWAL` (effective: `processedAt`, else `registerDate`) |
-| Payment on such a SELL | `REPAYMENT` (effective: `bankDate`) |
+| SELL registration in COMPLETED without `toShareholderId`           | `WITHDRAWAL` (effective: `processedAt`, else `registerDate`)                                                                                                                                                                                                      |
+| Payment on such a SELL                                             | `REPAYMENT` (effective: `bankDate`)                                                                                                                                                                                                                               |
 
 Instants are converted to their Europe/Brussels calendar day. One transfer of shares from
 several purchases at different prices gives one `TRANSFER` per purchase, each at its own

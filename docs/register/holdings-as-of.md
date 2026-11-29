@@ -9,13 +9,13 @@ The formal register itself (numbering, immutability, extracts, backfill) is desc
 
 ## API
 
-| Method | Returns |
-|---|---|
-| `getHoldingsAsOf(coopId, asOf, opts)` | Holdings of every member on `asOf`, plus totals per class |
-| `getMemberHoldingAsOf(coopId, shareholderId, asOf, opts)` | One member, or `null` when the id is not in this coop |
-| `getMembershipHistory(coopId, shareholderId, opts)` | Periods in which the member held at least one share |
-| `getVotingBasisAsOf(coopId, asOf, opts)` | Raw input for vote weighting (no rule applied) |
-| `getEntriesAsOf(coopId, asOf, opts)` | Register entries up to `asOf`, by sequence number |
+| Method                                                    | Returns                                                   |
+| --------------------------------------------------------- | --------------------------------------------------------- |
+| `getHoldingsAsOf(coopId, asOf, opts)`                     | Holdings of every member on `asOf`, plus totals per class |
+| `getMemberHoldingAsOf(coopId, shareholderId, asOf, opts)` | One member, or `null` when the id is not in this coop     |
+| `getMembershipHistory(coopId, shareholderId, opts)`       | Periods in which the member held at least one share       |
+| `getVotingBasisAsOf(coopId, asOf, opts)`                  | Raw input for vote weighting (no rule applied)            |
+| `getEntriesAsOf(coopId, asOf, opts)`                      | Register entries up to `asOf`, by sequence number         |
 
 Options:
 
@@ -46,14 +46,14 @@ the correction is known, and stays visible in a `knownAt` view from before the c
 
 Per member, per share class. All stored values are 0 or positive; the type gives the sign.
 
-| Type | Shares | Subscribed capital | Paid-in capital |
-|---|---|---|---|
-| `ISSUE` | + quantity | + amount | 0 |
-| `PAYMENT` | 0 | 0 | + amount |
-| `TRANSFER` | from − quantity, to + quantity | moves quantity × pricePerShare | moves paidInAmount |
-| `WITHDRAWAL` / `EXCLUSION` | − quantity | − quantity × pricePerShare | − paidInAmount |
-| `REPAYMENT` | 0 | 0 | 0 (payout to the member; recorded for art. 6:120 §2) |
-| `CORRECTION` | the exact opposite of the corrected entry | | |
+| Type                       | Shares                                    | Subscribed capital             | Paid-in capital                                      |
+| -------------------------- | ----------------------------------------- | ------------------------------ | ---------------------------------------------------- |
+| `ISSUE`                    | + quantity                                | + amount                       | 0                                                    |
+| `PAYMENT`                  | 0                                         | 0                              | + amount                                             |
+| `TRANSFER`                 | from − quantity, to + quantity            | moves quantity × pricePerShare | moves paidInAmount                                   |
+| `WITHDRAWAL` / `EXCLUSION` | − quantity                                | − quantity × pricePerShare     | − paidInAmount                                       |
+| `REPAYMENT`                | 0                                         | 0                              | 0 (payout to the member; recorded for art. 6:120 §2) |
+| `CORRECTION`               | the exact opposite of the corrected entry |                                |                                                      |
 
 `unpaidAmount = max(0, subscribed − paidIn)`.
 
