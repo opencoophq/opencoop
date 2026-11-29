@@ -151,6 +151,32 @@ export class UpdateCoopDto {
 
   @ApiProperty({
     required: false,
+    description:
+      'Cap the gross dividend per member per share class at dividendCapRate of the paid-in capital (NCR accreditation). Needs an initialised share register.',
+  })
+  @IsOptional()
+  @IsBoolean()
+  dividendCapEnabled?: boolean;
+
+  @ApiProperty({
+    required: false,
+    description: 'Dividend cap in percent of paid-in capital, e.g. 6 for 6%.',
+    minimum: 0.01,
+    maximum: 100,
+  })
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0.01)
+  @Max(100)
+  dividendCapRate?: number;
+
+  @ApiProperty({ required: false, description: 'Offer the SEPA payment file for dividends.' })
+  @IsOptional()
+  @IsBoolean()
+  dividendSepaExportEnabled?: boolean;
+
+  @ApiProperty({
+    required: false,
     description: 'Interest tags for volunteers. Empty uses the built-in defaults.',
     type: [String],
   })

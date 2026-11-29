@@ -1,11 +1,18 @@
 import {
   Injectable,
+  Logger,
   NotFoundException,
   BadRequestException,
   ConflictException,
+  ServiceUnavailableException,
 } from '@nestjs/common';
+import type { Prisma } from '@opencoop/database';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
+import { HoldingsAsOfService } from '../register/holdings-as-of.service';
+import { RegisterSyncService } from '../register/register-sync.service';
+import { applyDividendCap, DividendCapClassInput, DividendCapClassResult } from './dividend-cap';
+import { recordDayFor } from './dividend-record-day';
 import { CreateDividendPeriodDto } from './dto/create-dividend-period.dto';
 import {
   calculateDividend,
@@ -32,11 +39,35 @@ export interface DividendExportRow {
   reference: string;
 }
 
+// A type alias, not an interface: Prisma's JSON input needs an implicit index signature.
+type DividendCalculationDetail = {
+  shareClassId: string;
+  shareClassName: string;
+  quantity: number;
+  pricePerShare: number;
+  totalValue: number;
+  dividendRate: number;
+  dividendAmount: number;
+};
+
+/** Paid-in capital per member per share class on the record day, from the register. */
+interface CapPaidIn {
+  sequenceNumber: number;
+  byMember: Map<string, Map<string, number>>;
+}
+
+const toNumberOrNull = (value: Prisma.Decimal | number | string | null | undefined) =>
+  value === null || value === undefined ? null : Number(value);
+
 @Injectable()
 export class DividendsService {
+  private readonly logger = new Logger(DividendsService.name);
+
   constructor(
     private prisma: PrismaService,
     private auditService: AuditService,
+    private holdings: HoldingsAsOfService,
+    private registerSync: RegisterSyncService,
   ) {}
 
   async findAll(coopId: string) {
@@ -110,6 +141,22 @@ export class DividendsService {
       { totalGross: 0, totalTax: 0, totalNet: 0 },
     );
 
+    // Cap figures exist only for a period calculated with the cap on.
+    const hasCap = period.capRate !== null;
+    const totalUncappedGross = hasCap
+      ? Math.round(
+          period.payouts.reduce(
+            (sum, p) => sum + Number(p.uncappedGrossAmount ?? p.grossAmount),
+            0,
+          ) * 100,
+        ) / 100
+      : null;
+    const capBaseMismatchCount = period.payouts.filter(
+      (p) =>
+        Array.isArray(p.capDetails) &&
+        (p.capDetails as Array<{ baseMismatch?: boolean }>).some((c) => c?.baseMismatch),
+    ).length;
+
     // Map payouts to include shares count and rename fields for frontend
     const payouts = period.payouts.map((payout) => ({
       id: payout.id,
@@ -122,6 +169,9 @@ export class DividendsService {
       grossAmount: Number(payout.grossAmount),
       taxAmount: Number(payout.withholdingTax),
       netAmount: Number(payout.netAmount),
+      paidInCapital: toNumberOrNull(payout.paidInCapital),
+      uncappedGrossAmount: toNumberOrNull(payout.uncappedGrossAmount),
+      capAmount: toNumberOrNull(payout.capAmount),
     }));
 
     return {
@@ -132,7 +182,11 @@ export class DividendsService {
       paymentDate: period.paymentDate,
       dividendRate: Number(period.dividendRate),
       status: period.status,
+      capRate: toNumberOrNull(period.capRate),
+      capRegisterSequenceNumber: period.capRegisterSequenceNumber,
       ...totals,
+      totalUncappedGross,
+      capBaseMismatchCount,
       payouts,
     };
   }
@@ -196,6 +250,7 @@ export class DividendsService {
   ) {
     const period = await this.prisma.dividendPeriod.findFirst({
       where: { id: periodId, coopId },
+      include: { coop: { select: { dividendCapEnabled: true, dividendCapRate: true } } },
     });
 
     if (!period) {
@@ -235,11 +290,6 @@ export class DividendsService {
       shareholderRegistrations.set(reg.shareholderId, existing);
     }
 
-    // Delete existing payouts for recalculation
-    await this.prisma.dividendPayout.deleteMany({
-      where: { dividendPeriodId: periodId },
-    });
-
     // A transfer writes a completed SELL on the source and a new BUY for the
     // recipient. Counting only BUYs pays both. Subtract sells that were
     // completed before the ex-dividend date. A still-pending sale is not
@@ -273,26 +323,16 @@ export class DividendsService {
       grossAmount: number;
       withholdingTax: number;
       netAmount: number;
-      calculationDetails: Array<{
-        shareClassId: string;
-        shareClassName: string;
-        quantity: number;
-        pricePerShare: number;
-        totalValue: number;
-        dividendRate: number;
-        dividendAmount: number;
-      }>;
+      calculationDetails: DividendCalculationDetail[];
+      cap?: {
+        uncappedGrossAmount: number;
+        paidInCapital: number;
+        capAmount: number;
+        capDetails: DividendCapClassResult[];
+      };
     }> = [];
     for (const [shareholderId, registrations] of shareholderRegistrations) {
-      const calculationDetails: Array<{
-        shareClassId: string;
-        shareClassName: string;
-        quantity: number;
-        pricePerShare: number;
-        totalValue: number;
-        dividendRate: number;
-        dividendAmount: number;
-      }> = [];
+      const calculationDetails: DividendCalculationDetail[] = [];
       let totalGross = 0;
 
       for (const reg of registrations) {
@@ -345,6 +385,42 @@ export class DividendsService {
       });
     }
 
+    // Dividend cap: read the register before anything is deleted, so a failed read
+    // leaves the previous payouts in place.
+    const capRate = period.coop.dividendCapEnabled ? Number(period.coop.dividendCapRate) : null;
+    let capPaidIn: CapPaidIn | null = null;
+    if (capRate !== null) {
+      capPaidIn = await this.readCapPaidIn(
+        coopId,
+        period.exDividendDate,
+        payouts.map((p) => p.shareholderId),
+      );
+      for (const p of payouts) {
+        const paidIn = capPaidIn.byMember.get(p.shareholderId);
+        const byClass = new Map<string, DividendCapClassInput>();
+        for (const d of p.calculationDetails) {
+          const c = byClass.get(d.shareClassId) ?? {
+            shareClassId: d.shareClassId,
+            shareClassName: d.shareClassName,
+            uncappedGross: 0,
+            paidIn: paidIn?.get(d.shareClassId) ?? 0,
+            baseValue: 0,
+          };
+          c.uncappedGross += d.dividendAmount;
+          c.baseValue += d.totalValue;
+          byClass.set(d.shareClassId, c);
+        }
+        const capped = applyDividendCap({ capRate, classes: [...byClass.values()] });
+        p.grossAmount = capped.totals.capped;
+        p.cap = {
+          uncappedGrossAmount: capped.totals.uncappedGross,
+          paidInCapital: capped.totals.paidIn,
+          capAmount: capped.totals.cap,
+          capDetails: capped.classes,
+        };
+      }
+    }
+
     // Period-level rounding: apportion withholding tax so payouts reconcile to round(totalGross * rate)
     const apportioned = apportionWithholdingTax(
       payouts.map((p) => p.grossAmount),
@@ -355,7 +431,12 @@ export class DividendsService {
       p.netAmount = Math.round((p.grossAmount - apportioned[idx]) * 100) / 100;
     });
 
-    // Create payouts
+    // Delete existing payouts for recalculation
+    await this.prisma.dividendPayout.deleteMany({
+      where: { dividendPeriodId: periodId },
+    });
+
+    // Create payouts. Cap columns are written only when the cap is on.
     await this.prisma.dividendPayout.createMany({
       data: payouts.map((p) => ({
         dividendPeriodId: p.dividendPeriodId,
@@ -364,15 +445,28 @@ export class DividendsService {
         withholdingTax: p.withholdingTax,
         netAmount: p.netAmount,
         calculationDetails: p.calculationDetails,
+        ...(p.cap
+          ? {
+              uncappedGrossAmount: p.cap.uncappedGrossAmount,
+              paidInCapital: p.cap.paidInCapital,
+              capAmount: p.cap.capAmount,
+              capDetails: p.cap.capDetails as unknown as Prisma.InputJsonValue,
+            }
+          : {}),
       })),
     });
 
-    // Update period status
+    // Update period status and the cap snapshot (null when the cap is off)
     await this.prisma.dividendPeriod.update({
       where: { id: periodId },
-      data: { status: 'CALCULATED' },
+      data: {
+        status: 'CALCULATED',
+        capRate,
+        capRegisterSequenceNumber: capPaidIn?.sequenceNumber ?? null,
+      },
     });
 
+    const oldCapRate = toNumberOrNull(period.capRate);
     await this.auditService.log({
       coopId: period.coopId,
       entity: 'DividendPeriod',
@@ -381,6 +475,10 @@ export class DividendsService {
       changes: [
         { field: 'status', oldValue: period.status, newValue: 'CALCULATED' },
         { field: 'payoutCount', oldValue: null, newValue: payouts.length },
+        // Only when a cap is or was involved, so cap-off calculations log as before.
+        ...(oldCapRate !== null || capRate !== null
+          ? [{ field: 'capRate', oldValue: oldCapRate, newValue: capRate }]
+          : []),
       ],
       actorId,
       ipAddress: ip,
@@ -388,6 +486,64 @@ export class DividendsService {
     });
 
     return this.findById(periodId, coopId);
+  }
+
+  /**
+   * Paid-in capital per member per class on the record day (the Brussels day before
+   * the ex-dividend date). Mirrors the register extract: a coop without a backfilled
+   * register gets 409; the register is brought up to date first (503 on failure), and
+   * the read must reach the sequence number the sync left (503 otherwise).
+   */
+  private async readCapPaidIn(
+    coopId: string,
+    exDividendDate: Date,
+    shareholderIds: string[],
+  ): Promise<CapPaidIn> {
+    const initialised = await this.prisma.registerEntry.findFirst({
+      where: { coopId },
+      select: { id: true },
+    });
+    if (!initialised) {
+      throw new ConflictException('Register not initialised for this coop; run the backfill first');
+    }
+
+    let maxSequenceNumber: number;
+    try {
+      ({ lastSequenceNumber: maxSequenceNumber } = await this.registerSync.syncCoop(
+        coopId,
+        'BACKFILL',
+      ));
+    } catch (err) {
+      this.logger.error(
+        `Register sync before dividend cap failed for coop ${coopId}: ${(err as Error)?.name ?? 'Error'}`,
+      );
+      throw new ServiceUnavailableException(
+        'The register could not be brought up to date, so the dividend was not calculated. Try again later.',
+      );
+    }
+
+    const holdings = await this.holdings.getHoldingsAsOf(coopId, recordDayFor(exDividendDate), {
+      maxSequenceNumber,
+      shareholderIds,
+    });
+    if (holdings.lastSequenceNumber !== maxSequenceNumber) {
+      this.logger.error(
+        `Dividend cap for coop ${coopId} read the register up to entry ${holdings.lastSequenceNumber}, ` +
+          `the sync left ${maxSequenceNumber}`,
+      );
+      throw new ServiceUnavailableException(
+        'The register could not be read up to date, so the dividend was not calculated. Try again later.',
+      );
+    }
+
+    const byMember = new Map<string, Map<string, number>>();
+    for (const m of holdings.members) {
+      byMember.set(
+        m.shareholderId,
+        new Map(m.classes.map((c) => [c.shareClassId, c.paidInAmount])),
+      );
+    }
+    return { sequenceNumber: maxSequenceNumber, byMember };
   }
 
   // C4: Added coopId for tenant isolation
