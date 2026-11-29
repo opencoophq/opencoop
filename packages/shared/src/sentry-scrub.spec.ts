@@ -42,6 +42,18 @@ describe('scrubString', () => {
   it('keeps the non-secret query parameters', () => {
     expect(scrubString('/verify?token=abc&lang=nl')).toBe(`/verify?token=${FILTERED}&lang=nl`);
   });
+
+  it('masks an IBAN inside a pain.001 XML fragment', () => {
+    const xml = '<CdtrAcct><Id><IBAN>NL91ABNA0417164300</IBAN></Id></CdtrAcct>';
+    expect(scrubString(xml)).toBe(`<CdtrAcct><Id><IBAN>${FILTERED}</IBAN></Id></CdtrAcct>`);
+  });
+
+  // Known gap: the generic IBAN pattern is upper case only, so lower-case database
+  // ids are not mangled. A compact lower-case non-BE IBAN is therefore kept.
+  // When the scrubber learns to mask it, this test fails: turn it into a normal `it`.
+  it.failing('masks a compact lower-case non-BE IBAN', () => {
+    expect(scrubString('iban nl91abna0417164300')).not.toContain('0417164300');
+  });
 });
 
 describe('scrubValue bank and payment keys', () => {
