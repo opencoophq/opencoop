@@ -586,6 +586,35 @@ export class CoopsService {
       );
     }
 
+    // Open votes are recomputed until close; changing the rules in between would mix two
+    // rule sets in one result. Only a real change of value is refused.
+    const ruleChanged =
+      (updateCoopDto.votingCapEnabled !== undefined &&
+        updateCoopDto.votingCapEnabled !== coop.votingCapEnabled) ||
+      (updateCoopDto.votingCapPercent !== undefined &&
+        updateCoopDto.votingCapPercent !== Number(coop.votingCapPercent.toString())) ||
+      (updateCoopDto.votingCapBasis !== undefined &&
+        updateCoopDto.votingCapBasis !== coop.votingCapBasis) ||
+      (updateCoopDto.votingCapIncludesProxies !== undefined &&
+        updateCoopDto.votingCapIncludesProxies !== coop.votingCapIncludesProxies) ||
+      (updateCoopDto.suspendVotesOnUnpaidCall !== undefined &&
+        updateCoopDto.suspendVotesOnUnpaidCall !== coop.suspendVotesOnUnpaidCall);
+    if (ruleChanged) {
+      const openVote = await this.prisma.resolution.findFirst({
+        where: {
+          closedAt: null,
+          votes: { some: {} },
+          agendaItem: { meeting: { coopId: id } },
+        },
+        select: { id: true },
+      });
+      if (openVote) {
+        throw new ConflictException(
+          'Close the open resolutions with votes before changing the voting rules',
+        );
+      }
+    }
+
     const data: Record<string, unknown> = { ...updateCoopDto };
     if (Array.isArray(data.volunteerInterests)) {
       data.volunteerInterests = sanitizeInterestTags(data.volunteerInterests as string[]);

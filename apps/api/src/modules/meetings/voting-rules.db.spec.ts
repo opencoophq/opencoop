@@ -1,4 +1,10 @@
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+// coops.service transitively imports @react-pdf/renderer (ESM-only) through
+// documents.service; mock it before any import that could trigger the chain.
+jest.mock('../documents/documents.service', () => ({
+  DocumentsService: class DocumentsServiceMock {},
+}));
+
+import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
 import { PrismaClient } from '@opencoop/database';
 import { PrismaService } from '../../prisma/prisma.service';
 import {
@@ -9,6 +15,7 @@ import {
   createTestShareholder,
   describeDb,
 } from '../../test-utils/test-db';
+import { CoopsService } from '../coops/coops.service';
 import { HoldingsAsOfService } from '../register/holdings-as-of.service';
 import { insertChainedEntries } from '../register/register-test-utils';
 import { VotesService } from './votes.service';
@@ -42,6 +49,7 @@ describeDb('VotingRulesService (database)', () => {
   let prisma: PrismaClient;
   let rules: VotingRulesService;
   let votes: VotesService;
+  let coops: CoopsService;
 
   let coopA: string;
   let coopB: string;
@@ -98,6 +106,16 @@ describeDb('VotingRulesService (database)', () => {
     const db = prisma as unknown as PrismaService;
     rules = new VotingRulesService(db, new HoldingsAsOfService(db));
     votes = new VotesService(db, rules);
+    // Only update() is used: it needs Prisma and the audit diff/log.
+    const audit = { diff: () => [], log: async () => undefined };
+    coops = new CoopsService(
+      db,
+      {} as never,
+      {} as never,
+      audit as never,
+      {} as never,
+      {} as never,
+    );
 
     coopA = (await createTestCoop(prisma)).id;
     coopB = (await createTestCoop(prisma)).id;
@@ -283,14 +301,25 @@ describeDb('VotingRulesService (database)', () => {
     );
   });
 
+  it('refuses a voting rule change while coop A has an open resolution with votes', async () => {
+    await expect(coops.update(coopA, { votingCapPercent: 50 })).rejects.toBeInstanceOf(
+      ConflictException,
+    );
+    // The same values again are not a change.
+    await coops.update(coopA, { votingCapPercent: 30, votingCapEnabled: true });
+    const coop = await prisma.coop.findUniqueOrThrow({ where: { id: coopA } });
+    expect(coop.votingCapPercent.toString()).toBe('30');
+  });
+
   it('closes on the capped totals and never recomputes a closed resolution', async () => {
     const closed = await votes.closeResolution(coopA, resA);
     // Capped 18 : 18 is a tie, so SIMPLE rejects; uncapped 40 : 20 would pass.
     expect(closed.passed).toBe(false);
     expect(closed.closedAt).toBeInstanceOf(Date);
 
-    // A later setting change or vote does not change the closed result.
-    await prisma.coop.update({ where: { id: coopA }, data: { votingCapPercent: 100 } });
+    // A later setting change or vote does not change the closed result. Coop B's open
+    // resolution with a vote does not block coop A's settings.
+    await coops.update(coopA, { votingCapPercent: 100 });
     await expect(
       votes.recordVotes(coopA, resA, [{ shareholderId: a.a1, choice: 'AGAINST' }]),
     ).rejects.toBeInstanceOf(BadRequestException);
