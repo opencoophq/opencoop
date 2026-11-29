@@ -64,6 +64,14 @@ export interface ExtractVerification {
     createdAt: Date;
     lastSequenceNumber: number;
     shareholderId: string | null;
+    /** When the member data in the stored content were first pseudonymised; null if never. */
+    pseudonymisedAt: Date | null;
+    /**
+     * False when the fingerprint matched the extract as issued, before pseudonymisation:
+     * the extract was issued by this register, but the stored content no longer
+     * reproduces that fingerprint.
+     */
+    contentReproducible: boolean;
   };
 }
 
@@ -277,10 +285,17 @@ export class RegisterService {
     return { pdf, extractId: row.id, contentHash, filename };
   }
 
-  /** Looks a printed fingerprint up among this coop's extracts. The first one generated wins. */
+  /**
+   * Looks a printed fingerprint up among this coop's extracts: the stored fingerprint,
+   * or the one a pseudonymised extract was issued with. The first one generated wins.
+   */
   async verifyExtract(coopId: string, hash: string): Promise<ExtractVerification> {
+    const fingerprint = hash.toLowerCase();
     const row = await this.prisma.registerExtract.findFirst({
-      where: { coopId, contentHash: hash.toLowerCase() },
+      where: {
+        coopId,
+        OR: [{ contentHash: fingerprint }, { originalContentHash: fingerprint }],
+      },
       orderBy: { createdAt: 'asc' },
       select: {
         id: true,
@@ -290,10 +305,25 @@ export class RegisterService {
         createdAt: true,
         lastSequenceNumber: true,
         shareholderId: true,
+        contentHash: true,
+        pseudonymisedAt: true,
       },
     });
     if (!row) return { found: false };
-    return { found: true, extract: { ...row, asOf: formatRegisterDay(row.asOf) } };
+    return {
+      found: true,
+      extract: {
+        id: row.id,
+        scope: row.scope,
+        asOf: formatRegisterDay(row.asOf),
+        language: row.language,
+        createdAt: row.createdAt,
+        lastSequenceNumber: row.lastSequenceNumber,
+        shareholderId: row.shareholderId,
+        pseudonymisedAt: row.pseudonymisedAt,
+        contentReproducible: row.contentHash === fingerprint,
+      },
+    };
   }
 
   reconcile(coopId: string): Promise<ReconciliationReport> {

@@ -2850,7 +2850,9 @@
       "scopeFull": "Volledig register",
       "asOf": "Peildatum",
       "language": "Taal",
-      "createdAt": "Afgegeven op"
+      "createdAt": "Afgegeven op",
+      "pseudonymisedAt": "Gepseudonimiseerd op",
+      "pseudonymisedNote": "De persoonsgegevens van een vennoot in dit uittreksel zijn later gepseudonimiseerd. Dit register heeft het uittreksel afgegeven, maar de bewaarde gegevens kunnen de inhoud niet meer reproduceren."
     },
     "reconciliation": {
       "title": "Afstemming",

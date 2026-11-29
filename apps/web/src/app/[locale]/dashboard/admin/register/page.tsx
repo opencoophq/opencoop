@@ -127,6 +127,10 @@ interface ExtractVerification {
     createdAt: string;
     lastSequenceNumber: number;
     shareholderId: string | null;
+    /** Set once a member's data in the stored extract were pseudonymised. */
+    pseudonymisedAt?: string | null;
+    /** False: the fingerprint matched the extract as issued, before pseudonymisation. */
+    contentReproducible?: boolean;
   };
 }
 
@@ -681,6 +685,15 @@ export default function AdminRegisterPage() {
                     {t('summary.lastSequence')}:{' '}
                     {safeNumber(verification.extract.lastSequenceNumber)}
                   </p>
+                  {verification.extract.pseudonymisedAt && (
+                    <p>
+                      {t('verify.pseudonymisedAt')}:{' '}
+                      {new Date(verification.extract.pseudonymisedAt).toLocaleString(locale)}
+                    </p>
+                  )}
+                  {verification.extract.contentReproducible === false && (
+                    <p>{t('verify.pseudonymisedNote')}</p>
+                  )}
                 </AlertDescription>
               </Alert>
             )}

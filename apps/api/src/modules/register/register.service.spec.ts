@@ -159,10 +159,19 @@ function prismaStub(
     },
     registerExtract: {
       create: jest.fn(async (_args: any) => ({ id: 'ext-1' })),
+      // Mirrors `coopId AND (contentHash = h OR originalContentHash = h)`.
       findFirst: jest.fn(
         async ({ where }) =>
-          extracts.find((r) => r.coopId === where.coopId && r.contentHash === where.contentHash) ??
-          null,
+          extracts.find(
+            (r) =>
+              r.coopId === where.coopId &&
+              where.OR.some(
+                (c: Record<string, string>) =>
+                  (c.contentHash !== undefined && c.contentHash === r.contentHash) ||
+                  (c.originalContentHash !== undefined &&
+                    c.originalContentHash === r.originalContentHash),
+              ),
+          ) ?? null,
       ),
     },
   };
@@ -433,6 +442,21 @@ describe('RegisterService.verifyExtract', () => {
       createdAt: new Date('2025-07-01T08:00:00Z'),
       lastSequenceNumber: 12,
       shareholderId: 'sh-1',
+      pseudonymisedAt: null,
+      originalContentHash: null,
+    },
+    {
+      id: 'ext-10',
+      coopId: COOP,
+      contentHash: 'c'.repeat(64),
+      scope: 'FULL',
+      asOf: day('2025-12-31'),
+      language: 'fr',
+      createdAt: new Date('2026-01-02T08:00:00Z'),
+      lastSequenceNumber: 20,
+      shareholderId: null,
+      pseudonymisedAt: new Date('2027-03-01T09:00:00Z'),
+      originalContentHash: 'b'.repeat(64),
     },
   ];
 
@@ -440,7 +464,43 @@ describe('RegisterService.verifyExtract', () => {
     const { service } = build(prismaStub(stored));
     const out = await service.verifyExtract(COOP, HASH.toUpperCase());
     expect(out.found).toBe(true);
-    expect(out.extract).toMatchObject({ id: 'ext-9', asOf: '2025-06-30', lastSequenceNumber: 12 });
+    expect(out.extract).toMatchObject({
+      id: 'ext-9',
+      asOf: '2025-06-30',
+      lastSequenceNumber: 12,
+      pseudonymisedAt: null,
+      contentReproducible: true,
+    });
+  });
+
+  it('finds a pseudonymised extract by the fingerprint it was issued with', async () => {
+    const { service, prisma } = build(prismaStub(stored));
+    const out = await service.verifyExtract(COOP, 'B'.repeat(64));
+    expect(out).toEqual({
+      found: true,
+      extract: {
+        id: 'ext-10',
+        scope: 'FULL',
+        asOf: '2025-12-31',
+        language: 'fr',
+        createdAt: new Date('2026-01-02T08:00:00Z'),
+        lastSequenceNumber: 20,
+        shareholderId: null,
+        pseudonymisedAt: new Date('2027-03-01T09:00:00Z'),
+        contentReproducible: false,
+      },
+    });
+    expect(prisma.registerExtract.findFirst.mock.calls[0][0].where).toEqual({
+      coopId: COOP,
+      OR: [{ contentHash: 'b'.repeat(64) }, { originalContentHash: 'b'.repeat(64) }],
+    });
+  });
+
+  it('reports the stored fingerprint of a pseudonymised extract as reproducible', async () => {
+    const { service } = build(prismaStub(stored));
+    const out = await service.verifyExtract(COOP, 'c'.repeat(64));
+    expect(out.extract).toMatchObject({ id: 'ext-10', contentReproducible: true });
+    expect(out.extract?.pseudonymisedAt).toEqual(new Date('2027-03-01T09:00:00Z'));
   });
 
   it('does not find a fingerprint from another coop', async () => {
