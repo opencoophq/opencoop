@@ -14,6 +14,8 @@ import {
 } from '../../test-utils/test-db';
 import { AuditService } from '../audit/audit.service';
 import { DividendsService } from '../dividends/dividends.service';
+import { HoldingsAsOfService } from '../register/holdings-as-of.service';
+import { RegisterSyncService } from '../register/register-sync.service';
 import { RegistrationsService } from './registrations.service';
 import { ShareTransferService } from './share-transfer.service';
 
@@ -238,7 +240,13 @@ describeDb('ShareTransferService (database)', () => {
           exDividendDate: new Date(exDividendDate),
         },
       });
-      const dividends = new DividendsService(prisma as any, new AuditService(prisma as any));
+      const holdings = new HoldingsAsOfService(prisma as any);
+      const dividends = new DividendsService(
+        prisma as any,
+        new AuditService(prisma as any),
+        holdings,
+        new RegisterSyncService(prisma as any, holdings),
+      );
 
       await dividends.calculate(period.id, coop.id);
 

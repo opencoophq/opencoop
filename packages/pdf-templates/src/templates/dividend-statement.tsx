@@ -114,6 +114,17 @@ interface DividendDetail {
   dividendAmount: number;
 }
 
+/** Present only when the payout was calculated with the dividend cap. */
+export interface DividendStatementCap {
+  /** Record day (YYYY-MM-DD): the paid-in capital is the register's figure on this day. */
+  recordDate: string;
+  paidInCapital: number;
+  uncappedGrossAmount: number;
+  /** Fraction, e.g. 0.06 for 6%. */
+  capRate: number;
+  capAmount: number;
+}
+
 export interface DividendStatementProps {
   coopName: string;
   shareholderName: string;
@@ -129,6 +140,7 @@ export interface DividendStatementProps {
   withholdingTax: number;
   withholdingTaxRate: number;
   netAmount: number;
+  cap?: DividendStatementCap;
   locale?: string;
 }
 
@@ -147,56 +159,69 @@ export const DividendStatement: React.FC<DividendStatementProps> = ({
   withholdingTax,
   withholdingTaxRate,
   netAmount,
+  cap,
   locale = 'nl',
 }) => {
-  const t = locale === 'nl' ? {
-    title: 'Dividendafrekening',
-    period: 'Periode',
-    shareholderInfo: 'Aandeelhouder',
-    name: 'Naam',
-    type: 'Type',
-    nationalId: 'Rijksregisternummer',
-    companyId: 'Ondernemingsnummer',
-    dividendDetails: 'Dividendberekening',
-    shareClass: 'Categorie',
-    quantity: 'Aantal',
-    totalValue: 'Waarde',
-    rate: 'Tarief',
-    amount: 'Bedrag',
-    summary: 'Samenvatting',
-    grossDividend: 'Bruto dividend',
-    withholdingTax: 'Roerende voorheffing',
-    netDividend: 'Netto dividend',
-    exDividendDate: 'Ex-dividenddatum',
-    paymentDate: 'Betaaldatum',
-    note: 'Dit document geldt als officieel dividendoverzicht voor belastingdoeleinden.',
-    types: { INDIVIDUAL: 'Particulier', COMPANY: 'Rechtspersoon', MINOR: 'Minderjarige' },
-  } : {
-    title: 'Dividend Statement',
-    period: 'Period',
-    shareholderInfo: 'Shareholder',
-    name: 'Name',
-    type: 'Type',
-    nationalId: 'National ID',
-    companyId: 'Company Number',
-    dividendDetails: 'Dividend Calculation',
-    shareClass: 'Share Class',
-    quantity: 'Quantity',
-    totalValue: 'Value',
-    rate: 'Rate',
-    amount: 'Amount',
-    summary: 'Summary',
-    grossDividend: 'Gross Dividend',
-    withholdingTax: 'Withholding Tax',
-    netDividend: 'Net Dividend',
-    exDividendDate: 'Ex-dividend Date',
-    paymentDate: 'Payment Date',
-    note: 'This document serves as the official dividend statement for tax purposes.',
-    types: { INDIVIDUAL: 'Individual', COMPANY: 'Company', MINOR: 'Minor' },
-  };
+  const t =
+    locale === 'nl'
+      ? {
+          title: 'Dividendafrekening',
+          period: 'Periode',
+          shareholderInfo: 'Aandeelhouder',
+          name: 'Naam',
+          type: 'Type',
+          nationalId: 'Rijksregisternummer',
+          companyId: 'Ondernemingsnummer',
+          dividendDetails: 'Dividendberekening',
+          shareClass: 'Categorie',
+          quantity: 'Aantal',
+          totalValue: 'Waarde',
+          rate: 'Tarief',
+          amount: 'Bedrag',
+          summary: 'Samenvatting',
+          grossDividend: 'Bruto dividend',
+          withholdingTax: 'Roerende voorheffing',
+          netDividend: 'Netto dividend',
+          exDividendDate: 'Ex-dividenddatum',
+          paymentDate: 'Betaaldatum',
+          paidInCapitalOn: (date: string) => `Gestort kapitaal op ${date}`,
+          grossBeforeCap: 'Bruto dividend vóór plafond',
+          capOfPaidIn: (rate: string) => `Plafond (${rate} van het gestort kapitaal)`,
+          grossAfterCap: 'Bruto dividend na plafond',
+          note: 'Dit document geldt als officieel dividendoverzicht voor belastingdoeleinden.',
+          types: { INDIVIDUAL: 'Particulier', COMPANY: 'Rechtspersoon', MINOR: 'Minderjarige' },
+        }
+      : {
+          title: 'Dividend Statement',
+          period: 'Period',
+          shareholderInfo: 'Shareholder',
+          name: 'Name',
+          type: 'Type',
+          nationalId: 'National ID',
+          companyId: 'Company Number',
+          dividendDetails: 'Dividend Calculation',
+          shareClass: 'Share Class',
+          quantity: 'Quantity',
+          totalValue: 'Value',
+          rate: 'Rate',
+          amount: 'Amount',
+          summary: 'Summary',
+          grossDividend: 'Gross Dividend',
+          withholdingTax: 'Withholding Tax',
+          netDividend: 'Net Dividend',
+          exDividendDate: 'Ex-dividend Date',
+          paymentDate: 'Payment Date',
+          paidInCapitalOn: (date: string) => `Paid-in capital on ${date}`,
+          grossBeforeCap: 'Gross dividend before cap',
+          capOfPaidIn: (rate: string) => `Cap (${rate} of paid-in capital)`,
+          grossAfterCap: 'Gross dividend after cap',
+          note: 'This document serves as the official dividend statement for tax purposes.',
+          types: { INDIVIDUAL: 'Individual', COMPANY: 'Company', MINOR: 'Minor' },
+        };
 
   const fmtLocale = locale === 'nl' ? 'nl-BE' : 'en-US';
-  const fmt = (n: number) => new Intl.NumberFormat(fmtLocale, { style: 'currency', currency: 'EUR' }).format(n);
+  const fmt = (n: number) =>
+    new Intl.NumberFormat(fmtLocale, { style: 'currency', currency: 'EUR' }).format(n);
   const pct = (n: number) => `${(n * 100).toFixed(2)}%`;
 
   return (
@@ -204,7 +229,9 @@ export const DividendStatement: React.FC<DividendStatementProps> = ({
       <Page size="A4" style={styles.page}>
         <View style={styles.header}>
           <Text style={styles.title}>{coopName}</Text>
-          <Text style={styles.subtitle}>{t.title} {periodName || year}</Text>
+          <Text style={styles.subtitle}>
+            {t.title} {periodName || year}
+          </Text>
         </View>
 
         <View style={styles.section}>
@@ -215,7 +242,9 @@ export const DividendStatement: React.FC<DividendStatementProps> = ({
           </View>
           <View style={styles.row}>
             <Text style={styles.label}>{t.type}</Text>
-            <Text style={styles.value}>{t.types[shareholderType as keyof typeof t.types] || shareholderType}</Text>
+            <Text style={styles.value}>
+              {t.types[shareholderType as keyof typeof t.types] || shareholderType}
+            </Text>
           </View>
           {nationalId && (
             <View style={styles.row}>
@@ -265,12 +294,30 @@ export const DividendStatement: React.FC<DividendStatementProps> = ({
 
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>{t.summary}</Text>
+          {cap && (
+            <>
+              <View style={styles.row}>
+                <Text style={styles.label}>{t.paidInCapitalOn(cap.recordDate)}</Text>
+                <Text style={styles.value}>{fmt(cap.paidInCapital)}</Text>
+              </View>
+              <View style={styles.row}>
+                <Text style={styles.label}>{t.grossBeforeCap}</Text>
+                <Text style={styles.value}>{fmt(cap.uncappedGrossAmount)}</Text>
+              </View>
+              <View style={styles.row}>
+                <Text style={styles.label}>{t.capOfPaidIn(pct(cap.capRate))}</Text>
+                <Text style={styles.value}>{fmt(cap.capAmount)}</Text>
+              </View>
+            </>
+          )}
           <View style={styles.row}>
-            <Text style={styles.label}>{t.grossDividend}</Text>
+            <Text style={styles.label}>{cap ? t.grossAfterCap : t.grossDividend}</Text>
             <Text style={styles.boldValue}>{fmt(grossAmount)}</Text>
           </View>
           <View style={styles.row}>
-            <Text style={styles.label}>{t.withholdingTax} ({pct(withholdingTaxRate)})</Text>
+            <Text style={styles.label}>
+              {t.withholdingTax} ({pct(withholdingTaxRate)})
+            </Text>
             <Text style={styles.value}>- {fmt(withholdingTax)}</Text>
           </View>
           <View style={styles.totalRow}>
@@ -284,7 +331,9 @@ export const DividendStatement: React.FC<DividendStatementProps> = ({
         </View>
 
         <View style={styles.footer}>
-          <Text>{coopName} - {t.title} {year}</Text>
+          <Text>
+            {coopName} - {t.title} {year}
+          </Text>
         </View>
       </Page>
     </Document>
