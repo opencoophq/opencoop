@@ -619,3 +619,111 @@ describe('CoopsService.update — formalRegisterEnabled needs an initialised reg
     expect(prisma.coop.update.mock.calls[0][0].data.formalRegisterEnabled).toBe(false);
   });
 });
+
+describe('CoopsService — dividend cap settings', () => {
+  function build(
+    coop: Record<string, unknown>,
+    entry: { id: string } | null,
+    stored: Record<string, unknown> = {},
+  ) {
+    const prisma = {
+      coop: {
+        findUnique: jest.fn().mockResolvedValue({ id: 'c1', ...coop }),
+        update: jest.fn(async ({ data }: { data: Record<string, unknown> }) => ({
+          id: 'c1',
+          ...stored,
+          ...data,
+        })),
+      },
+      registerEntry: { findFirst: jest.fn().mockResolvedValue(entry) },
+    };
+    const auditService = { diff: jest.fn().mockReturnValue([]), log: jest.fn() };
+    const service = new CoopsService(
+      prisma as never,
+      {} as never,
+      {} as never,
+      auditService as never,
+      {} as never,
+      { add: jest.fn() } as never,
+    );
+    return { service, prisma };
+  }
+
+  it('refuses to turn the cap on without register entries and saves nothing', async () => {
+    const { service, prisma } = build({ dividendCapEnabled: false }, null);
+
+    const result = service.update('c1', { dividendCapEnabled: true, name: 'X' } as never);
+
+    await expect(result).rejects.toBeInstanceOf(ConflictException);
+    await expect(result).rejects.toThrow(
+      'Register not initialised for this coop; run the backfill first',
+    );
+    expect(prisma.registerEntry.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { coopId: 'c1' } }),
+    );
+    expect(prisma.coop.update).not.toHaveBeenCalled();
+  });
+
+  it('turns the cap on once the register has an entry', async () => {
+    const { service, prisma } = build({ dividendCapEnabled: false }, { id: 'e1' });
+
+    await service.update('c1', { dividendCapEnabled: true } as never);
+
+    expect(prisma.coop.update.mock.calls[0][0].data.dividendCapEnabled).toBe(true);
+  });
+
+  it('keeps an enabled cap on, and turns it off, without checking the register', async () => {
+    const { service, prisma } = build({ dividendCapEnabled: true }, null);
+
+    await service.update('c1', { dividendCapEnabled: true } as never);
+    await service.update('c1', { dividendCapEnabled: false } as never);
+
+    expect(prisma.registerEntry.findFirst).not.toHaveBeenCalled();
+    expect(prisma.coop.update).toHaveBeenCalledTimes(2);
+  });
+
+  it('stores the cap rate as a fraction and returns it as a percent', async () => {
+    const { service, prisma } = build({}, null);
+
+    const updated = (await service.update('c1', { dividendCapRate: 6.25 } as never)) as Record<
+      string,
+      unknown
+    >;
+
+    expect(prisma.coop.update.mock.calls[0][0].data.dividendCapRate).toBe(0.0625);
+    expect(updated.dividendCapRate).toBe(6.25);
+  });
+
+  it('returns a stored Decimal cap rate as a percent number after any save', async () => {
+    const { service } = build({}, null, { dividendCapRate: '0.0600' });
+
+    const updated = (await service.update('c1', { name: 'X' } as never)) as Record<string, unknown>;
+
+    expect(updated.dividendCapRate).toBe(6);
+  });
+
+  it('getSettings selects the three dividend flags and returns the cap rate as a percent', async () => {
+    const { service, prisma } = build(
+      { dividendCapEnabled: true, dividendCapRate: '0.0600', dividendSepaExportEnabled: false },
+      null,
+    );
+
+    const settings = (await service.getSettings('c1')) as Record<string, unknown>;
+
+    const select = prisma.coop.findUnique.mock.calls[0][0].select;
+    expect(select).toEqual(
+      expect.objectContaining({
+        dividendCapEnabled: true,
+        dividendCapRate: true,
+        dividendSepaExportEnabled: true,
+      }),
+    );
+    expect(settings).toEqual(
+      expect.objectContaining({
+        dividendCapEnabled: true,
+        dividendCapRate: 6,
+        dividendSepaExportEnabled: false,
+      }),
+    );
+  });
+});

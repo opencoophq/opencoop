@@ -90,6 +90,53 @@ describe('ShareholdersService', () => {
     service = new ShareholdersService(prismaService, auditService, audienceQueue as never);
   });
 
+  describe('findById — dividend cap fields', () => {
+    it('returns the cap figures of each payout and the period cap rate as numbers or null', async () => {
+      (prismaService.shareholder.findFirst as jest.Mock).mockResolvedValue(
+        makeShareholder({
+          dividendPayouts: [
+            {
+              id: 'p1',
+              grossAmount: '60.00',
+              uncappedGrossAmount: '100.00',
+              paidInCapital: '1000.00',
+              capAmount: '60.00',
+              dividendPeriod: { id: 'd1', capRate: '0.0600' },
+            },
+            {
+              id: 'p2',
+              grossAmount: '5.00',
+              uncappedGrossAmount: null,
+              paidInCapital: null,
+              capAmount: null,
+              dividendPeriod: { id: 'd0', capRate: null },
+            },
+          ],
+        }),
+      );
+
+      const r = (await service.findById('sh-1', 'coop-1')) as any;
+
+      expect(r.dividendPayouts[0]).toEqual(
+        expect.objectContaining({
+          grossAmount: '60.00',
+          uncappedGrossAmount: 100,
+          paidInCapital: 1000,
+          capAmount: 60,
+          dividendPeriod: { id: 'd1', capRate: 0.06 },
+        }),
+      );
+      expect(r.dividendPayouts[1]).toEqual(
+        expect.objectContaining({
+          uncappedGrossAmount: null,
+          paidInCapital: null,
+          capAmount: null,
+          dividendPeriod: { id: 'd0', capRate: null },
+        }),
+      );
+    });
+  });
+
   describe('findAll — lean list payload', () => {
     it('returns lean rows with server-precomputed sharesOwned (sum of quantity over ACTIVE/COMPLETED BUY regs) and memberSince (earliest registerDate), and drops nested data', async () => {
       const row = {
@@ -192,9 +239,9 @@ describe('ShareholdersService', () => {
         // Second call: email collision check — finds s1 (same userId)
         .mockResolvedValueOnce({ userId: sharedUserId });
 
-      await expect(
-        service.update('sh-2', 'coop-1', { email: 'shared@x.com' }),
-      ).rejects.toThrow(ConflictException);
+      await expect(service.update('sh-2', 'coop-1', { email: 'shared@x.com' })).rejects.toThrow(
+        ConflictException,
+      );
     });
 
     it('update still rejects email collision when shareholders belong to different Users', async () => {
@@ -208,9 +255,9 @@ describe('ShareholdersService', () => {
         // Second call: email collision check — finds s1 with different userId
         .mockResolvedValueOnce({ userId: 'user-1' });
 
-      await expect(
-        service.update('sh-2', 'coop-1', { email: 'taken@x.com' }),
-      ).rejects.toThrow(ConflictException);
+      await expect(service.update('sh-2', 'coop-1', { email: 'taken@x.com' })).rejects.toThrow(
+        ConflictException,
+      );
     });
   });
 
@@ -254,7 +301,9 @@ describe('ShareholdersService', () => {
 
       await service.update('sh-1', 'coop-1', { firstName: 'NewName' } as any);
 
-      expect((prismaService.shareholder.update as jest.Mock).mock.calls[0][0].data.email).toBeUndefined();
+      expect(
+        (prismaService.shareholder.update as jest.Mock).mock.calls[0][0].data.email,
+      ).toBeUndefined();
     });
   });
 
@@ -265,9 +314,9 @@ describe('ShareholdersService', () => {
     });
 
     it('rejects an individual shareholder without a last name', async () => {
-      await expect(
-        service.create('c1', { ...validCreateDto, lastName: '   ' }),
-      ).rejects.toThrow('firstName and lastName are required for individual shareholders');
+      await expect(service.create('c1', { ...validCreateDto, lastName: '   ' })).rejects.toThrow(
+        'firstName and lastName are required for individual shareholders',
+      );
       expect(prismaService.shareholder.findFirst).not.toHaveBeenCalled();
       expect(prismaService.shareholder.create).not.toHaveBeenCalled();
     });
