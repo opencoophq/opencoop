@@ -8,6 +8,7 @@ import { BankMatchingService } from './bank-matching.service';
 import { OgmService } from '../ogm/ogm.service';
 import { ChargeCardNotPayableError, recordChargeCardPayment } from '../charge-cards/charge-card-payments';
 import { toCents } from '../ogm/payment-target';
+import { RegisterSyncService } from '../register/register-sync.service';
 
 @Injectable()
 export class BankImportService {
@@ -17,6 +18,7 @@ export class BankImportService {
     private shareholderStatus: ShareholderStatusService,
     private bankMatchingService: BankMatchingService,
     private ogm: OgmService,
+    private registerSync: RegisterSyncService,
   ) {}
 
   async getImports(coopId: string) {
@@ -578,6 +580,8 @@ export class BankImportService {
     } else if (result.isActive) {
       await this.shareholderStatus.recompute(result.shareholderId);
     }
+
+    await this.registerSync.syncAfterOperation(registration.coopId, [result.shareholderId]);
 
     return { success: true };
   }

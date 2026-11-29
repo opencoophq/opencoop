@@ -3,6 +3,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { RegistrationsService } from '../registrations/registrations.service';
 import { AdminNotificationsService } from '../admin-notifications/admin-notifications.service';
 import { ShareholderStatusService } from '../shareholder-status/shareholder-status.service';
+import { RegisterSyncService } from '../register/register-sync.service';
 import { computeTotalPaid } from '@opencoop/shared';
 
 @Injectable()
@@ -12,6 +13,7 @@ export class PaymentsService {
     private registrationsService: RegistrationsService,
     private adminNotificationsService: AdminNotificationsService,
     private shareholderStatus: ShareholderStatusService,
+    private registerSync: RegisterSyncService,
   ) {}
 
   async addPayment(data: {
@@ -85,6 +87,9 @@ export class PaymentsService {
       });
       await this.shareholderStatus.recompute(registration.shareholderId);
     }
+
+    // Every payment changes the register (PAYMENT entry, and ISSUE on the first one).
+    await this.registerSync.syncAfterOperation(data.coopId, [registration.shareholderId]);
 
     return payment;
   }

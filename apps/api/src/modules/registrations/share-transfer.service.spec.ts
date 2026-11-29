@@ -13,6 +13,7 @@ import { EmailService } from '../email/email.service';
 import { AdminNotificationsService } from '../admin-notifications/admin-notifications.service';
 import { ShareholderStatusService } from '../shareholder-status/shareholder-status.service';
 import { OgmService } from '../ogm/ogm.service';
+import { RegisterSyncService } from '../register/register-sync.service';
 import { RegistrationsService } from './registrations.service';
 import { ShareTransferService, TransferSharesInput } from './share-transfer.service';
 
@@ -248,6 +249,7 @@ describe('ShareTransferService', () => {
   let service: ShareTransferService;
   let fake: ReturnType<typeof makeDb>;
   let shareholderStatus: { recompute: jest.Mock; recomputeMany: jest.Mock };
+  let registerSync: { syncAfterOperation: jest.Mock };
 
   const writeMocks = () => [
     fake.db.registration.create,
@@ -287,6 +289,7 @@ describe('ShareTransferService', () => {
       recompute: jest.fn().mockResolvedValue(null),
       recomputeMany: jest.fn().mockResolvedValue(undefined),
     };
+    registerSync = { syncAfterOperation: jest.fn().mockResolvedValue(undefined) };
 
     const moduleRef = await Test.createTestingModule({
       providers: [
@@ -299,6 +302,7 @@ describe('ShareTransferService', () => {
         { provide: AdminNotificationsService, useValue: {} },
         { provide: ShareholderStatusService, useValue: shareholderStatus },
         { provide: OgmService, useValue: {} },
+        { provide: RegisterSyncService, useValue: registerSync },
       ],
     }).compile();
     service = moduleRef.get(ShareTransferService);
@@ -353,6 +357,14 @@ describe('ShareTransferService', () => {
       const alice = fake.state.shareholders.find((s) => s.id === 'alice')!;
       expect(alice.deceasedAt?.toISOString()).toBe('2026-03-01T00:00:00.000Z');
       expect(result.from.deceasedAt).toEqual(alice.deceasedAt);
+
+      // Both parties' register entries are written after the transfer has committed.
+      expect(registerSync.syncAfterOperation).toHaveBeenCalledTimes(1);
+      expect(registerSync.syncAfterOperation).toHaveBeenCalledWith('coop-1', ['alice', 'bob']);
+      const lastWrite = Math.max(...writeMocks().flatMap((m) => m.mock.invocationCallOrder));
+      expect(registerSync.syncAfterOperation.mock.invocationCallOrder[0]).toBeGreaterThan(
+        lastWrite,
+      );
     });
 
     it('uses dateOfDeath for deceasedAt when given', async () => {
@@ -464,6 +476,7 @@ describe('ShareTransferService', () => {
         BadRequestException,
       );
       expectNoWrites();
+      expect(registerSync.syncAfterOperation).not.toHaveBeenCalled();
     });
 
     it('counts earlier sells against availability', async () => {
@@ -663,6 +676,7 @@ describe('ShareTransferService', () => {
       const first = await service.transferShares(base());
       for (const m of writeMocks()) m.mockClear();
       shareholderStatus.recomputeMany.mockClear();
+      registerSync.syncAfterOperation.mockClear();
 
       const second = await service.transferShares(base());
 
@@ -671,8 +685,9 @@ describe('ShareTransferService', () => {
       expect(second.registrations).toEqual(first.registrations);
       expect(second.valueEur).toBe(1000);
       expectNoWrites();
-      // A replay re-derives status in case the first call failed after commit.
+      // A replay re-derives status and the register in case the first call failed after commit.
       expect(shareholderStatus.recomputeMany).toHaveBeenCalledWith(['alice', 'bob']);
+      expect(registerSync.syncAfterOperation).toHaveBeenCalledWith('coop-1', ['alice', 'bob']);
     });
 
     it('rejects a reused idempotency key with different parameters', async () => {

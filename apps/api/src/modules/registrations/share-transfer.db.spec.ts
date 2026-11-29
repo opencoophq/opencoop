@@ -21,6 +21,7 @@ describeDb('ShareTransferService (database)', () => {
   let prisma: PrismaClient;
   let service: ShareTransferService;
   const recomputeMany = jest.fn(async () => undefined);
+  const syncAfterOperation = jest.fn(async () => undefined);
 
   beforeAll(async () => {
     prisma = createTestPrisma();
@@ -33,12 +34,14 @@ describeDb('ShareTransferService (database)', () => {
       {} as any,
       status,
       {} as any,
+      { syncAfterOperation } as any,
     );
     service = new ShareTransferService(
       prisma as any,
       registrations,
       status,
       new AuditService(prisma as any),
+      { syncAfterOperation } as any,
     );
   });
 
