@@ -2847,7 +2847,9 @@
       "scopeFull": "Gesamtes Register",
       "asOf": "Stichtag",
       "language": "Sprache",
-      "createdAt": "Ausgestellt am"
+      "createdAt": "Ausgestellt am",
+      "pseudonymisedAt": "Pseudonymisiert am",
+      "pseudonymisedNote": "Die personenbezogenen Daten eines Mitglieds in diesem Auszug wurden später pseudonymisiert. Dieses Register hat den Auszug ausgestellt, aber der gespeicherte Datensatz kann seinen Inhalt nicht mehr reproduzieren."
     },
     "reconciliation": {
       "title": "Abstimmung",

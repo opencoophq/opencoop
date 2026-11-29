@@ -448,5 +448,34 @@ describeDb('register_extracts retention and pseudonymisation (database)', () => 
       expect(JSON.stringify(full.content)).not.toMatch(/Anna|Bob|Gent|Antwerpen/);
       expect(withoutPersonalData(full.content)).toBe(withoutPersonalData(before[ext.full].content));
     });
+
+    it('verify finds a pseudonymised extract by its printed fingerprint, in this coop only', async () => {
+      const printed = before[ext.full].contentHash;
+      const out = await register.verifyExtract(coopId, printed);
+      expect(out).toEqual({
+        found: true,
+        extract: expect.objectContaining({
+          id: ext.full,
+          scope: 'FULL',
+          createdAt: before[ext.full].createdAt,
+          pseudonymisedAt: FIRST,
+          contentReproducible: false,
+        }),
+      });
+
+      const stored = (await row(ext.full)).contentHash;
+      expect((await register.verifyExtract(coopId, stored)).extract).toMatchObject({
+        id: ext.full,
+        contentReproducible: true,
+      });
+      // The other coop's fixture prints the same content, so the same fingerprint: it
+      // finds its own, untouched row and never this coop's.
+      expect((await register.verifyExtract(otherCoopId, printed)).extract).toMatchObject({
+        id: ext.other,
+        pseudonymisedAt: null,
+        contentReproducible: true,
+      });
+      expect(await register.verifyExtract(otherCoopId, stored)).toEqual({ found: false });
+    });
   });
 });
