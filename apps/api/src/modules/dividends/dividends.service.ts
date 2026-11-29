@@ -491,8 +491,8 @@ export class DividendsService {
 
   /**
    * Paid-in capital per member per class on the record day (the Brussels day before
-   * the ex-dividend date). Mirrors the register extract: a coop without a backfilled
-   * register gets 409; the register is brought up to date first (503 on failure), and
+   * the ex-dividend date). Mirrors the register extract: a coop without
+   * Coop.registerInitialisedAt gets 409; the register is brought up to date first (503 on failure), and
    * the read must reach the sequence number the sync left (503 otherwise).
    */
   private async readCapPaidIn(
@@ -500,11 +500,13 @@ export class DividendsService {
     exDividendDate: Date,
     shareholderIds: string[],
   ): Promise<CapPaidIn> {
-    const initialised = await this.prisma.registerEntry.findFirst({
-      where: { coopId },
-      select: { id: true },
+    // Coop.registerInitialisedAt is the marker, as for the register extract. A coop can
+    // hold register entries without it (a backfill that did not finish cleanly).
+    const initialised = await this.prisma.coop.findUnique({
+      where: { id: coopId },
+      select: { registerInitialisedAt: true },
     });
-    if (!initialised) {
+    if (!initialised?.registerInitialisedAt) {
       throw new ConflictException('Register not initialised for this coop; run the backfill first');
     }
 

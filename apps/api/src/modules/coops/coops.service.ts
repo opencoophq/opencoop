@@ -575,17 +575,14 @@ export class CoopsService {
       throw new ConflictException('Register not initialised for this coop; run the backfill first');
     }
 
-    // The dividend cap reads paid-in capital from the register; same rule as above.
-    if (updateCoopDto.dividendCapEnabled === true && !coop.dividendCapEnabled) {
-      const entry = await this.prisma.registerEntry.findFirst({
-        where: { coopId: id },
-        select: { id: true },
-      });
-      if (!entry) {
-        throw new ConflictException(
-          'Register not initialised for this coop; run the backfill first',
-        );
-      }
+    // The dividend cap reads paid-in capital from the register; same rule and same
+    // marker as above. Register entries alone do not mean the backfill completed.
+    if (
+      updateCoopDto.dividendCapEnabled === true &&
+      !coop.dividendCapEnabled &&
+      !coop.registerInitialisedAt
+    ) {
+      throw new ConflictException('Register not initialised for this coop; run the backfill first');
     }
 
     const data: Record<string, unknown> = { ...updateCoopDto };
