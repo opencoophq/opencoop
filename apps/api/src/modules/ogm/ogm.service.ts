@@ -11,6 +11,7 @@ const MAX_SKIP_ATTEMPTS = 1000;
 const REGISTRATION_TARGET_SELECT = {
   id: true,
   coopId: true,
+  shareholderId: true,
   status: true,
   totalAmount: true,
   ogmCode: true,

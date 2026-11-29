@@ -128,6 +128,32 @@ describe('PaymentsService.addPayment tenant isolation', () => {
     );
   });
 
+  it('leaves the register sync to a bulk caller that passes deferRegisterSync', async () => {
+    prisma.registration.findUnique
+      .mockResolvedValueOnce({
+        id: 'reg-A',
+        coopId: 'coop-A',
+        shareholderId: 'sh-A',
+        status: 'ACTIVE',
+        totalAmount: 100,
+        payments: [{ amount: 20 }],
+      })
+      .mockResolvedValueOnce({
+        id: 'reg-A',
+        coopId: 'coop-A',
+        shareholder: { firstName: 'Jan', lastName: 'Peeters', companyName: null },
+      });
+    prisma.payment.create.mockResolvedValue({ id: 'pay-3', amount: 30 });
+
+    await service.addPayment(
+      { registrationId: 'reg-A', coopId: 'coop-A', amount: 30, bankDate: new Date() },
+      { deferRegisterSync: true },
+    );
+
+    expect(prisma.payment.create).toHaveBeenCalled();
+    expect(registerSync.syncAfterOperation).not.toHaveBeenCalled();
+  });
+
   it('completes a registration paid in 12 instalments despite float drift', async () => {
     prisma.registration.findUnique
       .mockResolvedValueOnce({
