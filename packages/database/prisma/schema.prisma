@@ -160,9 +160,7 @@ model Coop {
 
   // Formal share register (WVV 6:24/6:25). The flag only controls the new UI, PDF
   // extracts and reports. Register entries are written for every coop regardless.
-  // registerSequence is the last register sequence number handed out (row-locked).
   formalRegisterEnabled Boolean @default(false)
-  registerSequence      Int     @default(0)
 
   // Ecopower integration
   ecoPowerEnabled          Boolean                @default(false)
@@ -1276,6 +1274,9 @@ model AuditLog {
 // Append-only. Rows are never updated or deleted while their coop exists: DB
 // triggers (migration 20261129120000_formal_share_register) reject UPDATE, and
 // reject DELETE unless the coop row itself is being deleted (tenant cascade).
+// The insert trigger requires sequenceNumber = previous + 1, previousHash = the
+// previous entryHash, and a recordedAt not before the previous one. Writers take
+// pg_advisory_xact_lock on the coop first (RegisterSyncService).
 // A mistake is fixed by a CORRECTION entry that reverses one earlier entry,
 // followed by a new entry with the right values.
 // See docs/register/formal-register.md.
@@ -1302,21 +1303,21 @@ enum RegisterEntryOrigin {
 }
 
 enum RegisterSourceType {
-  REGISTRATION
-  PAYMENT
-  SHARE_TRANSFER
-  MANUAL
+  REGISTRATION // ISSUE (BUY), TRANSFER and WITHDRAWAL (SELL)
+  PAYMENT // PAYMENT, REPAYMENT
+  MANUAL // written by a register flow without an operational row (e.g. EXCLUSION)
 }
 
 model RegisterEntry {
   id             String            @id @default(cuid())
   coopId         String
-  sequenceNumber Int // per coop, 1, 2, 3, ... strictly increasing, never reused
+  sequenceNumber Int // per coop: previous + 1 (insert trigger), never reused
   entryType      RegisterEntryType
 
-  // effectiveDate: date of the legal fact. recordedAt: moment of inscription.
-  effectiveDate DateTime
-  recordedAt    DateTime @default(now())
+  // effectiveDate: calendar day of the legal fact (Europe/Brussels).
+  // recordedAt: moment of inscription, DB clock, never before the previous entry's.
+  effectiveDate DateTime @db.Date
+  recordedAt    DateTime
 
   // Parties. TRANSFER: shareholderId = from, counterpartyShareholderId = to.
   shareholderId             String
@@ -1331,6 +1332,14 @@ model RegisterEntry {
   amount        Decimal  @default(0) @db.Decimal(12, 2)
   paidInAmount  Decimal  @default(0) @db.Decimal(12, 2)
   pricePerShare Decimal? @db.Decimal(10, 2)
+
+  // Lot = the BUY registration whose shares the entry acts on (plain ids, no FK).
+  // ISSUE/PAYMENT: the BUY itself. TRANSFER/WITHDRAWAL: the sold BUY; for a
+  // TRANSFER, counterpartyLotId is the BUY written for the transferee.
+  lotId             String?
+  counterpartyLotId String?
+  // Groups the entries of one admin action, e.g. the ShareTransfer id.
+  groupId           String?
 
   transferReason  TransferReason?
   correctsEntryId String?         @unique
@@ -1351,11 +1360,11 @@ model RegisterEntry {
   previousHash String?
   entryHash    String
 
-  coop         Coop           @relation(fields: [coopId], references: [id], onDelete: Cascade)
-  shareholder  Shareholder    @relation("RegisterEntryShareholder", fields: [shareholderId], references: [id], onDelete: NoAction)
-  counterparty Shareholder?   @relation("RegisterEntryCounterparty", fields: [counterpartyShareholderId], references: [id], onDelete: NoAction)
-  shareClass   ShareClass     @relation(fields: [shareClassId], references: [id], onDelete: NoAction)
-  corrects     RegisterEntry? @relation("RegisterCorrection", fields: [correctsEntryId], references: [id], onDelete: NoAction)
+  coop         Coop           @relation(fields: [coopId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  shareholder  Shareholder    @relation("RegisterEntryShareholder", fields: [shareholderId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  counterparty Shareholder?   @relation("RegisterEntryCounterparty", fields: [counterpartyShareholderId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  shareClass   ShareClass     @relation(fields: [shareClassId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  corrects     RegisterEntry? @relation("RegisterCorrection", fields: [correctsEntryId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   correctedBy  RegisterEntry? @relation("RegisterCorrection")
 
   @@unique([coopId, sequenceNumber])
@@ -1363,6 +1372,7 @@ model RegisterEntry {
   @@index([coopId, effectiveDate])
   @@index([shareholderId])
   @@index([counterpartyShareholderId])
+  @@index([coopId, lotId])
   @@map("register_entries")
 }
 
@@ -1377,15 +1387,18 @@ model RegisterExtract {
   coopId             String
   scope              RegisterExtractScope
   shareholderId      String?
-  asOf               DateTime
+  asOf               DateTime             @db.Date
   language           String // nl | fr | de | en
-  contentHash        String // sha256 hex of the canonical extract content
+  // Canonical extract content as printed (names, addresses: personal data). Kept
+  // so the fingerprint stays reproducible after the member's data changes.
+  content            Json
+  contentHash        String // sha256 hex of the canonical JSON in `content`
   lastSequenceNumber Int // highest register sequence number included
   generatedByUserId  String? // plain id, no FK
   createdAt          DateTime             @default(now())
 
-  coop        Coop         @relation(fields: [coopId], references: [id], onDelete: Cascade)
-  shareholder Shareholder? @relation(fields: [shareholderId], references: [id], onDelete: Cascade)
+  coop        Coop         @relation(fields: [coopId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  shareholder Shareholder? @relation(fields: [shareholderId], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@index([coopId, createdAt])
   @@index([contentHash])

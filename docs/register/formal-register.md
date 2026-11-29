@@ -1,0 +1,136 @@
+# Formal share register (WVV art. 6:24 / 6:25)
+
+Technical description. This is not legal advice. Legal choices that are still open are
+listed at the end.
+
+## What it is
+
+`register_entries` is an append-only log of register acts per coop. Each entry has:
+
+- a **sequence number** per coop: 1, 2, 3, … strictly increasing, never reused;
+- an **author**: `actorType` `USER` (with `actorUserId`), `SYSTEM`, or `UNKNOWN_BACKFILL`;
+- two dates: `effectiveDate` (calendar day of the legal fact, Europe/Brussels) and
+  `recordedAt` (moment of inscription, database clock);
+- a lot reference: `lotId` is the BUY registration the entry acts on;
+- the act: type, member(s), share class, quantity, amounts;
+- provenance: the source row it was derived from;
+- a **hash chain**: `entryHash = sha256(previousHash + canonical entry)`.
+
+Entry types: `ISSUE` (emissie / inschrijving), `PAYMENT` (storting), `TRANSFER`
+(overdracht / overgang, incl. inheritance), `WITHDRAWAL` (uittreding), `EXCLUSION`
+(uitsluiting, written by the wave 2 exclusion flow), `REPAYMENT` (terugbetaling),
+`CORRECTION`.
+
+## Immutability
+
+- The database rejects every `UPDATE` on `register_entries` (trigger
+  `register_entries_no_update`).
+- The database rejects `DELETE` while the coop exists (trigger
+  `register_entries_no_delete`). Deleting a whole coop cascades; by then the coop row is
+  gone, so the cascade is allowed.
+- An insert trigger checks that the member(s) and the share class belong to the coop; that
+  the sequence number is exactly the previous one + 1; that `previousHash` equals the
+  previous entry's `entryHash`; that `recordedAt` is not before the previous entry's; and
+  that a correction targets an entry of the same coop that is not itself a correction.
+- A mistake is fixed with a `CORRECTION` entry that reverses one earlier entry, followed by
+  a new entry with the right values. An entry is corrected at most once (unique
+  `correctsEntryId`).
+
+## Numbering and concurrency
+
+Every write runs in one transaction that first takes `pg_advisory_xact_lock` for the coop.
+The lock serialises register writers per coop until commit. Only then does the writer read
+the last entry, the source rows and the existing entries. The insert trigger accepts only
+`previous + 1`, so a writer that skips the lock fails on the unique index instead of
+leaving a gap. A rolled-back transaction leaves no entry, so numbers are never reused.
+`recordedAt` is taken from the database clock after the lock.
+
+## How entries are written
+
+`RegisterSyncService` is the only writer. It does not take the register act as input. It
+reads the operational rows (registrations, payments, share transfers) of a member or a
+coop, derives the entries they imply, and appends what is missing:
+
+| Source | Entries |
+|---|---|
+| BUY registration in ACTIVE or COMPLETED, not part of a transfer | `ISSUE` (effective: `registerDate`) |
+| Payment on such a BUY | `PAYMENT` (effective: `bankDate`) |
+| SELL registration in COMPLETED with `toShareholderId` (a transfer) | one `TRANSFER` per SELL row (effective: `processedAt`, which the transfer flow sets to the transfer date; reason from `ShareTransfer`, `OTHER` for older transfers; `groupId` = `shareTransferId`). The matching BUY row and both synthetic payments are skipped. |
+| SELL registration in COMPLETED without `toShareholderId` | `WITHDRAWAL` (effective: `processedAt`, else `registerDate`) |
+| Payment on such a SELL | `REPAYMENT` (effective: `bankDate`) |
+
+Instants are converted to their Europe/Brussels calendar day. One transfer of shares from
+several purchases at different prices gives one `TRANSFER` per purchase, each at its own
+price; `groupId` ties them together. Lots: `lotId` is the BUY the entry acts on (for a
+`TRANSFER` or `WITHDRAWAL`: the sold BUY, `sellsRegistrationId`); `counterpartyLotId` is
+the BUY written for the transferee.
+
+Author: `processedByUserId` (registrations), `matchedByUserId` (payments),
+`ShareTransfer.processedByUserId` (transfers). No user on the source row: `SYSTEM` for live
+writes, `UNKNOWN_BACKFILL` for the backfill.
+
+If a source row changes after its entry was written (for example a payment date), the next
+sync appends a `CORRECTION` of the old entry and a new entry with `sourceRevision + 1`.
+
+The same code runs in three places, so it is idempotent:
+
+1. **Live**: after each operation that changes holdings, outside that operation's
+   transaction. A failure is logged and does not change the operation's result.
+2. **Nightly catch-up**: syncs every coop and fills anything a live write missed
+   (`origin = BACKFILL`).
+3. **Backfill**: the one-off migration of history (below).
+
+Entries are written for every coop. `Coop.formalRegisterEnabled` (default `false`) only
+controls whether the new screens, reports and PDF extracts are shown.
+
+## Backfill
+
+Run once per environment after the migration is deployed:
+
+```bash
+pnpm --filter @opencoop/api register:backfill            # all coops
+pnpm --filter @opencoop/api register:backfill -- --coop <slug>
+pnpm --filter @opencoop/api register:backfill -- --dry-run
+```
+
+- Non-destructive: it only inserts into `register_entries`. Existing tables are read, not
+  changed.
+- Author unknown: `actorType = UNKNOWN_BACKFILL`, `origin = BACKFILL`.
+- Numbers are assigned in chronological order of `effectiveDate` (ties: source creation
+  time, then id).
+- Idempotent: a second run appends nothing.
+- It ends with a reconciliation per coop: shares and paid-in capital per class, and the
+  number of members, from the register versus the operational tables. A mismatch is
+  printed and the exit code is non-zero.
+
+## Extracts (PDF)
+
+Two PDFs, in NL, FR, DE and EN:
+
+- **Member extract**: one member on a reference date.
+- **Full register**: all members on a reference date.
+
+Contents (art. 6:25 WVV): coop name and company number, total issued shares per class,
+member identity (natural person: name and place of residence; legal person: name and
+registered office), shares per class, payments made, transfers with date, withdrawal or
+exclusion with date and amount paid, voting and profit rights per class.
+
+Each extract states that it binds the coop only once signed by a director, and that
+OpenCoop does not certify it. It carries a fingerprint: the sha256 of the canonical
+extract content. Each generated extract is logged in `register_extracts`, so a fingerprint
+on paper can be checked later.
+
+## Open questions for Wouter / the board
+
+1. When does a subscription become a register fact: the request, board approval, or first
+   payment? Current choice: the entry is written once the registration is ACTIVE (first
+   payment), with `registerDate` as its effective date. Membership therefore appears
+   retroactively from `registerDate` once the first payment lands; `recordedAt` shows when
+   it was written.
+2. Exact wording of the 6:25 items on the extract, and the statement that the extract
+   binds the coop only after a director signs it.
+3. Company number (KBO/BCE) on the extract: not in art. 6:25, 2°, but common practice.
+4. Member access to their own extract: KB/WVV art. 7:13 asks for electronic
+   identification at assurance level "high" (eIDAS) for direct access to an electronic
+   register. Until that is settled, extracts are generated by admins only.
+5. Statutory transfer restrictions on the extract: free text per coop, not built yet.
