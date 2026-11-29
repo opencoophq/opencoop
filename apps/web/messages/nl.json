@@ -383,7 +383,10 @@
     "netAmount": "Netto bedrag",
     "payout": "Uitbetaling",
     "statement": "Dividendafschrift",
-    "useDefault": "Standaard gebruiken"
+    "useDefault": "Standaard gebruiken",
+    "grossBeforeCap": "Bruto voor plafond",
+    "cap": "Plafond ({rate}% van het gestort kapitaal)",
+    "capNoRate": "Plafond (gestort kapitaal)"
   },
   "documents": {
     "title": "Documenten",
@@ -861,7 +864,48 @@
       "taxAmount": "Belasting",
       "netAmount": "Netto",
       "exportPayouts": "Uitbetalingen exporteren",
-      "confirmMarkPaid": "Weet u zeker dat u deze dividendperiode als betaald wilt markeren?"
+      "confirmMarkPaid": "Weet u zeker dat u deze dividendperiode als betaald wilt markeren?",
+      "capApplied": "Dividendplafond van {rate}% van het gestort kapitaal toegepast (registerinschrijving #{sequence})",
+      "capAppliedNoEntry": "Dividendplafond van {rate}% van het gestort kapitaal toegepast",
+      "paidInCapital": "Gestort kapitaal",
+      "grossBeforeCap": "Bruto voor plafond",
+      "capAmount": "Plafond",
+      "grossCapped": "Bruto (begrensd)",
+      "capMismatch": "{count, plural, one {# vennoot: het register toont minder gestort kapitaal dan de dividendbasis.} other {# vennoten: het register toont minder gestort kapitaal dan de dividendbasis.}} Controleer de afstemming van het register.",
+      "sepa": {
+        "title": "SEPA-uitbetalingsbestand (pain.001.001.09)",
+        "debtor": "Betalende rekening",
+        "debtorIbanInvalid": "Het IBAN van de coöperatie ontbreekt of is ongeldig. Zonder dat kan er geen bestand worden gemaakt. Pas het aan in de instellingen.",
+        "openSettings": "Instellingen openen",
+        "summary": "{count, plural, one {# betaling} other {# betalingen}}, totaal {total}",
+        "executionDate": "Uitvoeringsdatum",
+        "download": "pain.001-bestand downloaden",
+        "excludedTitle": "Niet opgenomen in het bestand",
+        "memberNumber": "Lidnr.",
+        "member": "Vennoot",
+        "reason": "Reden",
+        "netAmount": "Netto",
+        "downloadExcluded": "Uitgesloten downloaden (CSV)",
+        "note": "Er wordt niets naar de bank gestuurd. Upload het bestand in het zakelijke bankieren van je bank en controleer het daar voor je ondertekent.",
+        "loadError": "De SEPA-gegevens konden niet worden geladen.",
+        "errorDate": "Kies een uitvoeringsdatum van vandaag of later.",
+        "errorIban": "Het IBAN van de coöperatie ontbreekt of is ongeldig. Stel het in bij de instellingen van de coöperatie.",
+        "debtorBicInvalid": "De BIC van de coöperatie is ongeldig. Er kan geen bestand worden gemaakt tot je hem verbetert of leeg laat in de instellingen.",
+        "errorBic": "De BIC van de coöperatie is ongeldig. Verbeter hem of laat hem leeg in de instellingen van de coöperatie.",
+        "previousExportsWarning": "Deze periode werd al {count, plural, one {# keer} other {# keer}} geëxporteerd; laatst op {date}: {payments, plural, one {# betaling} other {# betalingen}}, {total}. Een nieuw bestand opladen kan leden twee keer uitbetalen. Laad alleen betalingen op die nog niet betaald zijn.",
+        "previousExportRow": "{date}: {payments, plural, one {# betaling} other {# betalingen}}, {total}, uitvoeringsdatum {executionDate}",
+        "confirmReexport": "Ik heb nagekeken welke betalingen de bank al heeft uitgevoerd. Ik laad alleen betalingen op die nog niet betaald zijn.",
+        "errorNoPayouts": "Er zijn geen uitbetalingen met een geldig IBAN om op te nemen.",
+        "errorGeneric": "Het bestand kon niet worden gedownload.",
+        "reasons": {
+          "NO_IBAN": "Geen IBAN",
+          "INVALID_IBAN": "Ongeldig IBAN",
+          "NON_SEPA_IBAN": "IBAN buiten SEPA",
+          "INVALID_BIC": "Ongeldige BIC",
+          "ZERO_AMOUNT": "Niets uit te betalen"
+        },
+        "needsPii": "Om deze bestanden te downloaden heb je de toelating nodig om persoonsgegevens te bekijken."
+      }
     },
     "settings": {
       "title": "Coöperatie instellingen",
@@ -1038,6 +1082,16 @@
         "copyConfig": "Claude-configuratie kopiëren",
         "claudeConfig": "Claude MCP-configuratie",
         "revoked": "API-sleutel ingetrokken"
+      },
+      "dividends": {
+        "title": "Dividenden",
+        "capEnabled": "Dividendplafond toepassen",
+        "capRate": "Plafond (% van het gestort kapitaal)",
+        "capHelp": "Begrenst het brutodividend van elke vennoot tot dit percentage van het gestort kapitaal op de recorddatum, per aandelenklasse. De roerende voorheffing wordt berekend op het begrensde bedrag. Vereist het aandelenregister.",
+        "sepaEnabled": "SEPA-uitbetalingsbestand (pain.001)",
+        "sepaHelp": "Download per dividendperiode een pain.001.001.09-bestand om te uploaden in het zakelijke bankieren van je bank. Er wordt niets naar de bank gestuurd. Gebruikt het IBAN en de BIC van de coöperatie uit deze instellingen.",
+        "capNotInitialised": "Het aandelenregister van deze coöperatie is nog niet geïnitialiseerd. Een operator moet eerst de backfill uitvoeren voor het dividendplafond kan worden ingeschakeld. Er zijn geen instellingen opgeslagen.",
+        "capRateInvalid": "Geef een plafond op tussen 0,01 en 100 procent, met maximaal 2 decimalen."
       }
     },
     "branding": {
