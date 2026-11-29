@@ -88,6 +88,7 @@ interface HoldingsAsOf {
   asOf: string;
   knownAt: string;
   lastSequenceNumber: number;
+  registerInitialised: boolean;
   members: MemberHolding[];
   classTotals: ClassHolding[];
 }
