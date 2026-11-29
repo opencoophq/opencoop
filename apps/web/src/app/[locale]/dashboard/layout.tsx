@@ -292,6 +292,12 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
             label: t('volunteers.nav'),
             icon: <HeartHandshake className="h-4 w-4" />,
           },
+        hasPermission('canViewShareholderRegister') &&
+          selectedCoop.formalRegisterEnabled && {
+            href: '/dashboard/admin/register',
+            label: t('register.nav'),
+            icon: <BookOpen className="h-4 w-4" />,
+          },
         hasPermission('canManageShareClasses') && {
           href: '/dashboard/admin/share-classes',
           label: t('admin.shareClasses.title'),

@@ -14,6 +14,7 @@ interface AdminCoop {
   chargeCardsEnabled?: boolean;
   hasChargeCards?: boolean;
   volunteersEnabled?: boolean;
+  formalRegisterEnabled?: boolean;
 }
 
 interface AdminContextValue {

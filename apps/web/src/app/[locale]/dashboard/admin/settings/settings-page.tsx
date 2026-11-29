@@ -77,6 +77,7 @@ interface FormState {
   ecoPowerMinThresholdType: string;
   ecoPowerMinThreshold: string;
   volunteersEnabled: boolean;
+  formalRegisterEnabled: boolean;
   volunteerInterests: string;
   chargeCardsEnabled: boolean;
   chargeCardFee: string;
@@ -122,6 +123,7 @@ interface SettingsResponse {
   ecoPowerMinThresholdType: string | null;
   ecoPowerMinThreshold: number | null;
   volunteersEnabled: boolean;
+  formalRegisterEnabled: boolean;
   volunteerInterests: string[] | null;
   chargeCardsEnabled: boolean;
   chargeCardFee: string | null;
@@ -213,7 +215,7 @@ interface AdminSettingsPageProps {
 
 export default function AdminSettingsPage({ mcpUrl }: AdminSettingsPageProps) {
   const t = useTranslations();
-  const { selectedCoop } = useAdmin();
+  const { selectedCoop, setSelectedCoop } = useAdmin();
   const intlLocale = useIntlLocale();
   const { locale: formatLocale } = useLocale();
   const searchParams = useSearchParams();
@@ -242,6 +244,7 @@ export default function AdminSettingsPage({ mcpUrl }: AdminSettingsPageProps) {
     ecoPowerMinThresholdType: 'EURO',
     ecoPowerMinThreshold: '',
     volunteersEnabled: false,
+    formalRegisterEnabled: false,
     volunteerInterests: '',
     chargeCardsEnabled: false,
     chargeCardFee: '6.00',
@@ -401,6 +404,7 @@ export default function AdminSettingsPage({ mcpUrl }: AdminSettingsPageProps) {
           ecoPowerMinThreshold: settings.ecoPowerMinThreshold?.toString() || '',
           chargeCardsEnabled: settings.chargeCardsEnabled || false,
           volunteersEnabled: settings.volunteersEnabled || false,
+          formalRegisterEnabled: settings.formalRegisterEnabled || false,
           volunteerInterests: (settings.volunteerInterests || []).join(', '),
           chargeCardFee:
             settings.chargeCardFee != null ? Number(settings.chargeCardFee).toFixed(2) : '6.00',
@@ -500,6 +504,7 @@ export default function AdminSettingsPage({ mcpUrl }: AdminSettingsPageProps) {
           : null,
         chargeCardsEnabled: form.chargeCardsEnabled,
         volunteersEnabled: form.volunteersEnabled,
+        formalRegisterEnabled: form.formalRegisterEnabled,
         volunteerInterests: form.volunteerInterests
           .split(',')
           .map((tag) => tag.trim())
@@ -556,6 +561,10 @@ export default function AdminSettingsPage({ mcpUrl }: AdminSettingsPageProps) {
       if (form.brevoApiKey) body.brevoApiKey = form.brevoApiKey;
 
       await api(`/admin/coops/${selectedCoop.id}/settings`, { method: 'PUT', body });
+      // Keep the sidebar in step: the register nav item depends on this flag.
+      if (!!selectedCoop.formalRegisterEnabled !== form.formalRegisterEnabled) {
+        setSelectedCoop({ ...selectedCoop, formalRegisterEnabled: form.formalRegisterEnabled });
+      }
       showMessage(t('admin.settings.saved'));
     } catch {
       setError(t('admin.settings.error'));
@@ -1235,6 +1244,24 @@ export default function AdminSettingsPage({ mcpUrl }: AdminSettingsPageProps) {
                 </p>
               </div>
             )}
+          </CardContent>
+        </Card>
+
+        {/* Formal share register */}
+        <Card>
+          <CardHeader>
+            <CardTitle>{t('register.settings.title')}</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <p className="text-sm text-muted-foreground">{t('register.settings.description')}</p>
+            <div className="flex items-center gap-2">
+              <Checkbox
+                id="formal-register-enabled"
+                checked={form.formalRegisterEnabled}
+                onCheckedChange={(c) => setForm({ ...form, formalRegisterEnabled: !!c })}
+              />
+              <Label htmlFor="formal-register-enabled">{t('register.settings.enabled')}</Label>
+            </div>
           </CardContent>
         </Card>
 

@@ -1,0 +1,70 @@
+import {
+  actorTypeKey,
+  entryTypeKey,
+  extractLanguageFor,
+  formatRegisterDay,
+  isValidFingerprint,
+  registerErrorKey,
+  safeNumber,
+  todayBrussels,
+  toDay,
+} from './share-register';
+
+describe('share register helpers', () => {
+  it('takes the first 10 characters as the day', () => {
+    expect(toDay('2026-05-09T00:00:00.000Z')).toBe('2026-05-09');
+    expect(toDay('2026-05-09')).toBe('2026-05-09');
+    expect(toDay(null)).toBeNull();
+    expect(toDay(undefined)).toBeNull();
+    expect(toDay('garbage')).toBeNull();
+  });
+
+  it('formats a day without a timezone shift', () => {
+    expect(formatRegisterDay('2026-05-09T00:00:00.000Z', 'en-US')).toBe('05/09/2026');
+    expect(formatRegisterDay('2026-01-01T00:00:00.000Z', 'nl-BE')).toBe('01/01/2026');
+    expect(formatRegisterDay(null, 'nl-BE')).toBe('—');
+    expect(formatRegisterDay('2026-13-45', 'nl-BE')).toBe('—');
+  });
+
+  it('computes today in Brussels', () => {
+    expect(todayBrussels(new Date('2026-06-30T22:30:00Z'))).toBe('2026-07-01');
+    expect(todayBrussels(new Date('2026-01-15T12:00:00Z'))).toBe('2026-01-15');
+  });
+
+  it('falls back to 0 for null, undefined and NaN', () => {
+    expect(safeNumber(null)).toBe(0);
+    expect(safeNumber(undefined)).toBe(0);
+    expect(safeNumber(NaN)).toBe(0);
+    expect(safeNumber('12.5')).toBe(12.5);
+    expect(safeNumber('')).toBe(0);
+    expect(safeNumber(7)).toBe(7);
+  });
+
+  it('recognises entry and actor types', () => {
+    expect(entryTypeKey('TRANSFER')).toBe('TRANSFER');
+    expect(entryTypeKey('NOPE')).toBeNull();
+    expect(actorTypeKey('UNKNOWN_BACKFILL')).toBe('UNKNOWN_BACKFILL');
+    expect(actorTypeKey(undefined)).toBeNull();
+  });
+
+  it('maps the UI language to an extract language', () => {
+    expect(extractLanguageFor('fr')).toBe('fr');
+    expect(extractLanguageFor('de-DE')).toBe('de');
+    expect(extractLanguageFor('es')).toBe('nl');
+  });
+
+  it('validates fingerprints', () => {
+    expect(isValidFingerprint('a'.repeat(64))).toBe(true);
+    expect(isValidFingerprint(` ${'A'.repeat(64)} `)).toBe(true);
+    expect(isValidFingerprint('abc')).toBe(false);
+  });
+
+  it('maps statuses to error keys', () => {
+    expect(registerErrorKey(404, 'load')).toBe('notEnabled');
+    expect(registerErrorKey(404, 'extract')).toBe('extractNotFound');
+    expect(registerErrorKey(403, 'extract')).toBe('extractForbidden');
+    expect(registerErrorKey(503, 'extract')).toBe('extractUnavailable');
+    expect(registerErrorKey(500, 'load')).toBe('loadFailed');
+    expect(registerErrorKey(undefined, 'extract')).toBe('extractFailed');
+  });
+});

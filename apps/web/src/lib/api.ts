@@ -209,7 +209,9 @@ export async function apiFetch(
   const response = await fetchWithAuth(path, options);
 
   if (!response.ok) {
-    throw new Error(`HTTP ${response.status}`);
+    const err = new Error(`HTTP ${response.status}`) as Error & { status?: number };
+    err.status = response.status;
+    throw err;
   }
 
   return response;
