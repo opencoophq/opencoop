@@ -1,12 +1,12 @@
 # Ontwerp: wettelijke uittreding en uitsluiting (WVV art. 6:120-6:123)
 
-|        |                                                                                                                           |
-| ------ | ------------------------------------------------------------------------------------------------------------------------- |
-| Status | Ontwerp, ter bespreking. Geen code, geen schemawijziging, geen migratie.                                                  |
-| Datum  | 29 november 2026 (Europe/Brussels)                                                                                        |
-| Item   | Cooply-pariteit, item 4 ("Wettelijke uittreding en uitsluiting")                                                          |
-| Basis  | `origin/main` `b7084b41`; register-ontwerp van branch `t3/register-holdings-as-of` (werk in uitvoering, nog niet gepusht) |
-| Vlag   | Alles achter per-coöp-vlaggen, standaard **uit**. Met de vlaggen uit verandert er niets.                                  |
+|        |                                                                                                                     |
+| ------ | ------------------------------------------------------------------------------------------------------------------- |
+| Status | Ontwerp, ter bespreking. Geen code, geen schemawijziging, geen migratie. Open vraag 1 beslist op 29/11/2026 (§4.3). |
+| Datum  | 29 november 2026 (Europe/Brussels)                                                                                  |
+| Item   | Cooply-pariteit, item 4 ("Wettelijke uittreding en uitsluiting")                                                    |
+| Basis  | `origin/main` `b7084b41`; register-ontwerp van branch `t3/register-holdings-as-of` (PR #292, open)                  |
+| Vlag   | Alles achter per-coöp-vlaggen, standaard **uit**. Met de vlaggen uit verandert er niets.                            |
 
 > Dit is een technisch ontwerp, geen juridisch advies. Waar de wet of de statuten een keuze
 > laten, staat die keuze als **open vraag** in [§13](#13-open-vragen-voor-wouter-en-het-bestuur).
@@ -58,6 +58,10 @@ Markeringen in dit document:
 - Elke coöp krijgt een **`CoopExitPolicy`** met de statutaire keuzes: venster, alles of een deel,
   minimumtermijn, waarderingsmethode, betaaltermijn, bevoegd orgaan voor uitsluiting, behandeling
   van overlijden. Zonder policy is er geen nieuwe flow.
+- **Bestuursgoedkeuring** (beslist 29/11/2026, [§4.3](#43-bestuursgoedkeuring-voor-uittreden-en-toetreden-beslist)):
+  twee aparte toggles per coöp, `boardApprovalForExit` en `boardApprovalForJoin`, standaard uit.
+  Aan: het verzoek gaat naar één bestuursgoedkeuringswachtrij en de registerinschrijving volgt pas
+  na goedkeuring. Uit: het verzoek volgt de statuten automatisch.
 - **Netto-actief** voert de admin in uit de goedgekeurde jaarrekening, met bron en datum. Een
   bestuursbesluit bevestigt het. De app rekent niets uit de boekhouding uit.
 - **Uitkeringstest**: geen uitbetaling zonder een geregistreerde bevestiging van het bestuursorgaan
@@ -67,8 +71,9 @@ Markeringen in dit document:
   De admin beslist en registreert.
 - **Uitbetaling v1** is manueel: de admin markeert betaald met bankdatum en bewijsstuk. De
   uitbetalingsbatch is zo opgezet dat pain.001 (wave 2) of Ponto er later op aansluiten.
-- Bouw na akkoord: **11 tot 16 ontwikkeldagen** in zes fasen ([§12.5](#125-gefaseerd-bouwplan)),
-  pas nadat het formele register gemerged is.
+- Bouw na akkoord: **14,5 tot 20,5 ontwikkeldagen** in zeven fasen ([§12.5](#125-gefaseerd-bouwplan)),
+  pas nadat het formele register gemerged is. Daarvan zijn 2,5 tot 3,5 dagen voor de
+  bestuursgoedkeuringswachtrij en de toetredingstoggle.
 
 ---
 
@@ -165,8 +170,9 @@ Conclusies voor het ontwerp:
 4. Bronsgroen heeft twee verschillende regimes (terugneming en uittreding) in dezelfde statuten.
    Het model moet twee regels met elk een eigen minimumtermijn en waarde toelaten. Zie open vraag 2.
 5. Een **goedkeuring door het bestuur** komt vaak voor, ondanks het dwingende recht in 6:120 §1
-   lid 1. Hoe die twee samengaan, is een juridische vraag (open vraag 1). De app moet weigeringen
-   in elk geval met reden vastleggen, want 6:120 §2 vraagt ze in het AV-verslag.
+   lid 1. Open vraag 1 is beslist (§4.3): een per-coöp toggle. De juridische nuance blijft: een
+   weigering kan alleen op statutaire gronden en vraagt altijd een reden, want 6:120 §2 vraagt de
+   redenen in het AV-verslag.
 
 ### 4.2 Configuratiemodel per coöp
 
@@ -202,7 +208,7 @@ heeft een default die de wet volgt. Zonder rij kan `statutoryExitEnabled` niet a
 | `effectiveDateRule`          | `END_OF_WINDOW`, `ON_BOARD_DECISION`, `ON_ACCOUNTS_APPROVAL` _(later)_                     | `END_OF_WINDOW` (laatste dag van maand 6)            | Ecopower: `ON_ACCOUNTS_APPROVAL`                        |
 | `paymentTermRule`            | `MONTHS_AFTER_EFFECTIVE`, `MONTHS_AFTER_ACCOUNTS_APPROVAL`, `DAYS_AFTER_ACCOUNTS_APPROVAL` | `MONTHS_AFTER_EFFECTIVE`                             | Ecopower: 2 maanden na goedkeuring                      |
 | `paymentTermValue`           | getal                                                                                      | 1                                                    | ECO2050: 30 dagen                                       |
-| `requiresBoardApproval`      | ja/nee                                                                                     | nee                                                  | Bronsgroen: ja (open vraag 1)                           |
+| `exitRefusalGrounds`         | lijst statutaire weigeringsgronden, tekst per taal                                         | leeg (weigeren kan dan niet)                         | Bronsgroen art. 13: verplichtingen, risico voortbestaan |
 | `annualCapPercent` _(later)_ | leeg of 0-100                                                                              | leeg                                                 | ECO2050: 10 (open vraag 7)                              |
 | `withdrawalRules`            | v1: 1 regel; _(later)_ 2 regels                                                            | 1 regel `ALL_SHARES`                                 | Bronsgroen: 2 regels (open vraag 2)                     |
 | `exclusionBody`              | `GENERAL_MEETING`, `BOARD`                                                                 | `GENERAL_MEETING`                                    | Alle vijf: `BOARD`                                      |
@@ -230,7 +236,128 @@ De **oprichtersregel** (vanaf het derde boekjaar) is dwingend en dus geen instel
 elk lid met `isFounder = true`.
 
 Elke `MemberExit` bewaart een **kopie van de policy** (`policySnapshot`) op het moment van het
-verzoek. Als de statuten later wijzigen, blijft duidelijk welke regels voor een dossier golden.
+verzoek, inclusief de waarde van `boardApprovalForExit`. Als de statuten later wijzigen, blijft
+duidelijk welke regels voor een dossier golden.
+
+### 4.3 Bestuursgoedkeuring voor uittreden en toetreden (beslist)
+
+**Besluit van Wouter, 29 november 2026** (open vraag 1): bestuursakkoord is een per-coöp optie,
+met twee aparte toggles voor uittreden en toetreden.
+
+| Toggle op `Coop`       | Standaard | Aan                                                                                                                                                                                                   | Uit                                                                                                                             |
+| ---------------------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `boardApprovalForExit` | uit       | Een verzoek met groene controles gaat meteen naar `PENDING_BOARD` en de wachtrij; bij een rode controle legt de admin het voor (§5.3). Reservering en registerinschrijving volgen pas na goedkeuring. | Een verzoek met groene controles gaat meteen naar `APPROVED` en volgt de policy; bij een rode controle beslist de admin (§5.3). |
+| `boardApprovalForJoin` | uit       | Een inschrijving van een kandidaat-lid gaat naar de wachtrij. Betaalgegevens en registerinschrijving (`ISSUE`) volgen pas na goedkeuring (§4.3.3).                                                    | De bestaande flow: `requiresApproval` beslist of een admin de inschrijving eerst goedkeurt, zoals vandaag.                      |
+
+`boardApprovalForExit` vraagt `statutoryExitEnabled`: de wachtrij voor uittreding hoort bij de
+exit-module. `boardApprovalForJoin` staat los van de exit-module en kan ook zonder die vlag aan.
+Beide toggles staan op dezelfde instellingenkaart "Bestuursgoedkeuring" en vragen
+`canManageSettings`.
+
+Regels voor de toggles zelf:
+
+- **Aanzetten** kan alleen als minstens één gebruiker van de coöp `canRecordBoardDecisions` heeft.
+  Die permissie staat op elke rol standaard uit; anders zouden verzoeken stil blijven wachten.
+- **Uitzetten** kan niet zolang er verzoeken van die soort in `PENDING` staan in de wachtrij. De
+  instellingenpagina toont hoeveel en linkt naar de wachtrij. Zo blijft geen verzoek hangen.
+
+#### 4.3.1 Eén wachtrij, één eigenaar
+
+Er komt één tabel `BoardApprovalRequest` ([§11.2](#112-schema-voorstel-nog-niet-gebouwd)) voor
+beide soorten verzoeken. Een rij heeft precies één onderwerp: een `MemberExit` (uittreding) of een
+`Registration` (toetreding). Ze bewaart:
+
+- het **verzoek**: soort, onderwerp, wie het voorlegde en wanneer;
+- het **besluit**: `APPROVED` of `REFUSED`;
+- de **reden**: verplicht bij weigering, als categorie plus vrije motivering;
+- de **beslissingsdatum** (datum van het bestuursbesluit, kan in het verleden liggen) en de
+  PV-referentie;
+- de **beslisser**: de gebruiker met `canRecordBoardDecisions` die het besluit registreerde, en
+  wanneer.
+
+Elke stap (voorgelegd, beslist, ingetrokken) schrijft een auditlogregel, met in `changes` alleen
+status, soort en datums (§12.2). Bij uittreding schrijft hij ook een `MemberExitEvent`.
+
+**Eigenaarschap.** Zolang een verzoek in de wachtrij staat, beslist alleen de wachtrij. De
+generieke acties `approve`, `reject` en `cancel` op zo'n `Registration` (REST en de MCP-tools
+`approve_registration`, `reject_registration` en `cancel_registration`) geven `409` met een
+verwijzing naar de wachtrij.
+Dat is dezelfde eigenaarschapsregel als voor exit-SELL-rijen (§5.5), geen tweede pad.
+
+#### 4.3.2 Juridische nuance bij uittreding (art. 6:120)
+
+Het uittredingsrecht van 6:120 §1 lid 1 is dwingend: het geldt "niettegenstaande andersluidende
+statutaire bepaling". De toggle maakt dus geen vrije veto van het bestuur [AANNAME, nog juridisch
+te bevestigen]. De app dwingt af:
+
+1. een weigering kiest minstens één grond uit `exitRefusalGrounds` (de statutaire gronden van de
+   coöp, bv. Bronsgroen art. 13: openstaande verplichtingen, risico voor het voortbestaan);
+2. een motivering is verplicht;
+3. zonder ingestelde gronden kan het bestuur niet weigeren, alleen goedkeuren;
+4. elke weigering telt mee in het AV-verslag met haar categorie (6:120 §2, §10.2).
+
+Of de statutaire gronden zelf voor de rechter standhouden, blijft een vraag voor een jurist. De
+app legt alleen vast wat het bestuur besliste en waarom.
+
+#### 4.3.3 Toetreding met bestuursgoedkeuring (extra scope)
+
+**Wanneer.** Alleen voor een **toetreding**: een inschrijving van een aandeelhouder die op dat
+moment geen aandelen heeft (BUY in `ACTIVE` of `COMPLETED` min `COMPLETED` SELL is nul). Een
+oud-lid dat opnieuw toetreedt, gaat dus ook naar de wachtrij. Een bijkomende aankoop door een bestaand
+lid volgt `requiresApproval`, zoals vandaag [AANNAME, open vraag 26].
+
+**Bouwt op de bestaande status.** De inschrijving krijgt status `PENDING`, de status die
+`requiresApproval` vandaag al gebruikt (`registrations.service.ts:354`). In dezelfde transactie
+ontstaat een `BoardApprovalRequest`. Met de toggle aan geldt dat ongeacht `requiresApproval`.
+
+**Flow kandidaat-lid.**
+
+1. Het kandidaat-lid schrijft in via de bestaande registratiepagina.
+2. Met de toggle aan toont de pagina **geen** OGM en geen QR-code, maar "Je inschrijving wacht op
+   goedkeuring van het bestuur. Je krijgt de betaalgegevens per e-mail na goedkeuring." De
+   ontvangstmail bevat ook geen betaalgegevens, en de API geeft `ogmCode` en `paymentDetails` niet
+   terug zolang de inschrijving in de wachtrij staat (ook niet in de respons van
+   `shareholder-actions.controller.ts:465` of in het ledenportaal). Vandaag tonen pagina en mail
+   die meteen (`coop-register-content.tsx`, `sendSharePurchaseConfirmation`).
+3. **Goedkeuring**: de wachtrij gebruikt een interne methode
+   (`RegistrationsService.approveFromBoard`) met dezelfde overgang als `approve`, die zelf `409`
+   geeft voor rijen van de wachtrij. De inschrijving gaat naar `PENDING_PAYMENT`. De wachtrij
+   stuurt de betaalmail met OGM; `approve` stuurt vandaag geen mail. De registerinschrijving `ISSUE`
+   volgt bij de eerste betaling, zoals in het register van #292.
+4. **Weigering**: de inschrijving gaat naar `CANCELLED` met `rejectionReason`. Er komt geen
+   registerinschrijving. Het kandidaat-lid krijgt een e-mail met de reden, in de eigen taal.
+
+**Flow bestuur.** Dezelfde lijst als bij uittreding (§11.5): per verzoek naam (gemaskeerd zonder
+`canViewPII`), klasse, aantal, bedrag, datum. Goedkeuren of weigeren met reden,
+beslissingsdatum en PV-referentie.
+
+**Flow admin.** De admin ziet de toetredingen in de wachtrij in de transactielijst met het label
+"wacht op bestuur", zonder knoppen goedkeuren, weigeren of annuleren. De tellers "in afwachting"
+op het admin-dashboard (`admin.controller.ts:406`) en in de MCP-tool `get_coop_stats`
+(`mcp-coop.tools.ts:118`) tellen die rijen apart als "wacht op bestuur".
+
+**Reeds ontvangen betaling bij weigering.** Betalingen hangen vandaag alleen aan inschrijvingen in
+`PENDING_PAYMENT` of `ACTIVE` (`payments.service.ts:36`, `bank-matching.service.ts:113`). Een
+overschrijving voor een inschrijving in de wachtrij blijft dus `UNMATCHED` in de bankimport, en er
+ontstaat geen `Payment` en geen `ISSUE`. Dat kan nog gebeuren als het kandidaat-lid de OGM al had
+(inschrijving van vóór het aanzetten van de toggle) of zonder OGM betaalt. Bij een weigering:
+
+- toont de app een waarschuwing als de bankimport een niet-gekoppelde transactie met de OGM van
+  die inschrijving bevat: "betaling ontvangen, manueel terugbetalen";
+- de terugbetaling gebeurt **manueel** door de coöp, buiten de app;
+- de admin noteert de terugbetaling (datum, notitie) op de bankimporttransactie, zodat die niet
+  open blijft staan. Daarvoor krijgt `BankTransaction` twee velden: `refundedAt` en `refundNote`
+  (§11.2).
+
+Of de app de terugbetaling verder moet opvolgen (eigen status, pain.001 in wave 2), is **open
+vraag 27**.
+
+**Juridisch.** Of een coöp een kandidaat-lid vrij mag weigeren, hangt af van de statuten en, bij
+een erkende coöperatie, van het principe van vrijwillige toetreding [AANNAME]. De app vraagt
+daarom ook hier een verplichte reden. Een lijst van statutaire toetredingsvoorwaarden is open
+vraag 28.
+
+**Extra werk:** 2 tot 3 ontwikkeldagen (fase 7 in §12.5). De wachtrij zelf zit in fase 1 en 2.
 
 ---
 
@@ -240,9 +367,10 @@ verzoek. Als de statuten later wijzigen, blijft duidelijk welke regels voor een 
 
 ```
 REQUESTED ──► PENDING_BOARD ──► APPROVED ──► EFFECTIVE ──► (uitbetaling, §7)
-    │              │                │
-    │              └──► REFUSED     └──► CANCELLED (vóór uitwerking)
-    └──► CANCELLED (door het lid, vóór een besluit)
+    │   │          │    │           ▲    │
+    │   │          │    └──► REFUSED│    └──► CANCELLED (vóór uitwerking)
+    │   └──────────┼────────────────┘  (toggle uit)
+    └──────────────┴──► CANCELLED (door het lid, vóór een besluit)
 
 Uitsluiting: OPEN ──► (stappen §8) ──► EFFECTIVE, of DROPPED (niet uitgesloten)
 ```
@@ -250,8 +378,13 @@ Uitsluiting: OPEN ──► (stappen §8) ──► EFFECTIVE, of DROPPED (niet 
 - `REFUSED` geldt alleen voor een uittredingsverzoek (telt mee in het AV-verslag als weigering).
   `DROPPED` geldt alleen voor een uitsluitingsdossier dat niet tot uitsluiting leidt.
 
-- `PENDING_BOARD` bestaat alleen als `requiresBoardApproval` aan staat. Anders gaat een geldig
-  verzoek meteen naar `APPROVED` met datum van uitwerking volgens de policy.
+- Een verzoek met alleen groene controles gaat automatisch verder: naar `PENDING_BOARD` met de
+  toggle aan, naar `APPROVED` met de toggle uit. Bij een rode controle blijft het in `REQUESTED`
+  tot de admin beslist (§5.3).
+- `PENDING_BOARD` bestaat alleen als `boardApprovalForExit` aan staat (§4.3). Het dossier staat dan
+  in de bestuursgoedkeuringswachtrij. Er is nog geen reservering en geen registerinschrijving.
+  Met de toggle uit gaat een geldig verzoek meteen naar `APPROVED` met datum van uitwerking
+  volgens de policy.
 - `EFFECTIVE` zet de admin **handmatig**, op of na de datum van uitwerking. Er is geen cron die
   aandelen vernietigt. De dagelijkse admin-digest toont de dossiers die die datum bereikt hebben.
 - De uitbetaling heeft een eigen status (`payoutStatus`), want ze loopt los van de uittreding
@@ -285,18 +418,27 @@ Een admin met `canManageMemberExits`:
 2. registreert verzoeken die per brief of e-mail binnenkwamen (kanaal + datum van ontvangst + scan);
 3. ziet per dossier de automatische controles: venster, minimumtermijn, oprichter, open
    verplichtingen (niet volgestorte aandelen, openstaande laadpas-fee);
-4. legt het dossier voor aan het bestuur als `requiresBoardApproval` aan staat;
+4. beslist over een dossier met een rode controle. Met `boardApprovalForExit` aan: voorleggen aan
+   het bestuur (`PENDING_BOARD` en een `BoardApprovalRequest`, §4.3.1). Met de toggle uit:
+   goedkeuren, of weigeren op een statutaire grond (§4.3.2). Een dossier met groene controles gaat
+   automatisch verder (§5.1);
 5. zet een goedgekeurd dossier op `EFFECTIVE` op of na de datum van uitwerking.
 
 De automatische controles **adviseren**. Een admin kan een dossier met een rode controle toch
-voorleggen, met een verplichte toelichting. De beslissing ligt bij het bestuur, niet bij de app.
+voorleggen of goedkeuren, met een verplichte toelichting. De beslissing ligt bij het bestuur, niet bij de app.
 
 ### 5.4 Het bestuur
 
-Een gebruiker met `canRecordBoardDecisions` registreert het besluit van het bestuursorgaan:
-datum van het besluit, uitkomst, reden bij weigering, en de referentie van het PV (optioneel een
-upload). De app noteert **wie** het besluit registreerde en **wanneer**. Ze stelt niet vast dat
-het bestuur werkelijk zo besliste; daarvoor is het PV.
+Alleen met `boardApprovalForExit` aan. Een gebruiker met `canRecordBoardDecisions` registreert in de
+bestuursgoedkeuringswachtrij (§4.3.1) het besluit van het bestuursorgaan: datum van het besluit,
+uitkomst, bij weigering minstens één statutaire grond en een motivering (§4.3.2), en de referentie
+van het PV (optioneel een upload). De app noteert **wie** het besluit registreerde en **wanneer**.
+Ze stelt niet vast dat het bestuur werkelijk zo besliste; daarvoor is het PV.
+
+- **Goedkeuring**: het dossier gaat naar `APPROVED`, in dezelfde transactie als de reservering
+  (§5.5).
+- **Weigering**: het dossier gaat naar `REFUSED`. Er komt geen SELL-rij en geen
+  registerinschrijving. Het lid krijgt een e-mail met de grond en de motivering.
 
 Open vraag 9 gaat over het vier-ogenprincipe (voorbereider ≠ registrerende bestuurder).
 
@@ -609,7 +751,8 @@ de gewone AV van het volgende boekjaar:
 
 1. **Uittredingen (6:120 §2)**: aantal leden dat uittrad; per klasse het aantal aandelen; het
    betaalde bedrag; andere modaliteiten (waarderingsmethode, gebruikt netto-actief, opgeschorte
-   bedragen); het aantal geweigerde verzoeken met de redenen.
+   bedragen); het aantal geweigerde verzoeken met de redenen, gegroepeerd per statutaire grond uit
+   de `BoardApprovalRequest`-rijen (§4.3.2). Geweigerde toetredingen staan niet in dit verslag.
 2. **Uitsluitingen**: aantal, per klasse, bedrag, orgaan. (Niet letterlijk gevraagd door 6:123,
    maar wel door het bouwverzoek.)
 3. **Van rechtswege**: aantal per type, bedrag.
@@ -642,7 +785,16 @@ Dit ontwerp gaat ervan uit dat `t3/register-holdings-as-of` gemerged is, met:
   2. een nieuw `RegisterSourceType` `EXIT_PAYOUT`: een `ExitPayout` met status `PAID` wordt
      `REPAYMENT`; status `REVERSED` geeft een `CORRECTION`;
   3. [AANNAME] een gewone SELL zonder `memberExitId` boekt het register ook als `WITHDRAWAL`, want
-     de huidige verkoop is een terugname door de coöp.
+     de huidige verkoop is een terugname door de coöp;
+  4. **geen registerinschrijving voor een verzoek in afwachting** (besluit Q1, §4.3): de sync
+     schrijft alleen op goedkeuring. Concreet: een `Registration` in `PENDING` (wacht op bestuur
+     of admin) of `CANCELLED` (geweigerd) geeft nooit een `ISSUE`, ook niet als er toch een
+     `Payment` aan hangt (bv. uit een migratie of import). Een `MemberExit` in `PENDING_BOARD` of
+     `REFUSED` heeft geen SELL-rijen en geeft dus niets. Een test op #292 bewaakt beide gevallen.
+
+Punt 4 volgt vandaag al grotendeels uit de code: een `Payment` kan alleen op `PENDING_PAYMENT` of
+`ACTIVE` (`payments.service.ts:36`), en `ISSUE` ontstaat bij de eerste betaling. De expliciete
+regel maakt het onafhankelijk van die volgorde.
 
 De `RegisterSyncService` op die branch is nog een stub. Deze afspraken moeten in
 `docs/register/holdings-as-of.md` op die branch komen, vóór de bouw.
@@ -656,6 +808,12 @@ memberExitRequestsEnabled Boolean   @default(false)
 fiscalYearStartMonth      Int       @default(1)
 firstFiscalYearEnd        DateTime? @db.Date
 incorporationDate         DateTime? @db.Date
+boardApprovalForExit      Boolean   @default(false)   // §4.3; vraagt statutoryExitEnabled
+boardApprovalForJoin      Boolean   @default(false)   // §4.3.3; los van de exit-module
+
+// BankTransaction: nieuwe velden (terugbetaling na een geweigerde toetreding, §4.3.3)
+refundedAt DateTime? @db.Date
+refundNote String?
 
 // Shareholder: nieuw veld
 isFounder Boolean @default(false)
@@ -670,10 +828,13 @@ enum ExitPayoutRowStatus { PLANNED PAID CANCELLED REVERSED }          // op éé
 enum ExitSignalType   { DEATH BANKRUPTCY MANIFEST_INSOLVENCY LIQUIDATION INCAPACITY LOSS_OF_QUALIFICATION }
 enum ExitSignalStatus { OPEN EXIT_OPENED TRANSFERRED_TO_HEIR DISMISSED }
 enum PayoutBatchStatus { DRAFT APPROVED BLOCKED CLOSED }
+enum BoardApprovalKind   { EXIT JOIN }
+enum BoardApprovalStatus { PENDING APPROVED REFUSED WITHDRAWN REVERSED }
+// WITHDRAWN: lid trok in; REVERSED: besluit gecorrigeerd door de system admin
 
 model CoopExitPolicy {       // 1-op-1 met Coop; velden zoals §4.2
   coopId            String  @id
-  // ... venster, uitwerking, betaaltermijn, goedkeuring, plafond, uitsluiting,
+  // ... venster, uitwerking, betaaltermijn, weigeringsgronden, plafond, uitsluiting,
   //     van rechtswege, overlijden, AV-verslag
   withdrawalRules   Json    // 1 of 2 regels, gevalideerd met een zod-schema
   statutesReference String?
@@ -696,8 +857,8 @@ model MemberExit {
   effectiveDate    DateTime? @db.Date
   decisionBody     String?          // BOARD | GENERAL_MEETING
   decisionDate     DateTime? @db.Date
-  decisionOutcome  String?          // APPROVED | REFUSED | EXCLUDED | NOT_EXCLUDED
-  reasonCategory   String?          // gegroepeerd in het AV-verslag
+  decisionOutcome  String?          // EXCLUDED | NOT_EXCLUDED; uittreding: zie BoardApprovalRequest
+  reasonCategory   String?          // uitsluiting; gegroepeerd in het AV-verslag
   decisionDetail   Json?            // vrije reden, PV-referentie, resolutionId; PII
   navStatementId   String?
   valuationMethod  String?
@@ -718,6 +879,30 @@ model MemberExit {
   @@index([coopId, status])
   @@index([coopId, fiscalYearStart])
   @@index([shareholderId])
+}
+
+model BoardApprovalRequest { // §4.3: bestuursgoedkeuringswachtrij voor uittreden en toetreden
+  id                String              @id @default(cuid())
+  coopId            String
+  kind              BoardApprovalKind
+  memberExitId      String?             // kind = EXIT
+  registrationId    String?             // kind = JOIN
+  status            BoardApprovalStatus @default(PENDING)
+  submittedAt       DateTime  @default(now())
+  submittedByUserId String?             // leeg als het lid zelf indiende (toetreding)
+  decisionDate      DateTime? @db.Date  // datum van het bestuursbesluit
+  decisionRef       String?             // PV-referentie
+  minutesDocumentId String?             // optionele PV-upload
+  reasonCategories  String[]            // EXIT + REFUSED: verplicht, uit exitRefusalGrounds;
+                                        // JOIN: optioneel tot open vraag 28 beslist is
+  refusalReason     String?             // bij REFUSED verplicht; vrije motivering; PII
+  decidedByUserId   String?             // wie het besluit registreerde (canRecordBoardDecisions)
+  decidedAt         DateTime?           // wanneer het geregistreerd werd
+
+  @@index([coopId, status, kind])
+  // plus in de migratie: UNIQUE (memberExitId) en UNIQUE (registrationId), elk
+  // WHERE status = 'PENDING'; CHECK (precies één van memberExitId, registrationId is gevuld,
+  // passend bij kind) en CHECK (status <> 'REFUSED' OR "refusalReason" IS NOT NULL)
 }
 
 model MemberExitEvent {      // alleen toevoegen; tijdlijn voor alle soorten
@@ -810,15 +995,22 @@ schema. `MemberExitEvent` en `NetAssetValueStatement` krijgen dezelfde append-on
 `register_entries`. Eén gewone Prisma-migratie voegt alles toe, zodat de migraties het schema
 exact blijven opleveren (zie #283). Er is geen backfill: zonder vlag is er niets om te vullen.
 
+Een besluit in `BoardApprovalRequest` wijzigt niet meer: de update naar `APPROVED` of `REFUSED` is
+voorwaardelijk (`where status = PENDING`, anders `409`). Een fout besluit herstelt de system admin
+met een verplichte reden, zoals de correctie in §5.5: de rij gaat naar `REVERSED`, het onderwerp
+terug naar zijn wachtstatus (`PENDING_BOARD` of `PENDING`), en er komt een nieuwe rij in `PENDING`.
+Een goedkeuring waarop al een reservering of betaling volgde, draai je eerst daar terug. Bij het aanzetten van `boardApprovalForJoin`
+blijven bestaande inschrijvingen in `PENDING` bij de admin; alleen nieuwe gaan naar de wachtrij.
+
 ### 11.3 Rechten
 
 Twee nieuwe permissies in `CoopPermissions`, standaard **uit** op elke rol (zoals
 `canViewVolunteers` en `canManageChargeCards`):
 
-| Permissie                 | Mag                                                                                                                                                                                     |
-| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `canManageMemberExits`    | Dossiers bekijken en voorbereiden, verzoeken registreren, uitsluitingsstappen vastleggen, netto-actief invoeren, batches samenstellen, betaald markeren, signalen afsluiten, AV-verslag |
-| `canRecordBoardDecisions` | Bestuursbesluiten registreren: goedkeuring/weigering, uitsluitingsbesluit (als het orgaan het bestuur is), bevestiging netto-actief, uitkeringstest op een batch                        |
+| Permissie                 | Mag                                                                                                                                                                                                      |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `canManageMemberExits`    | Dossiers bekijken en voorbereiden, verzoeken registreren, uitsluitingsstappen vastleggen, netto-actief invoeren, batches samenstellen, betaald markeren, signalen afsluiten, AV-verslag                  |
+| `canRecordBoardDecisions` | Bestuursbesluiten registreren: goedkeuring/weigering in de wachtrij (uittreden en toetreden), uitsluitingsbesluit (als het orgaan het bestuur is), bevestiging netto-actief, uitkeringstest op een batch |
 
 Instellingen (`CoopExitPolicy`, vlaggen) vragen `canManageSettings`. Persoonsgegevens in dossiers
 worden gemaskeerd zonder `canViewPII`, met de bestaande `mask-pii`-helpers. `SYSTEM_ADMIN` heeft
@@ -845,7 +1037,10 @@ schrijfacties):
 | `GET exits`, `GET exits/:id`                                                         | `canManageMemberExits`                                                |
 | `POST exits` (verzoek per brief/e-mail, of uitsluitingsdossier)                      | `canManageMemberExits`                                                |
 | `POST exits/:id/events` (typed DTO per stap)                                         | `canManageMemberExits`                                                |
-| `POST exits/:id/decision`                                                            | `canRecordBoardDecisions` (of koppeling met `Resolution` bij AV)      |
+| `POST exits/:id/decision` (uitsluiting)                                              | `canRecordBoardDecisions` (of koppeling met `Resolution` bij AV)      |
+| `GET board-approvals?kind=&status=`, `GET board-approvals/:id`                       | `canRecordBoardDecisions` of `canManageMemberExits`                   |
+| `POST board-approvals/:id/decision` (uittreden en toetreden, §4.3)                   | `canRecordBoardDecisions`                                             |
+| `POST board-approvals/:id/reverse` (correctie)                                       | alleen `SYSTEM_ADMIN`                                                 |
 | `POST exits/:id/effective`, `POST exits/:id/cancel`                                  | `canManageMemberExits`                                                |
 | `GET`/`POST nav-statements`, `POST nav-statements/:id/confirm`                       | invoer: `canManageMemberExits`; bevestigen: `canRecordBoardDecisions` |
 | `POST payout-batches`, `GET payout-batches/:id`, `GET payout-batches/:id/export.csv` | `canManageMemberExits`                                                |
@@ -856,7 +1051,8 @@ schrijfacties):
 | `GET reports/exits?fiscalYear=&format=`                                              | `canManageMemberExits` of `canViewReports`                            |
 | `GET exits/:id/letters/:kind.pdf`                                                    | `canManageMemberExits`                                                |
 
-Alle routes geven `404` als de vlag uit staat, zoals de vrijwilligersmodule. Elke service-methode
+Alle routes geven `404` als de vlag uit staat, zoals de vrijwilligersmodule. De `board-approvals`-routes
+geven `404` als `boardApprovalForExit` en `boardApprovalForJoin` allebei uit staan. Elke service-methode
 neemt `coopId` als eerste parameter en zoekt met `{ id, coopId }`.
 
 MCP: niet in v1. Later eerst leestools (`list_member_exits`, `get_member_exit`,
@@ -886,12 +1082,19 @@ De wettelijke tekst in die templates moet juridisch nagelezen worden (open vraag
 - **AV-verslag**: boekjaar kiezen, voorbeeld, export, toevoegen aan vergadering.
 - **Instellingen → Statuten: uittreding & uitsluiting**: de policy uit §4.2, met per veld de
   wettelijke default en een uitleg.
+- **Instellingen → Bestuursgoedkeuring**: de twee toggles uit §4.3 met een uitleg per toggle. Deze
+  kaart staat er ook zonder `statutoryExitEnabled`; `boardApprovalForExit` is dan grijs.
 
 **Bestuur** (gebruikers met `canRecordBoardDecisions`):
 
-- Een lijst "Te registreren besluiten": dossiers in `PENDING_BOARD`, uitsluitingen klaar voor
-  besluit, onbevestigd netto-actief, batches zonder uitkeringstest.
+- **Bestuursgoedkeuringswachtrij** (§4.3): `BoardApprovalRequest`-rijen in `PENDING`, met een
+  filter op soort (uittreden, toetreden). Per verzoek: lid of kandidaat-lid (gemaskeerd zonder
+  `canViewPII`), klasse, aantal, bedrag, datum van indiening, controles. Knoppen goedkeuren en
+  weigeren. Weigeren vraagt een grond en een motivering.
+- Een lijst "Andere te registreren besluiten": uitsluitingen klaar voor besluit, onbevestigd
+  netto-actief, batches zonder uitkeringstest.
 - Elk besluit: datum, uitkomst, reden, PV-referentie, optioneel PV-upload.
+- Het menu-item verschijnt als minstens één toggle of `statutoryExitEnabled` aan staat.
 
 ---
 
@@ -903,6 +1106,8 @@ De wettelijke tekst in die templates moet juridisch nagelezen worden (open vraag
   `Shareholder`, `ShareClass`, `Meeting`/`Resolution` en `ShareTransfer` worden gecontroleerd op
   dezelfde `coopId` voor ze gebruikt worden.
 - `ExitPayout`-rijen dragen zelf `coopId`; een batch kan alleen dossiers van dezelfde coöp bevatten.
+- `BoardApprovalRequest` draagt zelf `coopId`; het onderwerp (`MemberExit` of `Registration`) moet
+  dezelfde `coopId` hebben. Elk besluit zoekt met `{ id, coopId }`.
 - Lidroutes gaan via `canActForShareholder`; een lid kan geen dossier van een ander lid of een
   andere coöp lezen.
 
@@ -934,7 +1139,8 @@ opmerkingen, verslag van de hoorzitting, overlijdens- en faillissementsfeiten, b
 
 - Nieuwe namespace `memberExit` in `apps/web/messages/{nl,fr,de,en}.json`.
 - E-mails aan het lid (ontvangst, besluit, uitwerking, uitbetaald, opgeschort) en aan admins in de
-  vier talen, met de bestaande taalfallback van de e-mailmodule.
+  vier talen; voor de toetreding ook "wacht op goedkeuring", "goedgekeurd, hier zijn de
+  betaalgegevens" en "geweigerd, met reden", met de bestaande taalfallback van de e-mailmodule.
 - PDF-templates in de vier talen. Juridische termen volgen de officiële NL-, FR- en DE-versie van
   het WVV (bv. uittreding / démission / Austritt; uitsluiting / exclusion / Ausschluss)
   [AANNAME: termen nakijken in de Duitse vertaling op Justel].
@@ -958,6 +1164,11 @@ Unit (`*.spec.ts`, gemockte Prisma):
    `WITHDRAWAL_ONLY`.
 8. Vlag uit: elke nieuwe route geeft `404`, `sell-request` werkt zoals vandaag.
 9. PII-scrubbing van de nieuwe sleutels, en `rejectionReason` blijft leesbaar.
+10. Bestuursgoedkeuring (§4.3): toggle uit geeft geen wachtrijrij (uittreding naar `APPROVED`,
+    toetreding volgens `requiresApproval`); toggle aan geeft `PENDING_BOARD` of `PENDING` plus één
+    `BoardApprovalRequest`; weigeren zonder reden of zonder statutaire grond (uittreding) geeft
+    `400`; generieke `approve`/`reject` op een inschrijving in de wachtrij geeft `409`; een tweede
+    besluit op dezelfde rij geeft `409`; de registratiepagina en ontvangstmail tonen geen OGM.
 
 DB-tests (`*.db.spec.ts`, echte Postgres):
 
@@ -975,24 +1186,39 @@ DB-tests (`*.db.spec.ts`, echte Postgres):
    wijzigen; een batch met een dossier-ID van coöp B wordt geweigerd en schrijft niets; een lid
    van coöp A ziet geen dossiers van coöp B; het AV-verslag van coöp A telt niets van coöp B.
 6. AV-verslag over een boekjaar dat niet op 1 januari begint.
+7. Wachtrij en register: een toetreding in de wachtrij met een (geïmporteerde) `Payment` geeft
+   geen `ISSUE`; na goedkeuring en betaling wel. Een geweigerde toetreding geeft nooit een
+   registerinschrijving en de bankimport toont de waarschuwing "manueel terugbetalen". Een
+   uittreding in `PENDING_BOARD` heeft geen SELL-rij en geen `WITHDRAWAL`.
+8. Tenant-isolatie van de wachtrij: een besluit op een `BoardApprovalRequest` van coöp B via de
+   routes van coöp A geeft `404` en schrijft niets.
 
-E2E (Playwright): lid dient een verzoek in → admin legt voor → bestuur keurt goed → admin zet
-`EFFECTIVE` → batch → uitkeringstest → betaald → lid ziet `PAID`.
+E2E (Playwright): lid dient een verzoek in (groene controles, toggle aan) → bestuur keurt goed → admin zet
+`EFFECTIVE` → batch → uitkeringstest → betaald → lid ziet `PAID`. Tweede scenario: kandidaat-lid
+schrijft in met `boardApprovalForJoin` aan → ziet geen OGM → bestuur keurt goed → lid krijgt de
+betaalmail → betaling → lid is `ACTIVE`.
 
 ### 12.5 Gefaseerd bouwplan
 
 Voorwaarde: het formele register is gemerged, met de afspraak uit §11.1. Dagen zijn
 ontwikkeldagen (bouw, tests, i18n, PR), zonder wachttijd op juridische antwoorden of review.
 
-| Fase | Inhoud                                                                                                                                                                                                        | Dagen     |
-| ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
-| 1    | Schema en migratie, vlaggen, boekjaar, `isFounder`, `CoopExitPolicy` + instellingenpagina, permissies, scrub-sleutels                                                                                         | 2-3       |
-| 2    | Uittreding: eligibility, lidportaal, admin-registratie, bestuursbesluit, reservering en `EFFECTIVE` met SELL-rijen, eigenaarschapsregel, correctie, registersync, kapitaalrapporten uit het register, e-mails | 4-5       |
-| 3    | Netto-actief, waardering, `ExitPayout` en batch, uitkeringstest, opschorting, dividendwaarschuwing, manueel betaald, CSV                                                                                      | 2-3       |
-| 4    | Uitsluiting: dossier, tijdlijn, termijnen, PDF-brieven, koppeling AV-resolutie                                                                                                                                | 2-3       |
-| 5    | Signalen van rechtswege, takenlijst, begunstigde, samenspel met erfenisoverdracht                                                                                                                             | 1-2       |
-| 6    | AV-verslag (JSON/CSV/PDF), toevoegen aan vergadering, docs                                                                                                                                                    | 1         |
-|      | **Totaal**                                                                                                                                                                                                    | **11-16** |
+| Fase | Inhoud                                                                                                                                                                                                                                           | Dagen         |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------- |
+| 1    | Schema en migratie, vlaggen, boekjaar, `isFounder`, `CoopExitPolicy` + instellingenpagina, permissies, scrub-sleutels, `BoardApprovalRequest` + toggles                                                                                          | 2-3           |
+| 2    | Uittreding: eligibility, lidportaal, admin-registratie, bestuursgoedkeuringswachtrij (service, routes, UI), reservering en `EFFECTIVE` met SELL-rijen, eigenaarschapsregel, correctie, registersync, kapitaalrapporten uit het register, e-mails | 4,5-5,5       |
+| 3    | Netto-actief, waardering, `ExitPayout` en batch, uitkeringstest, opschorting, dividendwaarschuwing, manueel betaald, CSV                                                                                                                         | 2-3           |
+| 4    | Uitsluiting: dossier, tijdlijn, termijnen, PDF-brieven, koppeling AV-resolutie                                                                                                                                                                   | 2-3           |
+| 5    | Signalen van rechtswege, takenlijst, begunstigde, samenspel met erfenisoverdracht                                                                                                                                                                | 1-2           |
+| 6    | AV-verslag (JSON/CSV/PDF), toevoegen aan vergadering, docs                                                                                                                                                                                       | 1             |
+| 7    | Toetreding met bestuursgoedkeuring (§4.3.3): inschrijving naar de wachtrij, `409` op generieke goedkeuring, registratiepagina en mails zonder OGM tot goedkeuring, weigering met reden, waarschuwing bij ontvangen betaling, tests en E2E        | 2-3           |
+|      | **Totaal**                                                                                                                                                                                                                                       | **14,5-20,5** |
+
+Fase 2 kreeg 0,5 dag extra voor de wachtrij. Het schema van de wachtrij in fase 1 past in de
+bestaande marge. Fase 7 is de toetredingstoggle: **2 tot 3 extra dagen**. Ze hangt alleen af van
+fase 1 en de wachtrij uit fase 2, niet van de uittredingsfasen 3 tot 6, en kan dus vroeg komen.
+Samen is de extra scope van het Q1-besluit 2,5 tot 3,5 dagen. De vorige versie vermeldde 11-16
+dagen, maar de fasen telden toen al op tot 12-17; het nieuwe totaal is 14,5-20,5.
 
 Elke fase is een eigen PR, achter de vlaggen. Fasen 1 tot 3 samen leveren een bruikbare
 uittreding voor een coöp als Bronsgroen, met manuele uitbetaling. Fasen 4 tot 6 kunnen in een
@@ -1010,11 +1236,13 @@ waardering), gedeeltelijke goedkeuring van een batch, MCP-tools.
 
 Juridisch en statutair (Wouter, bestuur Bronsgroen, eventueel notaris of Febecoop):
 
-1. **Goedkeuring door het bestuur.** Bronsgroen art. 13 laat uittreden toe "mits het
-   bestuursorgaan hiermee akkoord gaat" en laat weigering toe bij verplichtingen of risico voor het
-   voortbestaan. Art. 6:120 §1 geeft het recht "niettegenstaande andersluidende statutaire
-   bepaling". Modelleren we dit als een vrije goedkeuring, of als een weigering die alleen op de
-   statutaire gronden kan?
+1. ~~**Goedkeuring door het bestuur.**~~ **Beslist (2026-11-29, Wouter).** Bestuursakkoord voor
+   uittreden en toetreden is een per-coöp optie met twee toggles, `boardApprovalForExit` en
+   `boardApprovalForJoin`, standaard uit. Aan: het verzoek gaat naar de
+   bestuursgoedkeuringswachtrij en de registerinschrijving volgt pas na goedkeuring. Uit: het
+   verzoek volgt de statuten automatisch. Uitwerking in §4.3. **Resterende juridische nuance:**
+   6:120 §1 blijft dwingend. Een weigering van een uittreding kan dus alleen op statutaire gronden,
+   met een verplichte reden (§4.3.2). Dat bevestigt best een jurist.
 2. **Terugneming en uittreding bij Bronsgroen.** Art. 12 (terugneming van een deel, na 5 jaar vanaf
    1 januari na inschrijving, eerste semester, bestuur beslist) en art. 13 (uittreding, vanaf het
    zesde jaar na de laatste inschrijving). Zijn dat twee regimes van één 6:120-uittreding? Welke
@@ -1082,6 +1310,18 @@ Product en verslag:
 25. **Moment van uitwerking.** Klopt onze lezing dat de aandelen vernietigd zijn (en stemrecht en
     dividend vervallen) op de datum van uitwerking, ook als de betaling opgeschort is? En geldt bij
     uitsluiting de datum van het besluit, of de datum van de kennisgeving?
+
+Bestuursgoedkeuring (na het besluit over vraag 1):
+
+26. **Bijkomende aankopen.** `boardApprovalForJoin` geldt in dit ontwerp alleen voor de eerste
+    inschrijving (toetreding). Moeten bijkomende aandelen van een bestaand lid ook naar de
+    wachtrij, of volstaat `requiresApproval` daarvoor?
+27. **Terugbetaling na weigering.** Een betaling die toch binnenkwam voor een geweigerde
+    toetreding betaalt de coöp manueel terug. Moet de app die terugbetaling verder opvolgen (eigen
+    status, bewijsstuk, later pain.001), of volstaat een notitie op de bankimporttransactie?
+28. **Toetredingsvoorwaarden.** Moet de weigering van een toetreding, net als bij uittreding, een
+    grond uit een statutaire lijst kiezen (bv. Bronsgroen art. 8 en het huishoudelijk reglement)?
+    Hoe vrij is het bestuur hier bij een erkende coöperatie?
 
 ---
 

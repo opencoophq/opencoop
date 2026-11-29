@@ -19,7 +19,7 @@ original SemVer-style tags.
 
 ### Docs
 
-- **Design: statutory withdrawal and exclusion (WVV 6:120-6:123).** `docs/design/withdrawal-exclusion.md` proposes how a member withdraws or is excluded at the cooperative's expense: a per-coop policy for the statutory options (window, all or part, minimum term, valuation, competent body), admin-entered net asset value confirmed by a board decision, a board confirmation of the distribution tests before any payout, a step-by-step exclusion file, signals instead of automatic ipso jure exits, manual payout in v1, and register entries on the formal register. Design only: no code, no schema change. Every feature stays behind per-coop flags that default to off. The document ends with 25 open legal and product questions.
+- **Design: statutory withdrawal and exclusion (WVV 6:120-6:123).** `docs/design/withdrawal-exclusion.md` proposes how a member withdraws or is excluded at the cooperative's expense: a per-coop policy for the statutory options (window, all or part, minimum term, valuation, competent body), admin-entered net asset value confirmed by a board decision, a board confirmation of the distribution tests before any payout, a step-by-step exclusion file, signals instead of automatic ipso jure exits, manual payout in v1, and register entries on the formal register. Design only: no code, no schema change. Every feature stays behind per-coop flags that default to off. Board approval (open question 1, decided 2026-11-29) is two per-coop toggles, one for exit and one for joining, both off by default: when on, the request waits in one board approval queue and the register entry follows only on approval. The document ends with 28 legal and product questions, one of them decided.
 
 ### Fixed
 
