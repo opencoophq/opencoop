@@ -32,7 +32,9 @@ Options:
 - `includeFormerMembers` — also return members with 0 shares on `asOf` who held shares
   before. Default `false`.
 
-Types are in `apps/api/src/modules/register/register.types.ts`. Money is a number in euros,
+Types are in `apps/api/src/modules/register/register.types.ts`. `RegisterSyncOptions.lockTimeoutMs`
+(sync only, not a read option) bounds the wait for the per-coop register lock; the live hook
+uses it, see "Write policy" in formal-register.md. Money is a number in euros,
 rounded to cents.
 
 ## Which entries count
@@ -148,12 +150,20 @@ Differences from the assumed contract:
 1. A COMPLETED SELL with `memberExitId` (a wave 2 column) becomes `WITHDRAWAL` or
    `EXCLUSION` according to `MemberExit.kind`. `IPSO_JURE` and `LOSS_OF_QUALIFICATION` are
    written as `WITHDRAWAL` (uittreding), with the kind in `note`.
-   - **Divergence from the design:** `paidInAmount` is the paid-in capital on the cancelled
-     shares (quantity × price of the sold lot), not the SELL's `totalAmount`. `amount` holds
-     the exit value (`totalAmount`). The two differ when the value follows the net assets,
-     and the register must show both: capital that leaves, and the value paid.
+   - `paidInAmount` is the paid-in capital that lapses with the cancelled shares. For an
+     exit SELL that is the SELL's `totalAmount`: the design (§5.5) sets `pricePerShare` to
+     the BUY price and `totalAmount` to the paid-in amount that lapses. `amount` holds the
+     same `totalAmount`. For a fully paid lot this equals quantity × price of the sold lot,
+     the rule for a plain SELL today. It is lower when the exit cancels shares that are not
+     fully paid; quantity × price would then remove more capital than was paid in.
+   - The exit value (`MemberExit.amountDue`, which can follow the net assets) is **not** on
+     the `WITHDRAWAL` / `EXCLUSION` entry. It reaches the register as `REPAYMENT` entries
+     (next item).
    - For such a SELL, payments on the SELL row do not produce `REPAYMENT`; the payouts come
-     from `ExitPayout` (next item), so nothing is counted twice.
+     from `ExitPayout`, so nothing is counted twice.
+   - An earlier version of this section said `paidInAmount` = quantity × lot price and
+     `amount` = exit value. That read `totalAmount` as the exit value, which the design does
+     not do. Corrected on 2026-11-29 in the review of PR #292.
 2. `RegisterSourceType.EXIT_PAYOUT` exists already (enum value only; no tables). An
    `ExitPayout` row with status `PAID` becomes a `REPAYMENT` (effective date: payment day,
    `lotId` empty, `groupId` = `memberExitId`). A `PAID` row that later becomes `REVERSED`
@@ -163,5 +173,35 @@ Differences from the assumed contract:
 4. A transfer of shares stays `TRANSFER`, also for an heir after death; death itself is not
    a register act yet (`deceasedAt` comes from `shareholders`).
 
+5. The reconciliation (`countOperationalHoldings` in `register-derive.ts`) subtracts
+   quantity × lot price for every COMPLETED SELL. Wave 2 must give it the same exit rule as
+   item 1 (`totalAmount` for a SELL with `memberExitId`), or an exit of a partly paid lot
+   shows a permanent mismatch.
+6. A registration that waits for board approval (the per-coop approval toggles for joining
+   and leaving) writes nothing. Only a BUY in ACTIVE or COMPLETED and a SELL in COMPLETED
+   produce entries, so the entry appears after approval. Wave 2 must keep that: an exit
+   SELL stays `PENDING` until the exit takes effect.
+
 The derivation code is built so that these rules are one extra branch in
 `register-derive.ts`, with no schema change.
+
+### Capital reports: one source, never two
+
+Paid-in capital changes with three entry types only: `PAYMENT` (+ `amount`), `TRANSFER`
+(moves `paidInAmount`), and `WITHDRAWAL` / `EXCLUSION` (− `paidInAmount`, on the effective
+date). A `REPAYMENT` never changes capital: on the effective date the capital is gone and
+the coop owes the former member; the `REPAYMENT` settles that debt.
+
+A capital report therefore uses one of two sources, and never mixes them:
+
+- the register: paid-in capital from `getHoldingsAsOf` with `includeFormerMembers: true` (a
+  former member can keep paid-in capital, for example an overpayment); or
+- the payments, as `apps/api/src/modules/admin/reports.service.ts` does today: payments on BUY rows minus payments on
+  SELL rows.
+
+Mixing them is wrong in both directions. Subtracting `WITHDRAWAL.paidInAmount` and also
+the `REPAYMENT` / `ExitPayout` amounts counts an exit twice. Using payments for an exit
+SELL, which has no payment, keeps capital that is no longer there. Wave 2 moves the
+capital statement and the annual overview to the register for every coop with an
+initialised register, not per feature flag, so plain sales and statutory exits are counted
+by the same rule.

@@ -160,7 +160,10 @@ function pairTransferBuys(registrations: SourceRegistration[]): Map<string, stri
  * that leave the member; `repaidBySellPayments` says whether payments on the SELL row
  * become REPAYMENT entries. Wave 2 adds one branch here: a SELL with `memberExitId`
  * becomes WITHDRAWAL or EXCLUSION by MemberExit.kind, with repaidBySellPayments false
- * (payouts then come from EXIT_PAYOUT rows). Amount and paid-in stay as below.
+ * (payouts then come from EXIT_PAYOUT rows). For that SELL, amount and paidInAmount are
+ * both its totalAmount (the paid-in capital that lapses), not quantity x lot price: an
+ * exit can cancel shares that are not fully paid. See "Agreements with wave 2" in
+ * docs/register/holdings-as-of.md.
  */
 type SellKind =
   | { entryType: 'TRANSFER'; repaidBySellPayments: false }
@@ -216,7 +219,9 @@ export function deriveRegisterEntries(
       const kind = classifySell(r);
       const isTransfer = kind.entryType === 'TRANSFER';
       // amount = the SELL's value (totalAmount); paidInAmount = capital on the
-      // cancelled or moved shares (quantity x sold-lot price).
+      // cancelled or moved shares (quantity x sold-lot price). That is the paid-in
+      // capital because only fully paid shares can be sold or transferred
+      // (RegistrationsService.getAvailableShares).
       out.push({
         ...base(r),
         entryType: kind.entryType,

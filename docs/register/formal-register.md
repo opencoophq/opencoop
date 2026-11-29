@@ -75,7 +75,8 @@ sync appends a `CORRECTION` of the old entry and a new entry with `sourceRevisio
 The same code runs in four places, so it is idempotent:
 
 1. **Live**: after each operation that changes holdings, outside that operation's
-   transaction. A failure is logged and does not change the operation's result.
+   transaction. A failure is logged and does not change the operation's result (see
+   Write policy).
 2. **Nightly catch-up**: syncs every initialised coop and fills anything a live write
    missed (`origin = BACKFILL`).
 3. **Before an extract**: the same catch-up sync, so an extract is never stale.
@@ -87,6 +88,36 @@ the extract endpoint answers `409 Conflict` for it. `Coop.formalRegisterEnabled`
 `false`) only controls whether the new screens, reports and PDF extracts are shown. It can
 be turned on only for an initialised register: before that, a settings save that turns it on
 answers `409 Conflict` and saves nothing. Turning it off is always allowed.
+
+### Write policy
+
+The register is a derived log. An operation (payment, purchase, sale, transfer) never
+depends on it:
+
+- **After the commit, not inside it.** The live sync runs after the operation's own
+  transaction. A register failure cannot roll back or fail a payment or a registration.
+  Writing in the same transaction was rejected: the correction cap or a trigger error
+  would then block payments.
+- **Bounded wait.** The live sync gives up when the coop's register lock is not free
+  within 5 seconds (`LIVE_LOCK_TIMEOUT_MS`), for example while the nightly job or an
+  extract holds it. That write then returns without a register entry. The limit is per
+  write: a bank import that books many payments while the lock is held waits up to 5
+  seconds for each of them.
+- **Retry.** A skipped or failed live sync is retried by the nightly catch-up and by the
+  sync that runs before every extract. Until then the register lacks that entry; an
+  extract never does. The entry's `effectiveDate` comes from the source row, so a late
+  write changes only `recordedAt` and the sequence number.
+- **Only after the backfill.** A coop without entries gets no live write and no nightly
+  write. There are no gaps in the numbering: the backfill writes the whole history in
+  one transaction, and the insert trigger accepts only `previous + 1`.
+- **Independent of the feature flag.** Once initialised, the register is written whether
+  `formalRegisterEnabled` is on or off. Turning the flag off and on again leaves no hole.
+- **Nothing before approval.** A registration in `PENDING` or `PENDING_PAYMENT`, and a
+  SELL that is not `COMPLETED`, produce no entry.
+
+A new coop, and a coop that had no registration at the time of the backfill, has no
+entries and is therefore not initialised. An operator runs the backfill for it once it has
+its first paid registration. See the open questions.
 
 ### Correction cap
 
@@ -145,6 +176,40 @@ pnpm --filter @opencoop/api register:backfill -- --coop <slug> --dry-run
   only, no personal data.
 - Exit code: 0 when every coop is in order; 1 on an error, a broken chain or a mismatch; 2
   on bad arguments.
+
+## Migration and rollback
+
+Migration `20261129120000_formal_share_register` is additive: two new tables, five enum
+types, three trigger functions, and the column `coops.formalRegisterEnabled` (constant
+default, no table rewrite). It changes and deletes no existing row. The triggers are on the
+two new tables only, so existing writes are not affected. The new tables are empty at
+deploy time, so the foreign keys validate at once.
+
+Once a coop is backfilled, a shareholder or share class with register entries cannot be
+deleted (foreign key without cascade). The application deletes neither today.
+
+Rollback, in this order:
+
+1. Turn `formalRegisterEnabled` off for every coop. The screens disappear; the register
+   stays.
+2. Deploy the previous application version. It ignores the new tables and the new column.
+3. Only if the tables must go: `DROP TABLE "register_extracts", "register_entries"`, drop
+   the functions `register_reject_update`, `register_entries_reject_delete` and
+   `register_entries_check_insert`, drop the five `Register*` enum types, drop the column
+   `coops.formalRegisterEnabled`, and delete the migration's row from `_prisma_migrations`.
+   This loses the register and the extract log. The source rows are untouched, so a later
+   backfill rebuilds the entries, with new sequence numbers and new hashes.
+
+## Tests
+
+The `*.db.spec.ts` suites test the triggers, the numbering under concurrency, tenant
+checks and the backfill against a real PostgreSQL. They run only when `TEST_DATABASE_URL`
+is set. The CI test job does not set it, so CI skips them. Run them locally before a
+change to this module or its migration:
+
+```bash
+TEST_DATABASE_URL=postgresql://… pnpm --filter @opencoop/api exec jest src/modules/register
+```
 
 ## Hash chain format
 
@@ -225,4 +290,12 @@ must not depend on the subscription.
    register. Until that is settled, extracts are generated by admins only.
 5. Statutory transfer restrictions on the extract: free text per coop, not built yet.
 6. Retention of `register_extracts`: how long to keep the rows, and their personal data in
-   `content`. A decision for the board and the DPO.
+   `content`. A decision for the board and the DPO. A full extract holds the names of all
+   members and is not removed when one member is erased.
+7. Initialisation marker: a register counts as initialised when it has at least one entry.
+   A coop without paid registrations can therefore not be initialised, and every new coop
+   needs a manual backfill later. An explicit `Coop.registerInitialisedAt` (set by the
+   backfill, and at creation for a new coop) would remove that step. Additive schema
+   change; not built.
+8. The database suites do not run in CI (see Tests). Adding a PostgreSQL service to the CI
+   test job is a CI change and needs a decision.
