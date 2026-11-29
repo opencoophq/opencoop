@@ -138,6 +138,12 @@ export interface RegisterSyncOptions {
    * against a mapping bug mass-reversing the register. Default 50.
    */
   maxCorrections?: number;
+  /**
+   * Give up when the per-coop register lock is not free within this time
+   * (milliseconds, a whole number of at least 1). The transaction fails and nothing
+   * is written. Default: wait for the lock.
+   */
+  lockTimeoutMs?: number;
 }
 
 export interface RegisterSyncResult {

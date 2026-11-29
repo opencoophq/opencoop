@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import { PrismaClient, RegistrationStatus } from '@opencoop/database';
 import { PrismaService } from '../../prisma/prisma.service';
 import {
@@ -8,10 +9,15 @@ import {
   describeDb,
 } from '../../test-utils/test-db';
 import { HoldingsAsOfService } from './holdings-as-of.service';
+import { toRegisterDay } from './register-dates';
 import { RegisterSyncService } from './register-sync.service';
+import { ChainedEntryInput, insertChainedEntries } from './register-test-utils';
 
 const at = (iso: string) => new Date(`${iso}T10:00:00.000Z`);
 const day = (iso: string) => new Date(`${iso}T00:00:00.000Z`);
+const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+const HASH_A = 'a'.repeat(64);
+const HASH_B = 'b'.repeat(64);
 
 describeDb('RegisterSyncService (database)', () => {
   let prisma: PrismaClient;
@@ -417,6 +423,352 @@ describeDb('RegisterSyncService (database)', () => {
       corrected: 0,
     });
     expect(await service.verifyChain(coopId)).toBeNull();
+  });
+
+  it('reconciles a former member who keeps paid-in capital after selling every share', async () => {
+    const { coopId, classId } = await newCoop();
+    const sh = (await createTestShareholder(prisma, coopId)).id;
+    const lot = await buy(coopId, classId, sh, 10, at('2024-01-10'));
+    // 25 more than the 250 the shares cost
+    await payment(coopId, lot.id, 275, at('2024-01-15'));
+    const sell = await prisma.registration.create({
+      data: {
+        coopId,
+        shareholderId: sh,
+        shareClassId: classId,
+        type: 'SELL',
+        status: 'COMPLETED',
+        quantity: 10,
+        pricePerShare: 25,
+        totalAmount: 250,
+        registerDate: at('2024-03-01'),
+        processedAt: at('2024-03-05'),
+        sellsRegistrationId: lot.id,
+      },
+    });
+    await payment(coopId, sell.id, 250, at('2024-03-10'));
+    await service.syncCoop(coopId, 'BACKFILL');
+
+    const register = await holdings.getHoldingsAsOf(coopId, toRegisterDay(new Date()), {
+      includeFormerMembers: true,
+    });
+    expect(register.members).toEqual([
+      expect.objectContaining({
+        shareholderId: sh,
+        isMember: false,
+        totalShares: 0,
+        totalPaidInAmount: 25,
+        memberSince: null,
+      }),
+    ]);
+
+    const report = await service.reconcile(coopId);
+    expect(report.mismatchedShareholderIds).toEqual([]);
+    expect(report).toMatchObject({ ok: true, expectedMembers: 0, registerMembers: 0 });
+    expect(report.classes).toEqual([
+      expect.objectContaining({
+        expectedShares: 0,
+        registerShares: 0,
+        expectedPaidIn: 25,
+        registerPaidIn: 25,
+      }),
+    ]);
+  });
+
+  it('a live sync gives up when the coop lock is held; the next one fills the gap', async () => {
+    const { coopId, classId } = await newCoop();
+    const sh = (await createTestShareholder(prisma, coopId)).id;
+    const lot = await buy(coopId, classId, sh, 10, at('2024-01-10'));
+    await service.syncCoop(coopId, 'BACKFILL');
+    expect(await prisma.registerEntry.count({ where: { coopId } })).toBe(1);
+
+    // A second connection plays the coop-wide sync: it holds the lock until released.
+    const other = createTestPrisma();
+    let release: () => void = () => undefined;
+    const released = new Promise<void>((resolve) => (release = resolve));
+    let markLocked: () => void = () => undefined;
+    const locked = new Promise<void>((resolve) => (markLocked = resolve));
+    const holder = other.$transaction(
+      async (tx) => {
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`register:${coopId}`}::text, 0))`;
+        markLocked();
+        await released;
+      },
+      { timeout: 60_000, maxWait: 10_000 },
+    );
+    const error = jest
+      .spyOn((service as unknown as { logger: Logger }).logger, 'error')
+      .mockImplementation(() => undefined);
+
+    try {
+      await Promise.race([locked, holder]);
+      const paid = await payment(coopId, lot.id, 250, at('2024-01-15'));
+
+      const started = Date.now();
+      const outcome = await Promise.race([
+        service.syncAfterOperation(coopId, [sh], { lockTimeoutMs: 300 }).then(() => 'returned'),
+        sleep(3000).then(() => 'still waiting for the lock'),
+      ]);
+      expect(outcome).toBe('returned');
+      expect(Date.now() - started).toBeLessThan(3000);
+      expect(error).toHaveBeenCalledTimes(1);
+      expect(error.mock.calls[0][0]).toContain(`coop ${coopId}, shareholder ${sh}`);
+      expect(await prisma.registerEntry.count({ where: { coopId } })).toBe(1);
+
+      release();
+      await holder;
+
+      await service.syncAfterOperation(coopId, [sh]);
+      expect(error).toHaveBeenCalledTimes(1);
+      const entries = await prisma.registerEntry.findMany({
+        where: { coopId },
+        orderBy: { sequenceNumber: 'asc' },
+      });
+      expect(entries.map((e) => [e.sequenceNumber, e.entryType, e.sourceId, e.origin])).toEqual([
+        [1, 'ISSUE', lot.id, 'BACKFILL'],
+        [2, 'PAYMENT', paid.id, 'LIVE'],
+      ]);
+      expect(await service.verifyChain(coopId)).toBeNull();
+    } finally {
+      release();
+      await holder.catch(() => undefined);
+      await other.$disconnect();
+      error.mockRestore();
+    }
+  });
+
+  it('syncs two coops at the same time: each gets 1..n and a valid chain', async () => {
+    const a = await newCoop();
+    const b = await newCoop();
+    const fill = async (coop: { coopId: string; classId: string }, members: number) => {
+      for (let i = 0; i < members; i += 1) {
+        const sh = (await createTestShareholder(prisma, coop.coopId)).id;
+        const r = await buy(coop.coopId, coop.classId, sh, 1 + i, at(`2024-01-${10 + i}`));
+        await payment(coop.coopId, r.id, (1 + i) * 25, at(`2024-02-${10 + i}`));
+      }
+    };
+    await fill(a, 4);
+    await fill(b, 3);
+
+    const [resultA, resultB] = await Promise.all([
+      service.syncCoop(a.coopId, 'BACKFILL'),
+      service.syncCoop(b.coopId, 'BACKFILL'),
+    ]);
+    expect(resultA).toMatchObject({ appended: 8, corrected: 0, lastSequenceNumber: 8 });
+    expect(resultB).toMatchObject({ appended: 6, corrected: 0, lastSequenceNumber: 6 });
+
+    for (const [coop, count] of [
+      [a, 8],
+      [b, 6],
+    ] as const) {
+      const entries = await prisma.registerEntry.findMany({
+        where: { coopId: coop.coopId },
+        orderBy: { sequenceNumber: 'asc' },
+        select: { sequenceNumber: true },
+      });
+      expect(entries.map((e) => e.sequenceNumber)).toEqual(
+        Array.from({ length: count }, (_, i) => i + 1),
+      );
+      expect(await service.verifyChain(coop.coopId)).toBeNull();
+    }
+  });
+
+  describe('database integrity rules', () => {
+    let coopId: string;
+    let classId: string;
+    let alice: string;
+    let bob: string;
+    let other: { coopId: string; classId: string; shareholderId: string };
+
+    /** A valid ISSUE for alice; a test overrides the field it wants to break. */
+    const issue = (overrides: Partial<ChainedEntryInput> = {}): ChainedEntryInput => ({
+      entryType: 'ISSUE',
+      effectiveDate: day('2024-01-10'),
+      shareholderId: alice,
+      shareClassId: classId,
+      quantity: 1,
+      ...overrides,
+    });
+    const count = (id: string) => prisma.registerEntry.count({ where: { coopId: id } });
+
+    beforeAll(async () => {
+      ({ coopId, classId } = await newCoop());
+      alice = (await createTestShareholder(prisma, coopId)).id;
+      bob = (await createTestShareholder(prisma, coopId)).id;
+      const b = await newCoop();
+      other = { ...b, shareholderId: (await createTestShareholder(prisma, b.coopId)).id };
+    });
+
+    it('rejects a first entry that does not start at sequence 1', async () => {
+      await expect(
+        prisma.registerEntry.create({
+          data: {
+            ...issue(),
+            coopId,
+            sequenceNumber: 2,
+            previousHash: null,
+            entryHash: HASH_A,
+            recordedAt: at('2024-01-10'),
+            actorType: 'SYSTEM',
+            origin: 'LIVE',
+            sourceType: 'MANUAL',
+          },
+        }),
+      ).rejects.toThrow(/must have sequence 1 and no previousHash/);
+      expect(await count(coopId)).toBe(0);
+    });
+
+    it('rejects a shareholder, a counterparty and a share class of another coop', async () => {
+      await expect(
+        insertChainedEntries(prisma, coopId, [issue({ shareholderId: other.shareholderId })]),
+      ).rejects.toThrow(/shareholder \S+ does not belong to coop/);
+      await expect(
+        insertChainedEntries(prisma, coopId, [
+          issue({ entryType: 'TRANSFER', counterpartyShareholderId: other.shareholderId }),
+        ]),
+      ).rejects.toThrow(/counterparty \S+ does not belong to coop/);
+      await expect(
+        insertChainedEntries(prisma, coopId, [issue({ shareClassId: other.classId })]),
+      ).rejects.toThrow(/share class \S+ does not belong to coop/);
+      expect(await count(coopId)).toBe(0);
+    });
+
+    it('rejects a sequence gap, a wrong previousHash and an earlier recordedAt', async () => {
+      const [first] = await insertChainedEntries(prisma, coopId, [issue()]);
+      const next = {
+        ...issue(),
+        coopId,
+        sequenceNumber: 2,
+        previousHash: first.entryHash,
+        entryHash: HASH_A,
+        recordedAt: new Date(first.recordedAt.getTime() + 1000),
+        actorType: 'SYSTEM' as const,
+        origin: 'LIVE' as const,
+        sourceType: 'MANUAL' as const,
+      };
+
+      await expect(
+        prisma.registerEntry.create({ data: { ...next, sequenceNumber: 3 } }),
+      ).rejects.toThrow(/register sequence 3 for coop \S+ must be 2/);
+      await expect(
+        prisma.registerEntry.create({ data: { ...next, previousHash: HASH_B } }),
+      ).rejects.toThrow(/does not link to the previous entryHash/);
+      await expect(
+        prisma.registerEntry.create({ data: { ...next, previousHash: null } }),
+      ).rejects.toThrow(/does not link to the previous entryHash/);
+      await expect(
+        prisma.registerEntry.create({
+          data: { ...next, recordedAt: new Date(first.recordedAt.getTime() - 1) },
+        }),
+      ).rejects.toThrow(/is recorded before the previous entry/);
+      expect(await count(coopId)).toBe(1);
+
+      // the same row with the right values is accepted, so each rejection had one cause
+      await prisma.registerEntry.create({ data: next });
+      expect(await count(coopId)).toBe(2);
+    });
+
+    it('rejects a CORRECTION of another coop, of a CORRECTION, and a second one', async () => {
+      const [foreign] = await insertChainedEntries(prisma, other.coopId, [
+        issue({ shareholderId: other.shareholderId, shareClassId: other.classId }),
+      ]);
+      const correction = (correctsEntryId: string) =>
+        issue({ entryType: 'CORRECTION', quantity: 0, correctsEntryId });
+
+      await expect(insertChainedEntries(prisma, coopId, [correction(foreign.id)])).rejects.toThrow(
+        /correction target \S+ is not an entry of coop/,
+      );
+      await expect(
+        insertChainedEntries(prisma, coopId, [correction('no-such-entry')]),
+      ).rejects.toThrow(/correction target \S+ is not an entry of coop/);
+
+      const before = await count(coopId);
+      const [target] = await insertChainedEntries(prisma, coopId, [issue()]);
+      const [first] = await insertChainedEntries(prisma, coopId, [correction(target.id)]);
+      await expect(insertChainedEntries(prisma, coopId, [correction(first.id)])).rejects.toThrow(
+        /a CORRECTION entry cannot itself be corrected/,
+      );
+      await expect(
+        insertChainedEntries(prisma, coopId, [correction(target.id)]),
+      ).rejects.toMatchObject({ code: 'P2002' });
+      expect(await count(coopId)).toBe(before + 2);
+    });
+
+    it('enforces the CHECK constraints on entries', async () => {
+      const before = await count(coopId);
+      const parties = /register_entries_transfer_parties_check/;
+      await expect(
+        insertChainedEntries(prisma, coopId, [issue({ entryType: 'TRANSFER' })]),
+      ).rejects.toThrow(parties);
+      await expect(
+        insertChainedEntries(prisma, coopId, [issue({ counterpartyShareholderId: bob })]),
+      ).rejects.toThrow(parties);
+      await expect(
+        insertChainedEntries(prisma, coopId, [
+          issue({ entryType: 'TRANSFER', counterpartyShareholderId: alice }),
+        ]),
+      ).rejects.toThrow(parties);
+      await expect(insertChainedEntries(prisma, coopId, [issue({ quantity: -1 })])).rejects.toThrow(
+        /register_entries_non_negative_check/,
+      );
+      await expect(
+        insertChainedEntries(prisma, coopId, [issue({ actorType: 'USER' })]),
+      ).rejects.toThrow(/register_entries_actor_check/);
+      await expect(
+        insertChainedEntries(prisma, coopId, [issue({ actorUserId: 'user-1' })]),
+      ).rejects.toThrow(/register_entries_actor_check/);
+      await expect(
+        insertChainedEntries(prisma, coopId, [issue({ entryType: 'CORRECTION' })]),
+      ).rejects.toThrow(/register_entries_correction_target_check/);
+      expect(await count(coopId)).toBe(before);
+
+      // the valid forms of the same rows are accepted
+      await insertChainedEntries(prisma, coopId, [
+        issue({ entryType: 'TRANSFER', counterpartyShareholderId: bob }),
+        issue({ actorType: 'USER', actorUserId: 'user-1' }),
+      ]);
+      expect(await count(coopId)).toBe(before + 2);
+    });
+
+    it('register_extracts: no UPDATE, scope matches shareholderId, DELETE is allowed', async () => {
+      const base = {
+        coopId,
+        asOf: day('2024-12-31'),
+        language: 'nl',
+        content: { members: [] },
+        contentHash: HASH_A,
+        lastSequenceNumber: 0,
+      };
+      const full = await prisma.registerExtract.create({ data: { ...base, scope: 'FULL' } });
+      const member = await prisma.registerExtract.create({
+        data: { ...base, scope: 'MEMBER', shareholderId: alice },
+      });
+
+      await expect(
+        prisma.registerExtract.update({ where: { id: full.id }, data: { language: 'fr' } }),
+      ).rejects.toThrow(/register_extracts is append-only/);
+      await expect(
+        prisma.$executeRaw`UPDATE "register_extracts" SET "contentHash" = ${HASH_B} WHERE "id" = ${member.id}`,
+      ).rejects.toThrow(/register_extracts is append-only/);
+      expect(
+        await prisma.registerExtract.findUniqueOrThrow({ where: { id: full.id } }),
+      ).toMatchObject({ language: 'nl', contentHash: HASH_A });
+
+      const scope = /register_extracts_scope_check/;
+      await expect(
+        prisma.registerExtract.create({ data: { ...base, scope: 'MEMBER' } }),
+      ).rejects.toThrow(scope);
+      await expect(
+        prisma.registerExtract.create({ data: { ...base, scope: 'FULL', shareholderId: alice } }),
+      ).rejects.toThrow(scope);
+      await expect(
+        prisma.registerExtract.create({ data: { ...base, scope: 'FULL', contentHash: 'ABC' } }),
+      ).rejects.toThrow(/register_extracts_hash_check/);
+
+      await prisma.registerExtract.delete({ where: { id: full.id } });
+      await prisma.registerExtract.delete({ where: { id: member.id } });
+      expect(await prisma.registerExtract.count({ where: { coopId } })).toBe(0);
+    });
   });
 
   it('deleting the coop cascades its register entries', async () => {

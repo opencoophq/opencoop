@@ -1,4 +1,4 @@
-import { RegisterSyncService } from './register-sync.service';
+import { LIVE_LOCK_TIMEOUT_MS, RegisterSyncService } from './register-sync.service';
 
 describe('RegisterSyncService.syncAfterOperation', () => {
   it('syncs each distinct member once with origin LIVE and never throws', async () => {
@@ -6,7 +6,8 @@ describe('RegisterSyncService.syncAfterOperation', () => {
     const service = new RegisterSyncService(prisma as any, {} as any);
     const error = jest.spyOn((service as any).logger, 'error').mockImplementation(() => undefined);
     const calls: string[] = [];
-    jest.spyOn(service, 'syncShareholder').mockImplementation(async (coopId, id, origin) => {
+    const sync = jest.spyOn(service, 'syncShareholder');
+    sync.mockImplementation(async (coopId, id, origin) => {
       calls.push(`${coopId}:${id}:${origin}`);
       if (id === 'bad') throw new Error('trigger said no');
       return { coopId, appended: 0, corrected: 0, lastSequenceNumber: 0, dryRun: false };
@@ -19,6 +20,33 @@ describe('RegisterSyncService.syncAfterOperation', () => {
     expect(calls).toEqual(['c1:a:LIVE', 'c1:bad:LIVE', 'c1:b:LIVE']);
     expect(error).toHaveBeenCalledTimes(1);
     expect(error.mock.calls[0][0]).toContain('coop c1, shareholder bad');
+    // every live sync has a bounded lock wait
+    expect(sync.mock.calls.map((c) => c[3])).toEqual([
+      { lockTimeoutMs: LIVE_LOCK_TIMEOUT_MS },
+      { lockTimeoutMs: LIVE_LOCK_TIMEOUT_MS },
+      { lockTimeoutMs: LIVE_LOCK_TIMEOUT_MS },
+    ]);
+    expect(LIVE_LOCK_TIMEOUT_MS).toBe(5000);
+  });
+
+  it('passes a lock timeout override on, and never throws when the lock is not free', async () => {
+    const prisma = { registerEntry: { findFirst: jest.fn().mockResolvedValue({ id: 'e1' }) } };
+    const service = new RegisterSyncService(prisma as any, {} as any);
+    const error = jest.spyOn((service as any).logger, 'error').mockImplementation(() => undefined);
+    const sync = jest
+      .spyOn(service, 'syncShareholder')
+      .mockRejectedValue(new Error('canceling statement due to lock timeout'));
+
+    await expect(
+      service.syncAfterOperation('c1', ['a', 'b'], { lockTimeoutMs: 300 }),
+    ).resolves.toBeUndefined();
+
+    expect(sync.mock.calls).toEqual([
+      ['c1', 'a', 'LIVE', { lockTimeoutMs: 300 }],
+      ['c1', 'b', 'LIVE', { lockTimeoutMs: 300 }],
+    ]);
+    expect(error).toHaveBeenCalledTimes(2);
+    expect(error.mock.calls[1][0]).toContain('coop c1, shareholder b');
   });
 
   it('writes nothing for a coop without entries: only the explicit backfill starts a register', async () => {
@@ -58,4 +86,47 @@ describe('RegisterSyncService.syncAfterOperation', () => {
     await service.syncAfterOperation('c1', []);
     expect(prisma.registerEntry.findFirst).not.toHaveBeenCalled();
   });
+});
+
+describe('RegisterSyncService lock timeout', () => {
+  /** A transaction that records its raw statements; the member is not in the coop. */
+  function setup() {
+    const statements: string[] = [];
+    const tx = {
+      $executeRaw: jest.fn(async (strings: TemplateStringsArray, ...values: unknown[]) => {
+        statements.push(`${strings.join('?')} <- ${JSON.stringify(values)}`);
+        return 1;
+      }),
+      registerEntry: { findFirst: jest.fn().mockResolvedValue(null) },
+      shareholder: { findFirst: jest.fn().mockResolvedValue(null) },
+    };
+    const prisma = { $transaction: jest.fn(async (fn: (t: typeof tx) => unknown) => fn(tx)) };
+    const service = new RegisterSyncService(prisma as any, {} as any);
+    return { statements, prisma, service };
+  }
+
+  it('sets a transaction-local lock_timeout before it takes the coop lock', async () => {
+    const { statements, service } = setup();
+    await service.syncShareholder('c1', 'a', 'LIVE', { lockTimeoutMs: 300.9 });
+    expect(statements).toHaveLength(2);
+    expect(statements[0]).toContain("set_config('lock_timeout', ?, true)");
+    expect(statements[0]).toContain('["300ms"]');
+    expect(statements[1]).toContain('pg_advisory_xact_lock');
+  });
+
+  it('sets no lock_timeout without the option: the sync waits for the lock', async () => {
+    const { statements, service } = setup();
+    await service.syncShareholder('c1', 'a', 'LIVE');
+    expect(statements).toHaveLength(1);
+    expect(statements[0]).toContain('pg_advisory_xact_lock');
+  });
+
+  it.each([0, -5, 0.4, Number.NaN, Number.POSITIVE_INFINITY])(
+    'refuses lockTimeoutMs %p before it opens a transaction',
+    async (lockTimeoutMs) => {
+      const { prisma, service } = setup();
+      await expect(service.syncCoop('c1', 'LIVE', { lockTimeoutMs })).rejects.toThrow(RangeError);
+      expect(prisma.$transaction).not.toHaveBeenCalled();
+    },
+  );
 });

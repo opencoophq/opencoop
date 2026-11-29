@@ -29,6 +29,13 @@ type Tx = Prisma.TransactionClient;
 const SYNC_TIMEOUT_MS = 10 * 60 * 1000;
 /** Waiting for a pooled connection; the advisory lock wait itself counts toward the timeout. */
 const SYNC_MAX_WAIT_MS = 60 * 1000;
+/**
+ * How long a live hook waits for the per-coop lock. The hook runs inside a request
+ * whose business write has already committed, so it must not wait for a coop-wide
+ * sync (nightly, extract, backfill) to finish. A live sync that gives up loses
+ * nothing: the nightly catch-up and the sync before an extract write the entries.
+ */
+export const LIVE_LOCK_TIMEOUT_MS = 5000;
 const INSERT_CHUNK = 1000;
 const VERIFY_CHUNK = 2000;
 
@@ -99,6 +106,9 @@ const centsToDecimal = (cents: number): string => {
  * reads existing entries and source rows, diffs, and appends. The insert trigger
  * requires sequenceNumber = previous + 1 and previousHash = previous entryHash,
  * so numbers are gap-free and never reused.
+ *
+ * Coop-wide syncs wait for the lock. The live hook (syncAfterOperation) waits at
+ * most LIVE_LOCK_TIMEOUT_MS and then skips; a later sync writes what it skipped.
  */
 @Injectable()
 export class RegisterSyncService {
@@ -113,7 +123,8 @@ export class RegisterSyncService {
    * Sync the entries of one member: entries where the member is a party, and entries
    * of source rows that involve the member. Entries outside that scope are never
    * corrected. A shareholder id that is not in this coop writes nothing and returns
-   * zero counts.
+   * zero counts. With opts.lockTimeoutMs the call rejects when the coop lock is not
+   * free in time; without it the call waits.
    */
   async syncShareholder(
     coopId: string,
@@ -124,7 +135,10 @@ export class RegisterSyncService {
     return this.sync(coopId, shareholderId, origin, opts);
   }
 
-  /** Sync a whole coop. Backfill uses origin BACKFILL; new entries get chronological numbers. */
+  /**
+   * Sync a whole coop. Backfill uses origin BACKFILL; new entries get chronological
+   * numbers. Waits for the coop lock unless opts.lockTimeoutMs is set.
+   */
   async syncCoop(
     coopId: string,
     origin: RegisterEntryOrigin,
@@ -138,10 +152,19 @@ export class RegisterSyncService {
    * committed. Never throws; failures are logged (ids only) and the nightly
    * catch-up fills the gap. A coop without entries is skipped: its register starts
    * only with the explicit backfill, which derives everything from the source rows.
+   *
+   * Each member's sync waits at most LIVE_LOCK_TIMEOUT_MS for the coop lock
+   * (opts.lockTimeoutMs overrides it). A lock that is not free in time counts as a
+   * failure: logged, nothing written, filled by the next sync.
    */
-  async syncAfterOperation(coopId: string, shareholderIds: string[]): Promise<void> {
+  async syncAfterOperation(
+    coopId: string,
+    shareholderIds: string[],
+    opts: { lockTimeoutMs?: number } = {},
+  ): Promise<void> {
     const ids = [...new Set((shareholderIds ?? []).filter(Boolean))];
     if (ids.length === 0) return;
+    const lockTimeoutMs = opts.lockTimeoutMs ?? LIVE_LOCK_TIMEOUT_MS;
 
     try {
       const hasEntries = await this.prisma.registerEntry.findFirst({
@@ -160,7 +183,7 @@ export class RegisterSyncService {
 
     for (const shareholderId of ids) {
       try {
-        await this.syncShareholder(coopId, shareholderId, 'LIVE');
+        await this.syncShareholder(coopId, shareholderId, 'LIVE', { lockTimeoutMs });
       } catch (error) {
         const reason = error instanceof Error ? `${error.name}: ${error.message}` : 'unknown error';
         this.logger.error(
@@ -218,7 +241,9 @@ export class RegisterSyncService {
       payments: payments.map((p) => ({ ...p, registrationId: p.registrationId! })),
     });
     const register = await this.holdings.getHoldingsAsOf(coopId, toRegisterDay(new Date()), {
-      includeFormerMembers: false,
+      // A former member can keep paid-in capital (an overpayment) with zero shares.
+      // The operational side counts it, so the register side must list the member too.
+      includeFormerMembers: true,
     });
 
     type Pair = { expShares: number; expPaid: number; regShares: number; regPaid: number };
@@ -306,9 +331,19 @@ export class RegisterSyncService {
   ): Promise<RegisterSyncResult> {
     const dryRun = Boolean(opts.dryRun);
     const maxCorrections = opts.maxCorrections ?? DEFAULT_MAX_CORRECTIONS;
+    const lockTimeoutMs = opts.lockTimeoutMs === undefined ? null : Math.floor(opts.lockTimeoutMs);
+    // 0 would switch the Postgres timeout off, which is the opposite of a short wait.
+    if (lockTimeoutMs !== null && !(Number.isFinite(lockTimeoutMs) && lockTimeoutMs >= 1)) {
+      throw new RangeError('lockTimeoutMs must be a number of at least 1');
+    }
 
     return this.prisma.$transaction(
       async (tx) => {
+        if (lockTimeoutMs !== null) {
+          // Transaction-local: the pooled connection gets its own setting back at commit
+          // or rollback. A lock that stays taken fails the next statement (SQLSTATE 55P03).
+          await tx.$executeRaw`SELECT set_config('lock_timeout', ${`${lockTimeoutMs}ms`}, true)`;
+        }
         // Serialise register writers per coop until commit; read only after the lock.
         await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`register:${coopId}`}::text, 0))`;
 
