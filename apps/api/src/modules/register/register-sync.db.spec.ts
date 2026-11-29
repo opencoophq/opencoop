@@ -628,12 +628,13 @@ describeDb('RegisterSyncService (database)', () => {
 
     try {
       await Promise.race([locked, holder]);
-      // 8 members x 400 ms would be 3.2 s if the lock were taken per member.
+      // 8 members x 1 s would be 8 s if the lock were taken per member. Wide margins keep
+      // this stable on a slow CI runner.
       const started = Date.now();
-      await service.syncAfterOperation(coopId, members, { lockTimeoutMs: 400 });
+      await service.syncAfterOperation(coopId, members, { lockTimeoutMs: 1000 });
       const elapsed = Date.now() - started;
-      expect(elapsed).toBeGreaterThanOrEqual(350);
-      expect(elapsed).toBeLessThan(1500);
+      expect(elapsed).toBeGreaterThanOrEqual(950);
+      expect(elapsed).toBeLessThan(4000);
       expect(error).toHaveBeenCalledTimes(1);
       expect(error.mock.calls[0][0]).toContain(`coop ${coopId}, shareholders ${members[0]}`);
       expect(await prisma.registerEntry.count({ where: { coopId } })).toBe(0);
