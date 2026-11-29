@@ -305,7 +305,12 @@ export class VotingRulesService {
     return { active: true, rules: this.snapshot(prepared, result), rows };
   }
 
-  /** GET :id/resolutions/:resId/votes. 404 when the meeting or resolution is not in this coop. */
+  /**
+   * GET :id/resolutions/:resId/votes. 404 when the meeting or resolution is not in this coop.
+   * Returns votes only for a resolution counted under the rules (it has a snapshot). A
+   * resolution counted without them returns no rows: no route read individual votes back
+   * before this feature, and with the rules off that stays so.
+   */
   async resolutionVotes(
     coopId: string,
     meetingId: string,
@@ -335,9 +340,12 @@ export class VotingRulesService {
     });
     if (!resolution) throw new NotFoundException('Resolution not found');
 
+    const rules = (resolution.votingRules as unknown as VotingRulesSnapshotDto | null) ?? null;
+    if (!rules) return { resolutionId: resolution.id, rules: null, votes: [] };
+
     return {
       resolutionId: resolution.id,
-      rules: (resolution.votingRules as unknown as VotingRulesSnapshotDto | null) ?? null,
+      rules,
       votes: resolution.votes.map((v) => ({
         voteId: v.id,
         shareholderId: v.shareholderId,

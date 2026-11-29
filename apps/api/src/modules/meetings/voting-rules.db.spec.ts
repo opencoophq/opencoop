@@ -336,7 +336,7 @@ describeDb('VotingRulesService (database)', () => {
       where: { id: coopB },
       data: { votingCapEnabled: false, suspendVotesOnUnpaidCall: false },
     });
-    const { resolutionId } = await createMeeting(coopB);
+    const { meetingId, resolutionId } = await createMeeting(coopB);
 
     const resolution = await votes.recordVotes(coopB, resolutionId, [
       { shareholderId: b1, choice: 'FOR' },
@@ -351,5 +351,12 @@ describeDb('VotingRulesService (database)', () => {
     expect(vote).toMatchObject({ weight: 0, rawWeight: null, cappedWeight: null });
     expect(vote.weightReasons).toEqual([]);
     expect(await rules.preview(coopB, meetingB)).toEqual({ active: false, rules: null, rows: [] });
+    // No read-back of who voted what for a resolution counted without the rules: before
+    // this feature no route returned individual votes, and that stays so with the rules off.
+    expect(await rules.resolutionVotes(coopB, meetingId, resolutionId)).toEqual({
+      resolutionId,
+      rules: null,
+      votes: [],
+    });
   });
 });
