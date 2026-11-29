@@ -78,6 +78,7 @@ interface FormState {
   ecoPowerMinThreshold: string;
   volunteersEnabled: boolean;
   formalRegisterEnabled: boolean;
+  capitalExportEnabled: boolean;
   volunteerInterests: string;
   chargeCardsEnabled: boolean;
   chargeCardFee: string;
@@ -124,6 +125,7 @@ interface SettingsResponse {
   ecoPowerMinThreshold: number | null;
   volunteersEnabled: boolean;
   formalRegisterEnabled: boolean;
+  capitalExportEnabled: boolean;
   volunteerInterests: string[] | null;
   chargeCardsEnabled: boolean;
   chargeCardFee: string | null;
@@ -245,6 +247,7 @@ export default function AdminSettingsPage({ mcpUrl }: AdminSettingsPageProps) {
     ecoPowerMinThreshold: '',
     volunteersEnabled: false,
     formalRegisterEnabled: false,
+    capitalExportEnabled: false,
     volunteerInterests: '',
     chargeCardsEnabled: false,
     chargeCardFee: '6.00',
@@ -405,6 +408,7 @@ export default function AdminSettingsPage({ mcpUrl }: AdminSettingsPageProps) {
           chargeCardsEnabled: settings.chargeCardsEnabled || false,
           volunteersEnabled: settings.volunteersEnabled || false,
           formalRegisterEnabled: settings.formalRegisterEnabled || false,
+          capitalExportEnabled: settings.capitalExportEnabled || false,
           volunteerInterests: (settings.volunteerInterests || []).join(', '),
           chargeCardFee:
             settings.chargeCardFee != null ? Number(settings.chargeCardFee).toFixed(2) : '6.00',
@@ -505,6 +509,7 @@ export default function AdminSettingsPage({ mcpUrl }: AdminSettingsPageProps) {
         chargeCardsEnabled: form.chargeCardsEnabled,
         volunteersEnabled: form.volunteersEnabled,
         formalRegisterEnabled: form.formalRegisterEnabled,
+        capitalExportEnabled: form.formalRegisterEnabled && form.capitalExportEnabled,
         volunteerInterests: form.volunteerInterests
           .split(',')
           .map((tag) => tag.trim())
@@ -562,14 +567,28 @@ export default function AdminSettingsPage({ mcpUrl }: AdminSettingsPageProps) {
 
       await api(`/admin/coops/${selectedCoop.id}/settings`, { method: 'PUT', body });
       // Keep the sidebar in step: the register nav item depends on this flag.
-      if (!!selectedCoop.formalRegisterEnabled !== form.formalRegisterEnabled) {
-        setSelectedCoop({ ...selectedCoop, formalRegisterEnabled: form.formalRegisterEnabled });
+      const capitalExportEnabled = form.formalRegisterEnabled && form.capitalExportEnabled;
+      if (
+        !!selectedCoop.formalRegisterEnabled !== form.formalRegisterEnabled ||
+        !!selectedCoop.capitalExportEnabled !== capitalExportEnabled
+      ) {
+        setSelectedCoop({
+          ...selectedCoop,
+          formalRegisterEnabled: form.formalRegisterEnabled,
+          capitalExportEnabled,
+        });
       }
       showMessage(t('admin.settings.saved'));
     } catch (err) {
       // 409: the API refuses to turn on the register before the backfill, and saves nothing.
       const status = (err as { status?: number }).status;
-      if (status === 409 && form.formalRegisterEnabled) {
+      if (status === 409 && form.formalRegisterEnabled && form.capitalExportEnabled) {
+        // Show the server's reason (for example: the register is off).
+        const message = (err as { message?: string }).message;
+        setError(
+          message && message !== 'Request failed' ? message : t('capitalExport.settings.conflict'),
+        );
+      } else if (status === 409 && form.formalRegisterEnabled) {
         setError(t('register.settings.notInitialised'));
       } else {
         setError(t('admin.settings.error'));
@@ -1264,9 +1283,34 @@ export default function AdminSettingsPage({ mcpUrl }: AdminSettingsPageProps) {
               <Checkbox
                 id="formal-register-enabled"
                 checked={form.formalRegisterEnabled}
-                onCheckedChange={(c) => setForm({ ...form, formalRegisterEnabled: !!c })}
+                onCheckedChange={(c) =>
+                  setForm({
+                    ...form,
+                    formalRegisterEnabled: !!c,
+                    capitalExportEnabled: !!c && form.capitalExportEnabled,
+                  })
+                }
               />
               <Label htmlFor="formal-register-enabled">{t('register.settings.enabled')}</Label>
+            </div>
+            <div className="space-y-1">
+              <div className="flex items-center gap-2">
+                <Checkbox
+                  id="capital-export-enabled"
+                  checked={form.formalRegisterEnabled && form.capitalExportEnabled}
+                  disabled={!form.formalRegisterEnabled}
+                  aria-describedby="capital-export-description"
+                  onCheckedChange={(c) => setForm({ ...form, capitalExportEnabled: !!c })}
+                />
+                <Label htmlFor="capital-export-enabled">
+                  {t('capitalExport.settings.enabled')}
+                </Label>
+              </div>
+              <p id="capital-export-description" className="text-sm text-muted-foreground pl-6">
+                {form.formalRegisterEnabled
+                  ? t('capitalExport.settings.description')
+                  : t('capitalExport.settings.needsRegister')}
+              </p>
             </div>
           </CardContent>
         </Card>

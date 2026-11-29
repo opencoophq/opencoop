@@ -1814,7 +1814,38 @@
       "shareholder": "Actionnaire",
       "shareClass": "Catégorie d'actions",
       "qty": "Qté",
-      "amount": "Montant"
+      "amount": "Montant",
+      "dateRule": "Règle de date : le capital souscrit compte à la date d'enregistrement, le capital libéré à la date bancaire du paiement, les cessions et retraits à leur date dans le registre.",
+      "reconciliation": {
+        "title": "Rapprochement avec le registre des parts",
+        "cutoff": "Registre jusqu'à l'inscription n° {n}",
+        "ok": "Rapproché",
+        "difference": "Écart constaté",
+        "okText": "Ouverture + mouvements = clôture, et la clôture correspond aux avoirs par classe de parts.",
+        "differenceText": "La clôture diffère de ouverture + mouvements pour au moins une classe de parts. Les écarts figurent ci-dessous.",
+        "class": "Classe de parts",
+        "row": "Ligne",
+        "opening": "Ouverture",
+        "mutations": "Mouvements",
+        "closing": "Clôture",
+        "difference_row": "Écart",
+        "shares": "Parts",
+        "subscribed": "Souscrit",
+        "paidIn": "Libéré",
+        "total": "Total"
+      },
+      "openingSubscribed": "Capital souscrit d'ouverture",
+      "closingSubscribed": "Capital souscrit de clôture",
+      "openingPaidIn": "Capital libéré d'ouverture",
+      "closingPaidIn": "Capital libéré de clôture",
+      "paidInAmount": "Montant libéré",
+      "export": {
+        "title": "Export pour le comptable",
+        "csvMovements": "CSV (mouvements)",
+        "csvSummary": "CSV (résumé)",
+        "xlsx": "XLSX",
+        "error": "Le téléchargement a échoué. Réessayez."
+      }
     },
     "shareholderRegister": {
       "name": "Nom",
@@ -1864,6 +1895,15 @@
       "registerDate": "Date d'inscription",
       "shareholders": "Actionnaires",
       "details": "Détails des actionnaires"
+    },
+    "registerTypes": {
+      "ISSUE": "Émission",
+      "PAYMENT": "Paiement",
+      "TRANSFER": "Cession",
+      "WITHDRAWAL": "Retrait",
+      "EXCLUSION": "Exclusion",
+      "REPAYMENT": "Remboursement",
+      "CORRECTION": "Correction"
     }
   },
   "feedback": {
@@ -2917,5 +2957,13 @@
     "timeFormat": "Saisissez l'heure au format HH:MM",
     "slugFormat": "Utilisez uniquement des minuscules, des chiffres et des tirets",
     "invalid": "Ce champ n'est pas valide"
+  },
+  "capitalExport": {
+    "settings": {
+      "enabled": "État du capital basé sur le registre et export pour le comptable",
+      "description": "L'état du capital est alors calculé à partir du registre formel des parts avec une seule règle de date, et la page des rapports propose des téléchargements CSV et XLSX pour votre comptable.",
+      "needsRegister": "Activez d'abord le registre formel des parts. L'export du capital en dépend.",
+      "conflict": "L'export du capital n'a pas pu être activé. Le registre formel des parts doit d'abord être activé. Aucun paramètre n'a été enregistré."
+    }
   }
 }
