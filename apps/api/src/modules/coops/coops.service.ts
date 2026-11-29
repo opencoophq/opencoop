@@ -397,6 +397,7 @@ export class CoopsService {
         ecoPowerMinThreshold: true,
         chargeCardsEnabled: true,
         volunteersEnabled: true,
+        formalRegisterEnabled: true,
         volunteerInterests: true,
         chargeCardFee: true,
         chargeCardReplacementFee: true,
