@@ -140,6 +140,27 @@ export class RegisterSyncService {
    */
   async syncAfterOperation(coopId: string, shareholderIds: string[]): Promise<void> {
     const ids = [...new Set((shareholderIds ?? []).filter(Boolean))];
+    if (ids.length === 0) return;
+
+    // A coop without entries was not backfilled yet. Writing one member's history
+    // now would number it before everyone else's, so backfill the whole coop in
+    // chronological order instead. Concurrent callers serialise on the coop lock;
+    // the second one finds nothing left to append.
+    try {
+      const hasEntries = await this.prisma.registerEntry.findFirst({
+        where: { coopId },
+        select: { id: true },
+      });
+      if (!hasEntries) {
+        await this.syncCoop(coopId, 'BACKFILL');
+        return;
+      }
+    } catch (error) {
+      const reason = error instanceof Error ? `${error.name}: ${error.message}` : 'unknown error';
+      this.logger.error(`Register first backfill failed for coop ${coopId}: ${reason}`);
+      return;
+    }
+
     for (const shareholderId of ids) {
       try {
         await this.syncShareholder(coopId, shareholderId, 'LIVE');
