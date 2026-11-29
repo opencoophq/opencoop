@@ -1305,7 +1305,8 @@ enum RegisterEntryOrigin {
 enum RegisterSourceType {
   REGISTRATION // ISSUE (BUY), TRANSFER and WITHDRAWAL (SELL)
   PAYMENT // PAYMENT, REPAYMENT
-  MANUAL // written by a register flow without an operational row (e.g. EXCLUSION)
+  MANUAL // written by a register flow without an operational row
+  EXIT_PAYOUT // reserved for wave 2: ExitPayout PAID -> REPAYMENT, REVERSED -> CORRECTION
 }
 
 model RegisterEntry {

@@ -8,7 +8,7 @@ CREATE TYPE "RegisterActorType" AS ENUM ('USER', 'SYSTEM', 'UNKNOWN_BACKFILL');
 CREATE TYPE "RegisterEntryOrigin" AS ENUM ('LIVE', 'BACKFILL');
 
 -- CreateEnum
-CREATE TYPE "RegisterSourceType" AS ENUM ('REGISTRATION', 'PAYMENT', 'MANUAL');
+CREATE TYPE "RegisterSourceType" AS ENUM ('REGISTRATION', 'PAYMENT', 'MANUAL', 'EXIT_PAYOUT');
 
 -- CreateEnum
 CREATE TYPE "RegisterExtractScope" AS ENUM ('MEMBER', 'FULL');
