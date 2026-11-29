@@ -93,3 +93,15 @@ export function registerErrorKey(status: number | undefined, context: 'load' | '
   if (status === 503) return 'extractUnavailable';
   return context === 'extract' ? 'extractFailed' : 'loadFailed';
 }
+
+/**
+ * Paid-in effect to show on an entry row. A PAYMENT stores its sum in `amount`;
+ * transfers and withdrawals store the paid-in capital they move in `paidInAmount`.
+ */
+export function paidInShown(entry: {
+  entryType: string | null | undefined;
+  amount: unknown;
+  paidInAmount: unknown;
+}): number {
+  return entry.entryType === 'PAYMENT' ? safeNumber(entry.amount) : safeNumber(entry.paidInAmount);
+}

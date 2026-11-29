@@ -5,6 +5,7 @@ import {
   formatRegisterDay,
   isRegisterUninitialised,
   isValidFingerprint,
+  paidInShown,
   registerErrorKey,
   safeNumber,
   todayBrussels,
@@ -77,5 +78,12 @@ describe('share register helpers', () => {
     expect(isRegisterUninitialised(undefined)).toBe(false);
     expect(isRegisterUninitialised({})).toBe(false);
     expect(isRegisterUninitialised({ lastSequenceNumber: Number.NaN })).toBe(false);
+  });
+
+  it('shows the payment amount as paid-in on a PAYMENT entry', () => {
+    expect(paidInShown({ entryType: 'PAYMENT', amount: 250, paidInAmount: 0 })).toBe(250);
+    expect(paidInShown({ entryType: 'TRANSFER', amount: 300, paidInAmount: 200 })).toBe(200);
+    expect(paidInShown({ entryType: 'ISSUE', amount: 500, paidInAmount: 0 })).toBe(0);
+    expect(paidInShown({ entryType: 'PAYMENT', amount: Number.NaN, paidInAmount: 0 })).toBe(0);
   });
 });
