@@ -26,7 +26,6 @@ interface Labels {
     shares: string;
     subscribed: string;
     paidIn: string;
-    exitValue: string;
     repaid: string;
     counterpartyRef: string;
     correctsSequenceNumber: string;
@@ -67,7 +66,6 @@ const LABELS: Record<CapitalExportLocale, Labels> = {
       shares: 'Aandelen',
       subscribed: 'Onderschreven kapitaal',
       paidIn: 'Gestort kapitaal',
-      exitValue: 'Uittredingswaarde',
       repaid: 'Terugbetaald',
       counterpartyRef: 'Lidnummer tegenpartij',
       correctsSequenceNumber: 'Corrigeert registernr.',
@@ -115,7 +113,6 @@ const LABELS: Record<CapitalExportLocale, Labels> = {
       shares: 'Parts',
       subscribed: 'Capital souscrit',
       paidIn: 'Capital libéré',
-      exitValue: 'Valeur de sortie',
       repaid: 'Remboursé',
       counterpartyRef: 'N° de membre contrepartie',
       correctsSequenceNumber: 'Corrige n° registre',
@@ -163,7 +160,6 @@ const LABELS: Record<CapitalExportLocale, Labels> = {
       shares: 'Anteile',
       subscribed: 'Gezeichnetes Kapital',
       paidIn: 'Eingezahltes Kapital',
-      exitValue: 'Austrittswert',
       repaid: 'Zurückgezahlt',
       counterpartyRef: 'Mitgliedsnr. Gegenpartei',
       correctsSequenceNumber: 'Korrigiert Register-Nr.',
@@ -211,7 +207,6 @@ const LABELS: Record<CapitalExportLocale, Labels> = {
       shares: 'Shares',
       subscribed: 'Subscribed',
       paidIn: 'Paid-in',
-      exitValue: 'Exit value',
       repaid: 'Repaid',
       counterpartyRef: 'Counterparty ref',
       correctsSequenceNumber: 'Corrects register no.',
@@ -278,7 +273,6 @@ function movementRows(statement: RegisterCapitalStatement, l: Labels): TableRow[
       c.shares,
       c.subscribed,
       c.paidIn,
-      c.exitValue,
       c.repaid,
       c.counterpartyRef,
       c.correctsSequenceNumber,
@@ -296,7 +290,6 @@ function movementRows(statement: RegisterCapitalStatement, l: Labels): TableRow[
         r.shares,
         money(r.subscribed),
         money(r.paidIn),
-        money(r.exitValue),
         money(r.repaid),
         r.counterpartyMemberRef,
         r.correctsSequenceNumber,
@@ -365,7 +358,7 @@ function summaryRows(
     { bold: true, cells: [s.byType] },
     {
       bold: true,
-      cells: [c.type, s.rows, c.shares, c.subscribed, c.paidIn, c.exitValue, c.repaid],
+      cells: [c.type, s.rows, c.shares, c.subscribed, c.paidIn, c.repaid],
     },
     ...statement.byType.map((t) => ({
       cells: [
@@ -374,7 +367,6 @@ function summaryRows(
         t.shares,
         money(t.subscribed),
         money(t.paidIn),
-        money(t.exitValue),
         money(t.repaid),
       ] as Cell[],
     })),

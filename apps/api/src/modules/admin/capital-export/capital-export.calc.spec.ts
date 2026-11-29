@@ -326,7 +326,6 @@ describe('capital export calc', () => {
         shares: -10,
         subscribed: -100,
         paidIn: -80,
-        exitValue: 70,
         repaid: null,
       }),
       expect.objectContaining({
@@ -334,7 +333,6 @@ describe('capital export calc', () => {
         shares: 0,
         subscribed: 0,
         paidIn: 0,
-        exitValue: null,
         repaid: 70,
       }),
     ]);
@@ -346,7 +344,6 @@ describe('capital export calc', () => {
       paidIn: 0,
     });
     expect(s.byType.find((t) => t.entryType === 'WITHDRAWAL')).toMatchObject({
-      exitValue: 70,
       paidIn: -80,
     });
     expect(s.reconciled).toBe(true);

@@ -666,7 +666,6 @@ describe('ReportsService capital statement with the capital export', () => {
         shares: -4,
         subscribed: -40,
         paidIn: -40,
-        exitValue: null,
         repaid: null,
         counterpartyMemberRef: '2',
         transferReason: 'GIFT',
@@ -683,7 +682,6 @@ describe('ReportsService capital statement with the capital export', () => {
         shares: 4,
         subscribed: 40,
         paidIn: 40,
-        exitValue: null,
         repaid: null,
         counterpartyMemberRef: '1',
         transferReason: 'GIFT',
@@ -777,7 +775,7 @@ describe('ReportsService capital statement with the capital export', () => {
       locale: 'en',
     });
     expect(movements.csv.split('\n')[0]).toBe(
-      'Date,Register no.,Member ref,Class,Type,Shares,Subscribed,Paid-in,Exit value,Repaid,Counterparty ref,Corrects register no.',
+      'Date,Register no.,Member ref,Class,Type,Shares,Subscribed,Paid-in,Repaid,Counterparty ref,Corrects register no.',
     );
     expect(movements.filename).toBe('capital-export-2024-01-01-2024-12-31.csv');
 

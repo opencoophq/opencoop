@@ -36,13 +36,13 @@ leaves.
 
 Every amount is dated by the effective date of its register entry:
 
-| Capital                                | Register entry             | Date                                                    |
-| -------------------------------------- | -------------------------- | ------------------------------------------------------- |
-| Subscribed (geplaatst / onderschreven) | `ISSUE`                    | the registration's `registerDate` (day of subscription) |
-| Paid-in (gestort)                      | `PAYMENT`                  | the bank date of the payment                            |
-| Moved between members                  | `TRANSFER`                 | the date of the transfer                                |
-| Cancelled                              | `WITHDRAWAL` / `EXCLUSION` | the date of the withdrawal or exclusion                 |
-| Paid out                               | `REPAYMENT`                | the payment day (not a capital movement)                |
+| Capital                                | Register entry             | Date                                                                              |
+| -------------------------------------- | -------------------------- | --------------------------------------------------------------------------------- |
+| Subscribed (geplaatst / onderschreven) | `ISSUE`                    | the registration's `registerDate` (day of subscription)                           |
+| Paid-in (gestort)                      | `PAYMENT`                  | the bank date of the payment                                                      |
+| Moved between members                  | `TRANSFER`                 | the date of the transfer                                                          |
+| Cancelled                              | `WITHDRAWAL` / `EXCLUSION` | the date of the withdrawal or exclusion                                           |
+| Paid out (incl. the exit value)        | `REPAYMENT`                | the payment day (not a capital movement: the capital left on the withdrawal date) |
 
 Opening, movements and closing all use this one rule. Days are Europe/Brussels calendar
 days, inclusive.
@@ -98,7 +98,7 @@ The accountant export answers `404` when the setting is off. It needs `canViewRe
 like the other reports. `locale` is `nl` (default), `fr`, `de` or `en`.
 
 Movement columns: date, register number, member reference, class, type, shares,
-subscribed, paid-in, exit value (withdrawal/exclusion), repaid (repayment), counterparty
+subscribed, paid-in, repaid (repayment), counterparty
 reference (transfer), corrected register number (correction). Amounts are signed from the
 member's point of view. The member reference is the member number. The export holds no
 names, e-mail addresses or bank details.
@@ -113,6 +113,16 @@ movement is one row with a register type, signed quantity and signed paid-in amo
 The capital timeline chart is unchanged (payments by bank date, per project).
 
 The MCP tool `get_capital_statement` returns the same JSON, so it follows the setting.
+
+## One source per mode
+
+`docs/register/holdings-as-of.md` ("Capital reports: one source, never two") requires a
+capital report to use either the register or the payments, never both. Each mode here
+uses one source: register mode reads only the register, the old mode only payments.
+That note also plans to move the capital statement to the register for every coop with
+an initialised register, without a setting. This PR keeps a per-coop setting, because
+the wave 2 rules require every new feature behind a setting that is off by default.
+Dropping the setting later is one line in `capitalExportOn`. Decision for Wouter.
 
 ## Not built
 
