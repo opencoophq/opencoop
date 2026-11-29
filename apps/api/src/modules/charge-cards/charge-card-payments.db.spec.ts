@@ -34,7 +34,7 @@ describeDb('charge card payments under concurrency (database)', () => {
     // PaymentsService is registration-only; a card payment must never reach it.
     const payments = { addPayment: jest.fn(() => Promise.reject(new Error('addPayment called for a card'))) };
     matcher = new BankMatchingService(prisma as any, payments as any, ogm);
-    bankImport = new BankImportService(prisma as any, {} as any, {} as any, matcher, ogm);
+    bankImport = new BankImportService(prisma as any, {} as any, {} as any, matcher, ogm, {} as any);
     const email = { sendChargeCardCoopNotice: jest.fn().mockResolvedValue(undefined) };
     cards = new ChargeCardsService(prisma as any, ogm, email as any);
   });

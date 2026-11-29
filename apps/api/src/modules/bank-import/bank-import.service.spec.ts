@@ -12,6 +12,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { RegistrationsService } from '../registrations/registrations.service';
 import { ShareholderStatusService } from '../shareholder-status/shareholder-status.service';
 import { OgmService } from '../ogm/ogm.service';
+import { RegisterSyncService } from '../register/register-sync.service';
 import { generateOgmCode, validateOgmCode } from '@opencoop/shared';
 
 /**
@@ -31,6 +32,7 @@ describe('BankImportService — importCsv OGM matching', () => {
   let prisma: any;
   let registrationsService: any;
   let shareholderStatus: any;
+  let registerSync: { syncAfterOperation: jest.Mock };
   let bankMatchingService: any;
   let ogmService: OgmService;
 
@@ -126,6 +128,7 @@ describe('BankImportService — importCsv OGM matching', () => {
       recompute: jest.fn().mockResolvedValue(null),
       recomputeMany: jest.fn().mockResolvedValue(undefined),
     };
+    registerSync = { syncAfterOperation: jest.fn().mockResolvedValue(undefined) };
 
     const moduleRef = await Test.createTestingModule({
       providers: [
@@ -135,6 +138,7 @@ describe('BankImportService — importCsv OGM matching', () => {
         { provide: RegistrationsService, useValue: registrationsService },
         { provide: ShareholderStatusService, useValue: shareholderStatus },
         { provide: BankMatchingService, useValue: bankMatchingService },
+        { provide: RegisterSyncService, useValue: registerSync },
       ],
     }).compile();
     service = moduleRef.get(BankImportService);
@@ -670,6 +674,10 @@ describe('BankImportService — importCsv OGM matching', () => {
     await service.manualMatch(COOP_ID, 'btx-1', { registrationId: 'reg-1' }, IMPORTER_ID);
 
     expect(shareholderStatus.recompute).toHaveBeenCalledWith('sh-1');
+    expect(registerSync.syncAfterOperation).toHaveBeenCalledWith(COOP_ID, ['sh-1']);
+    expect(registerSync.syncAfterOperation.mock.invocationCallOrder[0]).toBeGreaterThan(
+      prisma.registration.update.mock.invocationCallOrder[0],
+    );
   });
 
   it('rejects a bank transaction from a different coop without creating a payment', async () => {
@@ -683,6 +691,7 @@ describe('BankImportService — importCsv OGM matching', () => {
       where: { id: 'btx-1', coopId: COOP_ID },
     });
     expect(prisma.payment.create).not.toHaveBeenCalled();
+    expect(registerSync.syncAfterOperation).not.toHaveBeenCalled();
   });
 
   it('rejects a registration from a different coop without creating a payment', async () => {
@@ -774,6 +783,8 @@ describe('BankImportService — importCsv OGM matching', () => {
         where: { id: 'btx-1', matchStatus: 'UNMATCHED' },
         data: { matchStatus: 'MANUAL_MATCHED' },
       });
+      // A card fee is not a share operation: the register does not change.
+      expect(registerSync.syncAfterOperation).not.toHaveBeenCalled();
     });
 
     it('marks the card PAID once its payments reach the fee', async () => {

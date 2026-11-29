@@ -13,6 +13,7 @@ import { brusselsDay, parseDay } from '../../common/utils/brussels-day';
 import { AuditService } from '../audit/audit.service';
 import { deriveShareholderStatus } from '../shareholder-status/shareholder-status';
 import { ShareholderStatusService } from '../shareholder-status/shareholder-status.service';
+import { RegisterSyncService } from '../register/register-sync.service';
 import { RegistrationsService } from './registrations.service';
 
 export interface TransferSharesInput {
@@ -134,6 +135,7 @@ export class ShareTransferService {
     private readonly registrations: RegistrationsService,
     private readonly shareholderStatus: ShareholderStatusService,
     private readonly audit: AuditService,
+    private readonly registerSync: RegisterSyncService,
   ) {}
 
   /** Validate and describe a transfer. Writes nothing. */
@@ -197,6 +199,10 @@ export class ShareTransferService {
     }
 
     await this.shareholderStatus.recomputeMany([input.fromShareholderId, input.toShareholderId]);
+    await this.registerSync.syncAfterOperation(input.coopId, [
+      input.fromShareholderId,
+      input.toShareholderId,
+    ]);
     const statuses = await this.statuses(input.fromShareholderId, input.toShareholderId);
 
     return {
@@ -661,8 +667,13 @@ export class ShareTransferService {
       throw new ConflictException('Idempotency key already used for a different transfer');
     }
 
-    // The first call may have committed and then failed before its status recompute.
+    // The first call may have committed and then failed before its status recompute
+    // or its register sync. Both are idempotent.
     await this.shareholderStatus.recomputeMany([
+      transfer.fromShareholderId,
+      transfer.toShareholderId,
+    ]);
+    await this.registerSync.syncAfterOperation(transfer.coopId, [
       transfer.fromShareholderId,
       transfer.toShareholderId,
     ]);

@@ -13,6 +13,7 @@ import { DocumentsService } from '../documents/documents.service';
 import { AdminNotificationsService } from '../admin-notifications/admin-notifications.service';
 import { ShareholderStatusService } from '../shareholder-status/shareholder-status.service';
 import { OgmService } from '../ogm/ogm.service';
+import { RegisterSyncService } from '../register/register-sync.service';
 
 /**
  * Behavioural specs for the registration state machine:
@@ -27,6 +28,7 @@ describe('RegistrationsService — lifecycle', () => {
   let service: RegistrationsService;
   let prisma: any;
   let shareholderStatus: { recompute: jest.Mock; recomputeMany: jest.Mock };
+  let registerSync: { syncAfterOperation: jest.Mock };
 
   beforeEach(async () => {
     prisma = {
@@ -36,7 +38,10 @@ describe('RegistrationsService — lifecycle', () => {
         findUnique: jest.fn(),
         update: jest.fn().mockResolvedValue({}),
       },
-      payment: { create: jest.fn().mockResolvedValue({}) },
+      payment: {
+        create: jest.fn().mockResolvedValue({}),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
       shareholder: {
         findFirst: jest.fn().mockResolvedValue({ id: 'to-sh' }),
         findUnique: jest.fn(),
@@ -49,6 +54,7 @@ describe('RegistrationsService — lifecycle', () => {
       recompute: jest.fn().mockResolvedValue(null),
       recomputeMany: jest.fn().mockResolvedValue(undefined),
     };
+    registerSync = { syncAfterOperation: jest.fn().mockResolvedValue(undefined) };
 
     const moduleRef = await Test.createTestingModule({
       providers: [
@@ -59,6 +65,7 @@ describe('RegistrationsService — lifecycle', () => {
         { provide: AdminNotificationsService, useValue: {} },
         { provide: ShareholderStatusService, useValue: shareholderStatus },
         { provide: OgmService, useValue: { nextOgmCode: jest.fn() } },
+        { provide: RegisterSyncService, useValue: registerSync },
       ],
     }).compile();
     service = moduleRef.get(RegistrationsService);
@@ -100,6 +107,7 @@ describe('RegistrationsService — lifecycle', () => {
       stubFindById({
         id: 'r1',
         coopId: 'c1',
+        shareholderId: 'sh1',
         status: 'PENDING_PAYMENT',
         totalAmount: 100,
         payments: [{ amount: 60 }],
@@ -124,6 +132,12 @@ describe('RegistrationsService — lifecycle', () => {
           where: { id: 'r1' },
           data: expect.objectContaining({ status: 'COMPLETED' }),
         }),
+      );
+      // The register sync runs after the completing transaction, for the registration's member.
+      expect(registerSync.syncAfterOperation).toHaveBeenCalledTimes(1);
+      expect(registerSync.syncAfterOperation).toHaveBeenCalledWith('c1', ['sh1']);
+      expect(registerSync.syncAfterOperation.mock.invocationCallOrder[0]).toBeGreaterThan(
+        prisma.registration.update.mock.invocationCallOrder[0],
       );
     });
 
@@ -194,6 +208,35 @@ describe('RegistrationsService — lifecycle', () => {
       await expect(service.complete('r1', 'user-1')).rejects.toThrow(BadRequestException);
       expect(prisma.payment.create).not.toHaveBeenCalled();
       expect(prisma.registration.update).not.toHaveBeenCalled();
+      expect(registerSync.syncAfterOperation).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('updatePaymentDate', () => {
+    it('moves the payment dates, then syncs the register for the member', async () => {
+      stubFindById({ id: 'r1', coopId: 'c1', shareholderId: 'sh1', status: 'COMPLETED' });
+      const bankDate = new Date('2026-03-01T00:00:00Z');
+
+      await service.updatePaymentDate('r1', 'c1', bankDate);
+
+      expect(prisma.payment.updateMany).toHaveBeenCalledWith({
+        where: { registrationId: 'r1', coopId: 'c1' },
+        data: { bankDate },
+      });
+      expect(registerSync.syncAfterOperation).toHaveBeenCalledWith('c1', ['sh1']);
+      expect(registerSync.syncAfterOperation.mock.invocationCallOrder[0]).toBeGreaterThan(
+        prisma.payment.updateMany.mock.invocationCallOrder[0],
+      );
+    });
+
+    it('does not sync when the registration is not COMPLETED', async () => {
+      stubFindById({ id: 'r1', coopId: 'c1', shareholderId: 'sh1', status: 'ACTIVE' });
+
+      await expect(service.updatePaymentDate('r1', 'c1', new Date())).rejects.toThrow(
+        BadRequestException,
+      );
+      expect(prisma.payment.updateMany).not.toHaveBeenCalled();
+      expect(registerSync.syncAfterOperation).not.toHaveBeenCalled();
     });
   });
 
@@ -303,6 +346,11 @@ describe('RegistrationsService — lifecycle', () => {
       });
 
       expect(shareholderStatus.recomputeMany).toHaveBeenCalledWith(['from-sh', 'to-sh']);
+      expect(registerSync.syncAfterOperation).toHaveBeenCalledWith('coop-1', ['from-sh', 'to-sh']);
+      // After the last write of the transfer transaction.
+      expect(registerSync.syncAfterOperation.mock.invocationCallOrder[0]).toBeGreaterThan(
+        Math.max(...prisma.payment.create.mock.invocationCallOrder),
+      );
       expect(prisma.shareholder.findFirst).toHaveBeenCalledWith({
         where: { id: 'to-sh', coopId: 'coop-1' },
         select: { id: true },
@@ -333,6 +381,7 @@ describe('RegistrationsService — lifecycle', () => {
         }),
       ).rejects.toThrow(NotFoundException);
       expect(prisma.$transaction).not.toHaveBeenCalled();
+      expect(registerSync.syncAfterOperation).not.toHaveBeenCalled();
     });
   });
 });

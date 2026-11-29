@@ -14,6 +14,7 @@ import { AdminNotificationsService } from '../admin-notifications/admin-notifica
 import { resolveShareholderEmail } from '../shareholders/shareholder-email.resolver';
 import { ShareholderStatusService } from '../shareholder-status/shareholder-status.service';
 import { OgmService } from '../ogm/ogm.service';
+import { RegisterSyncService } from '../register/register-sync.service';
 
 @Injectable()
 export class RegistrationsService {
@@ -25,6 +26,7 @@ export class RegistrationsService {
     private adminNotificationsService: AdminNotificationsService,
     private shareholderStatus: ShareholderStatusService,
     private ogm: OgmService,
+    private registerSync: RegisterSyncService,
   ) {}
 
   private readonly defaultInclude = {
@@ -616,6 +618,8 @@ export class RegistrationsService {
     // Generate gift code if this is a gift registration
     await this.onRegistrationCompleted(id);
 
+    await this.registerSync.syncAfterOperation(registration.coopId, [registration.shareholderId]);
+
     return result;
   }
 
@@ -653,6 +657,9 @@ export class RegistrationsService {
       where: { registrationId: id, coopId },
       data: { bankDate },
     });
+
+    // A new payment date corrects the register entries of these payments.
+    await this.registerSync.syncAfterOperation(coopId, [registration.shareholderId]);
 
     return { success: true };
   }
@@ -867,6 +874,10 @@ export class RegistrationsService {
     });
 
     await this.shareholderStatus.recomputeMany([data.fromShareholderId, data.toShareholderId]);
+    await this.registerSync.syncAfterOperation(data.coopId, [
+      data.fromShareholderId,
+      data.toShareholderId,
+    ]);
 
     return transferIn;
   }

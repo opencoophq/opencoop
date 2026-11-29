@@ -12,6 +12,7 @@ import { RegistrationsService } from '../registrations/registrations.service';
 import { ShareholderStatusService } from '../shareholder-status/shareholder-status.service';
 import { PaymentsService } from '../payments/payments.service';
 import { OgmService } from '../ogm/ogm.service';
+import { RegisterSyncService } from '../register/register-sync.service';
 
 describe('bank reconciliation regressions', () => {
   let service: BankImportService;
@@ -147,6 +148,7 @@ describe('bank reconciliation regressions', () => {
         { provide: PaymentsService, useValue: paymentsService },
         { provide: RegistrationsService, useValue: { onRegistrationCompleted: jest.fn() } },
         { provide: ShareholderStatusService, useValue: { recompute: jest.fn(), recomputeMany: jest.fn() } },
+        { provide: RegisterSyncService, useValue: { syncAfterOperation: jest.fn().mockResolvedValue(undefined) } },
       ],
     }).compile();
     service = moduleRef.get(BankImportService);

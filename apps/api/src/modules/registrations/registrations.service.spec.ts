@@ -13,6 +13,7 @@ import { DocumentsService } from '../documents/documents.service';
 import { AdminNotificationsService } from '../admin-notifications/admin-notifications.service';
 import { ShareholderStatusService } from '../shareholder-status/shareholder-status.service';
 import { OgmService } from '../ogm/ogm.service';
+import { RegisterSyncService } from '../register/register-sync.service';
 import { generateOgmCode } from '@opencoop/shared';
 
 describe('RegistrationsService', () => {
@@ -52,6 +53,10 @@ describe('RegistrationsService', () => {
         {
           provide: ShareholderStatusService,
           useValue: { recompute: jest.fn().mockResolvedValue(null), recomputeMany: jest.fn() },
+        },
+        {
+          provide: RegisterSyncService,
+          useValue: { syncAfterOperation: jest.fn().mockResolvedValue(undefined) },
         },
       ],
     }).compile();
