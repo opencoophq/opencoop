@@ -101,6 +101,41 @@ wave 2 work:
    require.
 4. Apply the statutory voting cap on top of that result.
 
+## Dated shareholder report
+
+`GET /admin/coops/:coopId/reports/shareholder-register?date=`, its CSV and PDF exports, and
+the MCP tool `get_shareholder_register` share one implementation:
+`ReportsService.getShareholderRegister`. Each row has `id`, `shareholderNumber`, `name`,
+`type`, `email`, `status`, `shareCount`, `totalValue` and `joinDate`.
+
+**Personal data.** Without `canViewPII`, `name` becomes `Aandeelhouder #<member number>`
+(the last 4 characters of the id when there is no member number), and `email` becomes
+`***` (`null` stays `null`). This is the label `/register` uses. A permission set without
+an explicit `canViewPII: false` sees the data, and `SYSTEM_ADMIN` always sees it, as on the
+shareholder endpoints. The rule applies with and without a date, and with the flag on or
+off. In MCP output the toolkit's central masking also replaces a null `email` with `***`.
+
+**Without a date, or with `formalRegisterEnabled` off**, the report reads the operational
+tables:
+
+- The rows are the shareholders whose status is `ACTIVE` today. A shareholder who left
+  after the date is missing; one who joined after it is listed with `shareCount` 0.
+- `shareCount` counts paid shares: per BUY (ACTIVE or COMPLETED) registered on or before
+  the date, `min(floor(paid / pricePerShare), quantity)`. Sales are not subtracted.
+- `totalValue` is the sum of the payments on those BUYs, whatever the payment date.
+- `joinDate` is the earliest register date of those BUYs, else the record's creation date.
+
+**With a date and `formalRegisterEnabled` on**, the report reads `getHoldingsAsOf` for that
+day (an invalid date answers `400`):
+
+- The rows are the members who hold at least one share on that day, also those who left
+  later. Their status today does not matter, so `status` is always `ACTIVE`.
+- `shareCount` is `totalShares`: the subscribed shares held on that day, paid or not, after
+  transfers and withdrawals.
+- `totalValue` is `totalPaidInAmount`: the paid-in capital on that day. A payment counts
+  from its bank date. Subscribed but unpaid capital is not in the report.
+- `joinDate` is `memberSince`: the start of the membership period that contains the day.
+
 ## Limits
 
 - The service only knows what is in `register_entries`. A coop whose register was not yet

@@ -88,6 +88,8 @@ the extract endpoint answers `409 Conflict` for it. `Coop.formalRegisterEnabled`
 `false`) only controls whether the new screens, reports and PDF extracts are shown. It can
 be turned on only for an initialised register: before that, a settings save that turns it on
 answers `409 Conflict` and saves nothing. Turning it off is always allowed.
+What the flag changes in the dated shareholder report, and how that report masks personal
+data, is in [holdings-as-of.md](holdings-as-of.md#dated-shareholder-report).
 
 ### Write policy
 
