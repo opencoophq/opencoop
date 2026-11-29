@@ -222,7 +222,8 @@ const REGISTER_TEXT: Record<
       'Datumregel: onderschreven kapitaal telt op de registratiedatum, gestort kapitaal op de bankdatum van de betaling, overdrachten en terugnames op hun datum in het register.',
     reconciliation: 'Afstemming met het aandelenregister',
     reconciled: 'Afgestemd: begin + mutaties = eind, en het eind klopt met de stand per klasse.',
-    difference: 'Verschil: het eindsaldo wijkt af van begin + mutaties. Controleer de rijen met een verschil.',
+    difference:
+      'Verschil: het eindsaldo wijkt af van begin + mutaties. Controleer de rijen met een verschil.',
     cutoff: 'Register tot inschrijving nr.',
     rowOpening: 'Begin',
     rowMutations: 'Mutaties',
@@ -264,8 +265,10 @@ const REGISTER_TEXT: Record<
     dateRule:
       'Date rule: subscribed capital counts on the registration date, paid-in capital on the bank date of the payment, transfers and withdrawals on their date in the register.',
     reconciliation: 'Reconciliation with the share register',
-    reconciled: 'Reconciled: opening + mutations = closing, and the closing matches the holdings per class.',
-    difference: 'Difference: the closing differs from opening + mutations. Check the rows with a difference.',
+    reconciled:
+      'Reconciled: opening + mutations = closing, and the closing matches the holdings per class.',
+    difference:
+      'Difference: the closing differs from opening + mutations. Check the rows with a difference.',
     cutoff: 'Register up to entry no.',
     rowOpening: 'Opening',
     rowMutations: 'Mutations',
@@ -307,8 +310,10 @@ const REGISTER_TEXT: Record<
     dateRule:
       "Règle de date : le capital souscrit compte à la date d'enregistrement, le capital libéré à la date bancaire du paiement, les cessions et retraits à leur date dans le registre.",
     reconciliation: 'Rapprochement avec le registre des parts',
-    reconciled: 'Rapproché : ouverture + mouvements = clôture, et la clôture correspond aux avoirs par classe.',
-    difference: 'Écart : la clôture diffère de ouverture + mouvements. Vérifiez les lignes avec un écart.',
+    reconciled:
+      'Rapproché : ouverture + mouvements = clôture, et la clôture correspond aux avoirs par classe.',
+    difference:
+      'Écart : la clôture diffère de ouverture + mouvements. Vérifiez les lignes avec un écart.',
     cutoff: "Registre jusqu'à l'inscription n°",
     rowOpening: 'Ouverture',
     rowMutations: 'Mouvements',
@@ -350,8 +355,10 @@ const REGISTER_TEXT: Record<
     dateRule:
       'Datumsregel: gezeichnetes Kapital zählt am Registrierungsdatum, eingezahltes Kapital am Bankdatum der Zahlung, Übertragungen und Austritte an ihrem Datum im Register.',
     reconciliation: 'Abstimmung mit dem Anteilsregister',
-    reconciled: 'Abgestimmt: Anfang + Bewegungen = Ende, und das Ende entspricht den Beständen je Klasse.',
-    difference: 'Differenz: das Ende weicht von Anfang + Bewegungen ab. Prüfen Sie die Zeilen mit einer Differenz.',
+    reconciled:
+      'Abgestimmt: Anfang + Bewegungen = Ende, und das Ende entspricht den Beständen je Klasse.',
+    difference:
+      'Differenz: das Ende weicht von Anfang + Bewegungen ab. Prüfen Sie die Zeilen mit einer Differenz.',
     cutoff: 'Register bis Eintrag Nr.',
     rowOpening: 'Anfang',
     rowMutations: 'Bewegungen',
@@ -391,7 +398,11 @@ export interface CapitalStatementReportProps {
     quantity: number;
     amount: number;
   }[];
-  capitalTimeline?: { date: string; projects: { projectId: string | null; projectName: string; capital: number }[]; total: number }[];
+  capitalTimeline?: {
+    date: string;
+    projects: { projectId: string | null; projectName: string; capital: number }[];
+    total: number;
+  }[];
   locale?: string;
   /** Present when the capital export is on: register-based types and reconciliation. */
   register?: CapitalStatementRegisterSection;
@@ -410,37 +421,40 @@ export const CapitalStatementReport: React.FC<CapitalStatementReportProps> = ({
 }) => {
   const lang: Lang = locale === 'nl' || locale === 'fr' || locale === 'de' ? locale : 'en';
   const rt = REGISTER_TEXT[lang];
-  const legacyT = locale === 'nl' ? {
-    title: 'Kapitaaloverzicht',
-    period: 'Periode',
-    openingBalance: 'Beginsaldo',
-    closingBalance: 'Eindsaldo',
-    capitalGrowth: 'Kapitaalevolutie per project',
-    movements: 'Kapitaalbewegingen',
-    colDate: 'Datum',
-    colType: 'Type',
-    colShareholder: 'Aandeelhouder',
-    colShareClass: 'Aandelenklasse',
-    colQty: 'Aantal',
-    colAmount: 'Bedrag',
-    generated: 'Gegenereerd op',
-    page: 'Pagina',
-  } : {
-    title: 'Capital Statement',
-    period: 'Period',
-    openingBalance: 'Opening Balance',
-    closingBalance: 'Closing Balance',
-    capitalGrowth: 'Capital Growth by Project',
-    movements: 'Capital Movements',
-    colDate: 'Date',
-    colType: 'Type',
-    colShareholder: 'Shareholder',
-    colShareClass: 'Share Class',
-    colQty: 'Qty',
-    colAmount: 'Amount',
-    generated: 'Generated on',
-    page: 'Page',
-  };
+  const legacyT =
+    locale === 'nl'
+      ? {
+          title: 'Kapitaaloverzicht',
+          period: 'Periode',
+          openingBalance: 'Beginsaldo',
+          closingBalance: 'Eindsaldo',
+          capitalGrowth: 'Kapitaalevolutie per project',
+          movements: 'Kapitaalbewegingen',
+          colDate: 'Datum',
+          colType: 'Type',
+          colShareholder: 'Aandeelhouder',
+          colShareClass: 'Aandelenklasse',
+          colQty: 'Aantal',
+          colAmount: 'Bedrag',
+          generated: 'Gegenereerd op',
+          page: 'Pagina',
+        }
+      : {
+          title: 'Capital Statement',
+          period: 'Period',
+          openingBalance: 'Opening Balance',
+          closingBalance: 'Closing Balance',
+          capitalGrowth: 'Capital Growth by Project',
+          movements: 'Capital Movements',
+          colDate: 'Date',
+          colType: 'Type',
+          colShareholder: 'Shareholder',
+          colShareClass: 'Share Class',
+          colQty: 'Qty',
+          colAmount: 'Amount',
+          generated: 'Generated on',
+          page: 'Page',
+        };
   const t = register ? rt : legacyT;
 
   const registerLocales = { nl: 'nl-BE', en: 'en-US', fr: 'fr-BE', de: 'de-DE' } as const;
@@ -449,7 +463,7 @@ export const CapitalStatementReport: React.FC<CapitalStatementReportProps> = ({
     new Intl.NumberFormat(fmtLocale, { style: 'currency', currency: 'EUR' }).format(n);
   const fmtNum = (n: number) => new Intl.NumberFormat(fmtLocale).format(n);
 
-  const typeLabel = (type: string) => (register ? rt.types[type] ?? type : type);
+  const typeLabel = (type: string) => (register ? (rt.types[type] ?? type) : type);
   const classRows = register
     ? ([
         [rt.rowOpening, 'opening'],
@@ -458,7 +472,9 @@ export const CapitalStatementReport: React.FC<CapitalStatementReportProps> = ({
         [rt.rowDifference, 'difference'],
       ] as const)
     : [];
-  const sum = (key: 'opening' | 'mutations' | 'closing' | 'difference'): CapitalStatementRegisterMeasures =>
+  const sum = (
+    key: 'opening' | 'mutations' | 'closing' | 'difference',
+  ): CapitalStatementRegisterMeasures =>
     (register?.classes ?? []).reduce(
       (acc, c) => ({
         shares: acc.shares + c[key].shares,
@@ -474,7 +490,9 @@ export const CapitalStatementReport: React.FC<CapitalStatementReportProps> = ({
     bold = false,
   ) => (
     <View key={key} wrap={false} style={styles.tableRow}>
-      <Text style={[styles.recColLabel, bold ? { fontFamily: 'Helvetica-Bold' } : {}]}>{label}</Text>
+      <Text style={[styles.recColLabel, bold ? { fontFamily: 'Helvetica-Bold' } : {}]}>
+        {label}
+      </Text>
       <Text style={styles.recColNum}>{fmtNum(m.shares)}</Text>
       <Text style={styles.recColNum}>{fmt(m.subscribed)}</Text>
       <Text style={styles.recColNum}>{fmt(m.paidIn)}</Text>
@@ -546,7 +564,11 @@ export const CapitalStatementReport: React.FC<CapitalStatementReportProps> = ({
               <Text style={styles.colAmount}>{t.colAmount}</Text>
             </View>
             {movements.map((mv, index) => (
-              <View key={index} wrap={false} style={index % 2 === 0 ? styles.tableRow : styles.tableRowAlt}>
+              <View
+                key={index}
+                wrap={false}
+                style={index % 2 === 0 ? styles.tableRow : styles.tableRowAlt}
+              >
                 <Text style={styles.colDate}>{mv.date}</Text>
                 <Text style={styles.colType}>{typeLabel(mv.type)}</Text>
                 <Text style={styles.colShareholder}>{mv.shareholderName}</Text>
@@ -587,19 +609,25 @@ export const CapitalStatementReport: React.FC<CapitalStatementReportProps> = ({
                   {c.reconciled ? '' : ` - ${rt.rowDifference}`}
                 </Text>
                 {reconTableHeader}
-                {classRows.map(([label, key]) => renderMeasureRow(label, c[key], `${c.shareClassCode}-${key}`))}
+                {classRows.map(([label, key]) =>
+                  renderMeasureRow(label, c[key], `${c.shareClassCode}-${key}`),
+                )}
               </View>
             ))}
             <View wrap={false}>
               <Text style={styles.classTitle}>{rt.total}</Text>
               {reconTableHeader}
-              {classRows.map(([label, key]) => renderMeasureRow(label, sum(key), `total-${key}`, true))}
+              {classRows.map(([label, key]) =>
+                renderMeasureRow(label, sum(key), `total-${key}`, true),
+              )}
             </View>
           </View>
         )}
 
         <View style={styles.footer} fixed>
-          <Text>{coopName} - {t.title} - {t.generated} {generatedDate}</Text>
+          <Text>
+            {coopName} - {t.title} - {t.generated} {generatedDate}
+          </Text>
           <Text
             render={({ pageNumber, totalPages }) => `${t.page} ${pageNumber} / ${totalPages}`}
           />

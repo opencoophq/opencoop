@@ -7,7 +7,16 @@ import { useLocale } from '@/contexts/locale-context';
 import { api } from '@/lib/api';
 import { formatCurrency } from '@opencoop/shared';
 import { Card, CardContent } from '@/components/ui/card';
-import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
+import {
+  AreaChart,
+  Area,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+  Legend,
+} from 'recharts';
 import { ReportFilters } from './report-filters';
 import { ExportButtons } from './export-buttons';
 import { CapitalExportButtons } from './capital-export-buttons';
@@ -100,7 +109,9 @@ export function CapitalStatementPreview() {
   useEffect(() => {
     if (!selectedCoop) return;
     setLoading(true);
-    api<CapitalStatement>(`/admin/coops/${selectedCoop.id}/reports/capital-statement?from=${from}&to=${to}`)
+    api<CapitalStatement>(
+      `/admin/coops/${selectedCoop.id}/reports/capital-statement?from=${from}&to=${to}`,
+    )
       .then(setData)
       .catch(() => setData(null))
       .finally(() => setLoading(false));
@@ -120,7 +131,13 @@ export function CapitalStatementPreview() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <ReportFilters type="dateRange" from={from} to={to} onFromChange={setFrom} onToChange={setTo} />
+        <ReportFilters
+          type="dateRange"
+          from={from}
+          to={to}
+          onFromChange={setFrom}
+          onToChange={setTo}
+        />
         <div className="flex items-center gap-2">
           <CopyTableButton tableRef={tableRef} />
           <ExportButtons
@@ -133,9 +150,7 @@ export function CapitalStatementPreview() {
         </div>
       </div>
 
-      {data?.register && (
-        <CapitalExportButtons from={from} to={to} disabled={!data} />
-      )}
+      {data?.register && <CapitalExportButtons from={from} to={to} disabled={!data} />}
 
       {data && (
         <div className="space-y-4">
@@ -150,7 +165,9 @@ export function CapitalStatementPreview() {
                 <Card key={key as string}>
                   <CardContent className="pt-4">
                     <p className="text-sm text-muted-foreground">{t(key as string)}</p>
-                    <p className="text-xl font-bold">{formatCurrency(num(value as number), locale)}</p>
+                    <p className="text-xl font-bold">
+                      {formatCurrency(num(value as number), locale)}
+                    </p>
                   </CardContent>
                 </Card>
               ))}
@@ -159,13 +176,17 @@ export function CapitalStatementPreview() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <Card>
                 <CardContent className="pt-4">
-                  <p className="text-sm text-muted-foreground">{t('capitalStatement.openingBalance')}</p>
+                  <p className="text-sm text-muted-foreground">
+                    {t('capitalStatement.openingBalance')}
+                  </p>
                   <p className="text-xl font-bold">{formatCurrency(data.openingBalance, locale)}</p>
                 </CardContent>
               </Card>
               <Card>
                 <CardContent className="pt-4">
-                  <p className="text-sm text-muted-foreground">{t('capitalStatement.closingBalance')}</p>
+                  <p className="text-sm text-muted-foreground">
+                    {t('capitalStatement.closingBalance')}
+                  </p>
                   <p className="text-xl font-bold">{formatCurrency(data.closingBalance, locale)}</p>
                 </CardContent>
               </Card>
@@ -173,63 +194,83 @@ export function CapitalStatementPreview() {
           )}
 
           {/* Capital Growth by Project — stacked area chart */}
-          {data.capitalTimeline && data.capitalTimeline.length > 0 && (() => {
-            const projectKeys = data.capitalTimeline[0].projects.map((p) => p.projectId ?? 'unassigned');
-            const projectLabels = new Map(data.capitalTimeline[0].projects.map((p) => [p.projectId ?? 'unassigned', p.projectName]));
-            const chartData = data.capitalTimeline.map((b) => {
-              const point: Record<string, unknown> = { date: b.date };
-              for (const p of b.projects) {
-                point[p.projectId ?? 'unassigned'] = p.capital;
-              }
-              return point;
-            });
-            return (
-              <div>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className="text-sm font-semibold">{t('capitalStatement.capitalGrowthByProject')}</h3>
-                  <ChartActionBar chartRef={areaChartRef} filename={`capital-growth-${from}-${to}`} />
-                </div>
-                <div ref={areaChartRef}>
-                  <ResponsiveContainer width="100%" height={280}>
-                    <AreaChart data={chartData}>
-                      <CartesianGrid strokeDasharray="3 3" />
-                      <XAxis
-                        dataKey="date"
-                        tickFormatter={(d: string) => {
-                          const dt = new Date(d);
-                          return `${dt.getUTCMonth() + 1}/${String(dt.getUTCFullYear()).slice(2)}`;
-                        }}
-                        fontSize={11}
-                      />
-                      <YAxis
-                        tickFormatter={(v: number) => v >= 1000 ? `${(v / 1000).toFixed(0)}k` : String(v)}
-                        fontSize={11}
-                      />
-                      <Tooltip
-                        formatter={(value: any, name: any) => [
-                          formatCurrency(Number(value) || 0, locale),
-                          projectLabels.get(String(name)) ?? name,
-                        ]}
-                        labelFormatter={(d) => new Date(String(d)).toLocaleDateString(locale)}
-                      />
-                      <Legend formatter={(value) => <span className="text-xs">{projectLabels.get(value) ?? value}</span>} />
-                      {projectKeys.map((key, i) => (
-                        <Area
-                          key={key}
-                          type="monotone"
-                          dataKey={key}
-                          stackId="1"
-                          stroke={COLORS[i % COLORS.length]}
-                          fill={COLORS[i % COLORS.length]}
-                          fillOpacity={0.6}
+          {data.capitalTimeline &&
+            data.capitalTimeline.length > 0 &&
+            (() => {
+              const projectKeys = data.capitalTimeline[0].projects.map(
+                (p) => p.projectId ?? 'unassigned',
+              );
+              const projectLabels = new Map(
+                data.capitalTimeline[0].projects.map((p) => [
+                  p.projectId ?? 'unassigned',
+                  p.projectName,
+                ]),
+              );
+              const chartData = data.capitalTimeline.map((b) => {
+                const point: Record<string, unknown> = { date: b.date };
+                for (const p of b.projects) {
+                  point[p.projectId ?? 'unassigned'] = p.capital;
+                }
+                return point;
+              });
+              return (
+                <div>
+                  <div className="flex items-center justify-between mb-2">
+                    <h3 className="text-sm font-semibold">
+                      {t('capitalStatement.capitalGrowthByProject')}
+                    </h3>
+                    <ChartActionBar
+                      chartRef={areaChartRef}
+                      filename={`capital-growth-${from}-${to}`}
+                    />
+                  </div>
+                  <div ref={areaChartRef}>
+                    <ResponsiveContainer width="100%" height={280}>
+                      <AreaChart data={chartData}>
+                        <CartesianGrid strokeDasharray="3 3" />
+                        <XAxis
+                          dataKey="date"
+                          tickFormatter={(d: string) => {
+                            const dt = new Date(d);
+                            return `${dt.getUTCMonth() + 1}/${String(dt.getUTCFullYear()).slice(2)}`;
+                          }}
+                          fontSize={11}
                         />
-                      ))}
-                    </AreaChart>
-                  </ResponsiveContainer>
+                        <YAxis
+                          tickFormatter={(v: number) =>
+                            v >= 1000 ? `${(v / 1000).toFixed(0)}k` : String(v)
+                          }
+                          fontSize={11}
+                        />
+                        <Tooltip
+                          formatter={(value: any, name: any) => [
+                            formatCurrency(Number(value) || 0, locale),
+                            projectLabels.get(String(name)) ?? name,
+                          ]}
+                          labelFormatter={(d) => new Date(String(d)).toLocaleDateString(locale)}
+                        />
+                        <Legend
+                          formatter={(value) => (
+                            <span className="text-xs">{projectLabels.get(value) ?? value}</span>
+                          )}
+                        />
+                        {projectKeys.map((key, i) => (
+                          <Area
+                            key={key}
+                            type="monotone"
+                            dataKey={key}
+                            stackId="1"
+                            stroke={COLORS[i % COLORS.length]}
+                            fill={COLORS[i % COLORS.length]}
+                            fillOpacity={0.6}
+                          />
+                        ))}
+                      </AreaChart>
+                    </ResponsiveContainer>
+                  </div>
                 </div>
-              </div>
-            );
-          })()}
+              );
+            })()}
 
           {data.register && (
             <p className="text-sm text-muted-foreground">{t('capitalStatement.dateRule')}</p>
@@ -240,13 +281,25 @@ export function CapitalStatementPreview() {
               <table ref={tableRef} className="w-full text-sm">
                 <thead className="bg-muted/50">
                   <tr>
-                    <th className="text-left px-3 py-2 font-medium">{t('capitalStatement.date')}</th>
-                    <th className="text-left px-3 py-2 font-medium">{t('capitalStatement.type')}</th>
-                    <th className="text-left px-3 py-2 font-medium">{t('capitalStatement.shareholder')}</th>
-                    <th className="text-left px-3 py-2 font-medium">{t('capitalStatement.shareClass')}</th>
-                    <th className="text-right px-3 py-2 font-medium">{t('capitalStatement.qty')}</th>
+                    <th className="text-left px-3 py-2 font-medium">
+                      {t('capitalStatement.date')}
+                    </th>
+                    <th className="text-left px-3 py-2 font-medium">
+                      {t('capitalStatement.type')}
+                    </th>
+                    <th className="text-left px-3 py-2 font-medium">
+                      {t('capitalStatement.shareholder')}
+                    </th>
+                    <th className="text-left px-3 py-2 font-medium">
+                      {t('capitalStatement.shareClass')}
+                    </th>
                     <th className="text-right px-3 py-2 font-medium">
-                      {data.register ? t('capitalStatement.paidInAmount') : t('capitalStatement.amount')}
+                      {t('capitalStatement.qty')}
+                    </th>
+                    <th className="text-right px-3 py-2 font-medium">
+                      {data.register
+                        ? t('capitalStatement.paidInAmount')
+                        : t('capitalStatement.amount')}
                     </th>
                   </tr>
                 </thead>
@@ -341,7 +394,8 @@ function RegisterReconciliation({ register }: { register: RegisterSection }) {
               rows.map((r, i) => {
                 const m = line[r.key];
                 const bad =
-                  r.key === 'difference' && (num(m.shares) !== 0 || num(m.subscribed) !== 0 || num(m.paidIn) !== 0);
+                  r.key === 'difference' &&
+                  (num(m.shares) !== 0 || num(m.subscribed) !== 0 || num(m.paidIn) !== 0);
                 return (
                   <tr
                     key={`${id}-${r.key}`}
@@ -350,8 +404,12 @@ function RegisterReconciliation({ register }: { register: RegisterSection }) {
                     <td className="px-3 py-2 font-medium">{i === 0 ? title : ''}</td>
                     <td className="px-3 py-2">{r.label}</td>
                     <td className="px-3 py-2 text-right">{num(m.shares)}</td>
-                    <td className="px-3 py-2 text-right">{formatCurrency(num(m.subscribed), locale)}</td>
-                    <td className="px-3 py-2 text-right">{formatCurrency(num(m.paidIn), locale)}</td>
+                    <td className="px-3 py-2 text-right">
+                      {formatCurrency(num(m.subscribed), locale)}
+                    </td>
+                    <td className="px-3 py-2 text-right">
+                      {formatCurrency(num(m.paidIn), locale)}
+                    </td>
                   </tr>
                 );
               }),
