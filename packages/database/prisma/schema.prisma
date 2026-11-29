@@ -113,6 +113,12 @@ enum PontoConnectionStatus {
   ACTIVE
   EXPIRED
   REVOKED
+  DISCONNECT_PENDING
+}
+
+enum PontoAutoMatchRule {
+  EXACT_REMAINING
+  ANY_AMOUNT
 }
 
 enum AdminNotificationFrequency {
@@ -157,6 +163,7 @@ model Coop {
   minConvocationDays   Int       @default(15) // statutory notice period for AGM convocation (per-coop bylaws)
   pontoEnabled         Boolean   @default(false)
   autoMatchPayments    Boolean   @default(true)
+  pontoAutoMatchRule   PontoAutoMatchRule @default(EXACT_REMAINING) // Ponto auto-match only
 
   // Ecopower integration
   ecoPowerEnabled          Boolean                @default(false)
@@ -256,6 +263,7 @@ model Coop {
   conversations    Conversation[]
   subscription     Subscription?
   pontoConnection  PontoConnection?
+  pontoAccounts    PontoAccount[]
   auditLogs        AuditLog[]
   apiKeys          ApiKey[]
   meetings         Meeting[]
@@ -963,13 +971,16 @@ model BankTransaction {
   ogmCode            String?
   referenceText      String?
   pontoTransactionId String?                    @unique
+  pontoAccountRowId  String?
   matchStatus        BankTransactionMatchStatus @default(UNMATCHED)
 
-  coop           Coop        @relation(fields: [coopId], references: [id], onDelete: Cascade)
-  bankImport     BankImport? @relation(fields: [bankImportId], references: [id], onDelete: Cascade)
+  coop           Coop          @relation(fields: [coopId], references: [id], onDelete: Cascade)
+  bankImport     BankImport?   @relation(fields: [bankImportId], references: [id], onDelete: Cascade)
+  pontoAccount   PontoAccount? @relation(fields: [pontoAccountRowId], references: [id], onDelete: SetNull)
   matchedPayment Payment?
 
   @@index([coopId, matchStatus])
+  @@index([pontoAccountRowId])
   @@map("bank_transactions")
 }
 
@@ -1267,24 +1278,64 @@ model PontoConnection {
   coopId String @unique
   coop   Coop   @relation(fields: [coopId], references: [id], onDelete: Cascade)
 
-  accessToken    String // AES-256-GCM encrypted
-  refreshToken   String // AES-256-GCM encrypted
-  tokenExpiresAt DateTime
+  // AES-256-GCM encrypted. Null until the OAuth callback stores real tokens.
+  accessToken    String?
+  refreshToken   String?
+  tokenExpiresAt DateTime?
 
+  // OAuth handshake in progress: sha256 hex of the state, encrypted PKCE verifier.
+  oauthStateHash    String?   @unique
+  oauthCodeVerifier String?
+  oauthStartedAt    DateTime?
+
+  // Deprecated and unused: one account per connection. Accounts live in PontoAccount.
   pontoAccountId      String?
   pontoOrganizationId String?
   iban                String?
   bankName            String?
 
-  status           PontoConnectionStatus @default(PENDING)
-  lastSyncAt       DateTime?
-  authExpiresAt    DateTime?
-  expiryNotifiedAt DateTime?
+  status            PontoConnectionStatus @default(PENDING)
+  lastSyncAt        DateTime?
+  // The refresh token expires if unused until this moment: now + 90 days on every refresh.
+  authExpiresAt     DateTime?
+  expiryNotifiedAt  DateTime?
+  lastRefreshAt     DateTime?
+  revokeAttemptedAt DateTime?
+  // A previous Ponto organisation whose integration delete failed after a reauth
+  // to another organisation. The daily health check retries it.
+  pendingRevokeOrganizationId String?
+
+  accounts PontoAccount[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@map("ponto_connections")
+}
+
+/// One bank account authorised in a Ponto integration.
+model PontoAccount {
+  id             String          @id @default(cuid())
+  connectionId   String
+  connection     PontoConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+  coopId         String
+  coop           Coop            @relation(fields: [coopId], references: [id], onDelete: Cascade)
+  pontoAccountId String          @unique
+  iban           String?
+  description    String?
+  currency       String?
+  syncEnabled    Boolean         @default(true)
+  lastSyncAt     DateTime?
+  revokedAt      DateTime?
+
+  bankTransactions BankTransaction[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([coopId])
+  @@index([connectionId])
+  @@map("ponto_accounts")
 }
 
 // ============================================================================

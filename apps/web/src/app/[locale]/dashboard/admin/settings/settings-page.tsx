@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import {
@@ -154,17 +155,32 @@ interface SettingsResponse {
 
 interface PontoConnection {
   id: string;
-  status: string;
+  status: 'PENDING' | 'ACTIVE' | 'EXPIRED' | 'REVOKED' | 'DISCONNECT_PENDING' | string;
   iban: string | null;
   bankName: string | null;
   lastSyncAt: string | null;
+  lastRefreshAt: string | null;
   authExpiresAt: string | null;
   createdAt: string;
+  accounts?: PontoAccount[];
 }
+
+interface PontoAccount {
+  id: string;
+  iban: string | null;
+  description: string | null;
+  currency: string | null;
+  syncEnabled: boolean;
+  lastSyncAt: string | null;
+  revokedAt: string | null;
+}
+
+type PontoAutoMatchRule = 'EXACT_REMAINING' | 'ANY_AMOUNT';
 
 interface PontoStatus {
   pontoEnabled: boolean;
   autoMatchPayments: boolean;
+  autoMatchRule: PontoAutoMatchRule;
   connection: PontoConnection | null;
 }
 
@@ -617,9 +633,25 @@ export default function AdminSettingsPage({ mcpUrl }: AdminSettingsPageProps) {
     setPontoLoading(true);
     setShowDisconnectDialog(false);
     try {
-      await api(`/admin/coops/${selectedCoop.id}/ponto/disconnect`, { method: 'POST' });
-      setPontoStatus((prev) => (prev ? { ...prev, connection: null } : prev));
-      showMessage(t('admin.settings.disconnected'));
+      const result = await api<{ success: boolean; pendingRevoke?: boolean }>(
+        `/admin/coops/${selectedCoop.id}/ponto/disconnect`,
+        { method: 'POST' },
+      );
+      if (result?.pendingRevoke) {
+        setPontoStatus((prev) =>
+          prev && prev.connection
+            ? { ...prev, connection: { ...prev.connection, status: 'DISCONNECT_PENDING' } }
+            : prev,
+        );
+        showMessage(t('admin.settings.disconnectPendingMessage'));
+      } else {
+        setPontoStatus((prev) => (prev ? { ...prev, connection: null } : prev));
+        showMessage(t('admin.settings.disconnected'));
+      }
+      const fresh = await api<PontoStatus>(`/admin/coops/${selectedCoop.id}/ponto/status`).catch(
+        () => null,
+      );
+      if (fresh) setPontoStatus(fresh);
     } catch {
       setError(t('admin.settings.pontoError'));
     } finally {
@@ -693,6 +725,52 @@ export default function AdminSettingsPage({ mcpUrl }: AdminSettingsPageProps) {
       setPontoStatus((prev) => (prev ? { ...prev, autoMatchPayments: checked } : prev));
     } catch {
       setError(t('admin.settings.error'));
+    }
+  };
+
+  const handleAutoMatchRuleChange = async (rule: PontoAutoMatchRule) => {
+    if (!selectedCoop || !pontoStatus) return;
+    const previous = pontoStatus.autoMatchRule;
+    setPontoStatus((prev) => (prev ? { ...prev, autoMatchRule: rule } : prev));
+    try {
+      await api(`/admin/coops/${selectedCoop.id}/ponto/settings`, {
+        method: 'PUT',
+        body: { autoMatchRule: rule },
+      });
+    } catch {
+      setPontoStatus((prev) => (prev ? { ...prev, autoMatchRule: previous } : prev));
+      setError(t('admin.settings.error'));
+    }
+  };
+
+  const handlePontoAccountSyncToggle = async (accountId: string, syncEnabled: boolean) => {
+    if (!selectedCoop) return;
+    const setSync = (value: boolean) =>
+      setPontoStatus((prev) =>
+        prev && prev.connection
+          ? {
+              ...prev,
+              connection: {
+                ...prev.connection,
+                accounts: (prev.connection.accounts ?? []).map((a) =>
+                  a.id === accountId ? { ...a, syncEnabled: value } : a,
+                ),
+              },
+            }
+          : prev,
+      );
+    const previous =
+      pontoStatus?.connection?.accounts?.find((a) => a.id === accountId)?.syncEnabled ??
+      !syncEnabled;
+    setSync(syncEnabled);
+    try {
+      await api(`/admin/coops/${selectedCoop.id}/ponto/accounts/${accountId}`, {
+        method: 'PATCH',
+        body: { syncEnabled },
+      });
+    } catch {
+      setSync(previous);
+      setError(t('admin.settings.pontoAccountSyncError'));
     }
   };
 
@@ -803,6 +881,7 @@ export default function AdminSettingsPage({ mcpUrl }: AdminSettingsPageProps) {
   const isExpired = connection?.status === 'EXPIRED';
   const daysUntilExpiry =
     connection?.authExpiresAt && !isExpired ? getDaysUntilExpiry(connection.authExpiresAt) : null;
+  const pontoAccounts = connection?.accounts ?? [];
   const isExpiringSoon = daysUntilExpiry !== null && daysUntilExpiry <= 7 && daysUntilExpiry > 0;
 
   return (
@@ -824,14 +903,6 @@ export default function AdminSettingsPage({ mcpUrl }: AdminSettingsPageProps) {
         <Alert variant="destructive" className="mb-4">
           <AlertTriangle className="h-4 w-4" />
           <AlertDescription>{t('admin.settings.connectionExpired')}</AlertDescription>
-        </Alert>
-      )}
-      {pontoStatus?.pontoEnabled && isExpiringSoon && (
-        <Alert className="mb-4">
-          <AlertTriangle className="h-4 w-4" />
-          <AlertDescription>
-            {t('admin.settings.connectionExpiring', { days: daysUntilExpiry })}
-          </AlertDescription>
         </Alert>
       )}
 
@@ -1125,11 +1196,8 @@ export default function AdminSettingsPage({ mcpUrl }: AdminSettingsPageProps) {
 
               {connection && connection.status === 'ACTIVE' && (
                 <>
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-start justify-between gap-3">
                     <div className="space-y-1">
-                      {connection.iban && (
-                        <p className="text-sm font-medium font-mono">{maskIban(connection.iban)}</p>
-                      )}
                       {connection.bankName && (
                         <p className="text-sm text-muted-foreground">{connection.bankName}</p>
                       )}
@@ -1139,6 +1207,65 @@ export default function AdminSettingsPage({ mcpUrl }: AdminSettingsPageProps) {
                     </Badge>
                   </div>
 
+                  <div className="space-y-2">
+                    <p className="text-sm font-medium">{t('admin.settings.pontoAccounts')}</p>
+                    {pontoAccounts.length === 0 ? (
+                      <p className="text-sm text-muted-foreground">
+                        {t('admin.settings.pontoNoAccounts')}
+                      </p>
+                    ) : (
+                      <ul className="space-y-2">
+                        {pontoAccounts.map((account) => {
+                          const revoked = !!account.revokedAt;
+                          return (
+                            <li
+                              key={account.id}
+                              className="flex items-start justify-between gap-3 rounded-md border p-3"
+                            >
+                              <div className="space-y-1 min-w-0">
+                                <p className="text-sm font-medium font-mono">
+                                  {account.iban ? maskIban(account.iban) : '-'}
+                                </p>
+                                {account.description && (
+                                  <p className="text-sm text-muted-foreground truncate">
+                                    {account.description}
+                                  </p>
+                                )}
+                                <p className="text-xs text-muted-foreground">
+                                  {t('admin.settings.lastSync')}:{' '}
+                                  {account.lastSyncAt
+                                    ? formatRelativeTime(account.lastSyncAt, intlLocale)
+                                    : t('admin.settings.never')}
+                                </p>
+                              </div>
+                              {revoked ? (
+                                <Badge variant="secondary" className="text-muted-foreground">
+                                  {t('admin.settings.pontoAccountRemoved')}
+                                </Badge>
+                              ) : (
+                                <div className="flex items-center gap-2 shrink-0">
+                                  <Checkbox
+                                    id={`ponto-sync-${account.id}`}
+                                    checked={account.syncEnabled}
+                                    onCheckedChange={(checked) =>
+                                      handlePontoAccountSyncToggle(account.id, !!checked)
+                                    }
+                                  />
+                                  <Label
+                                    htmlFor={`ponto-sync-${account.id}`}
+                                    className="cursor-pointer text-sm"
+                                  >
+                                    {t('admin.settings.pontoSyncAccount')}
+                                  </Label>
+                                </div>
+                              )}
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    )}
+                  </div>
+
                   <p className="text-xs text-muted-foreground">
                     {t('admin.settings.lastSync')}:{' '}
                     {connection.lastSyncAt
@@ -1146,20 +1273,82 @@ export default function AdminSettingsPage({ mcpUrl }: AdminSettingsPageProps) {
                       : t('admin.settings.never')}
                   </p>
 
-                  <div className="flex items-start gap-3 rounded-md border p-3">
-                    <Checkbox
-                      id="autoMatch"
-                      checked={pontoStatus.autoMatchPayments}
-                      onCheckedChange={(checked) => handleAutoMatchToggle(!!checked)}
-                    />
-                    <div className="space-y-1">
-                      <Label htmlFor="autoMatch" className="cursor-pointer">
-                        {t('admin.settings.autoMatchPayments')}
-                      </Label>
-                      <p className="text-xs text-muted-foreground">
-                        {t('admin.settings.autoMatchDescription')}
-                      </p>
+                  {connection.authExpiresAt && (
+                    <p className="text-xs text-muted-foreground">
+                      {t('admin.settings.pontoRenewBy', {
+                        date: new Date(connection.authExpiresAt).toLocaleDateString(formatLocale),
+                      })}
+                    </p>
+                  )}
+
+                  {isExpiringSoon && (
+                    <Alert>
+                      <AlertTriangle className="h-4 w-4" />
+                      <AlertDescription className="space-y-2">
+                        <p>{t('admin.settings.connectionExpiring', { days: daysUntilExpiry })}</p>
+                        <Button size="sm" onClick={handlePontoReauthorize} disabled={pontoLoading}>
+                          {pontoLoading
+                            ? t('admin.settings.connecting')
+                            : t('admin.settings.reauthorize')}
+                        </Button>
+                      </AlertDescription>
+                    </Alert>
+                  )}
+
+                  <div className="space-y-3 rounded-md border p-3">
+                    <div className="flex items-start gap-3">
+                      <Checkbox
+                        id="autoMatch"
+                        checked={pontoStatus.autoMatchPayments}
+                        onCheckedChange={(checked) => handleAutoMatchToggle(!!checked)}
+                      />
+                      <div className="space-y-1">
+                        <Label htmlFor="autoMatch" className="cursor-pointer">
+                          {t('admin.settings.autoMatchPayments')}
+                        </Label>
+                        <p className="text-xs text-muted-foreground">
+                          {t('admin.settings.autoMatchDescription')}
+                        </p>
+                      </div>
                     </div>
+
+                    {pontoStatus.autoMatchPayments && (
+                      <RadioGroup
+                        value={pontoStatus.autoMatchRule ?? 'EXACT_REMAINING'}
+                        onValueChange={(value) =>
+                          handleAutoMatchRuleChange(value as PontoAutoMatchRule)
+                        }
+                        aria-label={t('admin.settings.autoMatchRuleLabel')}
+                        className="pl-7"
+                      >
+                        <div className="flex items-start gap-2">
+                          <RadioGroupItem
+                            value="EXACT_REMAINING"
+                            id="autoMatchRule-exact"
+                            className="mt-0.5"
+                          />
+                          <Label
+                            htmlFor="autoMatchRule-exact"
+                            className="cursor-pointer font-normal"
+                          >
+                            {t('admin.settings.autoMatchRuleExact')}{' '}
+                            <Badge variant="secondary">
+                              {t('admin.settings.autoMatchRuleRecommended')}
+                            </Badge>
+                          </Label>
+                        </div>
+                        <div className="flex items-start gap-2">
+                          <RadioGroupItem
+                            value="ANY_AMOUNT"
+                            id="autoMatchRule-any"
+                            className="mt-0.5"
+                          />
+                          <Label htmlFor="autoMatchRule-any" className="cursor-pointer font-normal">
+                            {t('admin.settings.autoMatchRuleAny')}
+                          </Label>
+                        </div>
+                      </RadioGroup>
+                    )}
                   </div>
 
                   <Button
@@ -1170,6 +1359,32 @@ export default function AdminSettingsPage({ mcpUrl }: AdminSettingsPageProps) {
                     {pontoLoading
                       ? t('admin.settings.disconnecting')
                       : t('admin.settings.disconnectBankAccount')}
+                  </Button>
+                </>
+              )}
+
+              {connection && connection.status === 'DISCONNECT_PENDING' && (
+                <>
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="space-y-1">
+                      {connection.bankName && (
+                        <p className="text-sm text-muted-foreground">{connection.bankName}</p>
+                      )}
+                    </div>
+                    <Badge variant="secondary">{t('admin.settings.disconnectingBadge')}</Badge>
+                  </div>
+
+                  <Alert>
+                    <AlertTriangle className="h-4 w-4" />
+                    <AlertDescription>
+                      {t('admin.settings.disconnectPendingAlert')}
+                    </AlertDescription>
+                  </Alert>
+
+                  <Button variant="outline" onClick={handlePontoDisconnect} disabled={pontoLoading}>
+                    {pontoLoading
+                      ? t('admin.settings.disconnecting')
+                      : t('admin.settings.retryDisconnect')}
                   </Button>
                 </>
               )}

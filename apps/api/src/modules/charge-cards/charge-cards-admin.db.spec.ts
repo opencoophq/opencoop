@@ -208,9 +208,16 @@ describeDb('ChargeCardsAdminService (database)', () => {
         data: { coopId: coop.id, date: new Date(), amount: 6, ogmCode: card.ogmCode },
       });
 
-      const result = await matcher.matchTransaction(coop.id, row, admin.id);
+      const result = await matcher.matchTransaction(coop.id, row, { matchedByUserId: admin.id });
 
-      expect(result).toEqual({ status: 'UNMATCHED', linkedExisting: false, createdPayment: false });
+      expect(result).toEqual({
+        status: 'UNMATCHED',
+        linkedExisting: false,
+        createdPayment: false,
+        unmatchedReason: 'INELIGIBLE_STATUS',
+        targetKind: 'chargeCard',
+        targetId: card.id,
+      });
       expect(await prisma.payment.count({ where: { chargeCardId: card.id } })).toBe(1);
       const rereadRow = await prisma.bankTransaction.findUniqueOrThrow({ where: { id: row.id } });
       expect(rereadRow.matchStatus).toBe('UNMATCHED');
