@@ -1,4 +1,4 @@
-import { Prisma, PrismaClient } from '@opencoop/database';
+import { PrismaClient } from '@opencoop/database';
 import { PrismaService } from '../../prisma/prisma.service';
 import {
   cleanupTestCoops,
@@ -9,38 +9,17 @@ import {
   describeDb,
 } from '../../test-utils/test-db';
 import { HoldingsAsOfService } from './holdings-as-of.service';
+import { insertChainedEntries } from './register-test-utils';
 
 const d = (iso: string) => new Date(`${iso}T00:00:00.000Z`);
 
 describeDb('HoldingsAsOfService (database)', () => {
   let prisma: PrismaClient;
   let service: HoldingsAsOfService;
-  const sequence = new Map<string, number>();
-
-  async function insert(
-    coopId: string,
-    data: Omit<
-      Prisma.RegisterEntryUncheckedCreateInput,
-      'coopId' | 'sequenceNumber' | 'actorType' | 'origin' | 'sourceType' | 'entryHash'
-    >,
-  ) {
-    const next = (sequence.get(coopId) ?? 0) + 1;
-    sequence.set(coopId, next);
-    return prisma.registerEntry.create({
-      data: {
-        coopId,
-        sequenceNumber: next,
-        actorType: 'SYSTEM',
-        origin: 'LIVE',
-        sourceType: 'MANUAL',
-        entryHash: 'a'.repeat(64),
-        ...data,
-      },
-    });
-  }
 
   let coopA: string;
   let coopB: string;
+  let clsB: string;
   let a1: string;
   let a2: string;
   let b1: string;
@@ -54,71 +33,81 @@ describeDb('HoldingsAsOfService (database)', () => {
     coopA = (await createTestCoop(prisma)).id;
     coopB = (await createTestCoop(prisma)).id;
     const clsA = (await createTestShareClass(prisma, coopA)).id;
-    const clsB = (await createTestShareClass(prisma, coopB)).id;
+    clsB = (await createTestShareClass(prisma, coopB)).id;
     a1 = (await createTestShareholder(prisma, coopA)).id;
     a2 = (await createTestShareholder(prisma, coopA)).id;
     b1 = (await createTestShareholder(prisma, coopB)).id;
 
-    await insert(coopA, {
-      entryType: 'ISSUE',
-      effectiveDate: d('2024-01-01'),
-      recordedAt: d('2024-01-01'),
-      shareholderId: a1,
-      shareClassId: clsA,
-      quantity: 10,
-      amount: 100,
-    });
-    await insert(coopA, {
-      entryType: 'PAYMENT',
-      effectiveDate: d('2024-01-10'),
-      recordedAt: d('2024-01-10'),
-      shareholderId: a1,
-      shareClassId: clsA,
-      amount: 100,
-    });
-    await insert(coopA, {
-      entryType: 'TRANSFER',
-      effectiveDate: d('2024-06-01'),
-      recordedAt: d('2024-06-01'),
-      shareholderId: a1,
-      counterpartyShareholderId: a2,
-      shareClassId: clsA,
-      quantity: 4,
-      pricePerShare: 10,
-      amount: 40,
-      paidInAmount: 40,
-      transferReason: 'GIFT',
-    });
-    wrongId = (
-      await insert(coopA, {
+    const created = await insertChainedEntries(prisma, coopA, [
+      {
+        entryType: 'ISSUE',
+        effectiveDate: d('2024-01-01'),
+        recordedAt: d('2024-01-01'),
+        shareholderId: a1,
+        shareClassId: clsA,
+        quantity: 10,
+        amount: 100,
+        lotId: 'lot-a1',
+      },
+      {
+        entryType: 'PAYMENT',
+        effectiveDate: d('2024-01-10'),
+        recordedAt: d('2024-01-10'),
+        shareholderId: a1,
+        shareClassId: clsA,
+        amount: 100,
+        lotId: 'lot-a1',
+      },
+      {
+        entryType: 'TRANSFER',
+        effectiveDate: d('2024-06-01'),
+        recordedAt: d('2024-06-01'),
+        shareholderId: a1,
+        counterpartyShareholderId: a2,
+        shareClassId: clsA,
+        quantity: 4,
+        pricePerShare: 10,
+        amount: 40,
+        paidInAmount: 40,
+        transferReason: 'GIFT',
+        lotId: 'lot-a1',
+        counterpartyLotId: 'lot-a2',
+        groupId: 'transfer-1',
+      },
+      // Backdated: recorded on 2 June, effective 1 February.
+      {
         entryType: 'ISSUE',
         effectiveDate: d('2024-02-01'),
-        recordedAt: d('2024-02-01'),
+        recordedAt: d('2024-06-02'),
         shareholderId: a1,
         shareClassId: clsA,
         quantity: 5,
         amount: 50,
-      })
-    ).id;
+      },
+    ]);
+    wrongId = created[3].id;
     // Written with other parties than its target on purpose: matching goes via `corrects`.
-    await insert(coopA, {
-      entryType: 'CORRECTION',
-      effectiveDate: d('2024-02-01'),
-      recordedAt: d('2024-03-01'),
-      shareholderId: a2,
-      shareClassId: clsA,
-      correctsEntryId: wrongId,
-    });
+    await insertChainedEntries(prisma, coopA, [
+      {
+        entryType: 'CORRECTION',
+        effectiveDate: d('2024-02-01'),
+        recordedAt: d('2024-07-01'),
+        shareholderId: a2,
+        shareClassId: clsA,
+        correctsEntryId: wrongId,
+      },
+    ]);
 
-    await insert(coopB, {
-      entryType: 'ISSUE',
-      effectiveDate: d('2024-01-01'),
-      recordedAt: d('2024-01-01'),
-      shareholderId: b1,
-      shareClassId: clsB,
-      quantity: 77,
-      amount: 770,
-    });
+    await insertChainedEntries(prisma, coopB, [
+      {
+        entryType: 'ISSUE',
+        effectiveDate: d('2024-01-01'),
+        shareholderId: b1,
+        shareClassId: clsB,
+        quantity: 77,
+        amount: 770,
+      },
+    ]);
   });
 
   afterAll(async () => {
@@ -149,6 +138,7 @@ describeDb('HoldingsAsOfService (database)', () => {
     const result = await service.getHoldingsAsOf(coopB, d('2024-12-31'));
     expect(result.members.map((m) => m.shareholderId)).toEqual([b1]);
     expect(result.members[0].totalShares).toBe(77);
+    expect(result.lastSequenceNumber).toBe(1);
     const entries = await service.getEntriesAsOf(coopB, d('2024-12-31'));
     expect(entries.map((e) => e.shareholderId)).toEqual([b1]);
   });
@@ -162,17 +152,40 @@ describeDb('HoldingsAsOfService (database)', () => {
     expect(scoped.members).toEqual([]);
   });
 
+  it('reads effectiveDate as a day and normalises asOf to its Brussels day', async () => {
+    // 22:30 UTC on 31 May is 00:30 on 1 June in Brussels (CEST): the transfer counts.
+    const onTransferDay = await service.getMemberHoldingAsOf(
+      coopA,
+      a2,
+      new Date('2024-05-31T22:30:00Z'),
+    );
+    expect(onTransferDay).toMatchObject({ isMember: true, memberSince: d('2024-06-01') });
+    const dayBefore = await service.getMemberHoldingAsOf(
+      coopA,
+      a2,
+      new Date('2024-05-31T21:30:00Z'),
+    );
+    expect(dayBefore?.isMember).toBe(false);
+  });
+
   it('applies the correction once known, and not in a knownAt view before it', async () => {
     const now = await service.getMemberHoldingAsOf(coopA, a1, d('2024-02-15'));
     expect(now?.totalShares).toBe(10);
-    const then = await service.getMemberHoldingAsOf(coopA, a1, d('2024-02-15'), {
-      knownAt: d('2024-02-20'),
+    const then = await service.getHoldingsAsOf(coopA, d('2024-02-15'), {
+      knownAt: d('2024-06-15'),
+      shareholderIds: [a1],
     });
-    expect(then?.totalShares).toBe(15);
+    expect(then.members[0].totalShares).toBe(15);
+    expect(then.lastSequenceNumber).toBe(4);
 
     const views = await service.getEntriesAsOf(coopA, d('2024-12-31'), { shareholderIds: [a1] });
     expect(views.find((v) => v.id === wrongId)?.reversed).toBe(true);
     expect(views.map((v) => v.sequenceNumber)).toEqual([1, 2, 3, 4, 5]);
+    expect(views[2]).toMatchObject({
+      lotId: 'lot-a1',
+      counterpartyLotId: 'lot-a2',
+      groupId: 'transfer-1',
+    });
   });
 
   it('membership history and voting basis come from the register', async () => {
@@ -192,5 +205,24 @@ describeDb('HoldingsAsOfService (database)', () => {
         deceasedAt: null,
       },
     ]);
+  });
+
+  it('insertChainedEntries continues an existing chain', async () => {
+    const [second] = await insertChainedEntries(prisma, coopB, [
+      {
+        entryType: 'PAYMENT',
+        effectiveDate: d('2024-02-01'),
+        shareholderId: b1,
+        shareClassId: clsB,
+        amount: 770,
+      },
+    ]);
+    const first = await prisma.registerEntry.findFirstOrThrow({
+      where: { coopId: coopB, sequenceNumber: 1 },
+    });
+    expect(second.sequenceNumber).toBe(2);
+    expect(second.previousHash).toBe(first.entryHash);
+    expect(second.recordedAt.getTime()).toBeGreaterThan(first.recordedAt.getTime());
+    expect(second.entryHash).toMatch(/^[0-9a-f]{64}$/);
   });
 });

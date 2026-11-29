@@ -104,6 +104,12 @@ export interface RegisterEntryView {
   paidInAmount: number;
   pricePerShare: number | null;
   transferReason: TransferReason | null;
+  /** The BUY registration (lot) the entry acts on; for a TRANSFER, the source lot. */
+  lotId: string | null;
+  /** TRANSFER only: the lot written for the transferee. */
+  counterpartyLotId: string | null;
+  /** Groups the entries of one admin action, e.g. the ShareTransfer id. */
+  groupId: string | null;
   correctsEntryId: string | null;
   /** True when a later CORRECTION reverses this entry (within knownAt). */
   reversed: boolean;
