@@ -33,6 +33,7 @@ describe('MeetingsController.uploadSignedMinutes', () => {
       stub,
       stub,
       stub,
+      stub,
     );
   });
 

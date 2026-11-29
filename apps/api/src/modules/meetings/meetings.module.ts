@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { BullModule } from '@nestjs/bull';
 import { EmailModule } from '../email/email.module';
+import { RegisterModule } from '../register/register.module';
 import { MeetingsController } from './meetings.controller';
 import { MeetingRsvpController } from './meeting-rsvp.controller';
 import { MeetingKioskController } from './meeting-kiosk.controller';
@@ -9,6 +10,7 @@ import { MeetingsService } from './meetings.service';
 import { AgendaService } from './agenda.service';
 import { ProxiesService } from './proxies.service';
 import { VotesService } from './votes.service';
+import { VotingRulesService } from './voting-rules.service';
 import { IcsService } from './ics.service';
 import { ConvocationService } from './convocation.service';
 import { RsvpService } from './rsvp.service';
@@ -24,6 +26,8 @@ import { ConvocationProcessor } from './convocation.processor';
 @Module({
   imports: [
     EmailModule,
+    // HoldingsAsOfService: vote weights from the register (statutory voting rules).
+    RegisterModule,
     BullModule.registerQueue({ name: 'meetings-reminder' }),
     BullModule.registerQueue({ name: 'meetings-convocation' }),
   ],
@@ -38,6 +42,7 @@ import { ConvocationProcessor } from './convocation.processor';
     AgendaService,
     ProxiesService,
     VotesService,
+    VotingRulesService,
     IcsService,
     ConvocationService,
     RsvpService,
@@ -55,6 +60,7 @@ import { ConvocationProcessor } from './convocation.processor';
     AgendaService,
     ProxiesService,
     VotesService,
+    VotingRulesService,
     IcsService,
     ConvocationService,
     RsvpService,

@@ -7,6 +7,16 @@ import {
 import { PrismaService } from '../../prisma/prisma.service';
 import { MajorityType, RegistrationType, VotingWeight, VoteChoice } from '@opencoop/database';
 import { RecordVoteDto } from './dto/record-vote.dto';
+import { outcomeFromMillionths } from './voting-rules';
+import {
+  VOTING_RULES_MEETING_SELECT,
+  VotingRulesMeeting,
+  VotingRulesService,
+  votingRulesActive,
+} from './voting-rules.service';
+
+/** Time limit of a write transaction that recomputes every vote of a resolution. */
+const RULES_TX_TIMEOUT_MS = 30_000;
 
 export interface OutcomeInput {
   majorityType: MajorityType;
@@ -22,7 +32,10 @@ type VoteRegistration = {
 
 @Injectable()
 export class VotesService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private votingRules: VotingRulesService,
+  ) {}
 
   private computePerShareWeight(registrations: VoteRegistration[]) {
     let total = 0;
@@ -65,7 +78,13 @@ export class VotesService {
   async recordVotes(coopId: string, resolutionId: string, votes: RecordVoteDto[]) {
     const resolution = await this.prisma.resolution.findUnique({
       where: { id: resolutionId },
-      include: { agendaItem: { include: { meeting: true } } },
+      include: {
+        agendaItem: {
+          include: {
+            meeting: { include: { coop: { select: VOTING_RULES_MEETING_SELECT.coop.select } } },
+          },
+        },
+      },
     });
     if (!resolution) throw new NotFoundException('Resolution not found');
     if (resolution.agendaItem.meeting.coopId !== coopId) {
@@ -108,6 +127,10 @@ export class VotesService {
           `Proxy reference(s) invalid for this meeting: ${invalid.join(', ')}`,
         );
       }
+    }
+
+    if (votingRulesActive(meeting.coop)) {
+      return this.recordVotesWithRules(meeting, resolutionId, votes);
     }
 
     return this.prisma.$transaction(async (tx) => {
@@ -177,13 +200,17 @@ export class VotesService {
   async closeResolution(coopId: string, resolutionId: string) {
     const r = await this.prisma.resolution.findUnique({
       where: { id: resolutionId },
-      include: { agendaItem: { include: { meeting: { select: { coopId: true } } } } },
+      include: { agendaItem: { include: { meeting: { select: VOTING_RULES_MEETING_SELECT } } } },
     });
     if (!r) throw new NotFoundException('Resolution not found');
     if (r.agendaItem.meeting.coopId !== coopId) {
       throw new ForbiddenException('Resolution does not belong to this coop');
     }
     if (r.closedAt) throw new BadRequestException('Resolution already closed');
+
+    if (votingRulesActive(r.agendaItem.meeting.coop)) {
+      return this.closeWithRules(r.agendaItem.meeting, resolutionId, r.majorityType);
+    }
 
     const passed = this.computeOutcome({
       majorityType: r.majorityType,
@@ -196,5 +223,66 @@ export class VotesService {
       where: { id: resolutionId },
       data: { passed, closedAt: new Date() },
     });
+  }
+
+  /**
+   * Statutory voting rules on (docs/meetings/voting-cap.md §3.6): write the choices, then
+   * recompute every vote of the resolution from the register on the record day.
+   */
+  private async recordVotesWithRules(
+    meeting: VotingRulesMeeting,
+    resolutionId: string,
+    votes: RecordVoteDto[],
+  ) {
+    const prepared = await this.votingRules.prepare(meeting, new Date());
+    return this.prisma.$transaction(
+      async (tx) => {
+        await this.votingRules.lockOpenResolution(tx, resolutionId, 'Resolution is closed');
+        for (const v of votes) {
+          await tx.vote.upsert({
+            where: {
+              resolutionId_shareholderId: { resolutionId, shareholderId: v.shareholderId },
+            },
+            // weight is set by the recomputation below, in the same transaction.
+            create: {
+              resolutionId,
+              shareholderId: v.shareholderId,
+              choice: v.choice,
+              weight: 0,
+              castViaProxyId: v.castViaProxyId,
+            },
+            update: {
+              choice: v.choice,
+              castViaProxyId: v.castViaProxyId,
+              castAt: new Date(),
+            },
+          });
+        }
+        await this.votingRules.recomputeResolution(tx, prepared, resolutionId);
+        return tx.resolution.findUniqueOrThrow({ where: { id: resolutionId } });
+      },
+      { timeout: RULES_TX_TIMEOUT_MS },
+    );
+  }
+
+  /** Final computation, then the outcome from the capped totals (spec §3.7). */
+  private async closeWithRules(
+    meeting: VotingRulesMeeting,
+    resolutionId: string,
+    majorityType: MajorityType,
+  ) {
+    const prepared = await this.votingRules.prepare(meeting, new Date());
+    return this.prisma.$transaction(
+      async (tx) => {
+        await this.votingRules.lockOpenResolution(tx, resolutionId, 'Resolution already closed');
+        const totals = await this.votingRules.recomputeResolution(tx, prepared, resolutionId);
+        const passed = outcomeFromMillionths(majorityType, totals.cappedFor, totals.cappedAgainst);
+        return tx.resolution.update({
+          where: { id: resolutionId },
+          data: { passed, closedAt: new Date() },
+        });
+      },
+      { timeout: RULES_TX_TIMEOUT_MS },
+    );
   }
 }

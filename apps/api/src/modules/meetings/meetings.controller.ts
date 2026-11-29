@@ -15,6 +15,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Response } from 'express';
+import type { ResolutionVotesDto, VotingWeightsPreviewDto } from '@opencoop/shared';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiTags, ApiBearerAuth, ApiConsumes, ApiBody, ApiOperation } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
@@ -28,6 +29,7 @@ import { MeetingsService } from './meetings.service';
 import { AgendaService } from './agenda.service';
 import { ProxiesService } from './proxies.service';
 import { VotesService } from './votes.service';
+import { VotingRulesService } from './voting-rules.service';
 import { ConvocationService } from './convocation.service';
 import { KioskService } from './kiosk.service';
 import { AttendanceService } from './attendance.service';
@@ -71,6 +73,7 @@ export class MeetingsController {
     private pdf: MeetingPdfService,
     private documents: MeetingDocumentsService,
     private rsvp: RsvpService,
+    private votingRules: VotingRulesService,
   ) {}
 
   @Post()
@@ -169,6 +172,25 @@ export class MeetingsController {
     @Body() dto: BulkRecordVotesDto,
   ) {
     return this.votes.recordVotes(coopId, resId, dto.votes);
+  }
+
+  @Get(':id/resolutions/:resId/votes')
+  @ApiOperation({ summary: 'Votes of one resolution with raw, counted and capped weight' })
+  resolutionVotes(
+    @Param('coopId') coopId: string,
+    @Param('id') id: string,
+    @Param('resId') resId: string,
+  ): Promise<ResolutionVotesDto> {
+    return this.votingRules.resolutionVotes(coopId, id, resId);
+  }
+
+  @Get(':id/voting-weights')
+  @ApiOperation({ summary: 'Vote weights under the statutory voting rules (cap, art. 6:41)' })
+  votingWeights(
+    @Param('coopId') coopId: string,
+    @Param('id') id: string,
+  ): Promise<VotingWeightsPreviewDto> {
+    return this.votingRules.preview(coopId, id);
   }
 
   @Post(':id/resolutions/:resId/close')
