@@ -33,8 +33,13 @@ async function bootstrap() {
     credentials: true,
     // The browser hides response headers unless they are listed. X-Session-Token
     // carries a replacement refresh token for clients that opted into rotation;
-    // the register extract headers carry the PDF's log id and fingerprint.
-    exposedHeaders: ['X-Session-Token', 'X-Register-Extract-Hash', 'X-Register-Extract-Id'],
+    // the register extract headers carry the PDF's file name, log id and fingerprint.
+    exposedHeaders: [
+      'X-Session-Token',
+      'Content-Disposition',
+      'X-Register-Extract-Hash',
+      'X-Register-Extract-Id',
+    ],
   });
 
   // Global validation pipe
