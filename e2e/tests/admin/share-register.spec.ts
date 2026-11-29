@@ -1,9 +1,29 @@
 import { test, expect } from '@playwright/test';
-import { enableFormalRegister } from '../../helpers/share-register';
+import {
+  backfillDemoRegister,
+  demoCoopId,
+  formalRegisterEnabled,
+  setFormalRegister,
+} from '../../helpers/share-register';
 
 test.describe('Admin share register', () => {
+  let coopId: string;
+  let wasEnabled: boolean;
+
   test.beforeAll(async () => {
-    await enableFormalRegister();
+    // ts-node start-up plus the backfill can take longer than the default 30 s.
+    test.setTimeout(150_000);
+    coopId = await demoCoopId();
+    wasEnabled = await formalRegisterEnabled(coopId);
+    // The API refuses the flag until the register is initialised.
+    backfillDemoRegister();
+    await setFormalRegister(coopId, true);
+  });
+
+  test.afterAll(async () => {
+    if (coopId !== undefined && wasEnabled !== undefined) {
+      await setFormalRegister(coopId, wasEnabled);
+    }
   });
 
   test('shows the register on a reference date with class totals and members', async ({ page }) => {
@@ -16,6 +36,10 @@ test.describe('Admin share register', () => {
     });
     await expect(page.getByText('Laatste volgnummer')).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Vennoten' })).toBeVisible();
+    // The backfilled register has members: at least one member row renders.
+    await expect(
+      page.getByRole('button', { name: /^Toon inschrijvingen van / }).first(),
+    ).toBeVisible();
     await expect(
       page.getByRole('button', { name: 'Volledig register downloaden (PDF)' }),
     ).toBeVisible();
