@@ -60,11 +60,14 @@ export class PaymentsService {
     });
     if (reg) {
       const sh = reg.shareholder;
-      const shareholderName = sh.companyName || [sh.firstName, sh.lastName].filter(Boolean).join(' ');
-      this.adminNotificationsService.notifyAdminsOnEvent(data.coopId, 'payment_received', {
-        shareholderName,
-        paymentAmount: data.amount,
-      }).catch(() => {});
+      const shareholderName =
+        sh.companyName || [sh.firstName, sh.lastName].filter(Boolean).join(' ');
+      this.adminNotificationsService
+        .notifyAdminsOnEvent(data.coopId, 'payment_received', {
+          shareholderName,
+          paymentAmount: data.amount,
+        })
+        .catch(() => {});
     }
 
     // Update registration status based on cumulative payments
