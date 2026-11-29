@@ -398,6 +398,11 @@ export class CoopsService {
         chargeCardsEnabled: true,
         volunteersEnabled: true,
         formalRegisterEnabled: true,
+        votingCapEnabled: true,
+        votingCapPercent: true,
+        votingCapBasis: true,
+        votingCapIncludesProxies: true,
+        suspendVotesOnUnpaidCall: true,
         volunteerInterests: true,
         chargeCardFee: true,
         chargeCardReplacementFee: true,
@@ -568,6 +573,17 @@ export class CoopsService {
       !coop.registerInitialisedAt
     ) {
       throw new ConflictException('Register not initialised for this coop; run the backfill first');
+    }
+
+    // Statutory voting rules weigh votes from the register; without it every weight is 0.
+    const registerOn = updateCoopDto.formalRegisterEnabled ?? coop.formalRegisterEnabled;
+    const rulesOn =
+      (updateCoopDto.votingCapEnabled ?? coop.votingCapEnabled) ||
+      (updateCoopDto.suspendVotesOnUnpaidCall ?? coop.suspendVotesOnUnpaidCall);
+    if (rulesOn && !registerOn) {
+      throw new ConflictException(
+        'Statutory voting rules need the formal share register; turn the register on first',
+      );
     }
 
     const data: Record<string, unknown> = { ...updateCoopDto };

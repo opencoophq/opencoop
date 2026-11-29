@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Tool } from '@rekog/mcp-nest';
 import { z } from 'zod';
+import { VotingCapBasis } from '@opencoop/database';
 import { PrismaService } from '../../../prisma/prisma.service';
 import { AnalyticsService } from '../../admin/analytics.service';
 import { CoopsService } from '../../coops/coops.service';
@@ -34,6 +35,33 @@ export const updateCoopSettingsParameters = z
       .optional()
       .describe(
         'Ordered sign-up interest tags for this coop. Empty restores the defaults (flyers, stands, workshops, technical, admin) and does not add board. Known translated tags: flyers, stands, workshops, technical, admin, board.',
+      ),
+    votingCapEnabled: z
+      .boolean()
+      .optional()
+      .describe(
+        'Statutory voting cap at the general meeting. Turning it on needs the formal share register (409 otherwise).',
+      ),
+    votingCapPercent: z
+      .number()
+      .positive()
+      .max(100)
+      .multipleOf(0.01)
+      .optional()
+      .describe('The voting cap in percent of the votes: more than 0, at most 100.'),
+    votingCapBasis: z
+      .nativeEnum(VotingCapBasis)
+      .optional()
+      .describe('Denominator of the cap: votes present or represented, or all votes.'),
+    votingCapIncludesProxies: z
+      .boolean()
+      .optional()
+      .describe("Count proxy votes together with the holder's own votes for the cap."),
+    suspendVotesOnUnpaidCall: z
+      .boolean()
+      .optional()
+      .describe(
+        'Art. 6:41 WVV: no vote on voting shares with an unpaid contribution. Needs the formal share register (409 otherwise).',
       ),
   })
   .strict();
@@ -203,7 +231,7 @@ export class McpCoopTools {
   @Tool({
     name: 'update_coop_settings',
     description:
-      'Update general cooperative settings, including volunteerInterests (the ordered sign-up tags for this coop). Bank details, email transport, reply-to address, audience sync, and other integrations can only be changed in the dashboard.',
+      'Update general cooperative settings, including volunteerInterests (the ordered sign-up tags for this coop) and the statutory voting rules (votingCap*, suspendVotesOnUnpaidCall). Bank details, email transport, reply-to address, audience sync, and other integrations can only be changed in the dashboard.',
     parameters: updateCoopSettingsParameters,
   })
   async updateCoopSettings(params: UpdateCoopSettingsParams) {

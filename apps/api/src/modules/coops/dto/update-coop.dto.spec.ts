@@ -79,3 +79,41 @@ describe('UpdateCoopDto smtpPort', () => {
     expect(await portErrors('abc')).toHaveLength(1);
   });
 });
+
+describe('UpdateCoopDto statutory voting rule fields', () => {
+  async function errorsOn(payload: Record<string, unknown>) {
+    const errors = await validate(plainToInstance(UpdateCoopDto, payload));
+    return errors.map((e) => e.property);
+  }
+
+  it('accepts a cap of more than 0 and at most 100 with 2 decimals', async () => {
+    for (const votingCapPercent of [0.01, 10, 33.33, 100]) {
+      expect(await errorsOn({ votingCapPercent })).toEqual([]);
+    }
+  });
+
+  it('rejects 0, negatives, more than 100, 3 decimals, NaN and strings', async () => {
+    for (const votingCapPercent of [0, -5, 100.01, 10.005, NaN, '10']) {
+      expect(await errorsOn({ votingCapPercent })).toEqual(['votingCapPercent']);
+    }
+  });
+
+  it('accepts the two bases and rejects anything else', async () => {
+    expect(await errorsOn({ votingCapBasis: 'PRESENT_OR_REPRESENTED' })).toEqual([]);
+    expect(await errorsOn({ votingCapBasis: 'ALL_VOTES' })).toEqual([]);
+    expect(await errorsOn({ votingCapBasis: 'PRESENT' })).toEqual(['votingCapBasis']);
+  });
+
+  it('requires booleans for the switches', async () => {
+    expect(
+      await errorsOn({
+        votingCapEnabled: true,
+        votingCapIncludesProxies: false,
+        suspendVotesOnUnpaidCall: true,
+      }),
+    ).toEqual([]);
+    expect(
+      (await errorsOn({ votingCapEnabled: 'yes', suspendVotesOnUnpaidCall: 1 })).sort(),
+    ).toEqual(['suspendVotesOnUnpaidCall', 'votingCapEnabled']);
+  });
+});
