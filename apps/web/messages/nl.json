@@ -2743,6 +2743,137 @@
       "interestsHelp": "Komma's gescheiden. Laat leeg voor flyers, evenementen/standen, workshops, technisch en administratie. Eigen labels vervangen die lijst."
     }
   },
+  "register": {
+    "nav": "Aandelenregister",
+    "title": "Aandelenregister",
+    "description": "Het aandelenregister op een peildatum, met de geschiedenis per vennoot en PDF-uittreksels.",
+    "settings": {
+      "title": "Formeel aandelenregister",
+      "description": "Toont het aandelenregister op een peildatum, met PDF-uittreksels. Inschrijvingen worden altijd op de achtergrond bijgehouden, ook als dit uit staat.",
+      "enabled": "Formeel aandelenregister inschakelen"
+    },
+    "referenceDate": "Peildatum",
+    "includeFormer": "Ook oud-vennoten tonen",
+    "extractLanguage": "Taal van het uittreksel",
+    "fullRegister": "het volledige register",
+    "downloadFull": "Volledig register downloaden (PDF)",
+    "downloadExtract": "Uittreksel downloaden (PDF)",
+    "fingerprintCreated": "Vingerafdruk van het uittreksel voor {label}:",
+    "yes": "Ja",
+    "no": "Nee",
+    "summary": {
+      "title": "Overzicht",
+      "asOf": "Peildatum",
+      "lastSequence": "Laatste volgnummer",
+      "members": "Vennoten",
+      "empty": "Op deze datum zijn er geen aandelen ingeschreven."
+    },
+    "classTotals": {
+      "code": "Code",
+      "name": "Klasse",
+      "voting": "Stemrecht",
+      "shares": "Aandelen",
+      "subscribed": "Ingeschreven",
+      "paidIn": "Gestort"
+    },
+    "members": {
+      "title": "Vennoten",
+      "number": "Nr.",
+      "name": "Naam",
+      "shares": "Aandelen per klasse",
+      "subscribed": "Ingeschreven",
+      "paidIn": "Gestort",
+      "unpaid": "Nog te storten",
+      "since": "Vennoot sinds",
+      "extract": "Uittreksel",
+      "empty": "Geen vennoten op deze datum.",
+      "expand": "Toon inschrijvingen van {name}",
+      "collapse": "Verberg inschrijvingen van {name}",
+      "deceased": "Overleden op {date}",
+      "former": "Oud-vennoot"
+    },
+    "entries": {
+      "title": "Inschrijvingen",
+      "sequence": "Nr.",
+      "day": "Datum",
+      "type": "Inschrijving",
+      "class": "Klasse",
+      "quantity": "Aandelen",
+      "amount": "Bedrag",
+      "paidIn": "Gestort",
+      "counterparty": "Tegenpartij",
+      "reason": "Reden",
+      "author": "Ingeschreven door",
+      "reversed": "Ongedaan gemaakt",
+      "corrects": "Correctie",
+      "empty": "Geen inschrijvingen voor deze vennoot tot deze datum.",
+      "loading": "Inschrijvingen laden...",
+      "error": "De inschrijvingen konden niet geladen worden."
+    },
+    "entryTypes": {
+      "ISSUE": "Inschrijving",
+      "PAYMENT": "Storting",
+      "TRANSFER": "Overdracht",
+      "WITHDRAWAL": "Uittreding",
+      "EXCLUSION": "Uitsluiting",
+      "REPAYMENT": "Terugbetaling",
+      "CORRECTION": "Correctie"
+    },
+    "actors": {
+      "USER": "Beheerder",
+      "SYSTEM": "Systeem",
+      "UNKNOWN_BACKFILL": "Onbekend (gemigreerd)"
+    },
+    "transferReasons": {
+      "INHERITANCE": "Erfenis",
+      "SALE": "Verkoop",
+      "GIFT": "Schenking",
+      "OTHER": "Andere"
+    },
+    "languages": {
+      "nl": "Nederlands",
+      "fr": "Frans",
+      "de": "Duits",
+      "en": "Engels"
+    },
+    "verify": {
+      "title": "Vingerafdruk controleren",
+      "description": "Plak de vingerafdruk van een uittreksel om te controleren of dit register het heeft afgegeven.",
+      "placeholder": "Vingerafdruk van 64 tekens",
+      "button": "Controleren",
+      "invalid": "Een vingerafdruk bestaat uit 64 hexadecimale tekens.",
+      "error": "De vingerafdruk kon niet gecontroleerd worden.",
+      "notFound": "Dit register heeft geen uittreksel met deze vingerafdruk afgegeven.",
+      "found": "Dit uittreksel is afgegeven door dit register.",
+      "scope": "Reikwijdte",
+      "scopeMember": "Uittreksel van een vennoot",
+      "scopeFull": "Volledig register",
+      "asOf": "Peildatum",
+      "language": "Taal",
+      "createdAt": "Afgegeven op"
+    },
+    "reconciliation": {
+      "title": "Afstemming",
+      "ok": "In overeenstemming",
+      "okDetail": "Het register komt overeen met de transacties voor {count} vennoten.",
+      "error": "De afstemming kon niet geladen worden.",
+      "mismatch": "Het register wijkt af van de transacties. Verwachte vennoten: {expected}. Vennoten in het register: {register}. Vennoten met een verschil: {count}.",
+      "expectedShares": "Verwachte aandelen",
+      "registerShares": "Aandelen in register",
+      "expectedPaidIn": "Verwacht gestort",
+      "registerPaidIn": "Gestort in register"
+    },
+    "errors": {
+      "notEnabled": "Het formele aandelenregister is niet ingeschakeld voor deze coöperatie.",
+      "goToSettings": "Schakel het in bij de instellingen.",
+      "forbidden": "Je hebt geen toestemming om het aandelenregister te bekijken.",
+      "loadFailed": "Het aandelenregister kon niet geladen worden.",
+      "extractForbidden": "Je hebt toestemming nodig om persoonsgegevens te bekijken om een uittreksel te downloaden.",
+      "extractUnavailable": "Het register kon niet bijgewerkt worden. Probeer het zo meteen opnieuw.",
+      "extractNotFound": "Deze vennoot heeft geen inschrijvingen, dus er is niets om uit te trekken.",
+      "extractFailed": "Het uittreksel kon niet gedownload worden."
+    }
+  },
   "validation": {
     "required": "Vul dit veld in",
     "requiredField": {

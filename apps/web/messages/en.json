@@ -2743,6 +2743,137 @@
       "interestsHelp": "Comma-separated. Leave empty for flyers, events and stands, workshops, technical and administration. Your own tags replace that list."
     }
   },
+  "register": {
+    "nav": "Share register",
+    "title": "Share register",
+    "description": "The share register on a reference date, with the history behind each member and PDF extracts.",
+    "settings": {
+      "title": "Formal share register",
+      "description": "Shows the share register on a reference date, with PDF extracts. Entries are recorded in the background whether or not this is on.",
+      "enabled": "Enable the formal share register"
+    },
+    "referenceDate": "Reference date",
+    "includeFormer": "Include former members",
+    "extractLanguage": "Extract language",
+    "fullRegister": "the full register",
+    "downloadFull": "Download full register (PDF)",
+    "downloadExtract": "Download extract (PDF)",
+    "fingerprintCreated": "Fingerprint of the extract for {label}:",
+    "yes": "Yes",
+    "no": "No",
+    "summary": {
+      "title": "Summary",
+      "asOf": "Reference date",
+      "lastSequence": "Last sequence number",
+      "members": "Members",
+      "empty": "No shares are registered on this date."
+    },
+    "classTotals": {
+      "code": "Code",
+      "name": "Class",
+      "voting": "Voting rights",
+      "shares": "Shares",
+      "subscribed": "Subscribed",
+      "paidIn": "Paid in"
+    },
+    "members": {
+      "title": "Members",
+      "number": "No.",
+      "name": "Name",
+      "shares": "Shares per class",
+      "subscribed": "Subscribed",
+      "paidIn": "Paid in",
+      "unpaid": "Unpaid",
+      "since": "Member since",
+      "extract": "Extract",
+      "empty": "No members on this date.",
+      "expand": "Show register entries of {name}",
+      "collapse": "Hide register entries of {name}",
+      "deceased": "Deceased {date}",
+      "former": "Former member"
+    },
+    "entries": {
+      "title": "Register entries",
+      "sequence": "Seq.",
+      "day": "Date",
+      "type": "Entry",
+      "class": "Class",
+      "quantity": "Shares",
+      "amount": "Amount",
+      "paidIn": "Paid in",
+      "counterparty": "Counterparty",
+      "reason": "Reason",
+      "author": "Recorded by",
+      "reversed": "Reversed",
+      "corrects": "Correction",
+      "empty": "No entries for this member up to this date.",
+      "loading": "Loading entries...",
+      "error": "The entries could not be loaded."
+    },
+    "entryTypes": {
+      "ISSUE": "Issue",
+      "PAYMENT": "Payment",
+      "TRANSFER": "Transfer",
+      "WITHDRAWAL": "Withdrawal",
+      "EXCLUSION": "Exclusion",
+      "REPAYMENT": "Repayment",
+      "CORRECTION": "Correction"
+    },
+    "actors": {
+      "USER": "Admin",
+      "SYSTEM": "System",
+      "UNKNOWN_BACKFILL": "Unknown (migrated)"
+    },
+    "transferReasons": {
+      "INHERITANCE": "Inheritance",
+      "SALE": "Sale",
+      "GIFT": "Gift",
+      "OTHER": "Other"
+    },
+    "languages": {
+      "nl": "Dutch",
+      "fr": "French",
+      "de": "German",
+      "en": "English"
+    },
+    "verify": {
+      "title": "Verify a fingerprint",
+      "description": "Paste the fingerprint printed on an extract to check that this register issued it.",
+      "placeholder": "64-character fingerprint",
+      "button": "Verify",
+      "invalid": "A fingerprint has 64 hexadecimal characters.",
+      "error": "The fingerprint could not be checked.",
+      "notFound": "No extract with this fingerprint was issued by this register.",
+      "found": "This extract was issued by this register.",
+      "scope": "Scope",
+      "scopeMember": "Member extract",
+      "scopeFull": "Full register",
+      "asOf": "Reference date",
+      "language": "Language",
+      "createdAt": "Issued on"
+    },
+    "reconciliation": {
+      "title": "Reconciliation",
+      "ok": "In agreement",
+      "okDetail": "The register matches the transactions for {count} members.",
+      "error": "The reconciliation could not be loaded.",
+      "mismatch": "The register differs from the transactions. Expected members: {expected}. Members in the register: {register}. Members with a difference: {count}.",
+      "expectedShares": "Shares expected",
+      "registerShares": "Shares in register",
+      "expectedPaidIn": "Paid in expected",
+      "registerPaidIn": "Paid in register"
+    },
+    "errors": {
+      "notEnabled": "The formal share register is not enabled for this cooperative.",
+      "goToSettings": "Enable it in the settings.",
+      "forbidden": "You do not have permission to view the share register.",
+      "loadFailed": "The share register could not be loaded.",
+      "extractForbidden": "You need permission to view personal data to download an extract.",
+      "extractUnavailable": "The register could not be brought up to date. Try again in a moment.",
+      "extractNotFound": "This member has no register entries, so there is nothing to extract.",
+      "extractFailed": "The extract could not be downloaded."
+    }
+  },
   "validation": {
     "required": "Please fill in this field",
     "requiredField": {

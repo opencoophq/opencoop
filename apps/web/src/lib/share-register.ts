@@ -1,0 +1,83 @@
+/**
+ * Pure helpers for the formal share register page.
+ * The API sends day fields as `YYYY-MM-DDT00:00:00.000Z`; the first 10 characters are the day.
+ */
+
+const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+export const ENTRY_TYPES = [
+  'ISSUE',
+  'PAYMENT',
+  'TRANSFER',
+  'WITHDRAWAL',
+  'EXCLUSION',
+  'REPAYMENT',
+  'CORRECTION',
+] as const;
+export type RegisterEntryType = (typeof ENTRY_TYPES)[number];
+
+export const ACTOR_TYPES = ['USER', 'SYSTEM', 'UNKNOWN_BACKFILL'] as const;
+export type RegisterActorType = (typeof ACTOR_TYPES)[number];
+
+export const EXTRACT_LANGUAGES = ['nl', 'fr', 'de', 'en'] as const;
+export type ExtractLanguage = (typeof EXTRACT_LANGUAGES)[number];
+
+/** First 10 characters of a day value, or null when it is not a valid day. */
+export function toDay(value: string | null | undefined): string | null {
+  if (typeof value !== 'string') return null;
+  const day = value.slice(0, 10);
+  return DAY_RE.test(day) ? day : null;
+}
+
+/** Format a day without a timezone shift. Returns an em dash for missing or invalid values. */
+export function formatRegisterDay(value: string | null | undefined, locale: string): string {
+  const day = toDay(value);
+  if (!day) return '—';
+  const date = new Date(`${day}T12:00:00`);
+  if (Number.isNaN(date.getTime())) return '—';
+  return date.toLocaleDateString(locale, { day: '2-digit', month: '2-digit', year: 'numeric' });
+}
+
+/** Today in Europe/Brussels as YYYY-MM-DD. */
+export function todayBrussels(now: Date = new Date()): string {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Europe/Brussels',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(now);
+  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? '';
+  return `${get('year')}-${get('month')}-${get('day')}`;
+}
+
+/** A finite number, or 0. Guards displays against null, undefined and NaN. */
+export function safeNumber(value: unknown): number {
+  const n = typeof value === 'string' && value.trim() !== '' ? Number(value) : value;
+  return typeof n === 'number' && Number.isFinite(n) ? n : 0;
+}
+
+export function entryTypeKey(type: string | null | undefined): RegisterEntryType | null {
+  return ENTRY_TYPES.find((t) => t === type) ?? null;
+}
+
+export function actorTypeKey(type: string | null | undefined): RegisterActorType | null {
+  return ACTOR_TYPES.find((t) => t === type) ?? null;
+}
+
+/** Map the UI language (next-intl locale) to an extract language. */
+export function extractLanguageFor(uiLocale: string | null | undefined): ExtractLanguage {
+  const base = (uiLocale || '').slice(0, 2).toLowerCase();
+  return EXTRACT_LANGUAGES.find((l) => l === base) ?? 'nl';
+}
+
+export function isValidFingerprint(value: string): boolean {
+  return /^[0-9a-f]{64}$/i.test(value.trim());
+}
+
+/** Message key (under `register.errors`) for an HTTP status from the register API. */
+export function registerErrorKey(status: number | undefined, context: 'load' | 'extract'): string {
+  if (status === 404) return context === 'extract' ? 'extractNotFound' : 'notEnabled';
+  if (status === 403) return context === 'extract' ? 'extractForbidden' : 'forbidden';
+  if (status === 503) return 'extractUnavailable';
+  return context === 'extract' ? 'extractFailed' : 'loadFailed';
+}
