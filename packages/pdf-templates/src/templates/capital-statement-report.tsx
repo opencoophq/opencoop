@@ -238,7 +238,7 @@ const REGISTER_TEXT: Record<
     closingPaidIn: 'Eindsaldo gestort kapitaal',
     types: {
       ISSUE: 'Uitgifte',
-      PAYMENT: 'Betaling',
+      PAYMENT: 'Storting',
       TRANSFER: 'Overdracht',
       WITHDRAWAL: 'Uittreding',
       EXCLUSION: 'Uitsluiting',
@@ -305,10 +305,10 @@ const REGISTER_TEXT: Record<
     generated: 'Généré le',
     page: 'Page',
     dateRule:
-      "Règle de date : le capital souscrit compte à la date d'enregistrement, le capital libéré à la date bancaire du paiement, les cessions et retraits a leur date dans le registre.",
-    reconciliation: 'Rapprochément avec le registre des parts',
+      "Règle de date : le capital souscrit compte à la date d'enregistrement, le capital libéré à la date bancaire du paiement, les cessions et retraits à leur date dans le registre.",
+    reconciliation: 'Rapprochement avec le registre des parts',
     reconciled: 'Rapproché : ouverture + mouvements = clôture, et la clôture correspond aux avoirs par classe.',
-    difference: 'Écart : la clôture diffère de ouverture + mouvements. Vérifiez les lignes avec un ecart.',
+    difference: 'Écart : la clôture diffère de ouverture + mouvements. Vérifiez les lignes avec un écart.',
     cutoff: "Registre jusqu'à l'inscription n°",
     rowOpening: 'Ouverture',
     rowMutations: 'Mouvements',
@@ -324,7 +324,7 @@ const REGISTER_TEXT: Record<
     closingPaidIn: 'Capital libéré de clôture',
     types: {
       ISSUE: 'Émission',
-      PAYMENT: 'Paiement',
+      PAYMENT: 'Libération',
       TRANSFER: 'Cession',
       WITHDRAWAL: 'Retrait',
       EXCLUSION: 'Exclusion',
@@ -367,7 +367,7 @@ const REGISTER_TEXT: Record<
     closingPaidIn: 'Endsaldo eingezahltes Kapital',
     types: {
       ISSUE: 'Ausgabe',
-      PAYMENT: 'Zahlung',
+      PAYMENT: 'Einzahlung',
       TRANSFER: 'Übertragung',
       WITHDRAWAL: 'Austritt',
       EXCLUSION: 'Ausschluss',

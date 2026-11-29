@@ -581,6 +581,7 @@ export class CoopsService {
     }
 
     const data: Record<string, unknown> = { ...updateCoopDto };
+    if (updateCoopDto.formalRegisterEnabled === false) data.capitalExportEnabled = false;
     if (Array.isArray(data.volunteerInterests)) {
       data.volunteerInterests = sanitizeInterestTags(data.volunteerInterests as string[]);
     }

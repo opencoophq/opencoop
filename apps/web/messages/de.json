@@ -1898,7 +1898,7 @@
     },
     "registerTypes": {
       "ISSUE": "Ausgabe",
-      "PAYMENT": "Zahlung",
+      "PAYMENT": "Einzahlung",
       "TRANSFER": "Übertragung",
       "WITHDRAWAL": "Austritt",
       "EXCLUSION": "Ausschluss",

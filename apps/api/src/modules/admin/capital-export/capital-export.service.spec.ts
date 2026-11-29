@@ -145,6 +145,19 @@ describe('CapitalExportService.getStatement', () => {
     );
   });
 
+  it('an ISO instant (MCP input) counts as its Brussels day', async () => {
+    const { service, holdings } = build(ON);
+    // 23:30 UTC on 31 Dec is already 1 Jan in Brussels.
+    const out = await service.getStatement(
+      'coop-1',
+      '2023-12-31T23:30:00Z',
+      '2024-12-31T10:00:00+01:00',
+    );
+    expect(out.from).toBe('2024-01-01');
+    expect(out.to).toBe('2024-12-31');
+    expect(holdings.getHoldingsAsOf.mock.calls[0][1]).toEqual(d('2024-12-31'));
+  });
+
   it('a single-day period is allowed', async () => {
     const { service } = build(ON);
     const out = await service.getStatement('coop-1', '2024-12-31', '2024-12-31');

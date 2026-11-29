@@ -1,7 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../../prisma/prisma.service';
 import { HoldingsAsOfService } from '../../register/holdings-as-of.service';
-import { parseRegisterDay } from '../../register/register-dates';
+import { formatRegisterDay, parseRegisterDay, toRegisterDay } from '../../register/register-dates';
 import { buildStatement, measuresByClass } from './capital-export.calc';
 import type { RegisterCapitalStatement } from './capital-export.types';
 
@@ -85,8 +85,8 @@ export class CapitalExportService {
     );
 
     return buildStatement({
-      from,
-      to,
+      from: formatRegisterDay(fromDay),
+      to: formatRegisterDay(toDay),
       lastSequenceNumber: maxSequenceNumber,
       entries,
       // Per class over members[].classes. With includeFormerMembers this equals
@@ -99,8 +99,10 @@ export class CapitalExportService {
   }
 }
 
+/** YYYY-MM-DD, or an ISO 8601 instant (the MCP tool accepts both) taken as its Brussels day. */
 function parseDay(name: string, day: string): Date {
   try {
+    if (/^\d{4}-\d{2}-\d{2}T/.test(day)) return toRegisterDay(new Date(day));
     return parseRegisterDay(day);
   } catch {
     throw new BadRequestException(`${name} must be a valid day in the form YYYY-MM-DD`);

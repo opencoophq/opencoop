@@ -1901,7 +1901,7 @@
     },
     "registerTypes": {
       "ISSUE": "Uitgifte",
-      "PAYMENT": "Betaling",
+      "PAYMENT": "Storting",
       "TRANSFER": "Overdracht",
       "WITHDRAWAL": "Uittreding",
       "EXCLUSION": "Uitsluiting",

@@ -1898,7 +1898,7 @@
     },
     "registerTypes": {
       "ISSUE": "Émission",
-      "PAYMENT": "Paiement",
+      "PAYMENT": "Libération",
       "TRANSFER": "Cession",
       "WITHDRAWAL": "Retrait",
       "EXCLUSION": "Exclusion",
