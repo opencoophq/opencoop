@@ -135,7 +135,11 @@ describe('McpReportTools', () => {
       '2025-01-01',
       '2025-12-31',
     );
-    expect(reports.getShareholderRegister).toHaveBeenCalledWith('coop-from-auth', '2025-06-30');
+    expect(reports.getShareholderRegister).toHaveBeenCalledWith(
+      'coop-from-auth',
+      '2025-06-30',
+      true,
+    );
     expect(reports.getDividendSummary).toHaveBeenCalledWith('coop-from-auth', 2025);
     expect(reports.getProjectInvestment).toHaveBeenCalledWith('coop-from-auth', 'project-1');
     expect(reports.getShareholdersPerProject).toHaveBeenCalledWith('coop-from-auth', 'project-1');
@@ -188,22 +192,85 @@ describe('McpReportTools', () => {
     });
     reports.getShareholderRegister.mockResolvedValue({
       shareholders: [
-        { name: 'Ada Lovelace', type: 'INDIVIDUAL', email: 'ada@example.com', shareCount: 2 },
+        {
+          id: 'sh-0001',
+          shareholderNumber: 12,
+          name: 'Aandeelhouder #12',
+          type: 'INDIVIDUAL',
+          email: '***',
+          shareCount: 2,
+        },
+        {
+          id: 'sh-0002',
+          shareholderNumber: null,
+          name: 'Aandeelhouder #0002',
+          type: 'COMPANY',
+          email: '***',
+          shareCount: 5,
+        },
       ],
     });
 
     const result = await tools.getShareholderRegister({});
 
+    // The service masks (same labels as the REST report); the toolkit's central
+    // pass keeps those labels instead of replacing them.
+    expect(reports.getShareholderRegister).toHaveBeenCalledWith('coop-from-auth', undefined, false);
     expect(result).toEqual({
       shareholders: [
         expect.objectContaining({
-          name: 'Aandeelhouder #****',
+          name: 'Aandeelhouder #12',
           type: 'INDIVIDUAL',
           email: '***',
           shareCount: 2,
         }),
+        expect.objectContaining({
+          name: 'Aandeelhouder #0002',
+          type: 'COMPANY',
+          email: '***',
+          shareCount: 5,
+        }),
       ],
     });
+  });
+
+  it('still masks register rows centrally if the service returns them unmasked', async () => {
+    permissions.permissions.mockResolvedValue({
+      canViewShareholderRegister: true,
+      canViewPII: false,
+    });
+    reports.getShareholderRegister.mockResolvedValue({
+      shareholders: [
+        {
+          id: 'sh-0001',
+          shareholderNumber: 12,
+          name: 'Ada Lovelace',
+          type: 'INDIVIDUAL',
+          email: 'ada@example.com',
+          shareCount: 2,
+        },
+      ],
+    });
+
+    const result = (await tools.getShareholderRegister({})) as any;
+
+    expect(result.shareholders[0]).toMatchObject({ name: 'Aandeelhouder #12', email: '***' });
+    expect(JSON.stringify(result)).not.toMatch(/Ada|Lovelace|ada@/);
+  });
+
+  it('passes canViewPII for a system admin', async () => {
+    permissions.permissionsWithRole.mockResolvedValue({
+      permissions: {},
+      role: 'SYSTEM_ADMIN',
+    });
+
+    await tools.getShareholderRegister({ date: '2025-06-30' });
+
+    expect(reports.getShareholderRegister).toHaveBeenCalledWith(
+      'coop-from-auth',
+      '2025-06-30',
+      true,
+    );
   });
 
   it('masks shareholder names in capital statements when canViewPII is false', async () => {

@@ -1157,8 +1157,12 @@ export class AdminController {
   @Get('reports/shareholder-register')
   @RequirePermission('canViewShareholderRegister')
   @ApiOperation({ summary: 'Get shareholder register report data' })
-  async getShareholderRegister(@Param('coopId') coopId: string, @Query('date') date?: string) {
-    return this.reportsService.getShareholderRegister(coopId, date);
+  async getShareholderRegister(
+    @Param('coopId') coopId: string,
+    @CurrentUser() user: CurrentUserData,
+    @Query('date') date?: string,
+  ) {
+    return this.reportsService.getShareholderRegister(coopId, date, this.canViewPII(user, coopId));
   }
 
   @Get('reports/dividend-summary')
@@ -1199,7 +1203,12 @@ export class AdminController {
     @Res() res: Response,
   ) {
     this.assertCanExportReport(user, coopId, type);
-    const { csv } = await this.reportsService.exportReport(coopId, type, params);
+    const { csv } = await this.reportsService.exportReport(
+      coopId,
+      type,
+      params,
+      this.canViewPII(user, coopId),
+    );
     res.setHeader('Content-Type', 'text/csv');
     res.setHeader('Content-Disposition', `attachment; filename="${type}-${Date.now()}.csv"`);
     res.send(csv);
@@ -1215,7 +1224,12 @@ export class AdminController {
     @Res() res: Response,
   ) {
     this.assertCanExportReport(user, coopId, type);
-    const buffer = await this.reportsService.generatePdf(coopId, type, params);
+    const buffer = await this.reportsService.generatePdf(
+      coopId,
+      type,
+      params,
+      this.canViewPII(user, coopId),
+    );
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="${type}-${Date.now()}.pdf"`);
     res.send(buffer);
@@ -1379,6 +1393,11 @@ export class AdminController {
     if (!canReadCoopAudit(user.role, user.coopPermissions?.[coopId])) {
       throw new ForbiddenException('Insufficient permissions');
     }
+  }
+
+  /** Same rule as the shareholder endpoints above: masked only on an explicit false. */
+  private canViewPII(user: CurrentUserData, coopId: string): boolean {
+    return user.role === 'SYSTEM_ADMIN' || user.coopPermissions?.[coopId]?.canViewPII !== false;
   }
 
   private assertCoopSession(user: CurrentUserData) {

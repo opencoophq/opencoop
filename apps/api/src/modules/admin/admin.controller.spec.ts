@@ -48,3 +48,58 @@ describe('AdminController CSV imports without a file', () => {
     ).rejects.toThrow('File is required');
   });
 });
+
+describe('AdminController shareholder register report and PII', () => {
+  function build() {
+    const controller = Object.create(AdminController.prototype) as any;
+    controller.reportsService = {
+      getShareholderRegister: jest.fn().mockResolvedValue({ shareholders: [] }),
+      exportReport: jest.fn().mockResolvedValue({ csv: '' }),
+      generatePdf: jest.fn().mockResolvedValue(Buffer.from('')),
+    };
+    return controller;
+  }
+  const res = () => ({ setHeader: jest.fn(), send: jest.fn() });
+  const admin = (canViewPII?: boolean) => ({
+    id: 'user-1',
+    role: 'COOP_ADMIN',
+    coopPermissions: {
+      'coop-1': {
+        canViewShareholderRegister: true,
+        ...(canViewPII === undefined ? {} : { canViewPII }),
+      },
+    },
+  });
+  const sysAdmin = { id: 'user-2', role: 'SYSTEM_ADMIN', coopPermissions: {} };
+
+  it.each([
+    ['a coop admin without canViewPII', admin(false), false],
+    ['a coop admin with canViewPII', admin(true), true],
+    ['a coop admin without an explicit canViewPII', admin(), true],
+    ['a system admin', sysAdmin, true],
+  ])('passes canViewPII for %s', async (_label, user, expected) => {
+    const controller = build();
+
+    await controller.getShareholderRegister('coop-1', user, '2024-12-31');
+    await controller.exportReportCsv('coop-1', 'shareholder-register', {}, user, res());
+    await controller.exportReportPdf('coop-1', 'shareholder-register', {}, user, res());
+
+    expect(controller.reportsService.getShareholderRegister).toHaveBeenCalledWith(
+      'coop-1',
+      '2024-12-31',
+      expected,
+    );
+    expect(controller.reportsService.exportReport).toHaveBeenCalledWith(
+      'coop-1',
+      'shareholder-register',
+      {},
+      expected,
+    );
+    expect(controller.reportsService.generatePdf).toHaveBeenCalledWith(
+      'coop-1',
+      'shareholder-register',
+      {},
+      expected,
+    );
+  });
+});

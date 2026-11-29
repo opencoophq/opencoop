@@ -9,6 +9,7 @@ import {
 import { Prisma } from '@opencoop/database';
 import React from 'react';
 import { PrismaService } from '../../prisma/prisma.service';
+import { maskedShareholderName } from '../../common/utils/mask-pii';
 import { HoldingsAsOfService } from '../register/holdings-as-of.service';
 import { parseRegisterDay, toRegisterDay } from '../register/register-dates';
 
@@ -66,6 +67,9 @@ export interface CapitalStatement {
 }
 
 export interface ShareholderRegisterEntry {
+  /** Shareholder id and member number: the masked name label is built from them. */
+  id: string;
+  shareholderNumber: number | null;
   name: string;
   type: string;
   email: string | null;
@@ -501,7 +505,30 @@ export class ReportsService {
   // 3. SHAREHOLDER REGISTER
   // --------------------------------------------------------------------------
 
-  async getShareholderRegister(coopId: string, date?: string): Promise<ShareholderRegister> {
+  /**
+   * Without canViewPII, name and email are masked the way /register and the
+   * charge cards mask them. This covers the JSON, CSV and PDF variants.
+   */
+  async getShareholderRegister(
+    coopId: string,
+    date: string | undefined,
+    canViewPII: boolean,
+  ): Promise<ShareholderRegister> {
+    const register = await this.readShareholderRegister(coopId, date);
+    if (canViewPII) return register;
+    return {
+      shareholders: register.shareholders.map((sh) => ({
+        ...sh,
+        name: maskedShareholderName(sh.shareholderNumber, sh.id),
+        email: sh.email ? '***' : null,
+      })),
+    };
+  }
+
+  private async readShareholderRegister(
+    coopId: string,
+    date: string | undefined,
+  ): Promise<ShareholderRegister> {
     if (date) {
       const coop = await this.prisma.coop.findUnique({
         where: { id: coopId },
@@ -558,6 +585,8 @@ export class ReportsService {
           : sh.createdAt;
 
       return {
+        id: sh.id,
+        shareholderNumber: sh.memberNumber,
         name: this.getShareholderName(sh),
         type: sh.type,
         email: sh.email,
@@ -587,6 +616,7 @@ export class ReportsService {
       where: { coopId, id: { in: [...byId.keys()] } },
       select: {
         id: true,
+        memberNumber: true,
         type: true,
         firstName: true,
         lastName: true,
@@ -601,6 +631,8 @@ export class ReportsService {
         if (!member) return [];
         return [
           {
+            id: sh.id,
+            shareholderNumber: sh.memberNumber,
             name: this.getShareholderName(sh),
             type: sh.type,
             email: sh.email,
@@ -875,6 +907,7 @@ export class ReportsService {
     coopId: string,
     type: string,
     params: Record<string, string>,
+    canViewPII: boolean,
   ): Promise<{ data: unknown; csv: string }> {
     switch (type) {
       case 'annual-overview': {
@@ -923,7 +956,7 @@ export class ReportsService {
       }
 
       case 'shareholder-register': {
-        const data = await this.getShareholderRegister(coopId, params.date);
+        const data = await this.getShareholderRegister(coopId, params.date, canViewPII);
         const headers = [
           'Name',
           'Type',
@@ -1027,7 +1060,12 @@ export class ReportsService {
   // 8. PDF GENERATION
   // --------------------------------------------------------------------------
 
-  async generatePdf(coopId: string, type: string, params: Record<string, string>): Promise<Buffer> {
+  async generatePdf(
+    coopId: string,
+    type: string,
+    params: Record<string, string>,
+    canViewPII: boolean,
+  ): Promise<Buffer> {
     const coop = await this.prisma.coop.findUnique({
       where: { id: coopId },
       select: { name: true },
@@ -1060,7 +1098,7 @@ export class ReportsService {
       }
 
       case 'shareholder-register': {
-        const data = await this.getShareholderRegister(coopId, params.date);
+        const data = await this.getShareholderRegister(coopId, params.date, canViewPII);
         const totalShareCount = data.shareholders.reduce((sum, s) => sum + s.shareCount, 0);
         const totalValue = data.shareholders.reduce((sum, s) => sum + s.totalValue, 0);
         element = React.createElement(ShareholderRegisterReport, {
