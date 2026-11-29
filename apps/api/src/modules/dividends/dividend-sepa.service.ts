@@ -8,6 +8,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { brusselsDay, parseDay } from '../../common/utils/brussels-day';
+import { maskedShareholderName } from '../../common/utils/mask-pii';
 import { AuditService } from '../audit/audit.service';
 import { isValidBic, normalizeBic } from './sepa/bic';
 import { isSepaCountry, isValidIban, normalizeIban } from './sepa/iban';
@@ -30,7 +31,7 @@ export type SepaExclusionReason =
 export interface SepaExcludedPayout {
   shareholderId: string;
   memberNumber: number | null;
-  /** Display name as stored, not transliterated. */
+  /** Display name as stored, not transliterated. The masked label without canViewPII. */
   name: string;
   reason: SepaExclusionReason;
   netAmount: number;
@@ -178,9 +179,20 @@ export class DividendSepaService {
     private readonly audit: AuditService,
   ) {}
 
-  async getSummary(coopId: string, periodId: string): Promise<SepaSummary> {
+  /**
+   * Without `canViewPII` the excluded members carry the masked label
+   * (`Aandeelhouder #<member number>`) instead of their name, as the reports do.
+   */
+  async getSummary(coopId: string, periodId: string, canViewPII: boolean): Promise<SepaSummary> {
     const { coop, period } = await this.load(coopId, periodId);
-    const { included, excluded } = this.classify(period);
+    const classified = this.classify(period);
+    const { included } = classified;
+    const excluded = canViewPII
+      ? classified.excluded
+      : classified.excluded.map((row) => ({
+          ...row,
+          name: maskedShareholderName(row.memberNumber, row.shareholderId),
+        }));
     const iban = normalizeIban(coop.bankIban);
     const bic = normalizeBic(coop.bankBic);
     return {

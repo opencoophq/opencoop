@@ -137,11 +137,24 @@ describe('DividendSepaController handlers', () => {
   it('returns the summary as JSON with no-store', async () => {
     const { controller, service } = build();
     const res = fakeRes();
-    await expect(controller.summary(COOP, 'p-1', res as never)).resolves.toEqual({
+    const user = { id: 'u-1', role: 'COOP_ADMIN', coopPermissions: {} } as never;
+    await expect(controller.summary(COOP, 'p-1', user, res as never)).resolves.toEqual({
       periodId: 'p-1',
     });
-    expect(service.getSummary).toHaveBeenCalledWith(COOP, 'p-1');
+    expect(service.getSummary).toHaveBeenCalledWith(COOP, 'p-1', true);
     expect(res.headers['cache-control']).toBe('no-store');
+  });
+
+  it.each([
+    ['a coop admin without canViewPII', 'COOP_ADMIN', { [COOP]: { canViewPII: false } }, false],
+    ['a coop admin with canViewPII', 'COOP_ADMIN', { [COOP]: { canViewPII: true } }, true],
+    ['canViewPII on another coop only', 'COOP_ADMIN', { other: { canViewPII: false } }, true],
+    ['a system admin', 'SYSTEM_ADMIN', { [COOP]: { canViewPII: false } }, true],
+  ])('summary for %s passes canViewPII to the service', async (_l, role, coopPermissions, pii) => {
+    const { controller, service } = build();
+    const user = { id: 'u-1', role, coopPermissions } as never;
+    await controller.summary(COOP, 'p-1', user, fakeRes() as never);
+    expect(service.getSummary).toHaveBeenCalledWith(COOP, 'p-1', pii);
   });
 
   it('sends the pain.001 as an XML attachment with no-store', async () => {
