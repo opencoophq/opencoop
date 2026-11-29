@@ -349,4 +349,16 @@ describe('pseudonymiseExtractContent', () => {
       }),
     ).toThrow(/version/);
   });
+
+  it('refuses a FULL member block without history: its member cannot be identified', () => {
+    const content = build('FULL');
+    byNumber(content, 2).history = [];
+    expect(() =>
+      pseudonymiseExtractContent(content, {
+        targetShareholderId: ANNA.id,
+        extractShareholderId: null,
+        parties: PARTIES,
+      }),
+    ).toThrow(/member block without history/);
+  });
 });

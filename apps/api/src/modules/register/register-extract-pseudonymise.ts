@@ -101,6 +101,13 @@ export function pseudonymiseExtractContent(
   let memberBlocks = 0;
   let counterparties = 0;
   for (const member of content.members) {
+    // A FULL block is attributed through its history lines. Without lines the block could
+    // belong to the target, so refuse rather than leave personal data behind.
+    if (content.scope === 'FULL' && member.history.length === 0) {
+      throw new Error(
+        `Cannot attribute a member block without history (member number ${member.memberNumber ?? 'none'})`,
+      );
+    }
     const isTarget =
       content.scope === 'MEMBER'
         ? extractShareholderId === targetShareholderId
