@@ -1,4 +1,4 @@
-import { NotFoundException } from '@nestjs/common';
+import { ConflictException, NotFoundException } from '@nestjs/common';
 import { PrismaClient } from '@opencoop/database';
 import { PrismaService } from '../../prisma/prisma.service';
 import {
@@ -112,7 +112,11 @@ describeDb('DividendsService dividend cap (database)', () => {
 
     await sync.syncCoop(coopA, 'BACKFILL');
     await sync.syncCoop(coopB, 'BACKFILL');
-    await prisma.coop.update({ where: { id: coopA }, data: { dividendCapEnabled: true } });
+    // As the backfill CLI does after a clean run: the cap needs an initialised register.
+    await prisma.coop.update({
+      where: { id: coopA },
+      data: { dividendCapEnabled: true, registerInitialisedAt: new Date() },
+    });
 
     periodA = await period(coopA);
     periodB = await period(coopB);
@@ -213,6 +217,22 @@ describeDb('DividendsService dividend cap (database)', () => {
     await expect(dividends.calculate(periodB, coopA)).rejects.toThrow(NotFoundException);
     await expect(dividends.findById(periodB, coopA)).rejects.toThrow(NotFoundException);
     expect(await prisma.dividendPayout.count({ where: { dividendPeriodId: periodB } })).toBe(1);
+  });
+
+  it('409s with the cap on while the register has entries but no initialisation marker', async () => {
+    // Coop B has register entries from the sync above, but no Coop.registerInitialisedAt.
+    await prisma.coop.update({ where: { id: coopB }, data: { dividendCapEnabled: true } });
+    try {
+      expect(await prisma.registerEntry.count({ where: { coopId: coopB } })).toBeGreaterThan(0);
+      await expect(dividends.calculate(periodB, coopB)).rejects.toThrow(ConflictException);
+      // The earlier, uncapped payout is still there.
+      const payouts = await prisma.dividendPayout.findMany({
+        where: { dividendPeriodId: periodB },
+      });
+      expect(payouts.map((p) => Number(p.grossAmount))).toEqual([100]);
+    } finally {
+      await prisma.coop.update({ where: { id: coopB }, data: { dividendCapEnabled: false } });
+    }
   });
 
   it('turning the cap off and recalculating clears the cap snapshot', async () => {

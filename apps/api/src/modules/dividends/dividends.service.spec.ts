@@ -400,9 +400,13 @@ describe('DividendsService.calculate — dividend cap', () => {
     prisma.registration.findMany.mockImplementation((args?: { where?: { type?: string } }) =>
       args?.where?.type === 'SELL' ? [] : opts.regs,
     );
-    prisma.registerEntry.findFirst.mockResolvedValue(
-      opts.registerInitialised === false ? null : { id: 'entry-1' },
-    );
+    // The marker decides, not the entries: an uninitialised coop can still have entries
+    // (live writes before the backfill never happen, but a half-run backfill leaves some).
+    prisma.coop.findUnique.mockResolvedValue({
+      registerInitialisedAt:
+        opts.registerInitialised === false ? null : new Date('2026-01-01T00:00:00Z'),
+    });
+    prisma.registerEntry.findFirst.mockResolvedValue({ id: 'entry-1' });
     sync.syncCoop.mockResolvedValue({ lastSequenceNumber: opts.syncSequence ?? 42 });
     holdings.getHoldingsAsOf.mockResolvedValue({
       coopId: 'coop-1',
@@ -423,6 +427,7 @@ describe('DividendsService.calculate — dividend cap', () => {
       },
       registration: { findMany: jest.fn() },
       registerEntry: { findFirst: jest.fn() },
+      coop: { findUnique: jest.fn() },
     };
     holdings = { getHoldingsAsOf: jest.fn() };
     sync = { syncCoop: jest.fn() };
@@ -461,7 +466,7 @@ describe('DividendsService.calculate — dividend cap', () => {
       where: { id: 'period-1' },
       data: { status: 'CALCULATED', capRate: null, capRegisterSequenceNumber: null },
     });
-    expect(prisma.registerEntry.findFirst).not.toHaveBeenCalled();
+    expect(prisma.coop.findUnique).not.toHaveBeenCalled();
     expect(sync.syncCoop).not.toHaveBeenCalled();
     expect(holdings.getHoldingsAsOf).not.toHaveBeenCalled();
   });
@@ -632,15 +637,17 @@ describe('DividendsService.calculate — dividend cap', () => {
     });
   });
 
-  it('409 when the register was never backfilled, and keeps the old payouts', async () => {
+  it('409 without Coop.registerInitialisedAt, even with register entries, and keeps the old payouts', async () => {
     setup({ capEnabled: true, regs: [reg({})], registerInitialised: false });
 
     await expect(service.calculate('period-1', 'coop-1')).rejects.toThrow(
       new ConflictException('Register not initialised for this coop; run the backfill first'),
     );
-    expect(prisma.registerEntry.findFirst).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { coopId: 'coop-1' } }),
-    );
+    expect(prisma.coop.findUnique).toHaveBeenCalledWith({
+      where: { id: 'coop-1' },
+      select: { registerInitialisedAt: true },
+    });
+    expect(prisma.registerEntry.findFirst).not.toHaveBeenCalled();
     expect(sync.syncCoop).not.toHaveBeenCalled();
     expect(prisma.dividendPayout.deleteMany).not.toHaveBeenCalled();
     expect(prisma.dividendPayout.createMany).not.toHaveBeenCalled();

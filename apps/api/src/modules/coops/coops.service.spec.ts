@@ -649,8 +649,11 @@ describe('CoopsService — dividend cap settings', () => {
     return { service, prisma };
   }
 
-  it('refuses to turn the cap on without register entries and saves nothing', async () => {
-    const { service, prisma } = build({ dividendCapEnabled: false }, null);
+  it('refuses to turn the cap on without the initialisation marker, even with entries, and saves nothing', async () => {
+    const { service, prisma } = build(
+      { dividendCapEnabled: false, registerInitialisedAt: null },
+      { id: 'e1' },
+    );
 
     const result = service.update('c1', { dividendCapEnabled: true, name: 'X' } as never);
 
@@ -658,14 +661,15 @@ describe('CoopsService — dividend cap settings', () => {
     await expect(result).rejects.toThrow(
       'Register not initialised for this coop; run the backfill first',
     );
-    expect(prisma.registerEntry.findFirst).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { coopId: 'c1' } }),
-    );
+    expect(prisma.registerEntry.findFirst).not.toHaveBeenCalled();
     expect(prisma.coop.update).not.toHaveBeenCalled();
   });
 
-  it('turns the cap on once the register has an entry', async () => {
-    const { service, prisma } = build({ dividendCapEnabled: false }, { id: 'e1' });
+  it('turns the cap on once the register is initialised, even with zero entries', async () => {
+    const { service, prisma } = build(
+      { dividendCapEnabled: false, registerInitialisedAt: new Date('2026-01-01T00:00:00Z') },
+      null,
+    );
 
     await service.update('c1', { dividendCapEnabled: true } as never);
 
