@@ -75,14 +75,14 @@ export function isValidFingerprint(value: string): boolean {
 }
 
 /**
- * True when the register has no entries at all: the coop was never backfilled.
- * The holdings read without knownAt counts every recorded entry, so the last
- * sequence number is 0 only for an empty register. Unknown data is not "empty".
+ * True when the API reports the register as not initialised: an existing coop that was
+ * never backfilled. A new coop is initialised at creation, so an empty register is not
+ * "uninitialised". Unknown data is not "uninitialised" either.
  */
 export function isRegisterUninitialised(
-  holdings: { lastSequenceNumber?: unknown } | null | undefined,
+  holdings: { registerInitialised?: unknown } | null | undefined,
 ): boolean {
-  return holdings?.lastSequenceNumber === 0;
+  return holdings?.registerInitialised === false;
 }
 
 /** Message key (under `register.errors`) for an HTTP status from the register API. */

@@ -73,13 +73,19 @@ describe('share register helpers', () => {
     expect(registerErrorKey(undefined, 'extract')).toBe('extractFailed');
   });
 
-  it('treats only a loaded register with last sequence 0 as not initialised', () => {
-    expect(isRegisterUninitialised({ lastSequenceNumber: 0 })).toBe(true);
-    expect(isRegisterUninitialised({ lastSequenceNumber: 12 })).toBe(false);
+  it('treats only a loaded register that the API reports as not initialised as such', () => {
+    expect(isRegisterUninitialised({ registerInitialised: false })).toBe(true);
+    // A new coop is initialised at creation: an empty register is not "uninitialised".
+    const emptyButInitialised = { registerInitialised: true, lastSequenceNumber: 0 };
+    expect(isRegisterUninitialised(emptyButInitialised)).toBe(false);
     expect(isRegisterUninitialised(null)).toBe(false);
     expect(isRegisterUninitialised(undefined)).toBe(false);
     expect(isRegisterUninitialised({})).toBe(false);
-    expect(isRegisterUninitialised({ lastSequenceNumber: Number.NaN })).toBe(false);
+    // An answer without the field (an API from before the marker) is unknown, not "uninitialised".
+    const olderApi: { registerInitialised?: boolean; lastSequenceNumber: number } = {
+      lastSequenceNumber: 0,
+    };
+    expect(isRegisterUninitialised(olderApi)).toBe(false);
   });
 
   it('shows the payment amount as paid-in on a PAYMENT entry', () => {
