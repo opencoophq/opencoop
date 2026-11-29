@@ -20,12 +20,14 @@ The formal register itself (numbering, immutability, extracts, backfill) is desc
 Options:
 
 - `knownAt` — only entries with `recordedAt <= knownAt` count. This gives "the register as
-  it was written at that moment". Default: now, so later corrections of earlier facts are
-  included.
+  it was written at that moment". Default: every entry recorded so far, so later
+  corrections of earlier facts are included. Without `knownAt` there is no `recordedAt`
+  filter, because `recordedAt` is database time and the app clock can lag behind it.
 - `maxSequenceNumber` — only entries up to this sequence number count. The cut-off is the
   lower of this and the one `knownAt` gives. Pass the same value to several reads to see
   one register prefix while new entries are written. The extract does this with the last
-  sequence number of its catch-up sync.
+  sequence number of its catch-up sync, without `knownAt`. If its reads stop short of that
+  number, it answers `503` and logs no extract.
 - `shareholderIds` — restrict to these members. Ids from another coop are ignored.
 - `includeFormerMembers` — also return members with 0 shares on `asOf` who held shares
   before. Default `false`.

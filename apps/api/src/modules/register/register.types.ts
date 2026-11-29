@@ -17,8 +17,8 @@ import type {
 export interface HoldingsAsOfOptions {
   /**
    * Bitemporal cut-off. Only entries with recordedAt <= knownAt count: "the
-   * register as it was written at that moment". Default: now (everything known,
-   * including later corrections of earlier facts).
+   * register as it was written at that moment". Default: every entry recorded so
+   * far (including later corrections of earlier facts), with no recordedAt filter.
    */
   knownAt?: Date;
   /**

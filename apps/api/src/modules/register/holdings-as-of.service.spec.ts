@@ -205,6 +205,22 @@ describe('HoldingsAsOfService (mocked Prisma, tenant isolation)', () => {
     expect(holdings.lastSequenceNumber).toBe(2);
   });
 
+  it('without knownAt, the cut-off ignores recordedAt: the app clock cannot drop entries', async () => {
+    // The database clock runs ahead of the app clock: the last entry looks recorded "later".
+    entries[2].recordedAt = new Date(Date.now() + 60 * 60 * 1000);
+    const holdings = await service.getHoldingsAsOf('coopA', d('2024-06-01'), {
+      maxSequenceNumber: 3,
+    });
+    expect(holdings.lastSequenceNumber).toBe(3);
+    const entriesRead = await service.getEntriesAsOf('coopA', d('2024-06-01'), {
+      maxSequenceNumber: 3,
+    });
+    expect(entriesRead.map((e) => e.sequenceNumber)).toEqual([1, 2, 3]);
+    for (const [args] of prisma.registerEntry.findFirst.mock.calls as [Args][]) {
+      expect(args.where).not.toHaveProperty('recordedAt');
+    }
+  });
+
   it('counts an entry effective on the Brussels day of the asOf instant', async () => {
     entries.push(
       row('coopA', {
