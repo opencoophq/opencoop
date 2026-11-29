@@ -10,6 +10,7 @@ interface Where {
   id?: string | { in: string[] };
   effectiveDate?: { lte: Date };
   recordedAt?: { lte: Date };
+  sequenceNumber?: { lte: number };
 }
 interface Args {
   where: Where;
@@ -31,6 +32,9 @@ function row(coopId: string, p: Record<string, unknown>) {
     paidInAmount: dec(0),
     pricePerShare: null,
     transferReason: null,
+    lotId: null,
+    counterpartyLotId: null,
+    groupId: null,
     correctsEntryId: null,
     note: null,
     actorType: 'SYSTEM',
@@ -52,7 +56,7 @@ const idMatches = (where: Where, id: string) =>
 describe('HoldingsAsOfService (mocked Prisma, tenant isolation)', () => {
   let service: HoldingsAsOfService;
   let prisma: {
-    registerEntry: { findMany: jest.Mock };
+    registerEntry: { findMany: jest.Mock; findFirst: jest.Mock };
     shareClass: { findMany: jest.Mock };
     shareholder: { findMany: jest.Mock; findFirst: jest.Mock };
   };
@@ -103,9 +107,15 @@ describe('HoldingsAsOfService (mocked Prisma, tenant isolation)', () => {
           byCoop(entries, where).filter(
             (e) =>
               (!where.effectiveDate || e.effectiveDate <= where.effectiveDate.lte) &&
-              (!where.recordedAt || e.recordedAt <= where.recordedAt.lte),
+              (!where.sequenceNumber || e.sequenceNumber <= where.sequenceNumber.lte),
           ),
         ),
+        findFirst: jest.fn(async ({ where }: Args) => {
+          const recorded = byCoop(entries, where).filter(
+            (e) => !where.recordedAt || e.recordedAt <= where.recordedAt.lte,
+          );
+          return recorded.sort((a, b) => b.sequenceNumber - a.sequenceNumber)[0] ?? null;
+        }),
       },
       shareClass: { findMany: jest.fn(async ({ where }: Args) => byCoop(shareClasses, where)) },
       shareholder: {
@@ -119,6 +129,7 @@ describe('HoldingsAsOfService (mocked Prisma, tenant isolation)', () => {
   function expectEveryQueryScopedTo(coopId: string) {
     const calls = [
       ...prisma.registerEntry.findMany.mock.calls,
+      ...prisma.registerEntry.findFirst.mock.calls,
       ...prisma.shareClass.findMany.mock.calls,
       ...prisma.shareholder.findMany.mock.calls,
       ...prisma.shareholder.findFirst.mock.calls,
@@ -144,19 +155,52 @@ describe('HoldingsAsOfService (mocked Prisma, tenant isolation)', () => {
     expectEveryQueryScopedTo('coopA');
   });
 
-  it('passes asOf and knownAt as the entry filter', async () => {
+  it('resolves knownAt to a sequence cut-off and asOf to its Brussels day', async () => {
     const knownAt = d('2024-03-01');
-    const result = await service.getHoldingsAsOf('coopA', d('2024-06-01'), { knownAt });
+    // 23:30 UTC on 31 May is 01:30 on 1 June in Brussels.
+    const result = await service.getHoldingsAsOf('coopA', new Date('2024-05-31T23:30:00Z'), {
+      knownAt,
+    });
     expect(result.knownAt).toBe(knownAt);
+    expect(result.asOf).toEqual(d('2024-06-01'));
+    expect(result.lastSequenceNumber).toBe(3);
+    expect(prisma.registerEntry.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { coopId: 'coopA', recordedAt: { lte: knownAt } } }),
+    );
     expect(prisma.registerEntry.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({
           coopId: 'coopA',
           effectiveDate: { lte: d('2024-06-01') },
-          recordedAt: { lte: knownAt },
+          sequenceNumber: { lte: 3 },
         }),
       }),
     );
+  });
+
+  it('counts an entry effective on the Brussels day of the asOf instant', async () => {
+    entries.push(
+      row('coopA', {
+        shareholderId: 'a2',
+        shareClassId: 'clsA',
+        quantity: 5,
+        amount: dec(50),
+        effectiveDate: d('2024-03-01'),
+      }),
+    );
+    // 23:30 UTC on 29 Feb is 00:30 on 1 March in Brussels (CET).
+    const inside = await service.getMemberHoldingAsOf(
+      'coopA',
+      'a2',
+      new Date('2024-02-29T23:30:00Z'),
+    );
+    expect(inside?.totalShares).toBe(6);
+    const before = await service.getMemberHoldingAsOf(
+      'coopA',
+      'a2',
+      new Date('2024-02-29T22:30:00Z'),
+    );
+    expect(before?.totalShares).toBe(1);
   });
 
   it('ignores shareholder ids from another coop', async () => {
@@ -173,7 +217,8 @@ describe('HoldingsAsOfService (mocked Prisma, tenant isolation)', () => {
       shareholderIds: ['b1'],
     });
     expect(result.members).toEqual([]);
-    expect(result.lastSequenceNumber).toBe(0);
+    // The cut-off is the coop's register prefix, not a per-member maximum.
+    expect(result.lastSequenceNumber).toBe(3);
     expectEveryQueryScopedTo('coopA');
   });
 
@@ -224,7 +269,14 @@ describe('HoldingsAsOfService (mocked Prisma, tenant isolation)', () => {
   it('getEntriesAsOf maps decimals to numbers and never returns another coop rows', async () => {
     const views = await service.getEntriesAsOf('coopA', d('2024-06-01'));
     expect(views.map((v) => v.id)).toEqual(['coopA-e1', 'coopA-e2', 'coopA-e3']);
-    expect(views[1]).toMatchObject({ amount: 60.5, paidInAmount: 0, reversed: false });
+    expect(views[1]).toMatchObject({
+      amount: 60.5,
+      paidInAmount: 0,
+      reversed: false,
+      lotId: null,
+      counterpartyLotId: null,
+      groupId: null,
+    });
     expectEveryQueryScopedTo('coopA');
   });
 

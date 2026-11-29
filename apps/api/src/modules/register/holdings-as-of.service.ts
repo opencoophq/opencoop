@@ -9,8 +9,10 @@ import {
   calculateHoldings,
   calculateMembershipPeriods,
   calculateVotingBasis,
+  deceasedOnOrBefore,
   effectiveEntries,
 } from './holdings-calculator';
+import { toRegisterDay } from './register-dates';
 import type {
   HoldingsAsOf,
   HoldingsAsOfOptions,
@@ -36,7 +38,6 @@ const toCalcEntry = (r: RegisterEntry): CalcEntry => ({
   sequenceNumber: r.sequenceNumber,
   entryType: r.entryType,
   effectiveDate: r.effectiveDate,
-  recordedAt: r.recordedAt,
   shareholderId: r.shareholderId,
   counterpartyShareholderId: r.counterpartyShareholderId,
   shareClassId: r.shareClassId,
@@ -65,12 +66,16 @@ const SHAREHOLDER_SELECT = { id: true, memberNumber: true, deceasedAt: true } as
 /**
  * Who held which shares on a given date, rebuilt from register_entries only.
  * Every query filters on coopId. The math lives in holdings-calculator.ts.
+ *
+ * `asOf` is normalised to its Brussels calendar day (inclusive). `knownAt` is
+ * resolved to a sequence cut-off: recordedAt never decreases along the sequence
+ * (insert trigger), so "recorded by knownAt" is the register prefix 1..n.
  */
 @Injectable()
 export class HoldingsAsOfService {
   constructor(private readonly prisma: PrismaService) {}
 
-  /** Holdings of all members (or opts.shareholderIds) at the end of `asOf`'s instant. */
+  /** Holdings of all members (or opts.shareholderIds) on the register day of `asOf`. */
   async getHoldingsAsOf(
     coopId: string,
     asOf: Date,
@@ -99,8 +104,7 @@ export class HoldingsAsOfService {
         shareholderId,
         isMember: false,
         memberSince: null,
-        deceasedAt:
-          shareholder.deceasedAt && shareholder.deceasedAt <= asOf ? shareholder.deceasedAt : null,
+        deceasedAt: deceasedOnOrBefore(shareholder.deceasedAt, holdings.asOf),
         classes: [],
         totalShares: 0,
         totalSubscribedAmount: 0,
@@ -120,9 +124,9 @@ export class HoldingsAsOfService {
       select: { id: true },
     });
     if (!shareholder) return [];
-    const knownAt = opts.knownAt ?? new Date();
-    const rows = await this.loadEntries(coopId, null, knownAt, [shareholderId]);
-    return calculateMembershipPeriods(rows.map(toCalcEntry), shareholderId, knownAt);
+    const cutoff = await this.sequenceCutoff(coopId, opts.knownAt ?? new Date());
+    const rows = await this.loadEntries(coopId, null, cutoff, [shareholderId]);
+    return calculateMembershipPeriods(rows.map(toCalcEntry), shareholderId, cutoff);
   }
 
   /** Input for vote weighting on `asOf`. Does not apply any weighting rule. */
@@ -135,19 +139,20 @@ export class HoldingsAsOfService {
     return calculateVotingBasis(holdings.members, shareClasses);
   }
 
-  /** Register entries with effectiveDate <= asOf (and recordedAt <= knownAt), by sequence. */
+  /** Register entries with effectiveDate <= asOf (and recorded by knownAt), by sequence. */
   async getEntriesAsOf(
     coopId: string,
     asOf: Date,
     opts: HoldingsAsOfOptions = {},
   ): Promise<RegisterEntryView[]> {
-    const knownAt = opts.knownAt ?? new Date();
+    const asOfDay = toRegisterDay(asOf);
     const scope = opts.shareholderIds
       ? (await this.findShareholders(coopId, opts.shareholderIds)).map((s) => s.id)
       : undefined;
     if (scope && scope.length === 0) return [];
-    const rows = await this.loadEntries(coopId, asOf, knownAt, scope);
-    const { reversedIds } = effectiveEntries(rows.map(toCalcEntry), asOf, knownAt);
+    const cutoff = await this.sequenceCutoff(coopId, opts.knownAt ?? new Date());
+    const rows = await this.loadEntries(coopId, asOfDay, cutoff, scope);
+    const { reversedIds } = effectiveEntries(rows.map(toCalcEntry), asOfDay, cutoff);
     return rows.map((r) => ({
       id: r.id,
       sequenceNumber: r.sequenceNumber,
@@ -162,6 +167,9 @@ export class HoldingsAsOfService {
       paidInAmount: Number(r.paidInAmount),
       pricePerShare: r.pricePerShare === null ? null : Number(r.pricePerShare),
       transferReason: r.transferReason,
+      lotId: r.lotId,
+      counterpartyLotId: r.counterpartyLotId,
+      groupId: r.groupId,
       correctsEntryId: r.correctsEntryId,
       reversed: reversedIds.has(r.id),
       actorType: r.actorType,
@@ -183,16 +191,18 @@ export class HoldingsAsOfService {
     opts: HoldingsAsOfOptions,
     scoped?: ScopedShareholder[],
   ): Promise<Computed> {
+    const asOfDay = toRegisterDay(asOf);
     const knownAt = opts.knownAt ?? new Date();
     const scope =
       scoped ??
       (opts.shareholderIds ? await this.findShareholders(coopId, opts.shareholderIds) : undefined);
     const scopeIds = scope?.map((s) => s.id);
 
+    const cutoff = await this.sequenceCutoff(coopId, knownAt);
     const [rows, classRows] = await Promise.all([
       scopeIds && scopeIds.length === 0
         ? Promise.resolve([])
-        : this.loadEntries(coopId, asOf, knownAt, scopeIds),
+        : this.loadEntries(coopId, asOfDay, cutoff, scopeIds),
       this.prisma.shareClass.findMany({ where: { coopId } }),
     ]);
     const entries = rows.map(toCalcEntry);
@@ -208,8 +218,8 @@ export class HoldingsAsOfService {
     const calculated = calculateHoldings({
       entries,
       shareClasses,
-      asOf,
-      knownAt,
+      asOf: asOfDay,
+      lastSequenceNumber: cutoff,
       deceasedAt: new Map(shareholders.map((s) => [s.id, s.deceasedAt])),
     });
     const members = calculated
@@ -226,13 +236,23 @@ export class HoldingsAsOfService {
       shareClasses,
       holdings: {
         coopId,
-        asOf,
+        asOf: asOfDay,
         knownAt,
-        lastSequenceNumber: effectiveEntries(entries, asOf, knownAt).lastSequenceNumber,
+        lastSequenceNumber: cutoff,
         members,
         classTotals: calculateClassTotals(members, shareClasses),
       },
     };
+  }
+
+  /** Highest sequence number recorded by knownAt; 0 when nothing was recorded yet. */
+  private async sequenceCutoff(coopId: string, knownAt: Date): Promise<number> {
+    const last = await this.prisma.registerEntry.findFirst({
+      where: { coopId, recordedAt: { lte: knownAt } },
+      orderBy: { sequenceNumber: 'desc' },
+      select: { sequenceNumber: true },
+    });
+    return last?.sequenceNumber ?? 0;
   }
 
   private findShareholders(coopId: string, ids: string[]): Promise<ScopedShareholder[]> {
@@ -243,20 +263,21 @@ export class HoldingsAsOfService {
   }
 
   /**
-   * Entries of one coop within the filter. With shareholderIds: entries where they are a
+   * Entries of one coop up to the cut-off. With shareholderIds: entries where they are a
    * party, plus corrections of such entries. A correction normally copies its target's
    * parties, but matching via `corrects` does not depend on the writer doing so.
    */
-  private loadEntries(
+  private async loadEntries(
     coopId: string,
-    asOf: Date | null,
-    knownAt: Date,
+    asOfDay: Date | null,
+    cutoff: number,
     shareholderIds?: string[],
   ): Promise<RegisterEntry[]> {
+    if (cutoff === 0) return [];
     const where: Prisma.RegisterEntryWhereInput = {
       coopId,
-      recordedAt: { lte: knownAt },
-      ...(asOf ? { effectiveDate: { lte: asOf } } : {}),
+      sequenceNumber: { lte: cutoff },
+      ...(asOfDay ? { effectiveDate: { lte: asOfDay } } : {}),
     };
     if (shareholderIds) {
       const touches: Prisma.RegisterEntryWhereInput[] = [

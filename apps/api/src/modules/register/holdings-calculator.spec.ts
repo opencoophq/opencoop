@@ -5,11 +5,13 @@ import {
   calculateHoldings,
   calculateMembershipPeriods,
   calculateVotingBasis,
+  deceasedOnOrBefore,
   effectiveEntries,
 } from './holdings-calculator';
 
 const d = (iso: string) => new Date(`${iso}T00:00:00.000Z`);
-const FAR = d('2100-01-01');
+/** Sequence cut-off that includes every entry (the default knownAt = now view). */
+const ALL = Number.MAX_SAFE_INTEGER;
 
 const classes: CalcShareClass[] = [
   { id: 'A', code: 'A', name: 'Class A', hasVotingRights: true, pricePerShare: 10 },
@@ -28,7 +30,6 @@ function e(
     sequenceNumber: p.sequenceNumber ?? seq,
     entryType: p.entryType,
     effectiveDate,
-    recordedAt: p.recordedAt ?? effectiveDate,
     shareholderId: p.shareholderId,
     counterpartyShareholderId: p.counterpartyShareholderId ?? null,
     shareClassId: p.shareClassId ?? 'A',
@@ -40,18 +41,18 @@ function e(
   };
 }
 
-function holdings(entries: CalcEntry[], asOf: Date, knownAt: Date = FAR, deceased = {}) {
+function holdings(entries: CalcEntry[], asOf: Date, upTo = ALL, deceased = {}) {
   return calculateHoldings({
     entries,
     shareClasses: classes,
     asOf,
-    knownAt,
+    lastSequenceNumber: upTo,
     deceasedAt: new Map(Object.entries(deceased)),
   });
 }
 
-function member(entries: CalcEntry[], id: string, asOf: Date, knownAt: Date = FAR, deceased = {}) {
-  return holdings(entries, asOf, knownAt, deceased).find((m) => m.shareholderId === id);
+function member(entries: CalcEntry[], id: string, asOf: Date, upTo = ALL, deceased = {}) {
+  return holdings(entries, asOf, upTo, deceased).find((m) => m.shareholderId === id);
 }
 
 const issue = (sh: string, qty: number, on = '2024-01-01', cls = 'A', price = 10) =>
@@ -191,10 +192,33 @@ describe('holdings calculator: entry effects', () => {
 });
 
 describe('holdings calculator: dates and membership', () => {
-  it('counts an entry effective exactly on asOf, not one millisecond before', () => {
+  it('counts an entry effective exactly on the asOf day, not on the day before', () => {
     const entries = [issue('x', 10, '2024-01-01'), issue('x', 5, '2024-03-01')];
     expect(member(entries, 'x', d('2024-03-01'))?.totalShares).toBe(15);
-    expect(member(entries, 'x', new Date(d('2024-03-01').getTime() - 1))?.totalShares).toBe(10);
+    expect(member(entries, 'x', d('2024-02-29'))?.totalShares).toBe(10);
+  });
+
+  it('applies entries of one day in sequence order for membership periods', () => {
+    const entries = [
+      issue('x', 10, '2024-01-01'),
+      e({
+        entryType: 'WITHDRAWAL',
+        shareholderId: 'x',
+        quantity: 10,
+        pricePerShare: 10,
+        on: '2024-03-01',
+      }),
+      issue('x', 2, '2024-03-01'),
+    ];
+    expect(calculateMembershipPeriods(entries, 'x', ALL)).toEqual([
+      { from: d('2024-01-01'), to: d('2024-03-01') },
+      { from: d('2024-03-01'), to: null },
+    ]);
+    expect(member(entries, 'x', d('2024-03-01'))).toMatchObject({
+      isMember: true,
+      memberSince: d('2024-03-01'),
+      totalShares: 2,
+    });
   });
 
   it('a member who joined later is not returned before the first ISSUE', () => {
@@ -223,7 +247,7 @@ describe('holdings calculator: dates and membership', () => {
       classes: [],
     });
     expect(after?.heldSharesBefore).toBe(true);
-    expect(calculateMembershipPeriods(entries, 'x', FAR)).toEqual([
+    expect(calculateMembershipPeriods(entries, 'x', ALL)).toEqual([
       { from: d('2024-01-01'), to: d('2024-07-01') },
     ]);
   });
@@ -241,31 +265,39 @@ describe('holdings calculator: dates and membership', () => {
       }),
     ];
     const deceased = { x: d('2024-05-20') };
-    expect(member(entries, 'x', d('2024-05-01'), FAR, deceased)).toMatchObject({
+    expect(member(entries, 'x', d('2024-05-01'), ALL, deceased)).toMatchObject({
       isMember: true,
       deceasedAt: null,
     });
-    expect(member(entries, 'x', d('2024-05-20'), FAR, deceased)).toMatchObject({
+    expect(member(entries, 'x', d('2024-05-20'), ALL, deceased)).toMatchObject({
       isMember: true,
       deceasedAt: d('2024-05-20'),
     });
-    expect(member(entries, 'x', d('2024-06-01'), FAR, deceased)).toMatchObject({
+    expect(member(entries, 'x', d('2024-06-01'), ALL, deceased)).toMatchObject({
       isMember: false,
       memberSince: null,
       totalShares: 0,
     });
-    expect(member(entries, 'y', d('2024-06-01'), FAR, deceased)).toMatchObject({
+    expect(member(entries, 'y', d('2024-06-01'), ALL, deceased)).toMatchObject({
       isMember: true,
       memberSince: d('2024-06-01'),
       totalShares: 10,
       deceasedAt: null,
     });
-    expect(calculateMembershipPeriods(entries, 'x', FAR)).toEqual([
+    expect(calculateMembershipPeriods(entries, 'x', ALL)).toEqual([
       { from: d('2024-01-01'), to: d('2024-06-01') },
     ]);
-    expect(calculateMembershipPeriods(entries, 'y', FAR)).toEqual([
+    expect(calculateMembershipPeriods(entries, 'y', ALL)).toEqual([
       { from: d('2024-06-01'), to: null },
     ]);
+  });
+
+  it('compares deceasedAt by its Brussels day', () => {
+    // 22:30 UTC on 19 May is 00:30 on 20 May in Brussels (CEST).
+    const deceasedAt = new Date('2024-05-19T22:30:00.000Z');
+    expect(deceasedOnOrBefore(deceasedAt, d('2024-05-19'))).toBeNull();
+    expect(deceasedOnOrBefore(deceasedAt, d('2024-05-20'))).toBe(deceasedAt);
+    expect(deceasedOnOrBefore(null, d('2024-05-20'))).toBeNull();
   });
 
   it('a member who left and came back has two periods', () => {
@@ -280,7 +312,7 @@ describe('holdings calculator: dates and membership', () => {
       }),
       issue('x', 3, '2023-01-01'),
     ];
-    expect(calculateMembershipPeriods(entries, 'x', FAR)).toEqual([
+    expect(calculateMembershipPeriods(entries, 'x', ALL)).toEqual([
       { from: d('2022-01-01'), to: d('2022-06-01') },
       { from: d('2023-01-01'), to: null },
     ]);
@@ -293,18 +325,12 @@ describe('holdings calculator: dates and membership', () => {
     });
   });
 
-  it('membership periods ignore entries recorded after knownAt', () => {
+  it('membership periods ignore entries after the sequence cut-off', () => {
     const entries = [
       issue('x', 10, '2022-01-01'),
-      e({
-        entryType: 'WITHDRAWAL',
-        shareholderId: 'x',
-        quantity: 10,
-        on: '2022-06-01',
-        recordedAt: d('2022-08-01'),
-      }),
+      e({ entryType: 'WITHDRAWAL', shareholderId: 'x', quantity: 10, on: '2022-06-01' }),
     ];
-    expect(calculateMembershipPeriods(entries, 'x', d('2022-07-01'))).toEqual([
+    expect(calculateMembershipPeriods(entries, 'x', 1)).toEqual([
       { from: d('2022-01-01'), to: null },
     ]);
   });
@@ -319,7 +345,6 @@ describe('holdings calculator: corrections', () => {
       quantity: 10,
       amount: 100,
       on: '2024-01-01',
-      recordedAt: d('2024-01-01'),
     });
   const correction = () =>
     e({
@@ -327,7 +352,6 @@ describe('holdings calculator: corrections', () => {
       shareholderId: 'x',
       correctsEntryId: 'wrong',
       on: '2024-01-01',
-      recordedAt: d('2024-03-01'),
     });
   const right = () =>
     e({
@@ -336,7 +360,6 @@ describe('holdings calculator: corrections', () => {
       quantity: 5,
       amount: 50,
       on: '2024-01-01',
-      recordedAt: d('2024-03-01'),
     });
 
   it('a CORRECTION reverses the corrected entry once it is known', () => {
@@ -346,22 +369,22 @@ describe('holdings calculator: corrections', () => {
       totalSubscribedAmount: 50,
       memberSince: d('2024-01-01'),
     });
-    expect(effectiveEntries(entries, d('2024-02-01'), FAR).reversedIds).toEqual(new Set(['wrong']));
+    expect(effectiveEntries(entries, d('2024-02-01'), ALL).reversedIds).toEqual(new Set(['wrong']));
   });
 
-  it('knownAt before the correction shows the original entry', () => {
+  it('a cut-off before the correction shows the original entry', () => {
     const entries = [wrong(), correction(), right()];
-    expect(member(entries, 'x', d('2024-02-01'), d('2024-02-15'))).toMatchObject({
+    expect(member(entries, 'x', d('2024-02-01'), 1)).toMatchObject({
       totalShares: 10,
       totalSubscribedAmount: 100,
     });
-    expect(effectiveEntries(entries, d('2024-02-01'), d('2024-02-15')).reversedIds.size).toBe(0);
+    expect(effectiveEntries(entries, d('2024-02-01'), 1).reversedIds.size).toBe(0);
   });
 
   it('a correction of the only ISSUE leaves no member and no period', () => {
     const entries = [wrong(), correction()];
     expect(member(entries, 'x', d('2024-06-01'))).toBeUndefined();
-    expect(calculateMembershipPeriods(entries, 'x', FAR)).toEqual([]);
+    expect(calculateMembershipPeriods(entries, 'x', ALL)).toEqual([]);
   });
 
   it('ignores a correction whose target does not count', () => {
@@ -380,13 +403,7 @@ describe('holdings calculator: corrections', () => {
     });
     const entries = [issue('x', 2), target, fix];
     expect(member(entries, 'x', d('2024-06-01'))?.totalShares).toBe(2);
-    expect(effectiveEntries(entries, d('2024-06-01'), FAR).reversedIds.size).toBe(0);
-  });
-
-  it('lastSequenceNumber is the highest counting sequence number, 0 when empty', () => {
-    const entries = [issue('x', 1, '2024-01-01'), issue('x', 1, '2024-05-01')];
-    expect(effectiveEntries(entries, d('2024-02-01'), FAR).lastSequenceNumber).toBe(1);
-    expect(effectiveEntries([], d('2024-02-01'), FAR).lastSequenceNumber).toBe(0);
+    expect(effectiveEntries(entries, d('2024-06-01'), ALL).reversedIds.size).toBe(0);
   });
 });
 

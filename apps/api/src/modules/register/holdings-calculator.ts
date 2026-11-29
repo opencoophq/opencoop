@@ -1,4 +1,5 @@
 import type { RegisterEntryType } from '@opencoop/database';
+import { toRegisterDay } from './register-dates';
 import type {
   ClassHoldingAsOf,
   MemberHoldingAsOf,
@@ -9,15 +10,16 @@ import type {
 /**
  * Pure holdings math over register entries. No database access: the service loads
  * the rows (scoped to one coop) and converts Prisma decimals to numbers first.
- * Money is summed in integer cents and returned in euros.
+ * Money is summed in integer cents and returned in euros. `asOf` and effective
+ * dates are register days (00:00 UTC form, see register-dates.ts).
  */
 
 export interface CalcEntry {
   id: string;
   sequenceNumber: number;
   entryType: RegisterEntryType;
+  /** Register day (00:00 UTC form). */
   effectiveDate: Date;
-  recordedAt: Date;
   shareholderId: string;
   counterpartyShareholderId: string | null;
   shareClassId: string;
@@ -47,8 +49,6 @@ export interface EffectiveEntries {
   live: CalcEntry[];
   /** Entries reversed by a counting CORRECTION. */
   reversedIds: Set<string>;
-  /** Highest sequence number among counting entries; 0 when none. */
-  lastSequenceNumber: number;
 }
 
 interface Position {
@@ -69,17 +69,19 @@ const byEffectiveOrder = (a: CalcEntry, b: CalcEntry) =>
   a.effectiveDate.getTime() - b.effectiveDate.getTime() || a.sequenceNumber - b.sequenceNumber;
 
 /**
- * An entry counts when effectiveDate <= asOf (null: no bound) and recordedAt <= knownAt.
- * A counting CORRECTION cancels its target, so both drop out of `live`. That equals
- * applying the opposite effect, and keeps a corrected entry out of membership periods.
+ * An entry counts when effectiveDate <= asOf (null: no bound) and sequenceNumber <=
+ * lastSequenceNumber. recordedAt rises with the sequence, so a knownAt view is the
+ * register prefix 1..lastSequenceNumber. A counting CORRECTION cancels its target, so
+ * both drop out of `live`. That equals applying the opposite effect, and keeps a
+ * corrected entry out of membership periods.
  */
 export function effectiveEntries(
   entries: readonly CalcEntry[],
   asOf: Date | null,
-  knownAt: Date,
+  lastSequenceNumber: number,
 ): EffectiveEntries {
   const counting = entries.filter(
-    (e) => (asOf === null || e.effectiveDate <= asOf) && e.recordedAt <= knownAt,
+    (e) => (asOf === null || e.effectiveDate <= asOf) && e.sequenceNumber <= lastSequenceNumber,
   );
   const countingIds = new Set(counting.map((e) => e.id));
   const reversedIds = new Set<string>();
@@ -91,8 +93,7 @@ export function effectiveEntries(
   const live = counting
     .filter((e) => e.entryType !== 'CORRECTION' && !reversedIds.has(e.id))
     .sort(byEffectiveOrder);
-  const lastSequenceNumber = counting.reduce((max, e) => Math.max(max, e.sequenceNumber), 0);
-  return { live, reversedIds, lastSequenceNumber };
+  return { live, reversedIds };
 }
 
 function deltas(e: CalcEntry): Delta[] {
@@ -161,24 +162,31 @@ function walkPeriods(live: readonly CalcEntry[]): Map<string, MembershipPeriod[]
 export function calculateMembershipPeriods(
   entries: readonly CalcEntry[],
   shareholderId: string,
-  knownAt: Date,
+  lastSequenceNumber: number,
 ): MembershipPeriod[] {
-  const { live } = effectiveEntries(entries, null, knownAt);
+  const { live } = effectiveEntries(entries, null, lastSequenceNumber);
   return walkPeriods(live).get(shareholderId) ?? [];
 }
 
 export interface CalculateHoldingsInput {
   entries: readonly CalcEntry[];
   shareClasses: readonly CalcShareClass[];
+  /** Register day. */
   asOf: Date;
-  knownAt: Date;
+  /** Register prefix cut-off (the knownAt view). */
+  lastSequenceNumber: number;
   /** Shareholder.deceasedAt per shareholder id. */
   deceasedAt?: ReadonlyMap<string, Date | null>;
 }
 
+/** deceasedAt when its Brussels day is on or before the register day asOf, else null. */
+export function deceasedOnOrBefore(deceasedAt: Date | null, asOf: Date): Date | null {
+  return deceasedAt && toRegisterDay(deceasedAt) <= asOf ? deceasedAt : null;
+}
+
 /** Every shareholder touched by a live entry, in order of first appearance. */
 export function calculateHoldings(input: CalculateHoldingsInput): CalculatedMember[] {
-  const { live } = effectiveEntries(input.entries, input.asOf, input.knownAt);
+  const { live } = effectiveEntries(input.entries, input.asOf, input.lastSequenceNumber);
   const classById = new Map(input.shareClasses.map((c) => [c.id, c]));
   const positions = new Map<string, Map<string, Position>>();
 
@@ -223,13 +231,12 @@ export function calculateHoldings(input: CalculateHoldingsInput): CalculatedMemb
     const totalShares = sum((p) => p.shares);
     const memberPeriods = periods.get(shareholderId) ?? [];
     const isMember = totalShares > 0;
-    const deceasedAt = input.deceasedAt?.get(shareholderId) ?? null;
 
     members.push({
       shareholderId,
       isMember,
       memberSince: isMember ? (memberPeriods[memberPeriods.length - 1]?.from ?? null) : null,
-      deceasedAt: deceasedAt && deceasedAt <= input.asOf ? deceasedAt : null,
+      deceasedAt: deceasedOnOrBefore(input.deceasedAt?.get(shareholderId) ?? null, input.asOf),
       classes,
       totalShares,
       totalSubscribedAmount: toEuros(sum((p) => p.subscribedCents)),
