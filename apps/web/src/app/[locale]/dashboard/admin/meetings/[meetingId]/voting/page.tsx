@@ -19,11 +19,18 @@ import {
 } from '@/components/ui/dialog';
 import { useAdmin } from '@/contexts/admin-context';
 import { ArrowLeft, Download } from 'lucide-react';
+import {
+  ResolutionVotesList,
+  RulesSummary,
+  VoteWeightsCard,
+  useVoteNumber,
+} from '../../_components/voting-rules';
 import type {
   AgendaItemDto,
   MajorityType,
   MeetingDto,
   VoteChoice,
+  VotingWeightsPreviewDto,
 } from '@opencoop/shared';
 
 interface MeetingDetail extends MeetingDto {
@@ -64,6 +71,9 @@ export default function VotingPage() {
   const [attendance, setAttendance] = useState<AttendanceRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const fmtVotes = useVoteNumber();
+  const [weights, setWeights] = useState<VotingWeightsPreviewDto | null>(null);
+  const [votesRefresh, setVotesRefresh] = useState(0);
   const [closingId, setClosingId] = useState<string | null>(null);
 
   const [dialogResolutionId, setDialogResolutionId] = useState<string | null>(null);
@@ -102,13 +112,22 @@ export default function VotingPage() {
     try {
       const [m, a] = await Promise.all([
         api<MeetingDetail>(`/admin/coops/${selectedCoop.id}/meetings/${meetingId}`),
-        api<AttendanceRow[]>(
-          `/admin/coops/${selectedCoop.id}/meetings/${meetingId}/attendance`,
-        ),
+        api<AttendanceRow[]>(`/admin/coops/${selectedCoop.id}/meetings/${meetingId}/attendance`),
       ]);
       setMeeting(m);
       setAttendance(a);
       setError(null);
+      // Statutory voting rules: optional. A failure (e.g. 404) means nothing extra is shown.
+      try {
+        setWeights(
+          await api<VotingWeightsPreviewDto>(
+            `/admin/coops/${selectedCoop.id}/meetings/${meetingId}/voting-weights`,
+          ),
+        );
+      } catch {
+        setWeights(null);
+      }
+      setVotesRefresh((n) => n + 1);
     } catch {
       setError(t('meetings.detail.loadError'));
     } finally {
@@ -125,10 +144,9 @@ export default function VotingPage() {
     return items.filter((i) => i.type !== 'INFORMATIONAL' && i.resolution);
   }, [meeting]);
 
-  const checkedIn = useMemo(
-    () => attendance.filter((a) => !!a.checkedInAt),
-    [attendance],
-  );
+  const rulesActive = !!weights?.active;
+
+  const checkedIn = useMemo(() => attendance.filter((a) => !!a.checkedInAt), [attendance]);
 
   const shName = (sh: AttendanceRow['shareholder']) => {
     if (sh.companyName) return sh.companyName;
@@ -228,9 +246,7 @@ export default function VotingPage() {
             min={3}
             step={3}
             value={ballotQuantity}
-            onChange={(e) =>
-              setBallotQuantity(e.target.value === '' ? '' : Number(e.target.value))
-            }
+            onChange={(e) => setBallotQuantity(e.target.value === '' ? '' : Number(e.target.value))}
             placeholder={t('meetings.voting.ballotQuantityPlaceholder')}
             className="w-36"
           />
@@ -246,6 +262,8 @@ export default function VotingPage() {
           <AlertDescription>{error}</AlertDescription>
         </Alert>
       )}
+
+      {rulesActive && weights && <VoteWeightsCard weights={weights} />}
 
       {resolutions.length === 0 ? (
         <Card>
@@ -269,7 +287,9 @@ export default function VotingPage() {
                       </CardTitle>
                       <div className="flex gap-2 mt-2">
                         <Badge variant="outline">
-                          {t(`meetings.voting.majority.${mKey}` as 'meetings.voting.majority.simple')}
+                          {t(
+                            `meetings.voting.majority.${mKey}` as 'meetings.voting.majority.simple',
+                          )}
                         </Badge>
                         {isClosed ? (
                           <Badge variant={r.passed ? 'default' : 'destructive'}>
@@ -291,17 +311,48 @@ export default function VotingPage() {
                     {r.proposedText}
                   </blockquote>
 
-                  <div className="flex gap-4 text-sm">
-                    <span>
-                      <strong>{r.votesFor}</strong> {t('meetings.voting.for')}
-                    </span>
-                    <span>
-                      <strong>{r.votesAgainst}</strong> {t('meetings.voting.against')}
-                    </span>
-                    <span>
-                      <strong>{r.votesAbstain}</strong> {t('meetings.voting.abstain')}
-                    </span>
-                  </div>
+                  {rulesActive && r.cappedVotesFor != null ? (
+                    <div className="space-y-2">
+                      <div className="flex gap-4 text-sm flex-wrap items-center">
+                        <span>
+                          <strong>{fmtVotes(r.cappedVotesFor)}</strong> {t('meetings.voting.for')}
+                        </span>
+                        <span>
+                          <strong>{fmtVotes(r.cappedVotesAgainst)}</strong>{' '}
+                          {t('meetings.voting.against')}
+                        </span>
+                        <span>
+                          <strong>{fmtVotes(r.cappedVotesAbstain)}</strong>{' '}
+                          {t('meetings.voting.abstain')}
+                        </span>
+                        <Badge variant={isClosed ? 'default' : 'secondary'}>
+                          {isClosed
+                            ? t('meetings.votingRules.final')
+                            : t('meetings.votingRules.provisional')}
+                        </Badge>
+                      </div>
+                      <p className="text-xs text-muted-foreground">
+                        {t('meetings.votingRules.beforeCap', {
+                          for: fmtVotes(r.votesFor),
+                          against: fmtVotes(r.votesAgainst),
+                          abstain: fmtVotes(r.votesAbstain),
+                        })}
+                      </p>
+                      {r.votingRules && <RulesSummary rules={r.votingRules} />}
+                    </div>
+                  ) : (
+                    <div className="flex gap-4 text-sm">
+                      <span>
+                        <strong>{r.votesFor}</strong> {t('meetings.voting.for')}
+                      </span>
+                      <span>
+                        <strong>{r.votesAgainst}</strong> {t('meetings.voting.against')}
+                      </span>
+                      <span>
+                        <strong>{r.votesAbstain}</strong> {t('meetings.voting.abstain')}
+                      </span>
+                    </div>
+                  )}
 
                   {!isClosed && (
                     <div className="flex gap-2 flex-wrap">
@@ -324,6 +375,15 @@ export default function VotingPage() {
                           : t('meetings.voting.closeResolution')}
                       </Button>
                     </div>
+                  )}
+
+                  {rulesActive && (
+                    <ResolutionVotesList
+                      coopId={selectedCoop.id}
+                      meetingId={meeting.id}
+                      resolutionId={r.id}
+                      refreshKey={votesRefresh}
+                    />
                   )}
                 </CardContent>
               </Card>
@@ -351,18 +411,10 @@ export default function VotingPage() {
               <table className="w-full text-sm">
                 <thead className="sticky top-0 bg-background">
                   <tr className="border-b">
-                    <th className="text-left py-2">
-                      {t('meetings.voting.columns.shareholder')}
-                    </th>
-                    <th className="text-center py-2 w-20">
-                      {t('meetings.voting.for')}
-                    </th>
-                    <th className="text-center py-2 w-20">
-                      {t('meetings.voting.against')}
-                    </th>
-                    <th className="text-center py-2 w-20">
-                      {t('meetings.voting.abstain')}
-                    </th>
+                    <th className="text-left py-2">{t('meetings.voting.columns.shareholder')}</th>
+                    <th className="text-center py-2 w-20">{t('meetings.voting.for')}</th>
+                    <th className="text-center py-2 w-20">{t('meetings.voting.against')}</th>
+                    <th className="text-center py-2 w-20">{t('meetings.voting.abstain')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -403,10 +455,7 @@ export default function VotingPage() {
             <Button variant="outline" onClick={() => setDialogResolutionId(null)}>
               {t('meetings.voting.cancel')}
             </Button>
-            <Button
-              onClick={submitVotes}
-              disabled={submitting || checkedIn.length === 0}
-            >
+            <Button onClick={submitVotes} disabled={submitting || checkedIn.length === 0}>
               {submitting ? t('common.loading') : t('meetings.voting.submitVotes')}
             </Button>
           </DialogFooter>
