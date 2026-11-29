@@ -79,7 +79,9 @@ for the board, if the statutes ask for it.
 - The cap needs the share register. Turning the setting on before the register backfill
   answers `409 Conflict` ("Register not initialised for this coop; run the backfill
   first"), the same rule as `formalRegisterEnabled`. A calculation with the cap on and no
-  register also answers `409`.
+  initialised register also answers `409`. "Initialised" means `Coop.registerInitialisedAt`
+  is set (see [formal-register.md](../register/formal-register.md)); register entries
+  alone do not count.
 - If the register catch-up fails or cannot be read up to date, the calculation answers
   `503` and leaves the existing payouts as they were.
 - `capBaseMismatchCount` on the period counts members whose register paid-in capital is
@@ -175,13 +177,16 @@ The CSV has `Member number;Name;Reason;Net amount`. It has no IBANs.
 - No IBAN, BIC or name is written to logs, exception messages or the audit log. The audit
   entry (`EXPORT` on `DividendPeriod`) holds the file id, execution date, counts and total.
 - Both files need `canViewPII`; the web page disables the buttons without it. The summary
-  (`GET ''`) needs only `canManageDividends` and shows the names of excluded members,
-  like the existing dividend period page shows the names of all payees. It never shows an
-  IBAN.
+  (`GET ''`) needs only `canManageDividends`. Without `canViewPII` it shows excluded
+  members as `Aandeelhouder #<member number>`, the label the reports use, not their name.
+  It never shows an IBAN. Known gap, older than this change: the dividend period page
+  itself (`GET dividends/:id`) still returns the names and emails of all payees without
+  checking `canViewPII`.
 - The excluded CSV prefixes a text cell that starts with `=`, `+`, `-` or `@` with `'`,
   so a spreadsheet does not run it as a formula.
-- GlitchTip: the shared scrubber masks `iban`/`bic`/`name` keys and IBAN-shaped strings,
-  including IBANs inside the XML. Known gap (it existed before this change): a compact
+- GlitchTip: the shared scrubber masks `iban`/`bic`/`name` keys (`bankIban`, `bankBic`,
+  `creditorName`, `debtorName` included) and IBAN-shaped strings, including IBANs inside
+  the XML. Known gap (it existed before this change): a compact
   lower-case non-Belgian IBAN is not masked, because the generic pattern is upper case
   only to leave database ids alone. A `it.failing` test in
   `packages/shared/src/sentry-scrub.spec.ts` records it.
