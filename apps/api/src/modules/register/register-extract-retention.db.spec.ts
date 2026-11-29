@@ -175,6 +175,8 @@ describeDb('register_extracts retention and pseudonymisation (database)', () => 
     await transfer(coopId, classId, anna.id, bob.id, anna.lotId, 1, at('2024-06-01'));
     const db = prisma as unknown as PrismaService;
     await new RegisterSyncService(db, new HoldingsAsOfService(db)).syncCoop(coopId, 'BACKFILL');
+    // As the backfill CLI does after a clean run: extracts need an initialised register.
+    await prisma.coop.update({ where: { id: coopId }, data: { registerInitialisedAt: new Date() } });
     return { coopId, anna: anna.id, bob: bob.id };
   }
 
