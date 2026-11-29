@@ -158,6 +158,12 @@ model Coop {
   pontoEnabled         Boolean   @default(false)
   autoMatchPayments    Boolean   @default(true)
 
+  // Formal share register (WVV 6:24/6:25). The flag only controls the new UI, PDF
+  // extracts and reports. Register entries are written for every coop regardless.
+  // registerSequence is the last register sequence number handed out (row-locked).
+  formalRegisterEnabled Boolean @default(false)
+  registerSequence      Int     @default(0)
+
   // Ecopower integration
   ecoPowerEnabled          Boolean                @default(false)
   ecoPowerMinThresholdType EcoPowerThresholdType?
@@ -196,13 +202,13 @@ model Coop {
   // Platform sender domain for sendPlatformEmail (Brevo). The API key is
   // BREVO_API_KEY on the server, never stored on the coop. Mail uses the
   // custom From only when senderDomainStatus is "verified".
-  senderDomain          String?   @unique // one coop per domain: Brevo verification is account-wide
-  senderFromAddress     String?
-  senderFromName        String?
-  senderDomainStatus    String? // "pending" | "verified" | "failed"
-  senderDomainCheckedAt DateTime?
-  senderDomainRecords   Json?
-  senderDomainError     String?
+  senderDomain           String?   @unique // one coop per domain: Brevo verification is account-wide
+  senderFromAddress      String?
+  senderFromName         String?
+  senderDomainStatus     String? // "pending" | "verified" | "failed"
+  senderDomainCheckedAt  DateTime?
+  senderDomainRecords    Json?
+  senderDomainError      String?
   // Tenant-bound proof of DNS control. The token is published by the coop as a
   // TXT record (not a secret). ProofAt is set only while the proof is current;
   // clearing the domain drops both. Revision is bumped by every write to the
@@ -212,13 +218,13 @@ model Coop {
   senderDomainRevision   Int?      @default(0)
 
   // --- Email audience sync (Brevo) ---
-  emailAudienceProvider String?   // "brevo" | null (off). Drives cron + provider factory.
-  brevoApiKey           String?   // AES-256-GCM encrypted at rest; never returned to client
-  brevoMembersListId    String?   // existing list reused (Bronsgroen = "3" Coöperanten)
-  brevoResignedListId   String?   // optional; if null, resigned contacts are just unlisted
-  brevoProspectsListId  String?   // optional; ACTIVE members are removed from this list
+  emailAudienceProvider String? // "brevo" | null (off). Drives cron + provider factory.
+  brevoApiKey           String? // AES-256-GCM encrypted at rest; never returned to client
+  brevoMembersListId    String? // existing list reused (Bronsgroen = "3" Coöperanten)
+  brevoResignedListId   String? // optional; if null, resigned contacts are just unlisted
+  brevoProspectsListId  String? // optional; ACTIVE members are removed from this list
   brevoLastSyncAt       DateTime?
-  brevoLastSyncStatus   String?   // "OK" | "PARTIAL" | "ERROR" | "RUNNING"
+  brevoLastSyncStatus   String? // "OK" | "PARTIAL" | "ERROR" | "RUNNING"
   brevoSyncRuns         BrevoSyncRun[]
 
   // Bank details for shareholders
@@ -261,6 +267,8 @@ model Coop {
   meetings         Meeting[]
   chargeCards      ChargeCard[]
   volunteers       Volunteer[]
+  registerEntries  RegisterEntry[]
+  registerExtracts RegisterExtract[]
 
   @@map("coops")
 }
@@ -404,17 +412,17 @@ model RefreshToken {
 }
 
 model ApiKey {
-  id         String    @id @default(cuid())
+  id         String      @id @default(cuid())
   prefix     String // first 11 chars of raw key for display ("oc_a1b2c3d4...")
-  keyHash    String    @unique // SHA-256 hash of full key
+  keyHash    String      @unique // SHA-256 hash of full key
   name       String // user-chosen label
   scope      ApiKeyScope @default(READ_ONLY)
   userId     String
-  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
   coopId     String
-  coop       Coop      @relation(fields: [coopId], references: [id], onDelete: Cascade)
+  coop       Coop        @relation(fields: [coopId], references: [id], onDelete: Cascade)
   lastUsedAt DateTime?
-  createdAt  DateTime  @default(now())
+  createdAt  DateTime    @default(now())
   revokedAt  DateTime?
 
   draftConversations Conversation[] @relation("ConversationCreatedByApiKey")
@@ -511,28 +519,28 @@ model CoopRole {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  coop                 Coop                  @relation(fields: [coopId], references: [id], onDelete: Cascade)
-  coopAdmins           CoopAdmin[]
-  coopAdminRoles       CoopAdminRole[]
-  invitations          AdminInvitation[]
-  invitationRoles      AdminInvitationRole[]
+  coop            Coop                  @relation(fields: [coopId], references: [id], onDelete: Cascade)
+  coopAdmins      CoopAdmin[]
+  coopAdminRoles  CoopAdminRole[]
+  invitations     AdminInvitation[]
+  invitationRoles AdminInvitationRole[]
 
   @@unique([coopId, name])
   @@map("coop_roles")
 }
 
 model AdminInvitation {
-  id        String    @id @default(cuid())
+  id        String   @id @default(cuid())
   coopId    String
   email     String
   // Deprecated: kept nullable for backward compat — invitations now have
   // N roles via the `roles` relation. Will be dropped in a follow-up
   // migration once confidence is high. New writes leave this null.
   roleId    String?
-  token     String    @unique
+  token     String   @unique
   expiresAt DateTime
-  accepted  Boolean   @default(false)
-  createdAt DateTime  @default(now())
+  accepted  Boolean  @default(false)
+  createdAt DateTime @default(now())
 
   coop  Coop                  @relation(fields: [coopId], references: [id], onDelete: Cascade)
   role  CoopRole?             @relation(fields: [roleId], references: [id])
@@ -636,6 +644,9 @@ model Shareholder {
   volunteers               Volunteer[]
   shareTransfersOut        ShareTransfer[]               @relation("ShareTransferFrom")
   shareTransfersIn         ShareTransfer[]               @relation("ShareTransferTo")
+  registerEntries          RegisterEntry[]               @relation("RegisterEntryShareholder")
+  registerEntriesAsCounter RegisterEntry[]               @relation("RegisterEntryCounterparty")
+  registerExtracts         RegisterExtract[]
 
   // Unique email per coop (null emails allowed for minors - PostgreSQL allows multiple nulls)
   @@unique([coopId, email])
@@ -709,10 +720,11 @@ model ShareClass {
   dividendRateOverride Decimal? @db.Decimal(5, 4) // e.g., 0.0350 = 3.5%
   isActive             Boolean  @default(true)
 
-  coop          Coop                @relation(fields: [coopId], references: [id], onDelete: Cascade)
-  registrations  Registration[]
-  channels       ChannelShareClass[]
-  shareTransfers ShareTransfer[]
+  coop            Coop                @relation(fields: [coopId], references: [id], onDelete: Cascade)
+  registrations   Registration[]
+  channels        ChannelShareClass[]
+  shareTransfers  ShareTransfer[]
+  registerEntries RegisterEntry[]
 
   @@unique([coopId, code])
   @@map("share_classes")
@@ -1089,10 +1101,10 @@ model Conversation {
 
   createdById String
 
-  status                 ConversationStatus @default(SENT)
-  scheduledAt            DateTime?
-  sentAt                 DateTime?
-  sendAttempts           Int                @default(0)
+  status                  ConversationStatus @default(SENT)
+  scheduledAt             DateTime?
+  sentAt                  DateTime?
+  sendAttempts            Int                @default(0)
   audienceType            AudienceType       @default(ALL)
   audienceProjectId       String?
   audienceShareholderIds  String[]           @default([])
@@ -1132,13 +1144,13 @@ model ConversationParticipant {
 }
 
 model Message {
-  id             String   @id @default(cuid())
+  id             String        @id @default(cuid())
   conversationId String
   senderType     String // "ADMIN" | "SHAREHOLDER"
   senderId       String // userId (for admin) or shareholderId (for shareholder)
   body           String
   format         MessageFormat @default(TEXT)
-  createdAt      DateTime @default(now())
+  createdAt      DateTime      @default(now())
 
   conversation Conversation        @relation(fields: [conversationId], references: [id], onDelete: Cascade)
   attachments  MessageAttachment[]
@@ -1259,6 +1271,128 @@ model AuditLog {
 }
 
 // ============================================================================
+// FORMAL SHARE REGISTER (WVV 6:24 / 6:25)
+// ============================================================================
+// Append-only. Rows are never updated or deleted while their coop exists: DB
+// triggers (migration 20261129120000_formal_share_register) reject UPDATE, and
+// reject DELETE unless the coop row itself is being deleted (tenant cascade).
+// A mistake is fixed by a CORRECTION entry that reverses one earlier entry,
+// followed by a new entry with the right values.
+// See docs/register/formal-register.md.
+
+enum RegisterEntryType {
+  ISSUE // emissie / inschrijving: new shares subscribed by a member
+  PAYMENT // storting on subscribed shares
+  TRANSFER // overdracht / overgang (sale, gift, inheritance) between two members
+  WITHDRAWAL // uittreding: shares taken back by the coop and cancelled
+  EXCLUSION // uitsluiting (art. 6:123); written by the exclusion flow (wave 2)
+  REPAYMENT // terugbetaling: payout of the withdrawal/exclusion value
+  CORRECTION // reverses exactly one earlier entry (correctsEntryId)
+}
+
+enum RegisterActorType {
+  USER // actorUserId is set
+  SYSTEM // automatic process (bank auto-match, Ponto, nightly sync)
+  UNKNOWN_BACKFILL // migrated from history; the author was not recorded
+}
+
+enum RegisterEntryOrigin {
+  LIVE // written right after the operation
+  BACKFILL // written later from existing rows (migration or catch-up sync)
+}
+
+enum RegisterSourceType {
+  REGISTRATION
+  PAYMENT
+  SHARE_TRANSFER
+  MANUAL
+}
+
+model RegisterEntry {
+  id             String            @id @default(cuid())
+  coopId         String
+  sequenceNumber Int // per coop, 1, 2, 3, ... strictly increasing, never reused
+  entryType      RegisterEntryType
+
+  // effectiveDate: date of the legal fact. recordedAt: moment of inscription.
+  effectiveDate DateTime
+  recordedAt    DateTime @default(now())
+
+  // Parties. TRANSFER: shareholderId = from, counterpartyShareholderId = to.
+  shareholderId             String
+  counterpartyShareholderId String?
+  shareClassId              String
+
+  // Effects (all >= 0; the entry type gives the sign):
+  // quantity      shares added/moved/removed
+  // amount        money value of the act (subscription, payment, transfer, payout)
+  // paidInAmount  paid-in capital moved or removed (TRANSFER, WITHDRAWAL, EXCLUSION)
+  quantity      Int      @default(0)
+  amount        Decimal  @default(0) @db.Decimal(12, 2)
+  paidInAmount  Decimal  @default(0) @db.Decimal(12, 2)
+  pricePerShare Decimal? @db.Decimal(10, 2)
+
+  transferReason  TransferReason?
+  correctsEntryId String?         @unique
+  note            String?
+
+  // Author
+  actorType   RegisterActorType
+  actorUserId String? // plain id, no FK: the register outlives user accounts
+  origin      RegisterEntryOrigin
+
+  // Provenance (plain ids, no FK). Unique per revision, so a sync is idempotent;
+  // a corrected source gets sourceRevision + 1.
+  sourceType     RegisterSourceType
+  sourceId       String?
+  sourceRevision Int                @default(0)
+
+  // Hash chain per coop: entryHash = sha256(previousHash + canonical entry).
+  previousHash String?
+  entryHash    String
+
+  coop         Coop           @relation(fields: [coopId], references: [id], onDelete: Cascade)
+  shareholder  Shareholder    @relation("RegisterEntryShareholder", fields: [shareholderId], references: [id], onDelete: NoAction)
+  counterparty Shareholder?   @relation("RegisterEntryCounterparty", fields: [counterpartyShareholderId], references: [id], onDelete: NoAction)
+  shareClass   ShareClass     @relation(fields: [shareClassId], references: [id], onDelete: NoAction)
+  corrects     RegisterEntry? @relation("RegisterCorrection", fields: [correctsEntryId], references: [id], onDelete: NoAction)
+  correctedBy  RegisterEntry? @relation("RegisterCorrection")
+
+  @@unique([coopId, sequenceNumber])
+  @@unique([coopId, sourceType, sourceId, entryType, sourceRevision])
+  @@index([coopId, effectiveDate])
+  @@index([shareholderId])
+  @@index([counterpartyShareholderId])
+  @@map("register_entries")
+}
+
+enum RegisterExtractScope {
+  MEMBER // uittreksel for one member
+  FULL // full register
+}
+
+// One row per generated PDF extract, so a fingerprint on paper can be checked later.
+model RegisterExtract {
+  id                 String               @id @default(cuid())
+  coopId             String
+  scope              RegisterExtractScope
+  shareholderId      String?
+  asOf               DateTime
+  language           String // nl | fr | de | en
+  contentHash        String // sha256 hex of the canonical extract content
+  lastSequenceNumber Int // highest register sequence number included
+  generatedByUserId  String? // plain id, no FK
+  createdAt          DateTime             @default(now())
+
+  coop        Coop         @relation(fields: [coopId], references: [id], onDelete: Cascade)
+  shareholder Shareholder? @relation(fields: [shareholderId], references: [id], onDelete: Cascade)
+
+  @@index([coopId, createdAt])
+  @@index([contentHash])
+  @@map("register_extracts")
+}
+
+// ============================================================================
 // PONTO BANK CONNECTIONS
 // ============================================================================
 
@@ -1348,36 +1482,36 @@ enum CheckInMethod {
 }
 
 model Meeting {
-  id                  String                @id @default(cuid())
-  coopId              String
-  coop                Coop                  @relation(fields: [coopId], references: [id])
-  type                MeetingType
-  title               String
-  scheduledAt         DateTime
-  durationMinutes     Int                   @default(120)
-  location            String?
-  format              MeetingFormat
-  votingWeight        VotingWeight          @default(PER_SHAREHOLDER)
-  maxProxiesPerPerson Int                   @default(1)
-  convocationSentAt   DateTime?
-  convocationDocUrl   String?
-  convocationFailures Json?
-  customSubject       String? // overrides default convocation email subject when set
-  customBody          String?               @db.Text // HTML; overrides default intro paragraph when set
-  reminderDaysBefore  Int[]                 @default([3])
-  remindersSent           Json?                 @default("{}")
-  documentsSubject        String?
-  documentsIntro          String?               @db.Text
-  documentsEmailSentAt    DateTime?
-  status                  MeetingStatus         @default(DRAFT)
-  agendaItems             AgendaItem[]
-  attendances             MeetingAttendance[]
-  proxies                 Proxy[]
-  minutes                 MeetingMinutes?
-  kioskSessions           MeetingKioskSession[]
-  documents               MeetingDocument[]
-  createdAt           DateTime              @default(now())
-  updatedAt           DateTime              @updatedAt
+  id                   String                @id @default(cuid())
+  coopId               String
+  coop                 Coop                  @relation(fields: [coopId], references: [id])
+  type                 MeetingType
+  title                String
+  scheduledAt          DateTime
+  durationMinutes      Int                   @default(120)
+  location             String?
+  format               MeetingFormat
+  votingWeight         VotingWeight          @default(PER_SHAREHOLDER)
+  maxProxiesPerPerson  Int                   @default(1)
+  convocationSentAt    DateTime?
+  convocationDocUrl    String?
+  convocationFailures  Json?
+  customSubject        String? // overrides default convocation email subject when set
+  customBody           String?               @db.Text // HTML; overrides default intro paragraph when set
+  reminderDaysBefore   Int[]                 @default([3])
+  remindersSent        Json?                 @default("{}")
+  documentsSubject     String?
+  documentsIntro       String?               @db.Text
+  documentsEmailSentAt DateTime?
+  status               MeetingStatus         @default(DRAFT)
+  agendaItems          AgendaItem[]
+  attendances          MeetingAttendance[]
+  proxies              Proxy[]
+  minutes              MeetingMinutes?
+  kioskSessions        MeetingKioskSession[]
+  documents            MeetingDocument[]
+  createdAt            DateTime              @default(now())
+  updatedAt            DateTime              @updatedAt
 
   @@index([coopId, scheduledAt])
   @@map("meetings")
@@ -1458,21 +1592,21 @@ model Proxy {
 }
 
 model MeetingAttendance {
-  id                String         @id @default(cuid())
-  meetingId         String
-  meeting           Meeting        @relation(fields: [meetingId], references: [id], onDelete: Cascade)
-  shareholderId     String
-  shareholder       Shareholder    @relation(fields: [shareholderId], references: [id])
-  rsvpStatus        RSVPStatus     @default(UNKNOWN)
-  rsvpAt            DateTime?
-  rsvpToken         String         @unique
-  rsvpTokenExpires  DateTime
-  convocationSentAt DateTime?
-  checkedInAt       DateTime?
-  checkedInBy       String?
-  checkInMethod     CheckInMethod?
-  signatureImageUrl String?
-  proxyResolveAttempts   Int       @default(0)
+  id                     String         @id @default(cuid())
+  meetingId              String
+  meeting                Meeting        @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  shareholderId          String
+  shareholder            Shareholder    @relation(fields: [shareholderId], references: [id])
+  rsvpStatus             RSVPStatus     @default(UNKNOWN)
+  rsvpAt                 DateTime?
+  rsvpToken              String         @unique
+  rsvpTokenExpires       DateTime
+  convocationSentAt      DateTime?
+  checkedInAt            DateTime?
+  checkedInBy            String?
+  checkInMethod          CheckInMethod?
+  signatureImageUrl      String?
+  proxyResolveAttempts   Int            @default(0)
   documentsEmailSentAt   DateTime?
   documentsEmailError    String?
   documentsEmailOpenedAt DateTime?
@@ -1496,9 +1630,9 @@ model MeetingMinutes {
 }
 
 model MeetingDocument {
-  id         String   @id @default(cuid())
-  meetingId  String
-  meeting    Meeting  @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  id        String  @id @default(cuid())
+  meetingId String
+  meeting   Meeting @relation(fields: [meetingId], references: [id], onDelete: Cascade)
 
   fileName   String
   fileUrl    String
@@ -1535,8 +1669,8 @@ model BrevoSyncRun {
   coop       Coop      @relation(fields: [coopId], references: [id], onDelete: Cascade)
   startedAt  DateTime  @default(now())
   finishedAt DateTime?
-  status     String    // "RUNNING" | "OK" | "PARTIAL" | "ERROR"
-  trigger    String    // "cron" | "manual"
+  status     String // "RUNNING" | "OK" | "PARTIAL" | "ERROR"
+  trigger    String // "cron" | "manual"
   /// Legacy alias of `created` (contacts created). Still written so older readers keep working.
   added      Int       @default(0)
   created    Int       @default(0)
