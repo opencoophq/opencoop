@@ -115,11 +115,24 @@ export interface RegisterEntryView {
   entryHash: string;
 }
 
+export interface RegisterSyncOptions {
+  /** Plan only: compute what would be appended, write nothing. */
+  dryRun?: boolean;
+  /**
+   * Refuse to write when the plan holds more CORRECTION entries than this. Guards
+   * against a mapping bug mass-reversing the register. Default 50.
+   */
+  maxCorrections?: number;
+}
+
 export interface RegisterSyncResult {
   coopId: string;
+  /** New non-correction entries (planned when dryRun). */
   appended: number;
+  /** CORRECTION entries (planned when dryRun). */
   corrected: number;
   lastSequenceNumber: number;
+  dryRun: boolean;
 }
 
 export interface ReconciliationClassRow {

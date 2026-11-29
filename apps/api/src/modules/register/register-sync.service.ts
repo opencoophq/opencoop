@@ -1,7 +1,11 @@
 import { Injectable, NotImplementedException } from '@nestjs/common';
 import type { RegisterEntryOrigin } from '@opencoop/database';
 import { PrismaService } from '../../prisma/prisma.service';
-import type { ReconciliationReport, RegisterSyncResult } from './register.types';
+import type {
+  ReconciliationReport,
+  RegisterSyncOptions,
+  RegisterSyncResult,
+} from './register.types';
 
 /**
  * The only writer of register_entries. It derives the entries that the
@@ -24,14 +28,35 @@ export class RegisterSyncService {
     coopId: string,
     shareholderId: string,
     origin: RegisterEntryOrigin = 'LIVE',
+    opts: RegisterSyncOptions = {},
   ): Promise<RegisterSyncResult> {
-    void [coopId, shareholderId, origin, this.prisma];
+    void [coopId, shareholderId, origin, opts, this.prisma];
     throw new NotImplementedException();
   }
 
   /** Sync a whole coop. Backfill uses origin BACKFILL; new entries get chronological numbers. */
-  async syncCoop(coopId: string, origin: RegisterEntryOrigin): Promise<RegisterSyncResult> {
-    void [coopId, origin];
+  async syncCoop(
+    coopId: string,
+    origin: RegisterEntryOrigin,
+    opts: RegisterSyncOptions = {},
+  ): Promise<RegisterSyncResult> {
+    void [coopId, origin, opts];
+    throw new NotImplementedException();
+  }
+
+  /**
+   * Best-effort live hook for services: syncs each member after an operation has
+   * committed. Never throws; failures are logged (ids only) and the nightly
+   * catch-up fills the gap.
+   */
+  async syncAfterOperation(coopId: string, shareholderIds: string[]): Promise<void> {
+    void [coopId, shareholderIds];
+    throw new NotImplementedException();
+  }
+
+  /** Recompute the hash chain of a coop; returns the first broken sequence number, or null. */
+  async verifyChain(coopId: string): Promise<number | null> {
+    void [coopId];
     throw new NotImplementedException();
   }
 
