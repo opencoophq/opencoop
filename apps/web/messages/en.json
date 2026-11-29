@@ -2498,6 +2498,73 @@
       "backToMeeting": "Back to meeting",
       "filterPlaceholder": "Filter",
       "statusSummary": "{total} recipients — {sent} sent, {failed} failed, {opened} opened, {downloaded} downloaded"
+    },
+    "votingRules": {
+      "settings": {
+        "title": "General meeting: statutory voting rules",
+        "description": "Rules from the articles of association or the law that change how votes are counted at the general meeting. The weight of each vote comes from the formal share register on the record date, so the formal register must be on. Both rules are off by default.",
+        "capEnabled": "Apply a voting cap",
+        "capHelp": "By default nobody casts more than 10 % of the votes present or represented, own votes and proxies together.",
+        "capPercent": "Cap (% of the votes)",
+        "capBasis": "The cap is a percentage of",
+        "includesProxies": "Count proxies together with own votes",
+        "includesProxiesHelp": "On: the votes a person casts on proxy count towards that person's cap.",
+        "suspendUnpaid": "Suspend votes on unpaid shares (art. 6:41 BCCA)",
+        "suspendUnpaidHelp": "Shares with an unpaid called contribution carry no vote. In OpenCoop every unpaid part of a share counts as called.",
+        "percentInvalid": "The cap must be more than 0 and at most 100 percent.",
+        "needsRegister": "Turn on the formal share register first: the voting rules take the vote weight from it.",
+        "registerInUse": "The formal share register cannot be turned off while a voting rule is on. Turn the voting rules off first. No settings were saved."
+      },
+      "recordDate": {
+        "label": "Record date",
+        "help": "Empty = the meeting day. The vote weight is taken from the share register on this day.",
+        "invalid": "The record date must be a valid date (DD/MM/YYYY)."
+      },
+      "basis": {
+        "PRESENT_OR_REPRESENTED": "votes present or represented",
+        "ALL_VOTES": "all votes of the cooperative"
+      },
+      "reason": {
+        "NOT_A_MEMBER": "Not a member",
+        "NO_VOTING_CLASS": "No voting class",
+        "UNPAID_CALL": "Unpaid call",
+        "CAPPED": "Capped"
+      },
+      "reasonHelp": {
+        "NOT_A_MEMBER": "Held no share on the record date.",
+        "NO_VOTING_CLASS": "Member, but no share in a class with voting rights.",
+        "UNPAID_CALL": "Votes on shares with an unpaid called contribution are suspended (art. 6:41 BCCA).",
+        "CAPPED": "The votes of this holder exceed the cap and were reduced."
+      },
+      "weightsTitle": "Vote weights",
+      "weightsHelp": "Weight on the record date, from the formal share register. Provisional until the resolution is closed.",
+      "recordDay": "Record date",
+      "basisLabel": "Cap basis",
+      "capPercent": "Cap",
+      "capOff": "Off",
+      "denominator": "Votes (D)",
+      "limit": "Limit per holder (L)",
+      "noRows": "No shareholders present or represented yet.",
+      "yes": "Yes",
+      "no": "No",
+      "columns": {
+        "shareholder": "Shareholder",
+        "present": "Present",
+        "heldBy": "Held by",
+        "raw": "Raw",
+        "eligible": "Eligible",
+        "capped": "Capped",
+        "reasons": "Reasons",
+        "choice": "Choice",
+        "counted": "Counted"
+      },
+      "provisional": "Provisional",
+      "final": "Final",
+      "beforeCap": "Before cap: {for} for, {against} against, {abstain} abstentions",
+      "votesAndWeights": "Votes and weights",
+      "noVotes": "No votes recorded yet.",
+      "loadError": "Failed to load the votes.",
+      "viaProxy": "via proxy"
     }
   },
   "emancipation": {
