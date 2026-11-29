@@ -499,11 +499,15 @@ v1 is het een actie voor de system admin, met verplichte reden: de SELL-rijen ga
 **Gevolg voor rapporten.** De kapitaalstaat en het jaaroverzicht rekenen nu met betalingen
 (BUY-betalingen min SELL-betalingen, `reports.service.ts:344-350, 477-480`). Zonder `Payment` op de
 SELL zou een uitgetreden lid in die rapporten kapitaal blijven houden. Daarom lezen de
-kapitaalrapporten voor coöps met `statutoryExitEnabled` het gestorte kapitaal uit het register
-(`WITHDRAWAL`/`EXCLUSION` met `paidInAmount` op de datum van uitwerking), en de uitbetalingen uit
-`ExitPayout`. Die aanpassing zit in fase 2 en sluit aan op de kapitaalexport (item 7 van het
-programma). Boekhoudkundig daalt het eigen vermogen bij de uitwerking (schuld op rekening 48,
-CBN 2022/02). Het verschil tussen vervallen inbreng en uitbetaald bedrag (netto-actief onder de
+kapitaalrapporten het gestorte kapitaal uit het register voor elke coöp met een geïnitialiseerd
+register (`Coop.registerInitialisedAt` niet null, nieuw veld uit #292), los van
+`statutoryExitEnabled`. Een uittreding vermindert het kapitaal met `paidInAmount` van de
+`WITHDRAWAL`/`EXCLUSION` op de datum van uitwerking. `ExitPayout` (in het register `REPAYMENT`)
+trekt de rapporten **nooit** af van het kapitaal: dat telt het vervallen kapitaal dubbel, of trekt
+kapitaal af dat al weg is. Uitbetalingen staan in een eigen lijn. Die aanpassing zit in fase 2 en
+sluit aan op de kapitaalexport (item 7 van het programma). Boekhoudkundig daalt het eigen
+vermogen bij de uitwerking (schuld op rekening 48, CBN 2022/02). Het verschil tussen vervallen
+inbreng en uitbetaald bedrag (netto-actief onder de
 inbreng, of nominale waarde) is een boekhoudkundige vraag: open vraag 13.
 
 ---
@@ -781,7 +785,10 @@ Dit ontwerp gaat ervan uit dat `t3/register-holdings-as-of` gemerged is, met:
 - `HoldingsAsOfService.getMemberHoldingAsOf()` met `paidInAmount` per klasse (staat er al);
 - **nieuw te vragen** aan dat werk:
   1. `RegisterSyncService` vertaalt een `COMPLETED` SELL met `memberExitId` naar `WITHDRAWAL` of
-     `EXCLUSION` volgens `MemberExit.kind`, met `paidInAmount` = `totalAmount` van de SELL;
+     `EXCLUSION` volgens `MemberExit.kind`, met `paidInAmount` = `totalAmount` van de SELL.
+     Dat `totalAmount` is het gestorte bedrag dat vervalt (§5.5, stap 2), **nooit** de
+     uittredingswaarde. De uittredingswaarde staat alleen op `MemberExit.amountDue` en komt
+     pas via `ExitPayout` als `REPAYMENT` in het register;
   2. een nieuw `RegisterSourceType` `EXIT_PAYOUT`: een `ExitPayout` met status `PAID` wordt
      `REPAYMENT`; status `REVERSED` geeft een `CORRECTION`;
   3. [AANNAME] een gewone SELL zonder `memberExitId` boekt het register ook als `WITHDRAWAL`, want
@@ -1203,16 +1210,21 @@ betaalmail → betaling → lid is `ACTIVE`.
 Voorwaarde: het formele register is gemerged, met de afspraak uit §11.1. Dagen zijn
 ontwikkeldagen (bouw, tests, i18n, PR), zonder wachttijd op juridische antwoorden of review.
 
-| Fase | Inhoud                                                                                                                                                                                                                                           | Dagen         |
-| ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------- |
-| 1    | Schema en migratie, vlaggen, boekjaar, `isFounder`, `CoopExitPolicy` + instellingenpagina, permissies, scrub-sleutels, `BoardApprovalRequest` + toggles                                                                                          | 2-3           |
-| 2    | Uittreding: eligibility, lidportaal, admin-registratie, bestuursgoedkeuringswachtrij (service, routes, UI), reservering en `EFFECTIVE` met SELL-rijen, eigenaarschapsregel, correctie, registersync, kapitaalrapporten uit het register, e-mails | 4,5-5,5       |
-| 3    | Netto-actief, waardering, `ExitPayout` en batch, uitkeringstest, opschorting, dividendwaarschuwing, manueel betaald, CSV                                                                                                                         | 2-3           |
-| 4    | Uitsluiting: dossier, tijdlijn, termijnen, PDF-brieven, koppeling AV-resolutie                                                                                                                                                                   | 2-3           |
-| 5    | Signalen van rechtswege, takenlijst, begunstigde, samenspel met erfenisoverdracht                                                                                                                                                                | 1-2           |
-| 6    | AV-verslag (JSON/CSV/PDF), toevoegen aan vergadering, docs                                                                                                                                                                                       | 1             |
-| 7    | Toetreding met bestuursgoedkeuring (§4.3.3): inschrijving naar de wachtrij, `409` op generieke goedkeuring, registratiepagina en mails zonder OGM tot goedkeuring, weigering met reden, waarschuwing bij ontvangen betaling, tests en E2E        | 2-3           |
-|      | **Totaal**                                                                                                                                                                                                                                       | **14,5-20,5** |
+| Fase | Inhoud                                                                                                                                                                                                                                                          | Dagen         |
+| ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
+| 1    | Schema en migratie, vlaggen, boekjaar, `isFounder`, `CoopExitPolicy` + instellingenpagina, permissies, scrub-sleutels, `BoardApprovalRequest` + toggles                                                                                                         | 2-3           |
+| 2    | Uittreding: eligibility, lidportaal, admin-registratie, bestuursgoedkeuringswachtrij (service, routes, UI), reservering en `EFFECTIVE` met SELL-rijen, eigenaarschapsregel, correctie, registersync, reconciliatie, kapitaalrapporten uit het register, e-mails | 4,5-5,5       |
+| 3    | Netto-actief, waardering, `ExitPayout` en batch, uitkeringstest, opschorting, dividendwaarschuwing, manueel betaald, CSV                                                                                                                                        | 2-3           |
+| 4    | Uitsluiting: dossier, tijdlijn, termijnen, PDF-brieven, koppeling AV-resolutie                                                                                                                                                                                  | 2-3           |
+| 5    | Signalen van rechtswege, takenlijst, begunstigde, samenspel met erfenisoverdracht                                                                                                                                                                               | 1-2           |
+| 6    | AV-verslag (JSON/CSV/PDF), toevoegen aan vergadering, docs                                                                                                                                                                                                      | 1             |
+| 7    | Toetreding met bestuursgoedkeuring (§4.3.3): inschrijving naar de wachtrij, `409` op generieke goedkeuring, registratiepagina en mails zonder OGM tot goedkeuring, weigering met reden, waarschuwing bij ontvangen betaling, tests en E2E                       | 2-3           |
+|      | **Totaal**                                                                                                                                                                                                                                                      | **14,5-20,5** |
+
+In fase 2 krijgt de reconciliatie (`countOperationalHoldings` in `register-derive.ts`) dezelfde
+uittredingsregel als de registersync: voor een SELL met `memberExitId` telt `totalAmount` als
+vervallen gestort bedrag, niet aantal × prijs van de BUY. Anders geeft een uittreding met niet
+volgestorte aandelen een blijvende mismatch tussen register en app.
 
 Fase 2 kreeg 0,5 dag extra voor de wachtrij. Het schema van de wachtrij in fase 1 past in de
 bestaande marge. Fase 7 is de toetredingstoggle: **2 tot 3 extra dagen**. Ze hangt alleen af van
