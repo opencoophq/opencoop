@@ -29,13 +29,16 @@ const NATIONAL_NUMBER = /\b\d{2}[.\s]?\d{2}[.\s]?\d{2}[-.\s]?\d{3}[.\s]?\d{2}\b/
 
 // Keys whose value is secret or personal, whatever it looks like. The second line
 // covers the share register: entry notes, extract identities (name, residence,
-// registered office) and the names attached to members and counterparties.
+// registered office) and the names attached to members and counterparties. The
+// third covers the SEPA payout file; its IBAN and BIC keys match `iban|bic` above.
 const SENSITIVE_KEY = new RegExp(
   [
     /pass(word|wd)?|secret|token|authori[sz]ation|cookie|session|api[-_]?key|iban|bic|email|phone|national|rijksregister|ssn|otp|mfa|signature|^code$|^name$|full_?name|first_?name|last_?name|address|street|postal|postcode|zip|city|birth/
       .source,
     /^notes?$|^holder$|^identity$|residence|registered_?office|company_?name|holder_?name|counterparty_?name|member_?name|display_?name/
       .source,
+    // SEPA payout file (pain.001): the parties of a credit transfer.
+    /creditor_?name|debtor_?name/.source,
   ].join('|'),
   'i',
 );
