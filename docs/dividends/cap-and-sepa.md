@@ -50,6 +50,10 @@ does not absorb the excess of another, because the cap is a limit per share.
 - Paid-in capital comes from the share register (PR #292), through
   `HoldingsAsOfService.getHoldingsAsOf` (`classes[].paidInAmount`). Subscribed but unpaid
   capital does not count.
+- Only members who hold shares on the record day count (`includeFormerMembers` stays
+  `false`). Paid-in capital that a former member keeps, such as an overpayment, carries no
+  dividend and so no cap. See "Capital reports: one source, never two" in
+  [holdings-as-of.md](../register/holdings-as-of.md).
 - The record day is the Brussels calendar day before the ex-dividend date. A payment on
   the ex-date itself does not count. This matches the existing calculation, which counts
   payments with `bankDate < exDividendDate`.
