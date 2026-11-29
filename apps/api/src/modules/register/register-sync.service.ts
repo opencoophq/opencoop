@@ -10,8 +10,10 @@ import type { ReconciliationReport, RegisterSyncResult } from './register.types'
  * old entry plus a new entry (sourceRevision + 1). Live hooks, the nightly
  * catch-up and the one-off backfill all call this same code, so it is idempotent.
  *
- * Writes take the coop row lock (UPDATE coops SET "registerSequence" = ... ),
- * so sequence numbers are gap-free per committed transaction and never reused.
+ * Each write transaction first takes pg_advisory_xact_lock for the coop, then
+ * reads existing entries and source rows, diffs, and appends. The insert trigger
+ * requires sequenceNumber = previous + 1 and previousHash = previous entryHash,
+ * so numbers are gap-free and never reused.
  */
 @Injectable()
 export class RegisterSyncService {

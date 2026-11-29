@@ -8,14 +8,13 @@ CREATE TYPE "RegisterActorType" AS ENUM ('USER', 'SYSTEM', 'UNKNOWN_BACKFILL');
 CREATE TYPE "RegisterEntryOrigin" AS ENUM ('LIVE', 'BACKFILL');
 
 -- CreateEnum
-CREATE TYPE "RegisterSourceType" AS ENUM ('REGISTRATION', 'PAYMENT', 'SHARE_TRANSFER', 'MANUAL');
+CREATE TYPE "RegisterSourceType" AS ENUM ('REGISTRATION', 'PAYMENT', 'MANUAL');
 
 -- CreateEnum
 CREATE TYPE "RegisterExtractScope" AS ENUM ('MEMBER', 'FULL');
 
 -- AlterTable
-ALTER TABLE "coops" ADD COLUMN     "formalRegisterEnabled" BOOLEAN NOT NULL DEFAULT false,
-ADD COLUMN     "registerSequence" INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE "coops" ADD COLUMN     "formalRegisterEnabled" BOOLEAN NOT NULL DEFAULT false;
 
 -- CreateTable
 CREATE TABLE "register_entries" (
@@ -23,8 +22,8 @@ CREATE TABLE "register_entries" (
     "coopId" TEXT NOT NULL,
     "sequenceNumber" INTEGER NOT NULL,
     "entryType" "RegisterEntryType" NOT NULL,
-    "effectiveDate" TIMESTAMP(3) NOT NULL,
-    "recordedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "effectiveDate" DATE NOT NULL,
+    "recordedAt" TIMESTAMP(3) NOT NULL,
     "shareholderId" TEXT NOT NULL,
     "counterpartyShareholderId" TEXT,
     "shareClassId" TEXT NOT NULL,
@@ -32,6 +31,9 @@ CREATE TABLE "register_entries" (
     "amount" DECIMAL(12,2) NOT NULL DEFAULT 0,
     "paidInAmount" DECIMAL(12,2) NOT NULL DEFAULT 0,
     "pricePerShare" DECIMAL(10,2),
+    "lotId" TEXT,
+    "counterpartyLotId" TEXT,
+    "groupId" TEXT,
     "transferReason" "TransferReason",
     "correctsEntryId" TEXT,
     "note" TEXT,
@@ -53,8 +55,9 @@ CREATE TABLE "register_extracts" (
     "coopId" TEXT NOT NULL,
     "scope" "RegisterExtractScope" NOT NULL,
     "shareholderId" TEXT,
-    "asOf" TIMESTAMP(3) NOT NULL,
+    "asOf" DATE NOT NULL,
     "language" TEXT NOT NULL,
+    "content" JSONB NOT NULL,
     "contentHash" TEXT NOT NULL,
     "lastSequenceNumber" INTEGER NOT NULL,
     "generatedByUserId" TEXT,
@@ -76,6 +79,9 @@ CREATE INDEX "register_entries_shareholderId_idx" ON "register_entries"("shareho
 CREATE INDEX "register_entries_counterpartyShareholderId_idx" ON "register_entries"("counterpartyShareholderId");
 
 -- CreateIndex
+CREATE INDEX "register_entries_coopId_lotId_idx" ON "register_entries"("coopId", "lotId");
+
+-- CreateIndex
 CREATE UNIQUE INDEX "register_entries_coopId_sequenceNumber_key" ON "register_entries"("coopId", "sequenceNumber");
 
 -- CreateIndex
@@ -88,25 +94,25 @@ CREATE INDEX "register_extracts_coopId_createdAt_idx" ON "register_extracts"("co
 CREATE INDEX "register_extracts_contentHash_idx" ON "register_extracts"("contentHash");
 
 -- AddForeignKey
-ALTER TABLE "register_entries" ADD CONSTRAINT "register_entries_coopId_fkey" FOREIGN KEY ("coopId") REFERENCES "coops"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "register_entries" ADD CONSTRAINT "register_entries_coopId_fkey" FOREIGN KEY ("coopId") REFERENCES "coops"("id") ON DELETE CASCADE ON UPDATE NO ACTION;
 
 -- AddForeignKey
-ALTER TABLE "register_entries" ADD CONSTRAINT "register_entries_shareholderId_fkey" FOREIGN KEY ("shareholderId") REFERENCES "shareholders"("id") ON DELETE NO ACTION ON UPDATE CASCADE;
+ALTER TABLE "register_entries" ADD CONSTRAINT "register_entries_shareholderId_fkey" FOREIGN KEY ("shareholderId") REFERENCES "shareholders"("id") ON DELETE NO ACTION ON UPDATE NO ACTION;
 
 -- AddForeignKey
-ALTER TABLE "register_entries" ADD CONSTRAINT "register_entries_counterpartyShareholderId_fkey" FOREIGN KEY ("counterpartyShareholderId") REFERENCES "shareholders"("id") ON DELETE NO ACTION ON UPDATE CASCADE;
+ALTER TABLE "register_entries" ADD CONSTRAINT "register_entries_counterpartyShareholderId_fkey" FOREIGN KEY ("counterpartyShareholderId") REFERENCES "shareholders"("id") ON DELETE NO ACTION ON UPDATE NO ACTION;
 
 -- AddForeignKey
-ALTER TABLE "register_entries" ADD CONSTRAINT "register_entries_shareClassId_fkey" FOREIGN KEY ("shareClassId") REFERENCES "share_classes"("id") ON DELETE NO ACTION ON UPDATE CASCADE;
+ALTER TABLE "register_entries" ADD CONSTRAINT "register_entries_shareClassId_fkey" FOREIGN KEY ("shareClassId") REFERENCES "share_classes"("id") ON DELETE NO ACTION ON UPDATE NO ACTION;
 
 -- AddForeignKey
-ALTER TABLE "register_entries" ADD CONSTRAINT "register_entries_correctsEntryId_fkey" FOREIGN KEY ("correctsEntryId") REFERENCES "register_entries"("id") ON DELETE NO ACTION ON UPDATE CASCADE;
+ALTER TABLE "register_entries" ADD CONSTRAINT "register_entries_correctsEntryId_fkey" FOREIGN KEY ("correctsEntryId") REFERENCES "register_entries"("id") ON DELETE NO ACTION ON UPDATE NO ACTION;
 
 -- AddForeignKey
-ALTER TABLE "register_extracts" ADD CONSTRAINT "register_extracts_coopId_fkey" FOREIGN KEY ("coopId") REFERENCES "coops"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "register_extracts" ADD CONSTRAINT "register_extracts_coopId_fkey" FOREIGN KEY ("coopId") REFERENCES "coops"("id") ON DELETE CASCADE ON UPDATE NO ACTION;
 
 -- AddForeignKey
-ALTER TABLE "register_extracts" ADD CONSTRAINT "register_extracts_shareholderId_fkey" FOREIGN KEY ("shareholderId") REFERENCES "shareholders"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "register_extracts" ADD CONSTRAINT "register_extracts_shareholderId_fkey" FOREIGN KEY ("shareholderId") REFERENCES "shareholders"("id") ON DELETE CASCADE ON UPDATE NO ACTION;
 
 
 -- ----------------------------------------------------------------------------
@@ -125,20 +131,30 @@ ALTER TABLE "register_entries"
     CHECK (("entryType" = 'CORRECTION') = ("correctsEntryId" IS NOT NULL)),
   ADD CONSTRAINT "register_entries_actor_check"
     CHECK (("actorType" = 'USER') = ("actorUserId" IS NOT NULL)),
-  ADD CONSTRAINT "register_entries_hash_check" CHECK ("entryHash" ~ '^[0-9a-f]{64}$');
+  ADD CONSTRAINT "register_entries_hash_check"
+    CHECK ("entryHash" ~ '^[0-9a-f]{64}$' AND ("previousHash" IS NULL OR "previousHash" ~ '^[0-9a-f]{64}$'));
+
+ALTER TABLE "register_extracts"
+  ADD CONSTRAINT "register_extracts_scope_check"
+    CHECK (("scope" = 'MEMBER') = ("shareholderId" IS NOT NULL)),
+  ADD CONSTRAINT "register_extracts_hash_check" CHECK ("contentHash" ~ '^[0-9a-f]{64}$');
 
 -- Append-only: no UPDATE, ever.
-CREATE FUNCTION "register_entries_reject_update"() RETURNS trigger
+CREATE FUNCTION "register_reject_update"() RETURNS trigger
 LANGUAGE plpgsql AS $$
 BEGIN
-  RAISE EXCEPTION 'register_entries is append-only: UPDATE of entry % is not allowed; append a CORRECTION entry instead', OLD."id"
+  RAISE EXCEPTION '% is append-only: UPDATE of row % is not allowed', TG_TABLE_NAME, OLD."id"
     USING ERRCODE = 'restrict_violation';
 END;
 $$;
 
 CREATE TRIGGER "register_entries_no_update"
   BEFORE UPDATE ON "register_entries"
-  FOR EACH ROW EXECUTE FUNCTION "register_entries_reject_update"();
+  FOR EACH ROW EXECUTE FUNCTION "register_reject_update"();
+
+CREATE TRIGGER "register_extracts_no_update"
+  BEFORE UPDATE ON "register_extracts"
+  FOR EACH ROW EXECUTE FUNCTION "register_reject_update"();
 
 -- No DELETE while the coop exists. Deleting the coop itself (tenant removal)
 -- cascades: by then the coop row is already gone, so the cascade is allowed.
@@ -157,10 +173,13 @@ CREATE TRIGGER "register_entries_no_delete"
   BEFORE DELETE ON "register_entries"
   FOR EACH ROW EXECUTE FUNCTION "register_entries_reject_delete"();
 
--- Insert guard: tenant consistency, strictly increasing sequence, valid correction target.
+-- Insert guard: tenant consistency, gap-free sequence, hash chain link, monotonic
+-- recordedAt, valid correction target. Writers serialise per coop with
+-- pg_advisory_xact_lock; a writer that does not gets a unique violation, not a gap.
 CREATE FUNCTION "register_entries_check_insert"() RETURNS trigger
 LANGUAGE plpgsql AS $$
 DECLARE
+  prev RECORD;
   target RECORD;
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM "shareholders" WHERE "id" = NEW."shareholderId" AND "coopId" = NEW."coopId") THEN
@@ -174,11 +193,26 @@ BEGIN
   IF NOT EXISTS (SELECT 1 FROM "share_classes" WHERE "id" = NEW."shareClassId" AND "coopId" = NEW."coopId") THEN
     RAISE EXCEPTION 'register entry share class % does not belong to coop %', NEW."shareClassId", NEW."coopId";
   END IF;
-  IF NEW."sequenceNumber" <= COALESCE(
-    (SELECT MAX("sequenceNumber") FROM "register_entries" WHERE "coopId" = NEW."coopId"), 0
-  ) THEN
-    RAISE EXCEPTION 'register sequence % for coop % is not above the current maximum', NEW."sequenceNumber", NEW."coopId";
+
+  SELECT "sequenceNumber", "entryHash", "recordedAt" INTO prev
+    FROM "register_entries" WHERE "coopId" = NEW."coopId"
+    ORDER BY "sequenceNumber" DESC LIMIT 1;
+  IF NOT FOUND THEN
+    IF NEW."sequenceNumber" <> 1 OR NEW."previousHash" IS NOT NULL THEN
+      RAISE EXCEPTION 'first register entry of coop % must have sequence 1 and no previousHash', NEW."coopId";
+    END IF;
+  ELSE
+    IF NEW."sequenceNumber" <> prev."sequenceNumber" + 1 THEN
+      RAISE EXCEPTION 'register sequence % for coop % must be %', NEW."sequenceNumber", NEW."coopId", prev."sequenceNumber" + 1;
+    END IF;
+    IF NEW."previousHash" IS DISTINCT FROM prev."entryHash" THEN
+      RAISE EXCEPTION 'register entry % of coop % does not link to the previous entryHash', NEW."sequenceNumber", NEW."coopId";
+    END IF;
+    IF NEW."recordedAt" < prev."recordedAt" THEN
+      RAISE EXCEPTION 'register entry % of coop % is recorded before the previous entry', NEW."sequenceNumber", NEW."coopId";
+    END IF;
   END IF;
+
   IF NEW."correctsEntryId" IS NOT NULL THEN
     SELECT "coopId", "entryType" INTO target FROM "register_entries" WHERE "id" = NEW."correctsEntryId";
     IF NOT FOUND OR target."coopId" <> NEW."coopId" THEN
@@ -195,8 +229,3 @@ $$;
 CREATE TRIGGER "register_entries_insert_guard"
   BEFORE INSERT ON "register_entries"
   FOR EACH ROW EXECUTE FUNCTION "register_entries_check_insert"();
-
--- register_extracts is a log of issued PDFs: rows are never changed.
-CREATE TRIGGER "register_extracts_no_update"
-  BEFORE UPDATE ON "register_extracts"
-  FOR EACH ROW EXECUTE FUNCTION "register_entries_reject_update"();
