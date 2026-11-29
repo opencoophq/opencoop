@@ -574,7 +574,7 @@ describeDb('RegisterSyncService (database)', () => {
       expect(outcome).toBe('returned');
       expect(Date.now() - started).toBeLessThan(3000);
       expect(error).toHaveBeenCalledTimes(1);
-      expect(error.mock.calls[0][0]).toContain(`coop ${coopId}, shareholder ${sh}`);
+      expect(error.mock.calls[0][0]).toContain(`coop ${coopId}, shareholders ${sh}`);
       expect(await prisma.registerEntry.count({ where: { coopId } })).toBe(1);
 
       release();
@@ -597,6 +597,81 @@ describeDb('RegisterSyncService (database)', () => {
       await other.$disconnect();
       error.mockRestore();
     }
+  });
+
+  it('a batched live sync waits for the lock once, not once per member', async () => {
+    const { coopId, classId } = await newCoop({ initialised: true });
+    const members: string[] = [];
+    for (let i = 0; i < 8; i += 1) {
+      const sh = (await createTestShareholder(prisma, coopId)).id;
+      members.push(sh);
+      const r = await buy(coopId, classId, sh, 1, at(`2024-03-${String(10 + i)}`), 'ACTIVE');
+      await payment(coopId, r.id, 25, at(`2024-03-${String(11 + i)}`));
+    }
+
+    const other = createTestPrisma();
+    let release: () => void = () => undefined;
+    const released = new Promise<void>((resolve) => (release = resolve));
+    let markLocked: () => void = () => undefined;
+    const locked = new Promise<void>((resolve) => (markLocked = resolve));
+    const holder = other.$transaction(
+      async (tx) => {
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`register:${coopId}`}::text, 0))`;
+        markLocked();
+        await released;
+      },
+      { timeout: 60_000, maxWait: 10_000 },
+    );
+    const error = jest
+      .spyOn((service as unknown as { logger: Logger }).logger, 'error')
+      .mockImplementation(() => undefined);
+
+    try {
+      await Promise.race([locked, holder]);
+      // 8 members x 400 ms would be 3.2 s if the lock were taken per member.
+      const started = Date.now();
+      await service.syncAfterOperation(coopId, members, { lockTimeoutMs: 400 });
+      const elapsed = Date.now() - started;
+      expect(elapsed).toBeGreaterThanOrEqual(350);
+      expect(elapsed).toBeLessThan(1500);
+      expect(error).toHaveBeenCalledTimes(1);
+      expect(error.mock.calls[0][0]).toContain(`coop ${coopId}, shareholders ${members[0]}`);
+      expect(await prisma.registerEntry.count({ where: { coopId } })).toBe(0);
+    } finally {
+      release();
+      await holder.catch(() => undefined);
+      await other.$disconnect();
+      error.mockRestore();
+    }
+  });
+
+  it('a batched live sync writes every member in one transaction: gap-free, valid chain', async () => {
+    const { coopId, classId } = await newCoop({ initialised: true });
+    const members: string[] = [];
+    for (let i = 0; i < 6; i += 1) {
+      const sh = (await createTestShareholder(prisma, coopId)).id;
+      members.push(sh);
+      const r = await buy(coopId, classId, sh, 1 + i, at(`2024-04-${String(10 + i)}`), 'ACTIVE');
+      await payment(coopId, r.id, 25, at(`2024-04-${String(11 + i)}`));
+    }
+    // A transfer between two of them: both scopes see its entry, it must be written once.
+    const lot = await buy(coopId, classId, members[0], 4, at('2024-05-01'));
+    await transfer(coopId, classId, members[0], members[1], lot.id, 2, at('2024-05-10'));
+
+    const result = await service.syncShareholders(coopId, members, 'LIVE');
+    expect(result).toMatchObject({ appended: 14, corrected: 0, lastSequenceNumber: 14 });
+
+    const entries = await prisma.registerEntry.findMany({
+      where: { coopId },
+      orderBy: { sequenceNumber: 'asc' },
+    });
+    expect(entries.map((e) => e.sequenceNumber)).toEqual(
+      Array.from({ length: 14 }, (_, i) => i + 1),
+    );
+    expect(entries.filter((e) => e.entryType === 'TRANSFER')).toHaveLength(1);
+    expect(await service.verifyChain(coopId)).toBeNull();
+    // Nothing left for the coop-wide sync to add.
+    expect(await service.syncCoop(coopId, 'BACKFILL')).toMatchObject({ appended: 0, corrected: 0 });
   });
 
   it('syncs two coops at the same time: each gets 1..n and a valid chain', async () => {

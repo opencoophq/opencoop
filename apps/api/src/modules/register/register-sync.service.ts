@@ -24,6 +24,8 @@ import type {
 } from './register.types';
 
 type Tx = Prisma.TransactionClient;
+/** The last entry of a coop's chain: the next entry links to it. */
+type ChainTip = { sequenceNumber: number; entryHash: string };
 
 /** A coop backfill may write ~10k entries in one transaction. */
 const SYNC_TIMEOUT_MS = 10 * 60 * 1000;
@@ -107,8 +109,9 @@ const centsToDecimal = (cents: number): string => {
  * requires sequenceNumber = previous + 1 and previousHash = previous entryHash,
  * so numbers are gap-free and never reused.
  *
- * Coop-wide syncs wait for the lock. The live hook (syncAfterOperation) waits at
- * most LIVE_LOCK_TIMEOUT_MS and then skips; a later sync writes what it skipped.
+ * Coop-wide syncs wait for the lock. The live hook (syncAfterOperation) takes the
+ * lock once per call, waits at most LIVE_LOCK_TIMEOUT_MS and then skips; a later
+ * sync writes what it skipped.
  */
 @Injectable()
 export class RegisterSyncService {
@@ -132,7 +135,23 @@ export class RegisterSyncService {
     origin: RegisterEntryOrigin = 'LIVE',
     opts: RegisterSyncOptions = {},
   ): Promise<RegisterSyncResult> {
-    return this.sync(coopId, shareholderId, origin, opts);
+    return this.sync(coopId, [shareholderId], origin, opts);
+  }
+
+  /**
+   * Sync several members in one transaction under one coop lock, one member after
+   * the other (same scope rules as syncShareholder). An entry two members share,
+   * such as a TRANSFER, is written once: the second member's sync sees it. Counts are
+   * summed. Any failure rolls back the whole call. Not for dry runs: a member's plan
+   * does not see what the plan of an earlier member would have written.
+   */
+  async syncShareholders(
+    coopId: string,
+    shareholderIds: string[],
+    origin: RegisterEntryOrigin = 'LIVE',
+    opts: RegisterSyncOptions = {},
+  ): Promise<RegisterSyncResult> {
+    return this.sync(coopId, [...new Set(shareholderIds)], origin, opts);
   }
 
   /**
@@ -148,15 +167,18 @@ export class RegisterSyncService {
   }
 
   /**
-   * Best-effort live hook for services: syncs each member after an operation has
-   * committed. Never throws; failures are logged (ids only) and the nightly
+   * Best-effort live hook for services: syncs the given members after an operation
+   * has committed. Never throws; failures are logged (ids only) and the nightly
    * catch-up fills the gap. A coop without Coop.registerInitialisedAt is skipped:
    * its register starts with the explicit backfill, which derives everything from
    * the source rows. A new coop gets the marker at creation.
    *
-   * Each member's sync waits at most LIVE_LOCK_TIMEOUT_MS for the coop lock
-   * (opts.lockTimeoutMs overrides it). A lock that is not free in time counts as a
-   * failure: logged, nothing written, filled by the next sync.
+   * One call is one transaction under one coop lock, for all members together
+   * (syncShareholders). It waits at most LIVE_LOCK_TIMEOUT_MS for the lock
+   * (opts.lockTimeoutMs overrides it), however many members it has. A bulk path (bank
+   * import, re-match, Ponto) therefore collects its members and calls this once.
+   * A lock that is not free in time counts as a failure: logged, nothing written for
+   * any of the members, filled by the next sync.
    */
   async syncAfterOperation(
     coopId: string,
@@ -182,15 +204,13 @@ export class RegisterSyncService {
       return;
     }
 
-    for (const shareholderId of ids) {
-      try {
-        await this.syncShareholder(coopId, shareholderId, 'LIVE', { lockTimeoutMs });
-      } catch (error) {
-        const reason = error instanceof Error ? `${error.name}: ${error.message}` : 'unknown error';
-        this.logger.error(
-          `Register sync failed for coop ${coopId}, shareholder ${shareholderId}: ${reason}`,
-        );
-      }
+    try {
+      await this.syncShareholders(coopId, ids, 'LIVE', { lockTimeoutMs });
+    } catch (error) {
+      const reason = error instanceof Error ? `${error.name}: ${error.message}` : 'unknown error';
+      this.logger.error(
+        `Register sync failed for coop ${coopId}, shareholders ${ids.join(', ')}: ${reason}`,
+      );
     }
   }
 
@@ -324,9 +344,13 @@ export class RegisterSyncService {
     };
   }
 
+  /**
+   * One transaction, one coop lock. scope null: the whole coop. Otherwise each listed
+   * member in turn; a later member sees what an earlier one appended.
+   */
   private async sync(
     coopId: string,
-    shareholderId: string | null,
+    scope: string[] | null,
     origin: RegisterEntryOrigin,
     opts: RegisterSyncOptions,
   ): Promise<RegisterSyncResult> {
@@ -348,7 +372,7 @@ export class RegisterSyncService {
         // Serialise register writers per coop until commit; read only after the lock.
         await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`register:${coopId}`}::text, 0))`;
 
-        const last = await tx.registerEntry.findFirst({
+        let last: ChainTip | null = await tx.registerEntry.findFirst({
           where: { coopId },
           orderBy: { sequenceNumber: 'desc' },
           select: { sequenceNumber: true, entryHash: true },
@@ -360,80 +384,104 @@ export class RegisterSyncService {
           lastSequenceNumber: last?.sequenceNumber ?? 0,
           dryRun,
         };
-        if (shareholderId) {
-          const inCoop = await tx.shareholder.findFirst({
-            where: { id: shareholderId, coopId },
-            select: { id: true },
+        for (const shareholderId of scope ?? [null]) {
+          const step = await this.syncScope(tx, coopId, shareholderId, origin, last, {
+            dryRun,
+            maxCorrections,
           });
-          if (!inCoop) return result;
+          result.appended += step.appended;
+          result.corrected += step.corrected;
+          last = step.last;
         }
-
-        const sources = await this.loadSources(tx, coopId, shareholderId);
-        let desired = deriveRegisterEntries(sources, origin);
-        if (shareholderId) {
-          desired = desired.filter(
-            (d) =>
-              d.shareholderId === shareholderId || d.counterpartyShareholderId === shareholderId,
-          );
-        }
-        const existing = await this.loadExisting(
-          tx,
-          coopId,
-          shareholderId,
-          desired.map((d) => d.sourceId),
-        );
-        const plan = planRegisterSync(existing, desired, origin);
-        assertCorrectionLimit(plan, maxCorrections);
-        result.appended = plan.appended;
-        result.corrected = plan.corrected;
-        if (dryRun || plan.entries.length === 0) return result;
-
-        const [{ now }] = await tx.$queryRaw<{ now: Date }[]>`SELECT clock_timestamp() AS now`;
-        let previousHash = last?.entryHash ?? null;
-        let sequenceNumber = result.lastSequenceNumber;
-        const rows = plan.entries.map((p) => {
-          sequenceNumber += 1;
-          const entry: HashableEntry = {
-            coopId,
-            sequenceNumber,
-            entryType: p.entryType,
-            effectiveDate: p.effectiveDate,
-            recordedAt: now,
-            shareholderId: p.shareholderId,
-            counterpartyShareholderId: p.counterpartyShareholderId,
-            shareClassId: p.shareClassId,
-            quantity: p.quantity,
-            amount: centsToDecimal(p.amountCents),
-            paidInAmount: centsToDecimal(p.paidInCents),
-            pricePerShare: p.priceCents === null ? null : centsToDecimal(p.priceCents),
-            lotId: p.lotId,
-            counterpartyLotId: p.counterpartyLotId,
-            groupId: p.groupId,
-            transferReason: p.transferReason,
-            correctsEntryId: p.correctsEntryId,
-            note: p.note,
-            actorType: p.actorType,
-            actorUserId: p.actorUserId,
-            origin: p.origin,
-            sourceType: p.sourceType,
-            sourceId: p.sourceId,
-            sourceRevision: p.sourceRevision,
-          };
-          const entryHash = computeEntryHash(previousHash, entry);
-          const row = { ...entry, previousHash, entryHash } as Prisma.RegisterEntryCreateManyInput;
-          previousHash = entryHash;
-          return row;
-        });
-        // One multi-row INSERT per chunk: the row trigger sees the rows inserted before
-        // it in the same statement, so the chain check holds (covered by the DB spec).
-        for (let i = 0; i < rows.length; i += INSERT_CHUNK) {
-          await tx.registerEntry.createMany({ data: rows.slice(i, i + INSERT_CHUNK) });
-        }
-        result.lastSequenceNumber = sequenceNumber;
+        result.lastSequenceNumber = last?.sequenceNumber ?? 0;
         return result;
       },
       { timeout: SYNC_TIMEOUT_MS, maxWait: SYNC_MAX_WAIT_MS },
     );
+  }
+
+  /**
+   * Plan and append the entries of one scope (a member, or the whole coop when
+   * shareholderId is null) after the chain tip `last`. Runs inside the locked
+   * transaction. Returns the counts and the new chain tip.
+   */
+  private async syncScope(
+    tx: Tx,
+    coopId: string,
+    shareholderId: string | null,
+    origin: RegisterEntryOrigin,
+    last: ChainTip | null,
+    opts: { dryRun: boolean; maxCorrections: number },
+  ): Promise<{ appended: number; corrected: number; last: ChainTip | null }> {
+    const nothing = { appended: 0, corrected: 0, last };
+    if (shareholderId) {
+      const inCoop = await tx.shareholder.findFirst({
+        where: { id: shareholderId, coopId },
+        select: { id: true },
+      });
+      if (!inCoop) return nothing;
+    }
+
+    const sources = await this.loadSources(tx, coopId, shareholderId);
+    let desired = deriveRegisterEntries(sources, origin);
+    if (shareholderId) {
+      desired = desired.filter(
+        (d) => d.shareholderId === shareholderId || d.counterpartyShareholderId === shareholderId,
+      );
+    }
+    const existing = await this.loadExisting(
+      tx,
+      coopId,
+      shareholderId,
+      desired.map((d) => d.sourceId),
+    );
+    const plan = planRegisterSync(existing, desired, origin);
+    assertCorrectionLimit(plan, opts.maxCorrections);
+    const counts = { appended: plan.appended, corrected: plan.corrected };
+    if (opts.dryRun || plan.entries.length === 0) return { ...counts, last };
+
+    const [{ now }] = await tx.$queryRaw<{ now: Date }[]>`SELECT clock_timestamp() AS now`;
+    let previousHash = last?.entryHash ?? null;
+    let sequenceNumber = last?.sequenceNumber ?? 0;
+    const rows = plan.entries.map((p) => {
+      sequenceNumber += 1;
+      const entry: HashableEntry = {
+        coopId,
+        sequenceNumber,
+        entryType: p.entryType,
+        effectiveDate: p.effectiveDate,
+        recordedAt: now,
+        shareholderId: p.shareholderId,
+        counterpartyShareholderId: p.counterpartyShareholderId,
+        shareClassId: p.shareClassId,
+        quantity: p.quantity,
+        amount: centsToDecimal(p.amountCents),
+        paidInAmount: centsToDecimal(p.paidInCents),
+        pricePerShare: p.priceCents === null ? null : centsToDecimal(p.priceCents),
+        lotId: p.lotId,
+        counterpartyLotId: p.counterpartyLotId,
+        groupId: p.groupId,
+        transferReason: p.transferReason,
+        correctsEntryId: p.correctsEntryId,
+        note: p.note,
+        actorType: p.actorType,
+        actorUserId: p.actorUserId,
+        origin: p.origin,
+        sourceType: p.sourceType,
+        sourceId: p.sourceId,
+        sourceRevision: p.sourceRevision,
+      };
+      const entryHash = computeEntryHash(previousHash, entry);
+      const row = { ...entry, previousHash, entryHash } as Prisma.RegisterEntryCreateManyInput;
+      previousHash = entryHash;
+      return row;
+    });
+    // One multi-row INSERT per chunk: the row trigger sees the rows inserted before
+    // it in the same statement, so the chain check holds (covered by the DB spec).
+    for (let i = 0; i < rows.length; i += INSERT_CHUNK) {
+      await tx.registerEntry.createMany({ data: rows.slice(i, i + INSERT_CHUNK) });
+    }
+    return { ...counts, last: { sequenceNumber, entryHash: previousHash! } };
   }
 
   /**
