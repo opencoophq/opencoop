@@ -161,6 +161,9 @@ model Coop {
   // Formal share register (WVV 6:24/6:25). The flag only controls the new UI, PDF
   // extracts and reports. Register entries are written for every coop regardless.
   formalRegisterEnabled Boolean @default(false)
+  // Register-based capital statement and accountant export (CSV/XLSX). Effective only
+  // while formalRegisterEnabled is on too. See docs/reports/capital-export.md.
+  capitalExportEnabled  Boolean @default(false)
 
   // Ecopower integration
   ecoPowerEnabled          Boolean                @default(false)
