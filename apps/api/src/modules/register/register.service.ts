@@ -39,6 +39,8 @@ export interface RegisterPerson {
 
 export type RegisterHoldingsView = Omit<HoldingsAsOf, 'members'> & {
   members: (MemberHoldingAsOf & RegisterPerson)[];
+  /** Coop.registerInitialisedAt is set. False: the backfill has not run for this coop. */
+  registerInitialised: boolean;
 };
 
 export type RegisterEntryListItem = RegisterEntryView & {
@@ -99,10 +101,16 @@ export class RegisterService {
     query: { asOf?: string; knownAt?: string; includeFormerMembers?: string },
     canViewPII: boolean,
   ): Promise<RegisterHoldingsView> {
-    const holdings = await this.holdings.getHoldingsAsOf(coopId, parseAsOf(query.asOf), {
-      knownAt: parseKnownAt(query.knownAt),
-      includeFormerMembers: query.includeFormerMembers === 'true',
-    });
+    const [holdings, coop] = await Promise.all([
+      this.holdings.getHoldingsAsOf(coopId, parseAsOf(query.asOf), {
+        knownAt: parseKnownAt(query.knownAt),
+        includeFormerMembers: query.includeFormerMembers === 'true',
+      }),
+      this.prisma.coop.findUnique({
+        where: { id: coopId },
+        select: { registerInitialisedAt: true },
+      }),
+    ]);
     const person = await this.people(
       coopId,
       holdings.members.map((m) => m.shareholderId),
@@ -111,6 +119,7 @@ export class RegisterService {
     return {
       ...holdings,
       members: holdings.members.map((m) => ({ ...m, ...person(m.shareholderId) })),
+      registerInitialised: Boolean(coop?.registerInitialisedAt),
     };
   }
 
@@ -142,8 +151,8 @@ export class RegisterService {
 
   /**
    * Brings the register up to date, builds the canonical content, renders the PDF
-   * and logs it in register_extracts. A coop whose register was never backfilled
-   * gets 409 and nothing is written: only the explicit backfill starts a register.
+   * and logs it in register_extracts. A coop without Coop.registerInitialisedAt
+   * gets 409 and nothing is written: its register starts with the explicit backfill.
    * A failed sync aborts: a stale extract is never printed. Holdings and entries
    * are read with one sequence cut-off, so a concurrent write cannot split them.
    * The row is written only after the PDF rendered, so every logged fingerprint
@@ -167,11 +176,11 @@ export class RegisterService {
     }
     const language = await this.extractLanguage(query.locale, userId);
 
-    const initialised = await this.prisma.registerEntry.findFirst({
-      where: { coopId },
-      select: { id: true },
+    const initialised = await this.prisma.coop.findUnique({
+      where: { id: coopId },
+      select: { registerInitialisedAt: true },
     });
-    if (!initialised) {
+    if (!initialised?.registerInitialisedAt) {
       throw new ConflictException('Register not initialised for this coop; run the backfill first');
     }
 

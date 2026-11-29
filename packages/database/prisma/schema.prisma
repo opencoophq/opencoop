@@ -158,6 +158,9 @@ model Coop {
   pontoEnabled         Boolean   @default(false)
   autoMatchPayments    Boolean   @default(true)
 
+  // Register writes start here: set by the backfill, or at creation for a new coop.
+  registerInitialisedAt DateTime?
+
   // Formal share register (WVV 6:24/6:25). The flag only controls the new UI, PDF
   // extracts and reports. Register entries are written for every coop regardless.
   formalRegisterEnabled Boolean @default(false)

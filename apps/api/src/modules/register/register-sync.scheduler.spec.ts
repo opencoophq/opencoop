@@ -2,10 +2,10 @@ jest.mock('@sentry/nestjs', () => ({ captureException: jest.fn() }));
 
 import { RegisterSyncScheduler } from './register-sync.scheduler';
 
-/** Coop rows as the scheduler selects them: one entry id when the register is initialised. */
+/** Coop rows as the scheduler selects them: the marker is set once the register is initialised. */
 const coopRow = (id: string, initialised = true) => ({
   id,
-  registerEntries: initialised ? [{ id: `${id}-e1` }] : [],
+  registerInitialisedAt: initialised ? new Date('2026-11-29T12:00:00.000Z') : null,
 });
 
 const okReport = (coopId: string) => ({
@@ -72,7 +72,7 @@ describe('RegisterSyncScheduler.nightlyTick', () => {
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('sh1'));
   });
 
-  it('skips coops without register entries and logs how many, by id only', async () => {
+  it('skips coops without the initialisation marker and logs how many, by id only', async () => {
     const prisma = {
       coop: {
         findMany: jest
@@ -95,6 +95,9 @@ describe('RegisterSyncScheduler.nightlyTick', () => {
 
     await scheduler.nightlyTick();
 
+    expect(prisma.coop.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ select: { id: true, registerInitialisedAt: true } }),
+    );
     expect(sync.syncCoop).toHaveBeenCalledTimes(1);
     expect(sync.syncCoop).toHaveBeenCalledWith('c2', 'BACKFILL');
     expect(sync.reconcile).toHaveBeenCalledTimes(1);
