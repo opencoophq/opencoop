@@ -53,6 +53,12 @@ const meetingFields = {
   reminderDaysBefore: z.array(z.number()).optional(),
   customSubject: z.string().nullable().optional(),
   customBody: z.string().nullable().optional(),
+  recordDate: z
+    .string()
+    .date()
+    .nullable()
+    .optional()
+    .describe('Record date (peildatum) for vote weights, YYYY-MM-DD. null = the meeting day.'),
 };
 
 export const createMeetingParameters = z.object(meetingFields).strict();

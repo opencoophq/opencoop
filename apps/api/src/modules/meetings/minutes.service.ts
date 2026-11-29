@@ -1,6 +1,14 @@
 import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 
+/** At most 2 decimals, decimal comma (nl-BE), no thousands separator: "7,5", "1234". */
+const cappedFormat = new Intl.NumberFormat('nl-BE', {
+  maximumFractionDigits: 2,
+  useGrouping: false,
+});
+const formatCapped = (value: { toString(): string }) =>
+  cappedFormat.format(Number(value.toString()));
+
 @Injectable()
 export class MinutesService {
   constructor(private prisma: PrismaService) {}
@@ -48,9 +56,16 @@ export class MinutesService {
         const r = item.resolution;
         const outcome =
           r.passed === true ? 'AANGENOMEN' : r.passed === false ? 'VERWORPEN' : '(niet gesloten)';
+        // With the statutory voting rules on, the outcome comes from the capped totals.
+        const counted =
+          r.cappedVotesFor !== null
+            ? [r.cappedVotesFor, r.cappedVotesAgainst ?? 0, r.cappedVotesAbstain ?? 0].map(
+                formatCapped,
+              )
+            : [r.votesFor, r.votesAgainst, r.votesAbstain];
         lines.push(`**Voorstel:** ${r.proposedText}`);
         lines.push(
-          `**Uitslag:** ${r.votesFor} voor, ${r.votesAgainst} tegen, ${r.votesAbstain} onthoudingen — ${outcome}`,
+          `**Uitslag:** ${counted[0]} voor, ${counted[1]} tegen, ${counted[2]} onthoudingen — ${outcome}`,
         );
       }
       lines.push('');
@@ -82,12 +97,7 @@ export class MinutesService {
     });
   }
 
-  async uploadSigned(
-    coopId: string,
-    meetingId: string,
-    pdfUrl: string,
-    signedByName: string,
-  ) {
+  async uploadSigned(coopId: string, meetingId: string, pdfUrl: string, signedByName: string) {
     await this.assertInCoop(meetingId, coopId);
     await this.assertMinutesExist(meetingId);
     return this.prisma.meetingMinutes.update({
