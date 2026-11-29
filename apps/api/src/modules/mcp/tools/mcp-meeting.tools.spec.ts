@@ -383,6 +383,30 @@ describe('McpMeetingTools', () => {
     });
   });
 
+  it('passes recordDate through create and update, including null', async () => {
+    await tools.createMeeting({
+      type: 'ANNUAL',
+      title: 'Annual meeting',
+      scheduledAt: '2026-05-09T10:00:00+02:00',
+      format: 'PHYSICAL',
+      recordDate: '2026-05-01',
+    });
+    await tools.updateMeeting({ meetingId: 'meeting-1', recordDate: null });
+
+    expect(meetings.create).toHaveBeenCalledWith(
+      'coop-from-auth',
+      expect.objectContaining({ recordDate: '2026-05-01' }),
+    );
+    expect(meetings.update).toHaveBeenCalledWith(
+      'coop-from-auth',
+      'meeting-1',
+      expect.objectContaining({ recordDate: null }),
+    );
+    expect(
+      updateMeetingParameters.safeParse({ meetingId: 'm', recordDate: '2026-02-30' }).success,
+    ).toBe(false);
+  });
+
   it('validates non-trivial tool input with the zod schemas', () => {
     expect(
       createMeetingParameters.safeParse({

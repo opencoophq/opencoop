@@ -1,15 +1,32 @@
 import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { MeetingStatus } from '@opencoop/database';
+import { formatRegisterDay, parseRegisterDay } from '../register/register-dates';
 import { CreateMeetingDto } from './dto/create-meeting.dto';
 import { UpdateMeetingDto } from './dto/update-meeting.dto';
+
+/** recordDate as YYYY-MM-DD (MeetingDto), the form the API takes it in. */
+function withRecordDay<T extends { recordDate: Date | null }>(
+  meeting: T,
+): Omit<T, 'recordDate'> & { recordDate: string | null } {
+  return {
+    ...meeting,
+    recordDate: meeting.recordDate ? formatRegisterDay(meeting.recordDate) : null,
+  };
+}
+
+/** The DTO value (YYYY-MM-DD, null, or absent) as the Prisma DATE value. */
+function toRecordDate(value: string | null | undefined): Date | null | undefined {
+  if (value === undefined || value === null) return value;
+  return parseRegisterDay(value);
+}
 
 @Injectable()
 export class MeetingsService {
   constructor(private prisma: PrismaService) {}
 
   async create(coopId: string, dto: CreateMeetingDto) {
-    return this.prisma.meeting.create({
+    const meeting = await this.prisma.meeting.create({
       data: {
         coopId,
         type: dto.type,
@@ -23,12 +40,14 @@ export class MeetingsService {
         reminderDaysBefore: dto.reminderDaysBefore ?? [3],
         customSubject: dto.customSubject ?? undefined,
         customBody: dto.customBody ?? undefined,
+        recordDate: toRecordDate(dto.recordDate) ?? null,
       },
     });
+    return withRecordDay(meeting);
   }
 
   async list(coopId: string) {
-    return this.prisma.meeting.findMany({
+    const meetings = await this.prisma.meeting.findMany({
       where: { coopId },
       orderBy: { scheduledAt: 'desc' },
       include: {
@@ -36,6 +55,7 @@ export class MeetingsService {
         _count: { select: { attendances: true, proxies: true } },
       },
     });
+    return meetings.map(withRecordDay);
   }
 
   async get(coopId: string, id: string) {
@@ -62,18 +82,20 @@ export class MeetingsService {
       },
     });
     if (!meeting) throw new NotFoundException('Meeting not found');
-    return meeting;
+    return withRecordDay(meeting);
   }
 
   async update(coopId: string, id: string, dto: UpdateMeetingDto) {
     await this.get(coopId, id);
-    return this.prisma.meeting.update({
+    const meeting = await this.prisma.meeting.update({
       where: { id },
       data: {
         ...dto,
         scheduledAt: dto.scheduledAt ? new Date(dto.scheduledAt) : undefined,
+        recordDate: toRecordDate(dto.recordDate),
       },
     });
+    return withRecordDay(meeting);
   }
 
   async delete(coopId: string, id: string) {
