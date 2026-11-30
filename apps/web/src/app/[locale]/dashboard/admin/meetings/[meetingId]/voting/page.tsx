@@ -9,7 +9,7 @@ import {
   buildVoteSubmission,
   initialBallot,
   isRowChanged,
-  mergeBallot,
+  rebaseBallot,
   resetRow,
   type Ballot,
 } from '@/lib/vote-ballot';
@@ -294,16 +294,17 @@ export default function VotingPage() {
           const state = await api<ResolutionBallotStateDto>(ballotStateUrl(dialogResolutionId));
           if (openResolutionRef.current !== dialogResolutionId) return;
           const initial = initialBallot(rowIds, state?.ownVotes);
+          const voted = new Set(state?.votedShareholderIds ?? []);
+          setBallot(rebaseBallot(ballot, initialState, initial, votedIds, voted));
           setInitialState(initial);
-          setBallot((prev) => mergeBallot(prev, initial));
-          setVotedIds(new Set(state?.votedShareholderIds ?? []));
+          setVotedIds(voted);
         } catch {
           if (openResolutionRef.current !== dialogResolutionId) return;
           // The refresh failed: block saving rather than reuse stale markers.
           setBallotStatus('error');
         }
       } else {
-        setError(t('meetings.voting.saveError'));
+        setDialogError(t('meetings.voting.saveError'));
       }
     } finally {
       setSubmitting(false);

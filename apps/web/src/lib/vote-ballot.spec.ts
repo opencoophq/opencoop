@@ -3,7 +3,7 @@ import {
   buildVoteSubmission,
   initialBallot,
   isRowChanged,
-  mergeBallot,
+  rebaseBallot,
   resetRow,
 } from './vote-ballot';
 
@@ -38,23 +38,21 @@ describe('buildVoteSubmission', () => {
 
   it('does not resend an unchanged own vote', () => {
     const initial = initialBallot(rows, [{ shareholderId: 'a', choice: 'FOR' }]);
-    expect(buildVoteSubmission(rows, { ...initial }, initial, new Set(['a']), noProxy)).toEqual(
-      [],
-    );
+    expect(buildVoteSubmission(rows, { ...initial }, initial, new Set(['a']), noProxy)).toEqual([]);
   });
 
   it('sends a changed own vote with replaceExisting', () => {
     const initial = initialBallot(rows, [{ shareholderId: 'a', choice: 'FOR' }]);
-    expect(
-      buildVoteSubmission(rows, { a: 'AGAINST' }, initial, new Set(['a']), noProxy),
-    ).toEqual([{ shareholderId: 'a', choice: 'AGAINST', replaceExisting: true }]);
+    expect(buildVoteSubmission(rows, { a: 'AGAINST' }, initial, new Set(['a']), noProxy)).toEqual([
+      { shareholderId: 'a', choice: 'AGAINST', replaceExisting: true },
+    ]);
   });
 
   it('sends an explicit choice for an already-voted member with replaceExisting', () => {
     const initial = initialBallot(rows, []);
-    expect(
-      buildVoteSubmission(rows, { b: 'ABSTAIN' }, initial, new Set(['b']), noProxy),
-    ).toEqual([{ shareholderId: 'b', choice: 'ABSTAIN', replaceExisting: true }]);
+    expect(buildVoteSubmission(rows, { b: 'ABSTAIN' }, initial, new Set(['b']), noProxy)).toEqual([
+      { shareholderId: 'b', choice: 'ABSTAIN', replaceExisting: true },
+    ]);
   });
 
   it('sends a new vote without replaceExisting', () => {
@@ -94,10 +92,51 @@ describe('row helpers', () => {
     expect(resetRow({ a: 'AGAINST' }, 'a', { a: 'FOR' })).toEqual({ a: 'FOR' });
   });
 
-  it('merge keeps explicit selections and fills the rest from the new initial', () => {
-    expect(mergeBallot({ a: 'AGAINST' }, { a: 'FOR', b: 'FOR' })).toEqual({
+  it('rebase keeps explicit selections and fills the rest from the new initial', () => {
+    expect(
+      rebaseBallot(
+        { a: 'AGAINST' },
+        {},
+        { a: 'FOR', b: 'FOR' },
+        new Set(['a']),
+        new Set(['a', 'b']),
+      ),
+    ).toEqual({
       a: 'AGAINST',
       b: 'FOR',
     });
+  });
+
+  it('rebase: an unchanged own prefill follows the refreshed vote, so it is not resent', () => {
+    // Own vote was FOR; another admin changed it to AGAINST in the meantime.
+    const rebased = rebaseBallot(
+      { me: 'FOR' },
+      { me: 'FOR' },
+      { me: 'AGAINST' },
+      new Set(['me']),
+      new Set(['me']),
+    );
+    expect(rebased).toEqual({ me: 'AGAINST' });
+    expect(
+      buildVoteSubmission(['me'], rebased, { me: 'AGAINST' }, new Set(['me']), undefined),
+    ).toEqual([]);
+  });
+
+  it('rebase: a choice made for a member who had no vote is cleared once that member has one', () => {
+    const rebased = rebaseBallot({ x: 'FOR', y: 'AGAINST' }, {}, {}, new Set(), new Set(['x']));
+    expect(rebased).toEqual({ y: 'AGAINST' });
+    expect(buildVoteSubmission(['x', 'y'], rebased, {}, new Set(['x']), undefined)).toEqual([
+      { shareholderId: 'y', choice: 'AGAINST' },
+    ]);
+  });
+
+  it('rebase: a deliberate change to an already-recorded vote is kept', () => {
+    expect(rebaseBallot({ x: 'AGAINST' }, {}, {}, new Set(['x']), new Set(['x']))).toEqual({
+      x: 'AGAINST',
+    });
+  });
+
+  it('rebase handles undefined inputs', () => {
+    expect(rebaseBallot(undefined, undefined, undefined, undefined, undefined)).toEqual({});
   });
 });

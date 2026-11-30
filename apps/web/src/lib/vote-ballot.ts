@@ -32,9 +32,30 @@ export function resetRow(ballot: Ballot, id: string, initial: Ballot): Ballot {
   return next;
 }
 
-/** After a refetch: keep the admin's current selections, fill the other rows from `initial`. */
-export function mergeBallot(current: Ballot, initial: Ballot): Ballot {
-  return { ...initial, ...current };
+/**
+ * After a 409 and a refetch of the ballot state:
+ * - a row the admin did not change follows the new initial state (so a stale own prefill is
+ *   never resent as a "change");
+ * - a choice made while the member had no vote is dropped once that member has one: the
+ *   admin must pick again, knowing a vote now exists;
+ * - a deliberate change to a vote that was already recorded is kept.
+ */
+export function rebaseBallot(
+  current: Ballot | undefined,
+  oldInitial: Ballot | undefined,
+  newInitial: Ballot | undefined,
+  oldVotedIds: ReadonlySet<string> | undefined,
+  newVotedIds: ReadonlySet<string> | undefined,
+): Ballot {
+  const next: Ballot = { ...(newInitial ?? {}) };
+  const before = oldInitial ?? {};
+  for (const [id, choice] of Object.entries(current ?? {})) {
+    if (choice === before[id]) continue;
+    const newlyVoted = !!newVotedIds?.has(id) && !oldVotedIds?.has(id);
+    if (newlyVoted) continue;
+    next[id] = choice;
+  }
+  return next;
 }
 
 /**

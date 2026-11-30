@@ -23,7 +23,10 @@ import {
   votingRulesActive,
 } from './voting-rules.service';
 
-/** Time limit of a write transaction that recomputes every vote of a resolution. */
+/**
+ * Time limit of a vote write transaction. It waits on the resolution lock and may recompute
+ * every vote of the resolution.
+ */
 const RULES_TX_TIMEOUT_MS = 30_000;
 
 export interface OutcomeInput {
@@ -154,72 +157,75 @@ export class VotesService {
       return this.recordVotesWithRules(meeting, resolutionId, votes);
     }
 
-    return this.prisma.$transaction(async (tx) => {
-      // The lock serialises two admins saving the same resolution, so the check below
-      // sees every vote committed before this write.
-      await this.votingRules.lockOpenResolution(tx, resolutionId, 'Resolution is closed');
-      await this.refuseSilentReplacement(tx, resolutionId, votes);
-      for (const v of votes) {
-        let weight = 1;
-        if (perShare) {
-          const registrations = await tx.registration.findMany({
+    return this.prisma.$transaction(
+      async (tx) => {
+        // The lock serialises two admins saving the same resolution, so the check below
+        // sees every vote committed before this write.
+        await this.votingRules.lockOpenResolution(tx, resolutionId, 'Resolution is closed');
+        await this.refuseSilentReplacement(tx, resolutionId, votes);
+        for (const v of votes) {
+          let weight = 1;
+          if (perShare) {
+            const registrations = await tx.registration.findMany({
+              where: {
+                shareholderId: v.shareholderId,
+                status: { in: ['ACTIVE', 'COMPLETED'] },
+                type: { in: ['BUY', 'SELL'] },
+              },
+              select: {
+                type: true,
+                quantity: true,
+              },
+            });
+            weight = this.computePerShareWeight(registrations);
+          }
+
+          await tx.vote.upsert({
             where: {
-              shareholderId: v.shareholderId,
-              status: { in: ['ACTIVE', 'COMPLETED'] },
-              type: { in: ['BUY', 'SELL'] },
+              resolutionId_shareholderId: { resolutionId, shareholderId: v.shareholderId },
             },
-            select: {
-              type: true,
-              quantity: true,
+            create: {
+              resolutionId,
+              shareholderId: v.shareholderId,
+              choice: v.choice,
+              weight,
+              castViaProxyId: v.castViaProxyId,
+            },
+            update: {
+              choice: v.choice,
+              weight,
+              castViaProxyId: v.castViaProxyId,
+              castAt: new Date(),
             },
           });
-          weight = this.computePerShareWeight(registrations);
         }
 
-        await tx.vote.upsert({
-          where: {
-            resolutionId_shareholderId: { resolutionId, shareholderId: v.shareholderId },
-          },
-          create: {
-            resolutionId,
-            shareholderId: v.shareholderId,
-            choice: v.choice,
-            weight,
-            castViaProxyId: v.castViaProxyId,
-          },
-          update: {
-            choice: v.choice,
-            weight,
-            castViaProxyId: v.castViaProxyId,
-            castAt: new Date(),
+        const [forAgg, againstAgg, abstainAgg] = await Promise.all([
+          tx.vote.aggregate({
+            where: { resolutionId, choice: VoteChoice.FOR },
+            _sum: { weight: true },
+          }),
+          tx.vote.aggregate({
+            where: { resolutionId, choice: VoteChoice.AGAINST },
+            _sum: { weight: true },
+          }),
+          tx.vote.aggregate({
+            where: { resolutionId, choice: VoteChoice.ABSTAIN },
+            _sum: { weight: true },
+          }),
+        ]);
+
+        return tx.resolution.update({
+          where: { id: resolutionId },
+          data: {
+            votesFor: forAgg._sum.weight ?? 0,
+            votesAgainst: againstAgg._sum.weight ?? 0,
+            votesAbstain: abstainAgg._sum.weight ?? 0,
           },
         });
-      }
-
-      const [forAgg, againstAgg, abstainAgg] = await Promise.all([
-        tx.vote.aggregate({
-          where: { resolutionId, choice: VoteChoice.FOR },
-          _sum: { weight: true },
-        }),
-        tx.vote.aggregate({
-          where: { resolutionId, choice: VoteChoice.AGAINST },
-          _sum: { weight: true },
-        }),
-        tx.vote.aggregate({
-          where: { resolutionId, choice: VoteChoice.ABSTAIN },
-          _sum: { weight: true },
-        }),
-      ]);
-
-      return tx.resolution.update({
-        where: { id: resolutionId },
-        data: {
-          votesFor: forAgg._sum.weight ?? 0,
-          votesAgainst: againstAgg._sum.weight ?? 0,
-          votesAbstain: abstainAgg._sum.weight ?? 0,
-        },
-      });
-    });
+      },
+      { timeout: RULES_TX_TIMEOUT_MS },
+    );
   }
 
   /**
