@@ -1,4 +1,9 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { renderToBuffer } from '@react-pdf/renderer';
 import {
   AnnualOverviewReport,
@@ -10,6 +15,8 @@ import { Prisma } from '@opencoop/database';
 import React from 'react';
 import { PrismaService } from '../../prisma/prisma.service';
 import { maskedShareholderName } from '../../common/utils/mask-pii';
+import { HoldingsAsOfService } from '../register/holdings-as-of.service';
+import { parseRegisterDay, toRegisterDay } from '../register/register-dates';
 
 // ============================================================================
 // HELPER TYPES
@@ -65,6 +72,9 @@ export interface CapitalStatement {
 }
 
 export interface ShareholderRegisterEntry {
+  /** Shareholder id and member number: the masked name label is built from them. */
+  id: string;
+  shareholderNumber: number | null;
   name: string;
   type: string;
   email: string | null;
@@ -76,7 +86,14 @@ export interface ShareholderRegisterEntry {
 
 export interface ShareholderRegister {
   shareholders: ShareholderRegisterEntry[];
+  /**
+   * Dated report, formal register on, but Coop.registerInitialisedAt is null:
+   * the rows come from the registrations, not from the formal register.
+   */
+  registerNotInitialised?: true;
 }
+
+const REGISTER_NOT_INITIALISED = 'Register not initialised for this coop; run the backfill first';
 
 export interface DividendSummaryPayout {
   shareholderName: string;
@@ -144,7 +161,10 @@ export interface ShareholdersPerProject {
 
 @Injectable()
 export class ReportsService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private holdingsAsOf: HoldingsAsOfService,
+  ) {}
 
   // --------------------------------------------------------------------------
   // PRIVATE HELPERS
@@ -521,7 +541,53 @@ export class ReportsService {
   // 3. SHAREHOLDER REGISTER
   // --------------------------------------------------------------------------
 
-  async getShareholderRegister(coopId: string, date?: string): Promise<ShareholderRegister> {
+  /**
+   * Without canViewPII, name and email are masked the way /register and the
+   * charge cards mask them. This covers the JSON, CSV and PDF variants.
+   */
+  async getShareholderRegister(
+    coopId: string,
+    date: string | undefined,
+    canViewPII: boolean,
+  ): Promise<ShareholderRegister> {
+    const register = await this.readShareholderRegister(coopId, date);
+    if (canViewPII) return register;
+    return {
+      ...register,
+      shareholders: register.shareholders.map((sh) => ({
+        ...sh,
+        name: maskedShareholderName(sh.shareholderNumber, sh.id),
+        email: sh.email ? '***' : null,
+      })),
+    };
+  }
+
+  private async readShareholderRegister(
+    coopId: string,
+    date: string | undefined,
+  ): Promise<ShareholderRegister> {
+    if (date) {
+      const coop = await this.prisma.coop.findUnique({
+        where: { id: coopId },
+        select: { formalRegisterEnabled: true, registerInitialisedAt: true },
+      });
+      if (coop?.formalRegisterEnabled) {
+        if (coop.registerInitialisedAt) return this.getShareholderRegisterAsOf(coopId, date);
+        // Before the backfill the register is empty or partial: never show it as
+        // the formal register. Same rule as the capital statement and /register.
+        return {
+          ...(await this.getShareholderRegisterLegacy(coopId, date)),
+          registerNotInitialised: true,
+        };
+      }
+    }
+    return this.getShareholderRegisterLegacy(coopId, date);
+  }
+
+  private async getShareholderRegisterLegacy(
+    coopId: string,
+    date: string | undefined,
+  ): Promise<ShareholderRegister> {
     const cutoff = date ? new Date(date) : undefined;
 
     const shareholders = await this.prisma.shareholder.findMany({
@@ -570,6 +636,8 @@ export class ReportsService {
           : sh.createdAt;
 
       return {
+        id: sh.id,
+        shareholderNumber: sh.memberNumber,
         name: this.getShareholderName(sh),
         type: sh.type,
         email: sh.email,
@@ -581,6 +649,53 @@ export class ReportsService {
     });
 
     return { shareholders: entries };
+  }
+
+  /**
+   * Formal register on: members on `date` and their holdings, rebuilt from
+   * register_entries (former members and later changes are handled correctly).
+   * shareCount is the register share count; totalValue the paid-in capital.
+   */
+  private async getShareholderRegisterAsOf(
+    coopId: string,
+    date: string,
+  ): Promise<ShareholderRegister> {
+    const asOf = registerDayOf(date);
+    const holdings = await this.holdingsAsOf.getHoldingsAsOf(coopId, asOf);
+    const byId = new Map(holdings.members.map((m) => [m.shareholderId, m]));
+    const shareholders = await this.prisma.shareholder.findMany({
+      where: { coopId, id: { in: [...byId.keys()] } },
+      select: {
+        id: true,
+        memberNumber: true,
+        type: true,
+        firstName: true,
+        lastName: true,
+        companyName: true,
+        email: true,
+      },
+      orderBy: [{ lastName: 'asc' }, { firstName: 'asc' }, { companyName: 'asc' }],
+    });
+    return {
+      shareholders: shareholders.flatMap((sh) => {
+        const member = byId.get(sh.id);
+        if (!member) return [];
+        return [
+          {
+            id: sh.id,
+            shareholderNumber: sh.memberNumber,
+            name: this.getShareholderName(sh),
+            type: sh.type,
+            email: sh.email,
+            // A member on `date`, whatever the status is today.
+            status: 'ACTIVE',
+            shareCount: member.totalShares,
+            totalValue: member.totalPaidInAmount,
+            joinDate: member.memberSince ?? asOf,
+          },
+        ];
+      }),
+    };
   }
 
   // --------------------------------------------------------------------------
@@ -905,7 +1020,9 @@ export class ReportsService {
       }
 
       case 'shareholder-register': {
-        const data = await this.getShareholderRegister(coopId, params.date);
+        const data = await this.getShareholderRegister(coopId, params.date, canViewPII);
+        // A file cannot carry the notice, so it is refused instead.
+        if (data.registerNotInitialised) throw new ConflictException(REGISTER_NOT_INITIALISED);
         const headers = [
           'Name',
           'Type',
@@ -1009,7 +1126,7 @@ export class ReportsService {
   // 8. PDF GENERATION
   // --------------------------------------------------------------------------
 
-  /** `canViewPII` masks member names in the capital statement. */
+  /** `canViewPII` masks member names in the capital statement and the shareholder register. */
   async generatePdf(
     coopId: string,
     type: string,
@@ -1048,7 +1165,9 @@ export class ReportsService {
       }
 
       case 'shareholder-register': {
-        const data = await this.getShareholderRegister(coopId, params.date);
+        const data = await this.getShareholderRegister(coopId, params.date, canViewPII);
+        // A file cannot carry the notice, so it is refused instead.
+        if (data.registerNotInitialised) throw new ConflictException(REGISTER_NOT_INITIALISED);
         const totalShareCount = data.shareholders.reduce((sum, s) => sum + s.shareCount, 0);
         const totalValue = data.shareholders.reduce((sum, s) => sum + s.totalValue, 0);
         element = React.createElement(ShareholderRegisterReport, {
@@ -1117,5 +1236,16 @@ export class ReportsService {
     }
 
     return renderToBuffer(element as any) as Promise<Buffer>;
+  }
+}
+
+/** A report `date` (YYYY-MM-DD, or any parseable date) as a register day. */
+function registerDayOf(date: string): Date {
+  try {
+    return /^\d{4}-\d{2}-\d{2}$/.test(date)
+      ? parseRegisterDay(date)
+      : toRegisterDay(new Date(date));
+  } catch {
+    throw new BadRequestException('date must be a valid day in the form YYYY-MM-DD');
   }
 }

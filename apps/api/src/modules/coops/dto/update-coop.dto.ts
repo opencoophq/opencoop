@@ -1,4 +1,19 @@
-import { IsString, IsBoolean, IsOptional, IsIn, IsInt, Min, Max, MaxLength, IsNumber, IsEnum, ValidateIf, IsArray, ArrayMaxSize, Matches } from 'class-validator';
+import {
+  IsString,
+  IsBoolean,
+  IsOptional,
+  IsIn,
+  IsInt,
+  Min,
+  Max,
+  MaxLength,
+  IsNumber,
+  IsEnum,
+  ValidateIf,
+  IsArray,
+  ArrayMaxSize,
+  Matches,
+} from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 import { EcoPowerThresholdType } from '@opencoop/database';
 
@@ -29,7 +44,10 @@ export class UpdateCoopDto {
   @IsString()
   bankBic?: string;
 
-  @ApiProperty({ required: false, description: 'Minimum holding period in months (0 = no restriction)' })
+  @ApiProperty({
+    required: false,
+    description: 'Minimum holding period in months (0 = no restriction)',
+  })
   @IsOptional()
   @IsInt()
   @Min(0)
@@ -45,7 +63,10 @@ export class UpdateCoopDto {
   @IsBoolean()
   pontoEnabled?: boolean;
 
-  @ApiProperty({ required: false, description: 'Email provider: null (platform), "smtp", or "graph"' })
+  @ApiProperty({
+    required: false,
+    description: 'Email provider: null (platform), "smtp", or "graph"',
+  })
   @IsOptional()
   @IsIn([null, 'smtp', 'graph'])
   emailProvider?: string | null;
@@ -106,7 +127,10 @@ export class UpdateCoopDto {
   @IsEnum(EcoPowerThresholdType)
   ecoPowerMinThresholdType?: EcoPowerThresholdType | null;
 
-  @ApiProperty({ required: false, description: 'Minimum threshold value (euro amount or share count)' })
+  @ApiProperty({
+    required: false,
+    description: 'Minimum threshold value (euro amount or share count)',
+  })
   @IsOptional()
   @ValidateIf((o) => o.ecoPowerMinThreshold !== null)
   @IsNumber()
@@ -116,6 +140,14 @@ export class UpdateCoopDto {
   @IsOptional()
   @IsBoolean()
   volunteersEnabled?: boolean;
+
+  @ApiProperty({
+    required: false,
+    description: 'Show the formal share register screens and PDF extracts (WVV 6:24/6:25).',
+  })
+  @IsOptional()
+  @IsBoolean()
+  formalRegisterEnabled?: boolean;
 
   @ApiProperty({
     required: false,
@@ -220,7 +252,10 @@ export class UpdateCoopDto {
   @IsString()
   vatNumber?: string;
 
-  @ApiProperty({ required: false, description: 'Coop address as JSON: { street, number, postalCode, city, country }' })
+  @ApiProperty({
+    required: false,
+    description: 'Coop address as JSON: { street, number, postalCode, city, country }',
+  })
   @IsOptional()
   coopAddress?: Record<string, string> | null;
 }

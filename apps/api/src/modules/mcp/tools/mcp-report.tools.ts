@@ -112,12 +112,12 @@ export class McpReportTools {
   @Tool({
     name: 'get_shareholder_register',
     description:
-      'Get the shareholder register, optionally as of a cutoff date. Returns shareholder holdings and registration details.',
+      'Get the shareholder register, optionally as of a cutoff date. One row per shareholder: name, type, email, status, shareCount, totalValue, joinDate. With a date and the formal register on, the rows are the members on that day: shareCount is the subscribed shares (paid or not), totalValue the paid-in capital, status always ACTIVE. If the formal register is on but not yet initialised (backfill not run), the rows come from the registrations and the result has registerNotInitialised: true. Without canViewPII, name and email are masked.',
     parameters: shareholderRegisterParameters,
   })
   async getShareholderRegister(params: ShareholderRegisterParams) {
     return this.toolkit.run({ permission: 'canViewShareholderRegister' }, params, async (ctx) =>
-      this.reportsService.getShareholderRegister(ctx.coopId, params.date),
+      this.reportsService.getShareholderRegister(ctx.coopId, params.date, ctx.canViewPII),
     );
   }
 

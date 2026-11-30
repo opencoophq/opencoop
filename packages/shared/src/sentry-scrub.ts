@@ -28,10 +28,20 @@ const BE_IBAN = /\bBE\d{2}(?:[ ]?\d{4}){3}\b/gi;
 const NATIONAL_NUMBER = /\b\d{2}[.\s]?\d{2}[.\s]?\d{2}[-.\s]?\d{3}[.\s]?\d{2}\b/g;
 
 // Keys whose value is secret or personal, whatever it looks like. `counterparty`
-// is the payer on a bank statement line; `beneficiary`, `shareholder_name`,
+// (exact key) is the payer on a bank statement line, and is masked whole wherever it
+// appears; `counterpartyShareholderId` and `counterpartyLotId` stay readable; `beneficiary`, `shareholder_name`,
 // `company_name` and `sent_to` name a member in payment details and payment mails.
-const SENSITIVE_KEY =
-  /pass(word|wd)?|secret|token|authori[sz]ation|cookie|session|api[-_]?key|iban|bic|email|phone|national|rijksregister|ssn|otp|mfa|signature|^code$|^name$|full_?name|first_?name|last_?name|address|street|postal|postcode|zip|city|birth|counterparty|beneficiary|shareholder_?name|company_?name|sent_?to/i;
+// The second line covers the share register: entry notes, extract identities (name,
+// residence, registered office) and the names attached to members and counterparties.
+const SENSITIVE_KEY = new RegExp(
+  [
+    /pass(word|wd)?|secret|token|authori[sz]ation|cookie|session|api[-_]?key|iban|bic|email|phone|national|rijksregister|ssn|otp|mfa|signature|^code$|^name$|full_?name|first_?name|last_?name|address|street|postal|postcode|zip|city|birth|^counterparty$|beneficiary|shareholder_?name|sent_?to/
+      .source,
+    /^notes?$|^holder$|^identity$|residence|registered_?office|company_?name|holder_?name|counterparty_?name|member_?name|display_?name/
+      .source,
+  ].join('|'),
+  'i',
+);
 
 // Span attributes that name a host, not a person; keep them for tracing.
 const SAFE_KEYS = new Set(['server.address', 'network.peer.address', 'net.peer.name']);

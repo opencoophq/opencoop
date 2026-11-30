@@ -12,6 +12,7 @@ import { RegistrationsService } from '../registrations/registrations.service';
 import { ShareholderStatusService } from '../shareholder-status/shareholder-status.service';
 import { PaymentsService } from '../payments/payments.service';
 import { OgmService } from '../ogm/ogm.service';
+import { RegisterSyncService } from '../register/register-sync.service';
 
 describe('bank reconciliation regressions', () => {
   let service: BankImportService;
@@ -36,7 +37,10 @@ describe('bank reconciliation regressions', () => {
         update: jest.fn().mockResolvedValue({ id: 'import-1' }),
       },
       bankTransaction: {
-        create: jest.fn().mockImplementation(({ data }) => ({ id: `bank-${Date.now()}-${Math.random()}`, ...data })),
+        create: jest.fn().mockImplementation(({ data }) => ({
+          id: `bank-${Date.now()}-${Math.random()}`,
+          ...data,
+        })),
         update: jest.fn().mockImplementation(async ({ where, data }) => {
           const transaction = bankRows.find((row: any) => row.id === where.id);
           if (transaction) Object.assign(transaction, data);
@@ -45,7 +49,10 @@ describe('bank reconciliation regressions', () => {
         updateMany: jest.fn().mockImplementation(async ({ where, data }) => {
           let count = 0;
           for (const transaction of bankRows) {
-            const idMatches = typeof where.id === 'string' ? where.id === transaction.id : where.id.in.includes(transaction.id);
+            const idMatches =
+              typeof where.id === 'string'
+                ? where.id === transaction.id
+                : where.id.in.includes(transaction.id);
             if (idMatches && transaction.matchStatus === where.matchStatus) {
               Object.assign(transaction, data);
               count++;
@@ -68,7 +75,8 @@ describe('bank reconciliation regressions', () => {
         updateMany: jest.fn().mockImplementation(async ({ where, data }) => {
           const payment = payments.find(
             (candidate: any) =>
-              candidate.id === where.id && (where.bankTransactionId !== null || candidate.bankTransactionId === null),
+              candidate.id === where.id &&
+              (where.bankTransactionId !== null || candidate.bankTransactionId === null),
           );
           if (!payment) return { count: 0 };
           Object.assign(payment, data);
@@ -76,15 +84,21 @@ describe('bank reconciliation regressions', () => {
         }),
       },
       registration: {
-        findFirst: jest.fn().mockImplementation(({ where }) =>
-          where.ogmCode
-            ? registrations.get(where.ogmCode) || null
-            : [...registrations.values()].find((registration) => registration.id === where.id) || null,
-        ),
+        findFirst: jest
+          .fn()
+          .mockImplementation(({ where }) =>
+            where.ogmCode
+              ? registrations.get(where.ogmCode) || null
+              : [...registrations.values()].find((registration) => registration.id === where.id) ||
+                null,
+          ),
         findMany: jest.fn().mockResolvedValue([]),
         update: jest.fn().mockResolvedValue({}),
       },
-      chargeCard: { findFirst: jest.fn().mockResolvedValue(null), findMany: jest.fn().mockResolvedValue([]) },
+      chargeCard: {
+        findFirst: jest.fn().mockResolvedValue(null),
+        findMany: jest.fn().mockResolvedValue([]),
+      },
       $transaction: jest.fn((callback: (tx: any) => Promise<unknown>) => callback(prisma)),
     };
     const payments: any[] = [];
@@ -111,20 +125,25 @@ describe('bank reconciliation regressions', () => {
       return row;
     });
     prisma.bankTransaction.findMany.mockImplementation(({ where }: any) =>
-      bankRows.filter((row) =>
-        row.coopId === where.coopId &&
-        (!where.matchStatus || row.matchStatus === where.matchStatus) &&
-        (!where.id?.in || where.id.in.includes(row.id)),
+      bankRows.filter(
+        (row) =>
+          row.coopId === where.coopId &&
+          (!where.matchStatus || row.matchStatus === where.matchStatus) &&
+          (!where.id?.in || where.id.in.includes(row.id)),
       ),
     );
     prisma.payment.findMany.mockImplementation(({ where }: any) =>
-      payments.filter((payment) =>
-        payment.registrationId === where.registrationId &&
-        (where.bankTransactionId === undefined || payment.bankTransactionId === where.bankTransactionId),
+      payments.filter(
+        (payment) =>
+          payment.registrationId === where.registrationId &&
+          (where.bankTransactionId === undefined ||
+            payment.bankTransactionId === where.bankTransactionId),
       ),
     );
-    prisma.payment.findFirst.mockImplementation(({ where }: any) =>
-      payments.find((payment) => payment.id === where.id && payment.coopId === where.coopId) || null,
+    prisma.payment.findFirst.mockImplementation(
+      ({ where }: any) =>
+        payments.find((payment) => payment.id === where.id && payment.coopId === where.coopId) ||
+        null,
     );
     prisma.payment.create.mockImplementation(({ data }: any) => {
       const payment = { id: `payment-${payments.length + 1}`, ...data };
@@ -146,7 +165,14 @@ describe('bank reconciliation regressions', () => {
         { provide: PrismaService, useValue: prisma },
         { provide: PaymentsService, useValue: paymentsService },
         { provide: RegistrationsService, useValue: { onRegistrationCompleted: jest.fn() } },
-        { provide: ShareholderStatusService, useValue: { recompute: jest.fn(), recomputeMany: jest.fn() } },
+        {
+          provide: ShareholderStatusService,
+          useValue: { recompute: jest.fn(), recomputeMany: jest.fn() },
+        },
+        {
+          provide: RegisterSyncService,
+          useValue: { syncAfterOperation: jest.fn().mockResolvedValue(undefined) },
+        },
       ],
     }).compile();
     service = moduleRef.get(BankImportService);
@@ -199,7 +225,9 @@ describe('bank reconciliation regressions', () => {
     expect(prisma.payment.create).not.toHaveBeenCalled();
     expect(prisma.payment.updateMany).not.toHaveBeenCalled();
     expect(prisma.bankImport.update).toHaveBeenCalledWith(
-      expect.objectContaining({ data: expect.objectContaining({ matchedCount: 0, unmatchedCount: 1 }) }),
+      expect.objectContaining({
+        data: expect.objectContaining({ matchedCount: 0, unmatchedCount: 1 }),
+      }),
     );
   });
 
@@ -220,12 +248,22 @@ describe('bank reconciliation regressions', () => {
     await service.importCsv(coopId, userId, 'payments.csv', csv('2026-01-15', '100.00', ogm));
 
     expect(paymentsService.addPayment).toHaveBeenCalledWith(
-      expect.objectContaining({ registrationId: 'reg-1', amount: 100, bankTransactionId: 'bank-1' }),
+      expect.objectContaining({
+        registrationId: 'reg-1',
+        amount: 100,
+        bankTransactionId: 'bank-1',
+      }),
+      { deferRegisterSync: true },
     );
   });
 
   it('stores negative CSV rows as ignored without creating a payment', async () => {
-    await service.importCsv(coopId, userId, 'payments.csv', csv('2026-01-15', '-20.00', 'supplier invoice'));
+    await service.importCsv(
+      coopId,
+      userId,
+      'payments.csv',
+      csv('2026-01-15', '-20.00', 'supplier invoice'),
+    );
 
     expect(prisma.__bankRows[0].matchStatus).toBe('IGNORED');
     expect(prisma.payment.create).not.toHaveBeenCalled();
@@ -234,26 +272,64 @@ describe('bank reconciliation regressions', () => {
   it('rematches raw Ponto OGMs and reference-text OGMs, then becomes a no-op', async () => {
     addRegistration('COMPLETED', 'reg-raw');
     const secondOgm = generateOgmCode('001', 43);
-    prisma.__registrations.set(secondOgm, { ...prisma.__registrations.get(ogm), id: 'reg-reference', ogmCode: secondOgm });
+    prisma.__registrations.set(secondOgm, {
+      ...prisma.__registrations.get(ogm),
+      id: 'reg-reference',
+      ogmCode: secondOgm,
+    });
     const firstPayment = addPayment({ id: 'pay-raw', registrationId: 'reg-raw' });
     const secondPayment = addPayment({ id: 'pay-reference', registrationId: 'reg-reference' });
     prisma.__bankRows.push(
-      { id: 'bank-raw', coopId, date: new Date('2026-01-15'), amount: 100, ogmCode: rawOgm, referenceText: null, matchStatus: 'UNMATCHED' },
-      { id: 'bank-reference', coopId, date: new Date('2026-01-15'), amount: 100, ogmCode: null, referenceText: secondOgm, matchStatus: 'UNMATCHED' },
+      {
+        id: 'bank-raw',
+        coopId,
+        date: new Date('2026-01-15'),
+        amount: 100,
+        ogmCode: rawOgm,
+        referenceText: null,
+        matchStatus: 'UNMATCHED',
+      },
+      {
+        id: 'bank-reference',
+        coopId,
+        date: new Date('2026-01-15'),
+        amount: 100,
+        ogmCode: null,
+        referenceText: secondOgm,
+        matchStatus: 'UNMATCHED',
+      },
     );
 
     const first = await service.rematch(coopId, userId);
     const second = await service.rematch(coopId, userId);
 
-    expect(first).toMatchObject({ checked: 2, linkedExisting: 2, createdPayments: 0, stillUnmatched: 0, ignoredOutgoing: 0 });
+    expect(first).toMatchObject({
+      checked: 2,
+      linkedExisting: 2,
+      createdPayments: 0,
+      stillUnmatched: 0,
+      ignoredOutgoing: 0,
+    });
     expect(firstPayment.bankTransactionId).toBe('bank-raw');
     expect(secondPayment.bankTransactionId).toBe('bank-reference');
-    expect(second).toEqual({ checked: 0, linkedExisting: 0, createdPayments: 0, stillUnmatched: 0, ignoredOutgoing: 0 });
+    expect(second).toEqual({
+      checked: 0,
+      linkedExisting: 0,
+      createdPayments: 0,
+      stillUnmatched: 0,
+      ignoredOutgoing: 0,
+    });
   });
 
   it('manual payment matching enforces coop, link state, and exact cents', async () => {
     const payment = addPayment({ id: 'payment-1' });
-    const bankRow = { id: 'bank-1', coopId, matchStatus: 'UNMATCHED', amount: 100, date: new Date() };
+    const bankRow = {
+      id: 'bank-1',
+      coopId,
+      matchStatus: 'UNMATCHED',
+      amount: 100,
+      date: new Date(),
+    };
     prisma.__bankRows.push(bankRow);
     prisma.bankTransaction.findFirst.mockResolvedValue({ ...bankRow });
 
@@ -262,20 +338,34 @@ describe('bank reconciliation regressions', () => {
     expect(bankRow.matchStatus).toBe('MANUAL_MATCHED');
 
     prisma.payment.findFirst.mockReturnValue(null);
-    await expect(service.manualMatch(coopId, 'bank-1', { paymentId: 'foreign' }, userId)).rejects.toBeInstanceOf(NotFoundException);
+    await expect(
+      service.manualMatch(coopId, 'bank-1', { paymentId: 'foreign' }, userId),
+    ).rejects.toBeInstanceOf(NotFoundException);
   });
 
   it('manual payment matching returns 409 when the payment was linked concurrently', async () => {
     const payment = addPayment({ id: 'payment-race' });
-    prisma.__bankRows.push({ id: 'bank-1', coopId, matchStatus: 'UNMATCHED', amount: 100, date: new Date() });
-    prisma.bankTransaction.findFirst.mockResolvedValue({ id: 'bank-1', coopId, matchStatus: 'UNMATCHED', amount: 100, date: new Date() });
+    prisma.__bankRows.push({
+      id: 'bank-1',
+      coopId,
+      matchStatus: 'UNMATCHED',
+      amount: 100,
+      date: new Date(),
+    });
+    prisma.bankTransaction.findFirst.mockResolvedValue({
+      id: 'bank-1',
+      coopId,
+      matchStatus: 'UNMATCHED',
+      amount: 100,
+      date: new Date(),
+    });
     // The read still sees the payment as free; another linker claims it before the update runs.
     prisma.payment.findFirst.mockResolvedValueOnce({ ...payment });
     (payment as { bankTransactionId: string | null }).bankTransactionId = 'bank-other';
 
-    await expect(service.manualMatch(coopId, 'bank-1', { paymentId: payment.id }, userId)).rejects.toBeInstanceOf(
-      ConflictException,
-    );
+    await expect(
+      service.manualMatch(coopId, 'bank-1', { paymentId: payment.id }, userId),
+    ).rejects.toBeInstanceOf(ConflictException);
     expect(payment.bankTransactionId).toBe('bank-other');
     expect(prisma.__bankRows.find((row: any) => row.id === 'bank-1').matchStatus).toBe('UNMATCHED');
   });
@@ -283,23 +373,35 @@ describe('bank reconciliation regressions', () => {
   it('manual payment matching rejects a linked payment and a cent mismatch', async () => {
     const linked = addPayment({ id: 'linked', bankTransactionId: 'other-bank' });
     const mismatched = addPayment({ id: 'mismatched', amount: 99.99 });
-    prisma.bankTransaction.findFirst.mockResolvedValue({ id: 'bank-1', coopId, matchStatus: 'UNMATCHED', amount: 100, date: new Date() });
+    prisma.bankTransaction.findFirst.mockResolvedValue({
+      id: 'bank-1',
+      coopId,
+      matchStatus: 'UNMATCHED',
+      amount: 100,
+      date: new Date(),
+    });
 
-    await expect(service.manualMatch(coopId, 'bank-1', { paymentId: linked.id }, userId)).rejects.toThrow(
-      'already matched',
-    );
-    await expect(service.manualMatch(coopId, 'bank-1', { paymentId: mismatched.id }, userId)).rejects.toThrow(
-      'exactly match',
-    );
+    await expect(
+      service.manualMatch(coopId, 'bank-1', { paymentId: linked.id }, userId),
+    ).rejects.toThrow('already matched');
+    await expect(
+      service.manualMatch(coopId, 'bank-1', { paymentId: mismatched.id }, userId),
+    ).rejects.toThrow('exactly match');
   });
 
   it('manual registration matching rejects completed registrations without creating a payment', async () => {
     addRegistration('COMPLETED');
-    prisma.bankTransaction.findFirst.mockResolvedValue({ id: 'bank-1', coopId, matchStatus: 'UNMATCHED', amount: 100, date: new Date() });
+    prisma.bankTransaction.findFirst.mockResolvedValue({
+      id: 'bank-1',
+      coopId,
+      matchStatus: 'UNMATCHED',
+      amount: 100,
+      date: new Date(),
+    });
 
-    await expect(service.manualMatch(coopId, 'bank-1', { registrationId: 'reg-1' }, userId)).rejects.toThrow(
-      'already fully paid',
-    );
+    await expect(
+      service.manualMatch(coopId, 'bank-1', { registrationId: 'reg-1' }, userId),
+    ).rejects.toThrow('already fully paid');
     expect(prisma.payment.create).not.toHaveBeenCalled();
   });
 
@@ -310,9 +412,17 @@ describe('bank reconciliation regressions', () => {
       { id: 'ignored', coopId, matchStatus: 'IGNORED' },
     );
 
-    await expect(service.ignoreTransactions(coopId, ['unmatched', 'matched'])).resolves.toEqual({ ignored: 1, skipped: 1 });
-    await expect(service.unignoreTransactions(coopId, ['ignored'])).resolves.toEqual({ unignored: 1, skipped: 0 });
-    expect(prisma.__bankRows.find((row: any) => row.id === 'matched').matchStatus).toBe('AUTO_MATCHED');
+    await expect(service.ignoreTransactions(coopId, ['unmatched', 'matched'])).resolves.toEqual({
+      ignored: 1,
+      skipped: 1,
+    });
+    await expect(service.unignoreTransactions(coopId, ['ignored'])).resolves.toEqual({
+      unignored: 1,
+      skipped: 0,
+    });
+    expect(prisma.__bankRows.find((row: any) => row.id === 'matched').matchStatus).toBe(
+      'AUTO_MATCHED',
+    );
   });
 
   it('rematch ignores old negative rows and never reprocesses ignored positive rows', async () => {
@@ -323,8 +433,18 @@ describe('bank reconciliation regressions', () => {
 
     const result = await service.rematch(coopId, userId);
 
-    expect(result).toEqual({ checked: 0, linkedExisting: 0, createdPayments: 0, stillUnmatched: 0, ignoredOutgoing: 1 });
-    expect(prisma.__bankRows.find((row: any) => row.id === 'old-outgoing').matchStatus).toBe('IGNORED');
-    expect(prisma.__bankRows.find((row: any) => row.id === 'ignored-incoming').matchStatus).toBe('IGNORED');
+    expect(result).toEqual({
+      checked: 0,
+      linkedExisting: 0,
+      createdPayments: 0,
+      stillUnmatched: 0,
+      ignoredOutgoing: 1,
+    });
+    expect(prisma.__bankRows.find((row: any) => row.id === 'old-outgoing').matchStatus).toBe(
+      'IGNORED',
+    );
+    expect(prisma.__bankRows.find((row: any) => row.id === 'ignored-incoming').matchStatus).toBe(
+      'IGNORED',
+    );
   });
 });

@@ -2740,6 +2740,142 @@
       "interestsHelp": "Séparées par des virgules. Laissez vide pour flyers, événements et stands, ateliers, technique et administration. Vos propres étiquettes remplacent cette liste."
     }
   },
+  "register": {
+    "nav": "Registre des parts",
+    "title": "Registre des parts",
+    "description": "Le registre des parts à une date de référence, avec l'historique de chaque associé et des extraits PDF.",
+    "settings": {
+      "title": "Registre des parts formel",
+      "description": "Affiche la page du registre des parts à une date de référence, avec des extraits PDF. Cette option peut être activée dès qu'un opérateur a initialisé le registre (reprise de l'historique). À partir de ce moment, chaque opération est inscrite au registre.",
+      "enabled": "Activer le registre des parts formel",
+      "notInitialised": "Le registre des parts de cette coopérative n'a pas encore été initialisé. Un opérateur doit d'abord lancer la reprise de l'historique avant que le registre des parts formel puisse être activé. Aucun paramètre n'a été enregistré."
+    },
+    "referenceDate": "Date de référence",
+    "includeFormer": "Inclure les anciens associés",
+    "extractLanguage": "Langue de l'extrait",
+    "fullRegister": "le registre complet",
+    "downloadFull": "Télécharger le registre complet (PDF)",
+    "downloadExtract": "Télécharger l'extrait (PDF)",
+    "fingerprintCreated": "Empreinte de l'extrait pour {label} :",
+    "notInitialised": "Le registre des parts n'a pas encore été initialisé : il n'affiche donc aucun associé et aucun extrait ne peut être généré. Un opérateur le démarre en lançant la reprise de l'historique.",
+    "yes": "Oui",
+    "no": "Non",
+    "summary": {
+      "title": "Résumé",
+      "asOf": "Date de référence",
+      "lastSequence": "Dernier numéro d'ordre",
+      "members": "Associés",
+      "empty": "Aucune part n'est inscrite à cette date."
+    },
+    "classTotals": {
+      "code": "Code",
+      "name": "Catégorie",
+      "voting": "Droit de vote",
+      "shares": "Parts",
+      "subscribed": "Souscrit",
+      "paidIn": "Libéré"
+    },
+    "members": {
+      "title": "Associés",
+      "number": "N°",
+      "name": "Nom",
+      "shares": "Parts par catégorie",
+      "subscribed": "Souscrit",
+      "paidIn": "Libéré",
+      "unpaid": "Non libéré",
+      "since": "Associé depuis",
+      "extract": "Extrait",
+      "empty": "Aucun associé à cette date.",
+      "expand": "Afficher les inscriptions de {name}",
+      "collapse": "Masquer les inscriptions de {name}",
+      "deceased": "Décédé le {date}",
+      "former": "Ancien associé"
+    },
+    "entries": {
+      "title": "Inscriptions",
+      "sequence": "N°",
+      "day": "Date",
+      "type": "Inscription",
+      "class": "Catégorie",
+      "quantity": "Parts",
+      "amount": "Montant",
+      "paidIn": "Libéré",
+      "counterparty": "Contrepartie",
+      "reason": "Motif",
+      "author": "Inscrit par",
+      "reversed": "Annulée",
+      "corrects": "Correction",
+      "empty": "Aucune inscription pour cet associé jusqu'à cette date.",
+      "loading": "Chargement des inscriptions...",
+      "error": "Les inscriptions n'ont pas pu être chargées."
+    },
+    "entryTypes": {
+      "ISSUE": "Émission",
+      "PAYMENT": "Versement",
+      "TRANSFER": "Cession",
+      "WITHDRAWAL": "Démission",
+      "EXCLUSION": "Exclusion",
+      "REPAYMENT": "Remboursement",
+      "CORRECTION": "Correction"
+    },
+    "actors": {
+      "USER": "Administrateur",
+      "SYSTEM": "Système",
+      "UNKNOWN_BACKFILL": "Inconnu (migré)"
+    },
+    "transferReasons": {
+      "INHERITANCE": "Succession",
+      "SALE": "Vente",
+      "GIFT": "Donation",
+      "OTHER": "Autre"
+    },
+    "languages": {
+      "nl": "Néerlandais",
+      "fr": "Français",
+      "de": "Allemand",
+      "en": "Anglais"
+    },
+    "verify": {
+      "title": "Vérifier une empreinte",
+      "description": "Collez l'empreinte imprimée sur un extrait pour vérifier que ce registre l'a délivré.",
+      "placeholder": "Empreinte de 64 caractères",
+      "button": "Vérifier",
+      "invalid": "Une empreinte compte 64 caractères hexadécimaux.",
+      "error": "L'empreinte n'a pas pu être vérifiée.",
+      "notFound": "Ce registre n'a délivré aucun extrait avec cette empreinte.",
+      "found": "Cet extrait a été délivré par ce registre.",
+      "scope": "Portée",
+      "scopeMember": "Extrait d'un associé",
+      "scopeFull": "Registre complet",
+      "asOf": "Date de référence",
+      "language": "Langue",
+      "createdAt": "Délivré le",
+      "pseudonymisedAt": "Pseudonymisé le",
+      "pseudonymisedNote": "Les données personnelles d'un associé dans cet extrait ont été pseudonymisées par la suite. Ce registre a délivré l'extrait, mais l'enregistrement conservé ne permet plus d'en reproduire le contenu."
+    },
+    "reconciliation": {
+      "title": "Rapprochement",
+      "ok": "Concordant",
+      "okDetail": "Le registre correspond aux transactions pour {count} associés.",
+      "error": "Le rapprochement n'a pas pu être chargé.",
+      "mismatch": "Le registre diffère des transactions. Associés attendus : {expected}. Associés dans le registre : {register}. Associés avec une différence : {count}.",
+      "expectedShares": "Parts attendues",
+      "registerShares": "Parts au registre",
+      "expectedPaidIn": "Libéré attendu",
+      "registerPaidIn": "Libéré au registre"
+    },
+    "errors": {
+      "notEnabled": "Le registre des parts formel n'est pas activé pour cette coopérative.",
+      "goToSettings": "Activez-le dans les paramètres.",
+      "forbidden": "Vous n'avez pas l'autorisation de consulter le registre des parts.",
+      "loadFailed": "Le registre des parts n'a pas pu être chargé.",
+      "extractForbidden": "Il faut l'autorisation de consulter les données personnelles pour télécharger un extrait.",
+      "extractUnavailable": "Le registre n'a pas pu être mis à jour. Réessayez dans un instant.",
+      "extractNotFound": "Cet associé n'a aucune inscription, il n'y a donc rien à extraire.",
+      "extractFailed": "L'extrait n'a pas pu être téléchargé.",
+      "extractNotInitialised": "Le registre des parts n'a pas encore été initialisé. Un opérateur doit d'abord lancer la reprise de l'historique ; d'ici là, aucun extrait ne peut être généré."
+    }
+  },
   "validation": {
     "required": "Veuillez remplir ce champ",
     "requiredField": {

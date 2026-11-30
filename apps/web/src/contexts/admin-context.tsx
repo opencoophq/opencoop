@@ -14,6 +14,7 @@ interface AdminCoop {
   chargeCardsEnabled?: boolean;
   hasChargeCards?: boolean;
   volunteersEnabled?: boolean;
+  formalRegisterEnabled?: boolean;
 }
 
 interface AdminContextValue {
@@ -50,9 +51,7 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <AdminContext.Provider
-      value={{ selectedCoop, setSelectedCoop, adminCoops, setAdminCoops }}
-    >
+    <AdminContext.Provider value={{ selectedCoop, setSelectedCoop, adminCoops, setAdminCoops }}>
       {children}
     </AdminContext.Provider>
   );

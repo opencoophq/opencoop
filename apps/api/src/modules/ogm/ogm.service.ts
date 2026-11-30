@@ -11,13 +11,16 @@ const MAX_SKIP_ATTEMPTS = 1000;
 const REGISTRATION_TARGET_SELECT = {
   id: true,
   coopId: true,
+  shareholderId: true,
   status: true,
   totalAmount: true,
   ogmCode: true,
   payments: { select: { id: true, amount: true, bankDate: true, bankTransactionId: true } },
 } satisfies Prisma.RegistrationSelect;
 
-type RegistrationTargetRow = Prisma.RegistrationGetPayload<{ select: typeof REGISTRATION_TARGET_SELECT }>;
+type RegistrationTargetRow = Prisma.RegistrationGetPayload<{
+  select: typeof REGISTRATION_TARGET_SELECT;
+}>;
 
 function toRegistrationTarget(row: RegistrationTargetRow): RegistrationTarget {
   return { kind: 'registration', ...row };
@@ -32,7 +35,9 @@ const CHARGE_CARD_TARGET_SELECT = {
   ogmCode: true,
 } satisfies Prisma.ChargeCardSelect;
 
-type ChargeCardTargetRow = Prisma.ChargeCardGetPayload<{ select: typeof CHARGE_CARD_TARGET_SELECT }>;
+type ChargeCardTargetRow = Prisma.ChargeCardGetPayload<{
+  select: typeof CHARGE_CARD_TARGET_SELECT;
+}>;
 
 function toChargeCardTarget(row: ChargeCardTargetRow): ChargeCardTarget {
   return {
@@ -82,7 +87,9 @@ export class OgmService {
         return code;
       }
     }
-    throw new Error(`Could not find a free OGM code for coop ${coopId} after ${MAX_SKIP_ATTEMPTS} attempts`);
+    throw new Error(
+      `Could not find a free OGM code for coop ${coopId} after ${MAX_SKIP_ATTEMPTS} attempts`,
+    );
   }
 
   /**
@@ -95,7 +102,9 @@ export class OgmService {
     ogms: Array<string | null | undefined>,
   ): Promise<Map<string, PaymentTarget>> {
     const codes = [
-      ...new Set(ogms.map((ogm) => extractOgmCode(ogm)).filter((ogm): ogm is string => ogm !== null)),
+      ...new Set(
+        ogms.map((ogm) => extractOgmCode(ogm)).filter((ogm): ogm is string => ogm !== null),
+      ),
     ];
     const targets = new Map<string, PaymentTarget>();
     if (codes.length === 0) return targets;
@@ -121,7 +130,10 @@ export class OgmService {
   }
 
   /** Resolves one OGM (Ponto, rematch), with the same normalisation. */
-  async resolveOgmTarget(coopId: string, ogm: string | null | undefined): Promise<PaymentTarget | null> {
+  async resolveOgmTarget(
+    coopId: string,
+    ogm: string | null | undefined,
+  ): Promise<PaymentTarget | null> {
     const ogmCode = extractOgmCode(ogm);
     if (!ogmCode) return null;
     const registration = await this.prisma.registration.findFirst({
@@ -147,9 +159,13 @@ export class OgmService {
 
   /** True if some row already holds this OGM code. */
   private async isOgmCodeTaken(db: Prisma.TransactionClient, code: string): Promise<boolean> {
-    if ((await db.registration.findFirst({ where: { ogmCode: code }, select: { id: true } })) !== null) {
+    if (
+      (await db.registration.findFirst({ where: { ogmCode: code }, select: { id: true } })) !== null
+    ) {
       return true;
     }
-    return (await db.chargeCard.findFirst({ where: { ogmCode: code }, select: { id: true } })) !== null;
+    return (
+      (await db.chargeCard.findFirst({ where: { ogmCode: code }, select: { id: true } })) !== null
+    );
   }
 }

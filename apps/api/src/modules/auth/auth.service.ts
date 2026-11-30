@@ -277,6 +277,8 @@ export class AuthService {
             plan: coopPlan,
             trialEndsAt,
             ogmPrefix,
+            // No history yet, so the register is complete from the start: no backfill.
+            registerInitialisedAt: new Date(),
           },
         });
 
@@ -613,6 +615,7 @@ export class AuthService {
                 trialEndsAt: true,
                 chargeCardsEnabled: true,
                 volunteersEnabled: true,
+                formalRegisterEnabled: true,
                 channels: {
                   where: { isDefault: true },
                   select: { logoUrl: true },
@@ -746,6 +749,7 @@ export class AuthService {
           trialEndsAt: true,
           chargeCardsEnabled: true,
           volunteersEnabled: true,
+          formalRegisterEnabled: true,
           channels: { where: { isDefault: true }, select: { logoUrl: true }, take: 1 },
         },
         orderBy: { name: 'asc' },

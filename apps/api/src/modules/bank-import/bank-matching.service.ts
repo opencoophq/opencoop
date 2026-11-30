@@ -3,8 +3,16 @@ import { computeTotalPaid, extractOgmCode } from '@opencoop/shared';
 import { PrismaService } from '../../prisma/prisma.service';
 import { PaymentsService } from '../payments/payments.service';
 import { OgmService } from '../ogm/ogm.service';
-import { ChargeCardTarget, PaymentTarget, acceptsCardPayment, toCents } from '../ogm/payment-target';
-import { ChargeCardNotPayableError, recordChargeCardPayment } from '../charge-cards/charge-card-payments';
+import {
+  ChargeCardTarget,
+  PaymentTarget,
+  acceptsCardPayment,
+  toCents,
+} from '../ogm/payment-target';
+import {
+  ChargeCardNotPayableError,
+  recordChargeCardPayment,
+} from '../charge-cards/charge-card-payments';
 
 export interface BankTransactionMatchInput {
   id: string;
@@ -18,6 +26,11 @@ export interface BankTransactionMatchResult {
   status: 'AUTO_MATCHED' | 'UNMATCHED';
   linkedExisting: boolean;
   createdPayment: boolean;
+  /**
+   * Set when the match booked a payment on a registration: the member whose register
+   * changed. matchTransaction does not sync the register; the caller syncs these ids.
+   */
+  registerShareholderId?: string;
 }
 
 class LinkConflictError extends Error {}
@@ -30,6 +43,12 @@ export class BankMatchingService {
     private readonly ogm: OgmService,
   ) {}
 
+  /**
+   * Matches one incoming bank row to a registration or a charge card. Used by the bulk
+   * paths (CSV import, re-match, Ponto), so it never runs the register live hook: a
+   * caller collects result.registerShareholderId of every row and calls
+   * RegisterSyncService.syncAfterOperation once after its loop.
+   */
   async matchTransaction(
     coopId: string,
     transaction: BankTransactionMatchInput,
@@ -55,7 +74,14 @@ export class BankMatchingService {
       return { status: 'UNMATCHED', linkedExisting: false, createdPayment: false };
     }
     if (target.kind === 'chargeCard') {
-      return this.matchChargeCard(target, transaction, ogmCode, amount, matchedByUserId, allowCreate);
+      return this.matchChargeCard(
+        target,
+        transaction,
+        ogmCode,
+        amount,
+        matchedByUserId,
+        allowCreate,
+      );
     }
     const registration = target;
     const cached = targetOverride ? registration : undefined;
@@ -114,14 +140,17 @@ export class BankMatchingService {
       return { status: 'UNMATCHED', linkedExisting: false, createdPayment: false };
     }
 
-    const createdPayment = await this.paymentsService.addPayment({
-      registrationId: registration.id,
-      coopId,
-      amount,
-      bankDate: transaction.date,
-      bankTransactionId: transaction.id,
-      ...(matchedByUserId ? { matchedByUserId } : {}),
-    });
+    const createdPayment = await this.paymentsService.addPayment(
+      {
+        registrationId: registration.id,
+        coopId,
+        amount,
+        bankDate: transaction.date,
+        bankTransactionId: transaction.id,
+        ...(matchedByUserId ? { matchedByUserId } : {}),
+      },
+      { deferRegisterSync: true },
+    );
     if (cached?.payments) {
       cached.payments.push({
         id: createdPayment?.id || `created-${transaction.id}`,
@@ -144,7 +173,12 @@ export class BankMatchingService {
       data: { matchStatus: 'AUTO_MATCHED', ogmCode },
     });
 
-    return { status: 'AUTO_MATCHED', linkedExisting: false, createdPayment: true };
+    return {
+      status: 'AUTO_MATCHED',
+      linkedExisting: false,
+      createdPayment: true,
+      registerShareholderId: registration.shareholderId,
+    };
   }
 
   /**

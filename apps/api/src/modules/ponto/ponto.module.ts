@@ -3,6 +3,7 @@ import { BullModule } from '@nestjs/bull';
 import { BillingModule } from '../billing/billing.module';
 import { BankImportModule } from '../bank-import/bank-import.module';
 import { EmailModule } from '../email/email.module';
+import { RegisterModule } from '../register/register.module';
 import { PontoClient } from './ponto.client';
 import { PontoService } from './ponto.service';
 import { PontoProcessor } from './ponto.processor';
@@ -16,6 +17,7 @@ import { PontoAdminController } from './ponto.admin.controller';
     BillingModule,
     BankImportModule,
     EmailModule,
+    RegisterModule,
   ],
   controllers: [PontoController, PontoAdminController],
   providers: [PontoClient, PontoService, PontoProcessor, PontoScheduler],

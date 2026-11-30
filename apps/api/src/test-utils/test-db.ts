@@ -2,12 +2,26 @@ import { PrismaClient, ShareholderStatus } from '@opencoop/database';
 
 /**
  * Helpers for *.db.spec.ts files. They run against the test Postgres
- * (docker-compose.test.yml, port 5433) after `prisma migrate deploy` + `db push`, and
- * skip when TEST_DATABASE_URL is not set (CI unit job, plain `pnpm test`).
+ * (docker-compose.test.yml, port 5433) after `prisma migrate deploy`, and skip when
+ * TEST_DATABASE_URL is not set (plain `pnpm test`). CI runs them in the test job's
+ * "Database tests" step.
  */
 const url = process.env.TEST_DATABASE_URL;
 const SLUG_PREFIX = 'dbtest-';
 let counter = 0;
+
+/**
+ * Time limit for each test and hook in a DB spec. Jest's default (5 s) is a unit-test
+ * limit. A DB test makes dozens of round trips and commits, about 0.1-1.5 s on an idle
+ * host, and all of them slow down together on a busy one: in one local run every DB
+ * suite was 2-5x slower, and three register-sync tests went past 5 s with no failed
+ * assertion. 30 s still fails a test that hangs, for example on a lock that is never
+ * released.
+ */
+export const DB_TEST_TIMEOUT_MS = 30_000;
+
+// Every *.db.spec.ts imports this module, so this sets the limit for that file only.
+if (url) jest.setTimeout(DB_TEST_TIMEOUT_MS);
 
 export const describeDb = url ? describe : describe.skip;
 

@@ -1,4 +1,11 @@
-import { clearAllSessions, removeSession, getActiveSessionId, getAllSessions, switchSession, updateActiveSessionToken } from './sessions';
+import {
+  clearAllSessions,
+  removeSession,
+  getActiveSessionId,
+  getAllSessions,
+  switchSession,
+  updateActiveSessionToken,
+} from './sessions';
 import { hasPendingPostLoginRedirect, rememberPostLoginRedirect } from './post-login-redirect';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
@@ -149,7 +156,10 @@ async function fetchWithAuth(path: string, options: FetchOptions = {}): Promise<
   // Surface subscription-required errors to the UI. Clone the response so its
   // body stays readable by the caller's own error handling below.
   if (!response.ok && response.status === 403 && typeof window !== 'undefined') {
-    const error = await response.clone().json().catch(() => ({}));
+    const error = await response
+      .clone()
+      .json()
+      .catch(() => ({}));
     if (error.code === 'SUBSCRIPTION_REQUIRED') {
       window.dispatchEvent(new CustomEvent('subscription-required'));
     }
@@ -158,15 +168,14 @@ async function fetchWithAuth(path: string, options: FetchOptions = {}): Promise<
   return response;
 }
 
-export async function api<T = unknown>(
-  path: string,
-  options: FetchOptions = {},
-): Promise<T> {
+export async function api<T = unknown>(path: string, options: FetchOptions = {}): Promise<T> {
   const response = await fetchWithAuth(path, options);
 
   if (!response.ok) {
     const error = await response.json().catch(() => ({ message: 'Request failed' }));
-    const err = new Error(error.message || `HTTP ${response.status}`) as Error & { status?: number };
+    const err = new Error(error.message || `HTTP ${response.status}`) as Error & {
+      status?: number;
+    };
     err.status = response.status;
     throw err;
   }
@@ -202,14 +211,13 @@ function rememberRotatedSession(response: Response) {
   updateActiveSessionToken(accessToken, refreshToken);
 }
 
-export async function apiFetch(
-  path: string,
-  options: FetchOptions = {},
-): Promise<Response> {
+export async function apiFetch(path: string, options: FetchOptions = {}): Promise<Response> {
   const response = await fetchWithAuth(path, options);
 
   if (!response.ok) {
-    throw new Error(`HTTP ${response.status}`);
+    const err = new Error(`HTTP ${response.status}`) as Error & { status?: number };
+    err.status = response.status;
+    throw err;
   }
 
   return response;

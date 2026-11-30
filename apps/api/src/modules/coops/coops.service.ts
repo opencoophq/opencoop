@@ -397,6 +397,7 @@ export class CoopsService {
         ecoPowerMinThreshold: true,
         chargeCardsEnabled: true,
         volunteersEnabled: true,
+        formalRegisterEnabled: true,
         volunteerInterests: true,
         chargeCardFee: true,
         chargeCardReplacementFee: true,
@@ -465,6 +466,8 @@ export class CoopsService {
         data: {
           ...createCoopDto,
           ogmPrefix,
+          // No history yet, so the register is complete from the start: no backfill.
+          registerInitialisedAt: new Date(),
         },
       });
 
@@ -554,6 +557,17 @@ export class CoopsService {
     const coop = await this.prisma.coop.findUnique({ where: { id } });
     if (!coop) {
       throw new NotFoundException('Cooperative not found');
+    }
+
+    // An existing coop's register starts with the explicit backfill, which sets
+    // registerInitialisedAt. Showing the register screens before that would show an
+    // incomplete register, so refuse the whole save. The marker is never cleared.
+    if (
+      updateCoopDto.formalRegisterEnabled === true &&
+      !coop.formalRegisterEnabled &&
+      !coop.registerInitialisedAt
+    ) {
+      throw new ConflictException('Register not initialised for this coop; run the backfill first');
     }
 
     const data: Record<string, unknown> = { ...updateCoopDto };

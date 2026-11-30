@@ -34,6 +34,7 @@ import { AdminNotificationsModule } from './modules/admin-notifications/admin-no
 import { PontoModule } from './modules/ponto/ponto.module';
 import { AudienceSyncModule } from './modules/audience-sync/audience-sync.module';
 import { ShareholderStatusModule } from './modules/shareholder-status/shareholder-status.module';
+import { RegisterModule } from './modules/register/register.module';
 import { ExternalApiModule } from './modules/external-api/external-api.module';
 import { ChangelogModule } from './modules/changelog/changelog.module';
 import { ApiKeysModule } from './modules/api-keys/api-keys.module';
@@ -84,6 +85,7 @@ import { MCP_SERVER_NAME, MCP_SERVER_VERSION } from './modules/mcp/feedback/feed
     PontoModule,
     AudienceSyncModule,
     ShareholderStatusModule,
+    RegisterModule,
     ChargeCardsModule,
     VolunteersModule,
     DividendsModule,

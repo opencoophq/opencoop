@@ -10,6 +10,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { PontoClient, PontoTransaction } from './ponto.client';
 import { EmailService } from '../email/email.service';
 import { BankMatchingService } from '../bank-import/bank-matching.service';
+import { RegisterSyncService } from '../register/register-sync.service';
 import { encryptField, decryptField } from '../../common/crypto/field-encryption';
 import { extractOgmCode } from '@opencoop/shared';
 
@@ -22,6 +23,7 @@ export class PontoService {
     private readonly pontoClient: PontoClient,
     private readonly emailService: EmailService,
     private readonly bankMatchingService: BankMatchingService,
+    private readonly registerSync: RegisterSyncService,
   ) {}
 
   private getRedirectUri(): string {
@@ -73,9 +75,7 @@ export class PontoService {
 
     // Generate PKCE
     const codeVerifier = randomBytes(32).toString('base64url');
-    const codeChallenge = createHash('sha256')
-      .update(codeVerifier)
-      .digest('base64url');
+    const codeChallenge = createHash('sha256').update(codeVerifier).digest('base64url');
 
     // Generate state for CSRF protection
     const state = randomBytes(16).toString('hex');
@@ -142,11 +142,7 @@ export class PontoService {
    * Complete the OAuth flow: exchange authorization code for tokens,
    * fetch accounts, and activate the connection.
    */
-  async handleCallback(
-    connectionId: string,
-    code: string,
-    codeVerifier: string,
-  ): Promise<void> {
+  async handleCallback(connectionId: string, code: string, codeVerifier: string): Promise<void> {
     const redirectUri = this.getRedirectUri();
 
     const tokens = await this.pontoClient.exchangeAuthorizationCode(
@@ -262,19 +258,14 @@ export class PontoService {
    * Process new transactions from a Ponto synchronization.
    * Fetches updated transactions, filters for incoming payments, and processes each.
    */
-  async processNewTransactions(
-    synchronizationId: string,
-    pontoAccountId: string,
-  ): Promise<void> {
+  async processNewTransactions(synchronizationId: string, pontoAccountId: string): Promise<void> {
     const connection = await this.prisma.pontoConnection.findFirst({
       where: { pontoAccountId, status: 'ACTIVE' },
       include: { coop: true },
     });
 
     if (!connection) {
-      throw new NotFoundException(
-        `No active Ponto connection found for account ${pontoAccountId}`,
-      );
+      throw new NotFoundException(`No active Ponto connection found for account ${pontoAccountId}`);
     }
 
     const accessToken = await this.pontoClient.getValidAccessToken(connection.id);
@@ -293,8 +284,18 @@ export class PontoService {
 
     const autoMatch = connection.coop?.autoMatchPayments ?? true;
 
-    for (const txn of incoming) {
-      await this.processTransaction(txn, connection.coopId, autoMatch);
+    // Members whose register changed. One register sync after the loop, also when a
+    // transaction fails halfway: one coop lock, one bounded wait per synchronisation.
+    const registerMembers = new Set<string>();
+    try {
+      for (const txn of incoming) {
+        const shareholderId = await this.processTransaction(txn, connection.coopId, autoMatch);
+        if (shareholderId) registerMembers.add(shareholderId);
+      }
+    } finally {
+      if (registerMembers.size > 0) {
+        await this.registerSync.syncAfterOperation(connection.coopId, [...registerMembers]);
+      }
     }
 
     // Update last sync timestamp
@@ -306,20 +307,21 @@ export class PontoService {
 
   /**
    * Process a single bank transaction: dedup, extract OGM, match to registration,
-   * create BankTransaction record, and optionally create a Payment.
+   * create BankTransaction record, and optionally create a Payment. Returns the member
+   * whose register the new payment changed; the caller syncs the register.
    */
   private async processTransaction(
     txn: PontoTransaction,
     coopId: string,
     autoMatch: boolean,
-  ): Promise<void> {
+  ): Promise<string | undefined> {
     // Deduplication: skip if we've already seen this Ponto transaction
     const existing = await this.prisma.bankTransaction.findUnique({
       where: { pontoTransactionId: txn.id },
     });
     if (existing) {
       this.logger.debug(`Skipping duplicate Ponto transaction ${txn.id}`);
-      return;
+      return undefined;
     }
 
     const ogmCode = extractOgmCode(txn.remittanceInformation);
@@ -344,14 +346,22 @@ export class PontoService {
     if (txn.amount > 0) {
       const result = await this.bankMatchingService.matchTransaction(
         coopId,
-        { ...bankTransaction, date: bankDate, amount: txn.amount, referenceText: txn.remittanceInformation, ogmCode },
+        {
+          ...bankTransaction,
+          date: bankDate,
+          amount: txn.amount,
+          referenceText: txn.remittanceInformation,
+          ogmCode,
+        },
         undefined,
         autoMatch,
       );
       if (result.status === 'UNMATCHED') {
         this.logger.log(`Transaction ${txn.id} unmatched — no eligible payment found`);
       }
+      return result.registerShareholderId;
     }
+    return undefined;
   }
 
   // -------------------------------------------------------------------------

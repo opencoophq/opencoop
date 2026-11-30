@@ -12,6 +12,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { RegistrationsService } from '../registrations/registrations.service';
 import { ShareholderStatusService } from '../shareholder-status/shareholder-status.service';
 import { OgmService } from '../ogm/ogm.service';
+import { RegisterSyncService } from '../register/register-sync.service';
 import { generateOgmCode, validateOgmCode } from '@opencoop/shared';
 
 /**
@@ -31,6 +32,7 @@ describe('BankImportService — importCsv OGM matching', () => {
   let prisma: any;
   let registrationsService: any;
   let shareholderStatus: any;
+  let registerSync: { syncAfterOperation: jest.Mock };
   let bankMatchingService: any;
   let ogmService: OgmService;
 
@@ -80,7 +82,8 @@ describe('BankImportService — importCsv OGM matching', () => {
       matchTransaction: jest.fn(async (coopId: string, transaction: any, userId?: string) => {
         const registrations = await prisma.registration.findMany();
         const registration = registrations.find(
-          (candidate: any) => candidate.coopId === coopId && candidate.ogmCode === transaction.ogmCode,
+          (candidate: any) =>
+            candidate.coopId === coopId && candidate.ogmCode === transaction.ogmCode,
         );
         if (!registration || !['PENDING_PAYMENT', 'ACTIVE'].includes(registration.status)) {
           return { status: 'UNMATCHED', linkedExisting: false, createdPayment: false };
@@ -98,8 +101,13 @@ describe('BankImportService — importCsv OGM matching', () => {
             matchedAt: new Date(),
           },
         });
-        const allPayments = await prisma.payment.findMany({ where: { registrationId: registration.id } });
-        const totalPaid = allPayments.reduce((sum: number, payment: any) => sum + Number(payment.amount), 0);
+        const allPayments = await prisma.payment.findMany({
+          where: { registrationId: registration.id },
+        });
+        const totalPaid = allPayments.reduce(
+          (sum: number, payment: any) => sum + Number(payment.amount),
+          0,
+        );
         if (totalPaid >= Number(registration.totalAmount)) {
           registration.status = 'COMPLETED';
           await prisma.registration.update({
@@ -109,7 +117,10 @@ describe('BankImportService — importCsv OGM matching', () => {
           await registrationsService.onRegistrationCompleted(registration.id);
         } else if (registration.status === 'PENDING_PAYMENT') {
           registration.status = 'ACTIVE';
-          await prisma.registration.update({ where: { id: registration.id }, data: { status: 'ACTIVE' } });
+          await prisma.registration.update({
+            where: { id: registration.id },
+            data: { status: 'ACTIVE' },
+          });
           await shareholderStatus.recomputeMany([registration.shareholderId]);
         }
         await prisma.bankTransaction.update({
@@ -126,6 +137,7 @@ describe('BankImportService — importCsv OGM matching', () => {
       recompute: jest.fn().mockResolvedValue(null),
       recomputeMany: jest.fn().mockResolvedValue(undefined),
     };
+    registerSync = { syncAfterOperation: jest.fn().mockResolvedValue(undefined) };
 
     const moduleRef = await Test.createTestingModule({
       providers: [
@@ -135,6 +147,7 @@ describe('BankImportService — importCsv OGM matching', () => {
         { provide: RegistrationsService, useValue: registrationsService },
         { provide: ShareholderStatusService, useValue: shareholderStatus },
         { provide: BankMatchingService, useValue: bankMatchingService },
+        { provide: RegisterSyncService, useValue: registerSync },
       ],
     }).compile();
     service = moduleRef.get(BankImportService);
@@ -169,8 +182,18 @@ describe('BankImportService — importCsv OGM matching', () => {
 
     await service.importCsv(COOP_ID, IMPORTER_ID, 'first.csv', file, 'generic');
     prisma.bankTransaction.findMany.mockResolvedValue([
-      { date: new Date(2026, 0, 15), amount: 100, counterparty: 'Jan Peeters', referenceText: 'first' },
-      { date: new Date(2026, 0, 16), amount: -20, counterparty: 'Supplier', referenceText: 'second' },
+      {
+        date: new Date(2026, 0, 15),
+        amount: 100,
+        counterparty: 'Jan Peeters',
+        referenceText: 'first',
+      },
+      {
+        date: new Date(2026, 0, 16),
+        amount: -20,
+        counterparty: 'Supplier',
+        referenceText: 'second',
+      },
     ]);
     prisma.bankTransaction.create.mockClear();
     prisma.payment.create.mockClear();
@@ -670,6 +693,10 @@ describe('BankImportService — importCsv OGM matching', () => {
     await service.manualMatch(COOP_ID, 'btx-1', { registrationId: 'reg-1' }, IMPORTER_ID);
 
     expect(shareholderStatus.recompute).toHaveBeenCalledWith('sh-1');
+    expect(registerSync.syncAfterOperation).toHaveBeenCalledWith(COOP_ID, ['sh-1']);
+    expect(registerSync.syncAfterOperation.mock.invocationCallOrder[0]).toBeGreaterThan(
+      prisma.registration.update.mock.invocationCallOrder[0],
+    );
   });
 
   it('rejects a bank transaction from a different coop without creating a payment', async () => {
@@ -683,6 +710,7 @@ describe('BankImportService — importCsv OGM matching', () => {
       where: { id: 'btx-1', coopId: COOP_ID },
     });
     expect(prisma.payment.create).not.toHaveBeenCalled();
+    expect(registerSync.syncAfterOperation).not.toHaveBeenCalled();
   });
 
   it('rejects a registration from a different coop without creating a payment', async () => {
@@ -749,7 +777,14 @@ describe('BankImportService — importCsv OGM matching', () => {
   });
 
   describe('manual match to a charge card', () => {
-    const CARD = { id: 'card-1', coopId: COOP_ID, shareholderId: 'sh-1', status: 'REQUESTED', feeInclVat: 6, ogmCode: OGM };
+    const CARD = {
+      id: 'card-1',
+      coopId: COOP_ID,
+      shareholderId: 'sh-1',
+      status: 'REQUESTED',
+      feeInclVat: 6,
+      ogmCode: OGM,
+    };
 
     beforeEach(() => {
       prisma.bankTransaction.findFirst.mockResolvedValue({
@@ -768,7 +803,10 @@ describe('BankImportService — importCsv OGM matching', () => {
         service.manualMatch(COOP_ID, 'btx-1', { chargeCardId: 'card-1' }, IMPORTER_ID),
       ).resolves.toEqual({ success: true });
 
-      expect(prisma.chargeCard.findFirst.mock.calls[0][0].where).toEqual({ id: 'card-1', coopId: COOP_ID });
+      expect(prisma.chargeCard.findFirst.mock.calls[0][0].where).toEqual({
+        id: 'card-1',
+        coopId: COOP_ID,
+      });
       expect(prisma.payment.create).toHaveBeenCalledWith({
         data: expect.objectContaining({
           chargeCardId: 'card-1',
@@ -782,6 +820,8 @@ describe('BankImportService — importCsv OGM matching', () => {
         where: { id: 'btx-1', matchStatus: 'UNMATCHED' },
         data: { matchStatus: 'MANUAL_MATCHED' },
       });
+      // A card fee is not a share operation: the register does not change.
+      expect(registerSync.syncAfterOperation).not.toHaveBeenCalled();
     });
 
     it('marks the card PAID once its payments reach the fee', async () => {
@@ -795,21 +835,24 @@ describe('BankImportService — importCsv OGM matching', () => {
       });
     });
 
-    it.each([0, -6, 0.004])('rejects a bank amount of %p (not above 0 cents) with 400', async (amount) => {
-      prisma.bankTransaction.findFirst.mockResolvedValue({
-        id: 'btx-1',
-        coopId: COOP_ID,
-        matchStatus: 'UNMATCHED',
-        amount,
-        date: new Date('2026-10-06'),
-      });
+    it.each([0, -6, 0.004])(
+      'rejects a bank amount of %p (not above 0 cents) with 400',
+      async (amount) => {
+        prisma.bankTransaction.findFirst.mockResolvedValue({
+          id: 'btx-1',
+          coopId: COOP_ID,
+          matchStatus: 'UNMATCHED',
+          amount,
+          date: new Date('2026-10-06'),
+        });
 
-      await expect(
-        service.manualMatch(COOP_ID, 'btx-1', { chargeCardId: 'card-1' }, IMPORTER_ID),
-      ).rejects.toBeInstanceOf(BadRequestException);
-      expect(prisma.payment.create).not.toHaveBeenCalled();
-      expect(prisma.bankTransaction.updateMany).not.toHaveBeenCalled();
-    });
+        await expect(
+          service.manualMatch(COOP_ID, 'btx-1', { chargeCardId: 'card-1' }, IMPORTER_ID),
+        ).rejects.toBeInstanceOf(BadRequestException);
+        expect(prisma.payment.create).not.toHaveBeenCalled();
+        expect(prisma.bankTransaction.updateMany).not.toHaveBeenCalled();
+      },
+    );
 
     it('returns 409 when the card left REQUESTED before its row was locked', async () => {
       prisma.$queryRaw.mockResolvedValue([{ status: 'CANCELLED' }]);
@@ -840,7 +883,12 @@ describe('BankImportService — importCsv OGM matching', () => {
 
     it('refuses a registration and a card at once', async () => {
       await expect(
-        service.manualMatch(COOP_ID, 'btx-1', { registrationId: 'reg-1', chargeCardId: 'card-1' }, IMPORTER_ID),
+        service.manualMatch(
+          COOP_ID,
+          'btx-1',
+          { registrationId: 'reg-1', chargeCardId: 'card-1' },
+          IMPORTER_ID,
+        ),
       ).rejects.toBeInstanceOf(BadRequestException);
       expect(prisma.payment.create).not.toHaveBeenCalled();
     });

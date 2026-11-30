@@ -11,7 +11,9 @@
     "lint": "oxlint -c .oxlintrc.json src",
     "test": "jest",
     "test:watch": "jest --watch",
-    "test:cov": "jest --coverage"
+    "test:cov": "jest --coverage",
+    "register:backfill": "ts-node --transpile-only src/scripts/register-backfill.ts",
+    "register:extracts": "ts-node --transpile-only src/scripts/register-extracts-retention.ts"
   },
   "dependencies": {
     "@azure/identity": "^4.13.0",

@@ -2740,6 +2740,142 @@
       "interestsHelp": "Kommagetrennt. Leer lassen für Flyer, Veranstaltungen und Stände, Workshops, Technik und Verwaltung. Eigene Tags ersetzen diese Liste."
     }
   },
+  "register": {
+    "nav": "Anteilsregister",
+    "title": "Anteilsregister",
+    "description": "Das Anteilsregister zu einem Stichtag, mit dem Verlauf je Mitglied und PDF-Auszügen.",
+    "settings": {
+      "title": "Formelles Anteilsregister",
+      "description": "Zeigt die Seite des Anteilsregisters zu einem Stichtag, mit PDF-Auszügen. Diese Option kann aktiviert werden, sobald ein Betreiber das Register initialisiert hat (Übernahme der Historie). Ab dann wird jeder Vorgang im Register erfasst.",
+      "enabled": "Formelles Anteilsregister aktivieren",
+      "notInitialised": "Das Anteilsregister dieser Genossenschaft wurde noch nicht initialisiert. Ein Betreiber muss zuerst die Übernahme der Historie ausführen, bevor das formelle Anteilsregister aktiviert werden kann. Es wurden keine Einstellungen gespeichert."
+    },
+    "referenceDate": "Stichtag",
+    "includeFormer": "Ehemalige Mitglieder einbeziehen",
+    "extractLanguage": "Sprache des Auszugs",
+    "fullRegister": "das gesamte Register",
+    "downloadFull": "Gesamtes Register herunterladen (PDF)",
+    "downloadExtract": "Auszug herunterladen (PDF)",
+    "fingerprintCreated": "Fingerabdruck des Auszugs für {label}:",
+    "notInitialised": "Das Anteilsregister wurde noch nicht initialisiert. Es zeigt daher keine Mitglieder, und es kann kein Auszug erstellt werden. Ein Betreiber startet es, indem er die Übernahme der Historie ausführt.",
+    "yes": "Ja",
+    "no": "Nein",
+    "summary": {
+      "title": "Übersicht",
+      "asOf": "Stichtag",
+      "lastSequence": "Letzte laufende Nummer",
+      "members": "Mitglieder",
+      "empty": "Zu diesem Datum sind keine Anteile eingetragen."
+    },
+    "classTotals": {
+      "code": "Code",
+      "name": "Klasse",
+      "voting": "Stimmrecht",
+      "shares": "Anteile",
+      "subscribed": "Gezeichnet",
+      "paidIn": "Eingezahlt"
+    },
+    "members": {
+      "title": "Mitglieder",
+      "number": "Nr.",
+      "name": "Name",
+      "shares": "Anteile je Klasse",
+      "subscribed": "Gezeichnet",
+      "paidIn": "Eingezahlt",
+      "unpaid": "Ausstehend",
+      "since": "Mitglied seit",
+      "extract": "Auszug",
+      "empty": "Zu diesem Datum gibt es keine Mitglieder.",
+      "expand": "Registereinträge von {name} anzeigen",
+      "collapse": "Registereinträge von {name} ausblenden",
+      "deceased": "Verstorben am {date}",
+      "former": "Ehemaliges Mitglied"
+    },
+    "entries": {
+      "title": "Registereinträge",
+      "sequence": "Nr.",
+      "day": "Datum",
+      "type": "Eintrag",
+      "class": "Klasse",
+      "quantity": "Anteile",
+      "amount": "Betrag",
+      "paidIn": "Eingezahlt",
+      "counterparty": "Gegenpartei",
+      "reason": "Grund",
+      "author": "Erfasst von",
+      "reversed": "Rückgängig gemacht",
+      "corrects": "Korrektur",
+      "empty": "Bis zu diesem Datum gibt es keine Einträge für dieses Mitglied.",
+      "loading": "Einträge werden geladen...",
+      "error": "Die Einträge konnten nicht geladen werden."
+    },
+    "entryTypes": {
+      "ISSUE": "Ausgabe",
+      "PAYMENT": "Einzahlung",
+      "TRANSFER": "Übertragung",
+      "WITHDRAWAL": "Austritt",
+      "EXCLUSION": "Ausschluss",
+      "REPAYMENT": "Rückzahlung",
+      "CORRECTION": "Korrektur"
+    },
+    "actors": {
+      "USER": "Administrator",
+      "SYSTEM": "System",
+      "UNKNOWN_BACKFILL": "Unbekannt (migriert)"
+    },
+    "transferReasons": {
+      "INHERITANCE": "Erbschaft",
+      "SALE": "Verkauf",
+      "GIFT": "Schenkung",
+      "OTHER": "Sonstiges"
+    },
+    "languages": {
+      "nl": "Niederländisch",
+      "fr": "Französisch",
+      "de": "Deutsch",
+      "en": "Englisch"
+    },
+    "verify": {
+      "title": "Fingerabdruck prüfen",
+      "description": "Fügen Sie den auf einem Auszug gedruckten Fingerabdruck ein, um zu prüfen, ob dieses Register ihn ausgestellt hat.",
+      "placeholder": "Fingerabdruck mit 64 Zeichen",
+      "button": "Prüfen",
+      "invalid": "Ein Fingerabdruck besteht aus 64 hexadezimalen Zeichen.",
+      "error": "Der Fingerabdruck konnte nicht geprüft werden.",
+      "notFound": "Dieses Register hat keinen Auszug mit diesem Fingerabdruck ausgestellt.",
+      "found": "Dieser Auszug wurde von diesem Register ausgestellt.",
+      "scope": "Umfang",
+      "scopeMember": "Auszug eines Mitglieds",
+      "scopeFull": "Gesamtes Register",
+      "asOf": "Stichtag",
+      "language": "Sprache",
+      "createdAt": "Ausgestellt am",
+      "pseudonymisedAt": "Pseudonymisiert am",
+      "pseudonymisedNote": "Die personenbezogenen Daten eines Mitglieds in diesem Auszug wurden später pseudonymisiert. Dieses Register hat den Auszug ausgestellt, aber der gespeicherte Datensatz kann seinen Inhalt nicht mehr reproduzieren."
+    },
+    "reconciliation": {
+      "title": "Abstimmung",
+      "ok": "Übereinstimmend",
+      "okDetail": "Das Register stimmt für {count} Mitglieder mit den Transaktionen überein.",
+      "error": "Die Abstimmung konnte nicht geladen werden.",
+      "mismatch": "Das Register weicht von den Transaktionen ab. Erwartete Mitglieder: {expected}. Mitglieder im Register: {register}. Mitglieder mit Abweichung: {count}.",
+      "expectedShares": "Erwartete Anteile",
+      "registerShares": "Anteile im Register",
+      "expectedPaidIn": "Erwartet eingezahlt",
+      "registerPaidIn": "Eingezahlt im Register"
+    },
+    "errors": {
+      "notEnabled": "Das formelle Anteilsregister ist für diese Genossenschaft nicht aktiviert.",
+      "goToSettings": "Aktivieren Sie es in den Einstellungen.",
+      "forbidden": "Sie dürfen das Anteilsregister nicht einsehen.",
+      "loadFailed": "Das Anteilsregister konnte nicht geladen werden.",
+      "extractForbidden": "Für den Download eines Auszugs ist die Berechtigung zum Einsehen personenbezogener Daten nötig.",
+      "extractUnavailable": "Das Register konnte nicht aktualisiert werden. Versuchen Sie es gleich noch einmal.",
+      "extractNotFound": "Dieses Mitglied hat keine Registereinträge, daher gibt es nichts auszuziehen.",
+      "extractFailed": "Der Auszug konnte nicht heruntergeladen werden.",
+      "extractNotInitialised": "Das Anteilsregister wurde noch nicht initialisiert. Ein Betreiber muss zuerst die Übernahme der Historie ausführen; bis dahin kann kein Auszug erstellt werden."
+    }
+  },
   "validation": {
     "required": "Bitte füllen Sie dieses Feld aus",
     "requiredField": {

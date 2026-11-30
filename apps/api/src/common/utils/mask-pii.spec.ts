@@ -133,6 +133,19 @@ describe('maskShareholderPII member label', () => {
       maskedShareholderName(shareholder.memberNumber, shareholder.id),
     );
   });
+
+  it('labels a report row by its shareholderNumber (the shareholder register row shape)', () => {
+    const masked = maskShareholderPII({
+      id: 'sh-abcd1234',
+      shareholderNumber: 12,
+      name: 'Jan Peeters',
+      type: 'INDIVIDUAL',
+      email: 'jan@example.be',
+    });
+    expect(masked.name).toBe('Aandeelhouder #12');
+    expect(masked.shareholderNumber).toBe(12);
+    expect(JSON.stringify(masked)).not.toMatch(/Jan|Peeters|jan@/);
+  });
 });
 
 describe('maskShareholderPII bank, identity and linked data', () => {

@@ -3,6 +3,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { RegistrationsService } from '../registrations/registrations.service';
 import { AdminNotificationsService } from '../admin-notifications/admin-notifications.service';
 import { ShareholderStatusService } from '../shareholder-status/shareholder-status.service';
+import { RegisterSyncService } from '../register/register-sync.service';
 import { computeTotalPaid } from '@opencoop/shared';
 
 @Injectable()
@@ -12,16 +13,26 @@ export class PaymentsService {
     private registrationsService: RegistrationsService,
     private adminNotificationsService: AdminNotificationsService,
     private shareholderStatus: ShareholderStatusService,
+    private registerSync: RegisterSyncService,
   ) {}
 
-  async addPayment(data: {
-    registrationId: string;
-    coopId: string;
-    amount: number;
-    bankDate: Date;
-    bankTransactionId?: string;
-    matchedByUserId?: string;
-  }) {
+  /**
+   * Books a payment on a registration and updates its status. By default it then
+   * runs the register live hook for the registration's member. A bulk path (bank
+   * import, re-match, Ponto) passes deferRegisterSync and syncs all its members once
+   * after its loop (docs/register/formal-register.md, "Bulk paths").
+   */
+  async addPayment(
+    data: {
+      registrationId: string;
+      coopId: string;
+      amount: number;
+      bankDate: Date;
+      bankTransactionId?: string;
+      matchedByUserId?: string;
+    },
+    opts: { deferRegisterSync?: boolean } = {},
+  ) {
     const registration = await this.prisma.registration.findUnique({
       where: { id: data.registrationId },
       include: { payments: true },
@@ -58,11 +69,14 @@ export class PaymentsService {
     });
     if (reg) {
       const sh = reg.shareholder;
-      const shareholderName = sh.companyName || [sh.firstName, sh.lastName].filter(Boolean).join(' ');
-      this.adminNotificationsService.notifyAdminsOnEvent(data.coopId, 'payment_received', {
-        shareholderName,
-        paymentAmount: data.amount,
-      }).catch(() => {});
+      const shareholderName =
+        sh.companyName || [sh.firstName, sh.lastName].filter(Boolean).join(' ');
+      this.adminNotificationsService
+        .notifyAdminsOnEvent(data.coopId, 'payment_received', {
+          shareholderName,
+          paymentAmount: data.amount,
+        })
+        .catch(() => {});
     }
 
     // Update registration status based on cumulative payments
@@ -84,6 +98,11 @@ export class PaymentsService {
         data: { status: 'ACTIVE' },
       });
       await this.shareholderStatus.recompute(registration.shareholderId);
+    }
+
+    // Every payment changes the register (PAYMENT entry, and ISSUE on the first one).
+    if (!opts.deferRegisterSync) {
+      await this.registerSync.syncAfterOperation(data.coopId, [registration.shareholderId]);
     }
 
     return payment;

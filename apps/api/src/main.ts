@@ -31,9 +31,15 @@ async function bootstrap() {
   app.enableCors({
     origin: process.env.FRONTEND_URL || 'http://localhost:3002',
     credentials: true,
-    // The browser hides this response header unless it is listed. It carries
-    // a replacement refresh token for clients that opted into rotation.
-    exposedHeaders: ['X-Session-Token'],
+    // The browser hides response headers unless they are listed. X-Session-Token
+    // carries a replacement refresh token for clients that opted into rotation;
+    // the register extract headers carry the PDF's file name, log id and fingerprint.
+    exposedHeaders: [
+      'X-Session-Token',
+      'Content-Disposition',
+      'X-Register-Extract-Hash',
+      'X-Register-Extract-Id',
+    ],
   });
 
   // Global validation pipe

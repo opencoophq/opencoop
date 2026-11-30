@@ -1,4 +1,9 @@
-import { Injectable, NotFoundException, BadRequestException, ConflictException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  BadRequestException,
+  ConflictException,
+} from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RegistrationsService } from '../registrations/registrations.service';
 import { ShareholderStatusService } from '../shareholder-status/shareholder-status.service';
@@ -6,8 +11,12 @@ import { computeTotalPaid, extractOgmCode } from '@opencoop/shared';
 import { BankPreset, BANK_PRESETS } from './bank-presets';
 import { BankMatchingService } from './bank-matching.service';
 import { OgmService } from '../ogm/ogm.service';
-import { ChargeCardNotPayableError, recordChargeCardPayment } from '../charge-cards/charge-card-payments';
+import {
+  ChargeCardNotPayableError,
+  recordChargeCardPayment,
+} from '../charge-cards/charge-card-payments';
 import { toCents } from '../ogm/payment-target';
+import { RegisterSyncService } from '../register/register-sync.service';
 
 @Injectable()
 export class BankImportService {
@@ -17,6 +26,7 @@ export class BankImportService {
     private shareholderStatus: ShareholderStatusService,
     private bankMatchingService: BankMatchingService,
     private ogm: OgmService,
+    private registerSync: RegisterSyncService,
   ) {}
 
   async getImports(coopId: string) {
@@ -138,10 +148,18 @@ export class BankImportService {
     }
 
     const minDate = new Date(
-      Math.min(...rows.map((row) => new Date(row.date.getFullYear(), row.date.getMonth(), row.date.getDate()).getTime())),
+      Math.min(
+        ...rows.map((row) =>
+          new Date(row.date.getFullYear(), row.date.getMonth(), row.date.getDate()).getTime(),
+        ),
+      ),
     );
     const maxDate = new Date(
-      Math.max(...rows.map((row) => new Date(row.date.getFullYear(), row.date.getMonth(), row.date.getDate()).getTime())),
+      Math.max(
+        ...rows.map((row) =>
+          new Date(row.date.getFullYear(), row.date.getMonth(), row.date.getDate()).getTime(),
+        ),
+      ),
     );
     maxDate.setHours(23, 59, 59, 999);
 
@@ -204,10 +222,29 @@ export class BankImportService {
     // One batched lookup for every OGM in the file (no per-row N+1).
     const targets = await this.ogm.resolveOgmTargets(coopId, uniqueOgms);
 
-    for (const row of importRows) {
-      const ogmCode = extractOgmCode(row.reference);
-      if (row.amount <= 0) {
-        await this.prisma.bankTransaction.create({
+    // Members whose register changed. Synced once after the loop, also when a row
+    // fails halfway: one register sync, one coop lock, one bounded wait per import.
+    const registerMembers = new Set<string>();
+    try {
+      for (const row of importRows) {
+        const ogmCode = extractOgmCode(row.reference);
+        if (row.amount <= 0) {
+          await this.prisma.bankTransaction.create({
+            data: {
+              coopId,
+              bankImportId: bankImport.id,
+              date: row.date,
+              amount: row.amount,
+              counterparty: row.counterparty || null,
+              ogmCode,
+              referenceText: row.reference || null,
+              matchStatus: 'IGNORED',
+            },
+          });
+          continue;
+        }
+
+        const bankTransaction = await this.prisma.bankTransaction.create({
           data: {
             coopId,
             bankImportId: bankImport.id,
@@ -216,34 +253,29 @@ export class BankImportService {
             counterparty: row.counterparty || null,
             ogmCode,
             referenceText: row.reference || null,
-            matchStatus: 'IGNORED',
+            matchStatus: 'UNMATCHED',
           },
         });
-        continue;
-      }
 
-      const bankTransaction = await this.prisma.bankTransaction.create({
-        data: {
+        const result = await this.bankMatchingService.matchTransaction(
           coopId,
-          bankImportId: bankImport.id,
-          date: row.date,
-          amount: row.amount,
-          counterparty: row.counterparty || null,
-          ogmCode,
-          referenceText: row.reference || null,
-          matchStatus: 'UNMATCHED',
-        },
-      });
-
-      const result = await this.bankMatchingService.matchTransaction(coopId, {
-        id: bankTransaction.id,
-        date: row.date,
-        amount: row.amount,
-        referenceText: row.reference || null,
-        ogmCode,
-      }, importedById, true, ogmCode ? targets.get(ogmCode) : undefined);
-      if (result.status === 'AUTO_MATCHED') matchedCount++;
-      else unmatchedCount++;
+          {
+            id: bankTransaction.id,
+            date: row.date,
+            amount: row.amount,
+            referenceText: row.reference || null,
+            ogmCode,
+          },
+          importedById,
+          true,
+          ogmCode ? targets.get(ogmCode) : undefined,
+        );
+        if (result.status === 'AUTO_MATCHED') matchedCount++;
+        else unmatchedCount++;
+        if (result.registerShareholderId) registerMembers.add(result.registerShareholderId);
+      }
+    } finally {
+      await this.syncRegister(coopId, registerMembers);
     }
 
     const updatedImport = await this.prisma.bankImport.update({
@@ -251,6 +283,15 @@ export class BankImportService {
       data: { matchedCount, unmatchedCount },
     });
     return { ...updatedImport, skippedCount };
+  }
+
+  /**
+   * The register sync of a bulk path: one call for all members it booked payments for,
+   * so the coop lock is taken, and waited for, once. Never throws.
+   */
+  private async syncRegister(coopId: string, members: Set<string>): Promise<void> {
+    if (members.size === 0) return;
+    await this.registerSync.syncAfterOperation(coopId, [...members]);
   }
 
   private getDedupeKey(transaction: {
@@ -262,7 +303,8 @@ export class BankImportService {
     const date = transaction.date;
     const calendarDate = `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`;
     const amountInCents = Math.round(Number(transaction.amount) * 100);
-    const normalize = (value: string | null | undefined) => (value ?? '').trim().replace(/\s+/g, ' ');
+    const normalize = (value: string | null | undefined) =>
+      (value ?? '').trim().replace(/\s+/g, ' ');
     return JSON.stringify([
       calendarDate,
       amountInCents,
@@ -419,7 +461,9 @@ export class BankImportService {
   ) {
     const { registrationId, paymentId, chargeCardId } = target;
     if ([registrationId, paymentId, chargeCardId].filter(Boolean).length !== 1) {
-      throw new BadRequestException('Provide exactly one of registrationId, paymentId and chargeCardId');
+      throw new BadRequestException(
+        'Provide exactly one of registrationId, paymentId and chargeCardId',
+      );
     }
 
     const bankTx = await this.prisma.bankTransaction.findFirst({
@@ -483,7 +527,9 @@ export class BankImportService {
         throw new BadRequestException('Payment is already matched');
       }
       if (this.toCents(payment.amount) !== this.toCents(bankTx.amount)) {
-        throw new BadRequestException('Payment amount must exactly match the bank transaction amount');
+        throw new BadRequestException(
+          'Payment amount must exactly match the bank transaction amount',
+        );
       }
 
       // Claim both rows only while they are still free, so a concurrent link cannot be
@@ -579,6 +625,8 @@ export class BankImportService {
       await this.shareholderStatus.recompute(result.shareholderId);
     }
 
+    await this.registerSync.syncAfterOperation(registration.coopId, [result.shareholderId]);
+
     return { success: true };
   }
 
@@ -591,7 +639,11 @@ export class BankImportService {
     let ignoredOutgoing = 0;
     if (outgoing.length > 0) {
       const result = await this.prisma.bankTransaction.updateMany({
-        where: { coopId, id: { in: outgoing.map((transaction) => transaction.id) }, matchStatus: 'UNMATCHED' },
+        where: {
+          coopId,
+          id: { in: outgoing.map((transaction) => transaction.id) },
+          matchStatus: 'UNMATCHED',
+        },
         data: { matchStatus: 'IGNORED' },
       });
       ignoredOutgoing = result.count;
@@ -601,11 +653,22 @@ export class BankImportService {
     let linkedExisting = 0;
     let createdPayments = 0;
     let stillUnmatched = 0;
-    for (const transaction of incoming) {
-      const result = await this.bankMatchingService.matchTransaction(coopId, transaction, matchedByUserId);
-      if (result.linkedExisting) linkedExisting++;
-      if (result.createdPayment) createdPayments++;
-      if (result.status === 'UNMATCHED') stillUnmatched++;
+    // As in the CSV import: one register sync for the whole run, after the loop.
+    const registerMembers = new Set<string>();
+    try {
+      for (const transaction of incoming) {
+        const result = await this.bankMatchingService.matchTransaction(
+          coopId,
+          transaction,
+          matchedByUserId,
+        );
+        if (result.linkedExisting) linkedExisting++;
+        if (result.createdPayment) createdPayments++;
+        if (result.status === 'UNMATCHED') stillUnmatched++;
+        if (result.registerShareholderId) registerMembers.add(result.registerShareholderId);
+      }
+    } finally {
+      await this.syncRegister(coopId, registerMembers);
     }
 
     return {
@@ -632,7 +695,8 @@ export class BankImportService {
     toStatus: 'UNMATCHED' | 'IGNORED',
   ) {
     const uniqueIds = [...new Set(ids)];
-    if (uniqueIds.length === 0) return { [toStatus === 'IGNORED' ? 'ignored' : 'unignored']: 0, skipped: 0 };
+    if (uniqueIds.length === 0)
+      return { [toStatus === 'IGNORED' ? 'ignored' : 'unignored']: 0, skipped: 0 };
 
     const transactions = await this.prisma.bankTransaction.findMany({
       where: { coopId, id: { in: uniqueIds } },

@@ -180,6 +180,8 @@ describeDb('Member data in transactions and bank matching (database)', () => {
     await cleanupTestCoops(prisma);
     await deleteTestUsers();
     const adminNotifications = { notifyAdminsOnEvent } as any;
+    // These coops have no formal register; the live hook is not under test.
+    const registerSync = { syncAfterOperation: jest.fn().mockResolvedValue(undefined) } as any;
     registrations = new RegistrationsService(
       prisma as any,
       {} as any, // DocumentsService: not used by the methods under test
@@ -187,14 +189,22 @@ describeDb('Member data in transactions and bank matching (database)', () => {
       adminNotifications,
       {} as any, // ShareholderStatusService: not used by the methods under test
       new OgmService(prisma as any),
+      registerSync,
     );
-    payments = new PaymentsService(prisma as any, registrations, adminNotifications, {} as any);
+    payments = new PaymentsService(
+      prisma as any,
+      registrations,
+      adminNotifications,
+      {} as any,
+      registerSync,
+    );
     bankImport = new BankImportService(
       prisma as any,
       registrations,
       {} as any,
       {} as any,
       new OgmService(prisma as any),
+      registerSync,
     );
     a = await seedCoop(
       {

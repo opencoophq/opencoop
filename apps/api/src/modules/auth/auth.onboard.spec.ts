@@ -60,7 +60,9 @@ describe('AuthService.onboard', () => {
     const emailService = { notifyCoopCreated: jest.fn() };
     const authEmail = { sendVerificationEmail: jest.fn().mockResolvedValue(undefined) };
     const tokenService = {
-      issueJwtForUser: jest.fn().mockResolvedValue({ accessToken: 'access', refreshToken: 'refresh' }),
+      issueJwtForUser: jest
+        .fn()
+        .mockResolvedValue({ accessToken: 'access', refreshToken: 'refresh' }),
     };
     const coopsService = { generateUniqueOgmPrefix: jest.fn().mockResolvedValue('004') };
 
@@ -119,6 +121,14 @@ describe('AuthService.onboard', () => {
       expect.any(String),
       'de',
     );
+  });
+
+  it('creates the coop with the register initialised: a new coop needs no backfill', async () => {
+    const { service, tx } = build();
+
+    await service.onboard(dto, '203.0.113.10', 'Mozilla/5.0');
+
+    expect(tx.coop.create.mock.calls[0][0].data.registerInitialisedAt).toBeInstanceOf(Date);
   });
 
   it('signs the onboarding token with the full Admin permission set', async () => {
