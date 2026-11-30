@@ -174,6 +174,128 @@ describe('scrubValue counterparty key', () => {
   });
 });
 
+// Fake Ponto transaction, shaped like `PontoTransaction` in ponto.client.ts. The free
+// reference text carries a name and no IBAN, e-mail or national number, so only the
+// key rule can catch it.
+const pontoTransaction = () => ({
+  id: 'b8f3c2d1-0000-4000-8000-000000000001',
+  amount: 250,
+  currency: 'EUR',
+  remittanceInformation: 'Aandelen Jana Voorbeeld en kinderen',
+  remittanceInformationType: 'unstructured',
+  counterpartName: 'Jana Voorbeeld',
+  counterpartReference: 'Jana Voorbeeld Kerkstraat 1',
+  valueDate: '2026-11-02',
+  executionDate: '2026-11-02',
+});
+
+describe('scrubValue near-miss personal keys', () => {
+  it.each([
+    'counterpartName',
+    'counterpart_name',
+    'counterpartReference',
+    'counterpart_reference',
+    'counterpartyReference',
+    'remittanceInformation',
+    'remittance_information',
+    'accountHolder',
+    'account_holder_name',
+    'payerName',
+    'debtorName',
+    'ultimateDebtorName',
+    'creditorName',
+    'buyerName',
+    'delegateName',
+    'adminName',
+    'referrerName',
+    'referredName',
+    'volunteerName',
+    'signedByName',
+    'signDirectorName',
+    'signatoryName',
+    'userName',
+    'username',
+    'nickname',
+    'municipality',
+  ])('masks %s, also nested and in arrays', (key) => {
+    const out = scrubValue({
+      [key]: 'Jana Voorbeeld',
+      nested: { deeper: { [key]: 'Jana Voorbeeld' } },
+      list: [{ [key]: 'Jana Voorbeeld' }],
+    });
+    expect(out).toEqual({
+      [key]: FILTERED,
+      nested: { deeper: { [key]: FILTERED } },
+      list: [{ [key]: FILTERED }],
+    });
+  });
+
+  it('keeps ids, counts, column indexes and non-personal names readable', () => {
+    const row = {
+      counterpartyShareholderId: 'cm3x9y0abc0002lq08hzk1k2',
+      counterpartyLotId: 'lot-2',
+      counterpartyColumn: 4,
+      counterpartyIdx: 4,
+      counterparties: 2,
+      remittanceInformationType: 'structured',
+      paymentReference: '+++090/0000/00101+++',
+      referenceText: '+++090/0000/00101+++',
+      referenceColumn: 3,
+      pontoAccountId: 'acc-1',
+      coopName: 'Zonnecoop',
+      projectName: 'Windpark',
+      organizerName: 'Zonnecoop',
+      bankName: 'Voorbeeldbank',
+      fileName: 'export.csv',
+    };
+    expect(scrubValue(row)).toEqual(row);
+  });
+
+  it('removes the name and reference from a Ponto transaction', () => {
+    const out = scrubValue({ transactions: [pontoTransaction()] }) as {
+      transactions: Record<string, unknown>[];
+    };
+    const serialized = JSON.stringify(out);
+    expect(serialized).not.toContain('Voorbeeld');
+    expect(serialized).not.toContain('Kerkstraat');
+    expect(out.transactions[0]).toEqual({
+      ...pontoTransaction(),
+      remittanceInformation: FILTERED,
+      counterpartName: FILTERED,
+      counterpartReference: FILTERED,
+    });
+  });
+
+  it('removes Ponto names from request body, extra, spans and breadcrumbs', () => {
+    const tx = pontoTransaction();
+    const event = {
+      request: { data: JSON.stringify({ data: [{ attributes: tx }] }) },
+      extra: { ponto: { page: 1, transactions: [tx] } },
+      spans: [{ description: 'ponto sync', data: { transaction: tx } }],
+      breadcrumbs: [{ category: 'ponto', message: 'sync page 1', data: { transaction: tx } }],
+      contexts: { os: { name: 'Linux' } },
+    };
+    const out = scrubSentryEvent(event);
+    const serialized = JSON.stringify(out);
+    expect(serialized).not.toContain('Voorbeeld');
+    expect(serialized).not.toContain('Kerkstraat');
+    expect(out.extra.ponto.transactions[0]).toMatchObject({ id: tx.id, amount: 250 });
+    expect(out.contexts.os).toEqual({ name: 'Linux' });
+    const crumb = scrubSentryBreadcrumb({ message: 'x', data: { transaction: tx } });
+    expect(JSON.stringify(crumb)).not.toContain('Voorbeeld');
+  });
+
+  // Known gap, documented in docs/security/pii-masking.md: `description` is also used for
+  // share classes, projects and agenda items, so it gets value patterns only.
+  it('keeps a Ponto description readable apart from value patterns', () => {
+    const out = scrubValue({
+      ...pontoTransaction(),
+      description: 'Overschrijving Jana Voorbeeld BE68 5390 0754 7034',
+    }) as Record<string, unknown>;
+    expect(out.description).toBe(`Overschrijving Jana Voorbeeld ${FILTERED}`);
+  });
+});
+
 describe('scrubValue edge cases', () => {
   it('scrubs an object referenced twice, both times', () => {
     const shared = { text: 'a@b.be' };
