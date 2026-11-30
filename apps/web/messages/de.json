@@ -2124,6 +2124,7 @@
       "errorCreating": "Versammlung konnte nicht erstellt werden",
       "dateInputLabel": "Datum (TT/MM/JJJJ)",
       "timeInputLabel": "Uhrzeit (HH:MM)",
+      "timeSelectPlaceholder": "Uhrzeit wählen",
       "invalidDateTime": "Datum oder Uhrzeit ungültig",
       "invalidReminderDays": "Geben Sie mindestens eine gültige Anzahl von Tagen ein",
       "errorSaving": "Änderungen konnten nicht gespeichert werden"
