@@ -106,3 +106,55 @@ describe('MeetingsController.ballotState', () => {
     expect(votes.ballotState).toHaveBeenCalledWith('coop-1', 'meeting-1', 'res-1', 'user-1');
   });
 });
+
+describe('MeetingsController vote weights and per-vote list', () => {
+  const build = () => {
+    const votingRules = {
+      preview: jest.fn().mockResolvedValue({ active: true, rules: null, rows: [] }),
+      resolutionVotes: jest
+        .fn()
+        .mockResolvedValue({ resolutionId: 'res-1', rules: null, votes: [] }),
+    };
+    const stub = {} as never;
+    const controller = new MeetingsController(
+      stub,
+      stub,
+      stub,
+      stub,
+      stub,
+      stub,
+      stub,
+      stub,
+      stub,
+      stub,
+      stub,
+      votingRules as never,
+    );
+    return { controller, votingRules };
+  };
+  const admin = (canViewPII?: boolean) => ({
+    id: 'user-1',
+    email: 'admin@example.test',
+    role: 'COOP_ADMIN',
+    coopPermissions: canViewPII === undefined ? undefined : { 'coop-1': { canViewPII } as never },
+  });
+
+  it('masks names for an admin without canViewPII', async () => {
+    const { controller, votingRules } = build();
+    await controller.votingWeights('coop-1', 'meeting-1', admin(false));
+    await controller.resolutionVotes('coop-1', 'meeting-1', 'res-1', admin(false));
+    expect(votingRules.preview).toHaveBeenCalledWith('coop-1', 'meeting-1', false);
+    expect(votingRules.resolutionVotes).toHaveBeenCalledWith('coop-1', 'meeting-1', 'res-1', false);
+  });
+
+  it('shows names with canViewPII, and to a system admin', async () => {
+    const { controller, votingRules } = build();
+    await controller.votingWeights('coop-1', 'meeting-1', admin(true));
+    await controller.resolutionVotes('coop-1', 'meeting-1', 'res-1', {
+      ...admin(false),
+      role: 'SYSTEM_ADMIN',
+    });
+    expect(votingRules.preview).toHaveBeenCalledWith('coop-1', 'meeting-1', true);
+    expect(votingRules.resolutionVotes).toHaveBeenCalledWith('coop-1', 'meeting-1', 'res-1', true);
+  });
+});

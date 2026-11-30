@@ -7,6 +7,7 @@ import type {
   VotingRulesSnapshotDto,
   VotingWeightsPreviewDto,
 } from '@opencoop/shared';
+import { maskedShareholderName } from '../../common/utils/mask-pii';
 import { PrismaService } from '../../prisma/prisma.service';
 import { HoldingsAsOfService } from '../register/holdings-as-of.service';
 import { formatRegisterDay, toRegisterDay } from '../register/register-dates';
@@ -81,6 +82,10 @@ type NamedShareholder = Prisma.ShareholderGetPayload<{ select: typeof NAME_SELEC
 
 const displayName = (s: NamedShareholder | undefined) =>
   s ? (s.companyName ?? `${s.firstName ?? ''} ${s.lastName ?? ''}`.trim()) : '';
+
+/** The name, or the member label (maskedShareholderName) for an admin without canViewPII. */
+const shownName = (s: NamedShareholder | undefined, id: string, canViewPII: boolean) =>
+  canViewPII ? displayName(s) : maskedShareholderName(s?.memberNumber ?? null, id);
 
 const memberNumberOf = (s: NamedShareholder | undefined) =>
   s?.memberNumber == null ? null : String(s.memberNumber);
@@ -233,7 +238,11 @@ export class VotingRulesService {
   }
 
   /** GET :id/voting-weights. 404 when the meeting is not in this coop. */
-  async preview(coopId: string, meetingId: string): Promise<VotingWeightsPreviewDto> {
+  async preview(
+    coopId: string,
+    meetingId: string,
+    canViewPII = true,
+  ): Promise<VotingWeightsPreviewDto> {
     const meeting = await this.findMeeting(coopId, meetingId);
     if (!votingRulesActive(meeting.coop)) return { active: false, rules: null, rows: [] };
 
@@ -286,11 +295,11 @@ export class VotingRulesService {
         const holderId = w?.holderShareholderId ?? id;
         return {
           shareholderId: id,
-          name: displayName(sh),
+          name: shownName(sh, id, canViewPII),
           memberNumber: memberNumberOf(sh),
           present: presentSet.has(id),
           holderShareholderId: holderId,
-          holderName: displayName(names.get(holderId)),
+          holderName: shownName(names.get(holderId), holderId, canViewPII),
           rawWeight: w?.raw ?? 0,
           eligibleWeight: w?.eligible ?? 0,
           holderTotal: w?.holderTotal ?? 0,
@@ -320,6 +329,7 @@ export class VotingRulesService {
     coopId: string,
     meetingId: string,
     resolutionId: string,
+    canViewPII = true,
   ): Promise<ResolutionVotesDto> {
     const resolution = await this.prisma.resolution.findFirst({
       where: { id: resolutionId, agendaItem: { meetingId, meeting: { coopId } } },
@@ -348,7 +358,7 @@ export class VotingRulesService {
     const votes: ResolutionVoteRowDto[] = resolution.votes
       .map((v) => ({
         shareholderId: v.shareholderId,
-        name: displayName(v.shareholder),
+        name: shownName(v.shareholder, v.shareholderId, canViewPII),
         memberNumber: memberNumberOf(v.shareholder),
         castViaProxyId: v.castViaProxyId,
         weight: v.weight,

@@ -297,6 +297,46 @@ describeDb('VotingRulesService (database)', () => {
     });
   });
 
+  it('shows member labels, never names, without canViewPII', async () => {
+    const ids = Object.values(a);
+    const before = await prisma.shareholder.findMany({
+      where: { id: { in: ids } },
+      select: { id: true, firstName: true, lastName: true, companyName: true },
+    });
+    const realNames = ids.flatMap((_id, i) => [`Voornaam${i}x`, `Familienaam${i}x`]);
+    await Promise.all(
+      ids.map((id, i) =>
+        prisma.shareholder.update({
+          where: { id },
+          data: { firstName: `Voornaam${i}x`, lastName: `Familienaam${i}x`, companyName: null },
+        }),
+      ),
+    );
+    try {
+      const preview = await rules.preview(coopA, meetingA, false);
+      const votes = await rules.resolutionVotes(coopA, meetingA, resA, false);
+
+      for (const row of preview.rows) {
+        expect(row.name).toMatch(/^Aandeelhouder #/);
+        expect(row.holderName).toMatch(/^Aandeelhouder #/);
+      }
+      for (const row of votes.votes) expect(row.name).toMatch(/^Aandeelhouder #/);
+      const json = JSON.stringify([preview, votes]);
+      for (const n of realNames) expect(json).not.toContain(n);
+      // Control: with canViewPII the same call shows the names.
+      expect(JSON.stringify(await rules.preview(coopA, meetingA))).toContain('Familienaam0x');
+      // Weights do not change with masking.
+      const full = await rules.resolutionVotes(coopA, meetingA, resA);
+      const weights = (r: typeof votes) =>
+        Object.fromEntries(r.votes.map((v) => [v.shareholderId, v.cappedWeight]));
+      expect(weights(votes)).toEqual(weights(full));
+    } finally {
+      await Promise.all(
+        before.map(({ id, ...names }) => prisma.shareholder.update({ where: { id }, data: names })),
+      );
+    }
+  });
+
   it('counts only coop A members with the ALL_VOTES basis', async () => {
     await prisma.coop.update({ where: { id: coopA }, data: { votingCapBasis: 'ALL_VOTES' } });
     try {

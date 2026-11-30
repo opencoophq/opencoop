@@ -58,6 +58,11 @@ import { RsvpUpdateDto } from './dto/rsvp-update.dto';
 import { CancelMeetingDto } from './dto/cancel-meeting.dto';
 import { UpdateMinutesDto } from './dto/update-minutes.dto';
 
+/** Same rule as the admin shareholder endpoints: names hidden only on an explicit false. */
+function canViewPII(user: CurrentUserData, coopId: string): boolean {
+  return user.role === 'SYSTEM_ADMIN' || user.coopPermissions?.[coopId]?.canViewPII !== false;
+}
+
 @ApiTags('Meetings')
 @ApiBearerAuth()
 @Controller('admin/coops/:coopId/meetings')
@@ -184,8 +189,9 @@ export class MeetingsController {
     @Param('coopId') coopId: string,
     @Param('id') id: string,
     @Param('resId') resId: string,
+    @CurrentUser() user: CurrentUserData,
   ): Promise<ResolutionVotesDto> {
-    return this.votingRules.resolutionVotes(coopId, id, resId);
+    return this.votingRules.resolutionVotes(coopId, id, resId, canViewPII(user, coopId));
   }
 
   @Get(':id/resolutions/:resId/ballot-state')
@@ -206,8 +212,9 @@ export class MeetingsController {
   votingWeights(
     @Param('coopId') coopId: string,
     @Param('id') id: string,
+    @CurrentUser() user: CurrentUserData,
   ): Promise<VotingWeightsPreviewDto> {
-    return this.votingRules.preview(coopId, id);
+    return this.votingRules.preview(coopId, id, canViewPII(user, coopId));
   }
 
   @Post(':id/resolutions/:resId/close')

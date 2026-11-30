@@ -216,6 +216,10 @@ MCP: `update_coop_settings` accepts the five settings (same `409` rules, same pe
 Both use the meeting routes' existing guards and permission. Both return `404` for a
 meeting or resolution of another coop.
 
+Without `canViewPII`, both routes replace each `name` and `holderName` with the member label
+`Aandeelhouder #<member number>` (`maskedShareholderName`), as the shareholder list does. Ids,
+member numbers, and weights do not change, and rows sort by the label shown.
+
 `GET :id/resolutions/:resId/votes` returns rows only for a resolution that was counted under
 the rules (it has a `votingRules` snapshot). For any other resolution it returns
 `{ rules: null, votes: [] }`. Before this feature no route returned individual votes, so
