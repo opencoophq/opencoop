@@ -127,3 +127,38 @@ looked up within the coop.
 - MCP `get_payment_details` masks every `iban` key, so without `canViewPII` it
   also hides the coop's own IBAN on a purchase. That hides too much; it leaks
   nothing.
+
+## Error reports (GlitchTip)
+
+`packages/shared/src/sentry-scrub.ts` scrubs every API and web event before it
+leaves the process (`beforeSend`, `beforeSendTransaction`, `beforeBreadcrumb`).
+It works in two ways:
+
+- **Value patterns** mask e-mail addresses, IBANs, national register numbers,
+  tokens, JWTs and API keys in any string.
+- **Key names** (`SENSITIVE_KEY`) mask the whole value of a key that holds a
+  secret or personal data, wherever it appears in request bodies, `extra`, span
+  data and breadcrumb data. A name has no pattern, so a name is only masked
+  through its key.
+
+Bank lines: `counterparty` (exact key), `counterpartyName`,
+`counterpartyReference`, and Ponto's `counterpartName` and
+`counterpartReference` are masked, and so is
+`remittanceInformation`, because free reference text can hold a name.
+`remittanceInformationType`, `paymentReference`, `referenceText` and every id,
+count or column index (`counterpartyShareholderId`, `counterpartyLotId`,
+`counterpartyColumn`, `counterparties`) stay readable. Names of people in mails
+and PDFs (`buyerName`, `delegateName`, `adminName`, `referrerName`,
+`referredName`, `volunteerName`, `signedByName`, `signDirectorName`,
+`signatoryName`, `accountHolder`, `payerName`, `debtorName`, `creditorName`,
+`userName`, `username`, `nickname`) and `municipality` are masked too.
+
+Not masked by key, value patterns only:
+
+- `description`. Ponto's bank `description` can hold a name, but the key is
+  also used for share classes, projects and agenda items.
+- `contexts` and `tags`. They hold SDK metadata such as `os.name`, so key
+  masking is off there. The code sets only fixed tags (`queue`, `job`, `cron`).
+
+The tests in `packages/shared/src/sentry-scrub.spec.ts` run in CI as
+`unit-shared`. Add a new key there when a new field can hold personal data.

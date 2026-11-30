@@ -33,11 +33,17 @@ const NATIONAL_NUMBER = /\b\d{2}[.\s]?\d{2}[.\s]?\d{2}[-.\s]?\d{3}[.\s]?\d{2}\b/
 // `company_name` and `sent_to` name a member in payment details and payment mails.
 // The second line covers the share register: entry notes, extract identities (name,
 // residence, registered office) and the names attached to members and counterparties.
+// The third line covers bank lines and the people named in mails and PDFs. Ponto writes
+// `counterpartName` and `counterpartReference` (no "y"); free reference text and
+// `remittanceInformation` can hold a name, so they are masked whole. The `$` keeps
+// `remittanceInformationType` readable. Ids, counts and column indexes stay readable.
 const SENSITIVE_KEY = new RegExp(
   [
     /pass(word|wd)?|secret|token|authori[sz]ation|cookie|session|api[-_]?key|iban|bic|email|phone|national|rijksregister|ssn|otp|mfa|signature|^code$|^name$|full_?name|first_?name|last_?name|address|street|postal|postcode|zip|city|birth|^counterparty$|beneficiary|shareholder_?name|sent_?to/
       .source,
     /^notes?$|^holder$|^identity$|residence|registered_?office|company_?name|holder_?name|counterparty_?name|member_?name|display_?name/
+      .source,
+    /counterparty?_?(name|reference)|remittance_?information$|account_?holder|(payer|debtor|creditor|buyer|delegate|admin|referrer|referred|volunteer|signed_?by|sign_?director|signatory)_?name|^user_?name$|nickname|municipality/
       .source,
   ].join('|'),
   'i',
