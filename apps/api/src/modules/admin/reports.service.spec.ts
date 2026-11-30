@@ -41,6 +41,7 @@ describe('ReportsService.exportReport capital-statement', () => {
 describe('ReportsService member names and canViewPII', () => {
   const ada = {
     id: 'shareholder-ada-1234',
+    memberNumber: 7,
     type: 'INDIVIDUAL',
     firstName: 'Ada',
     lastName: 'Lovelace',
@@ -48,6 +49,7 @@ describe('ReportsService member names and canViewPII', () => {
   };
   const acme = {
     id: 'shareholder-acme-9876',
+    memberNumber: null,
     type: 'COMPANY',
     firstName: null,
     lastName: null,
@@ -121,7 +123,7 @@ describe('ReportsService member names and canViewPII', () => {
       const { service } = build();
       const data = await service.getCapitalStatement('coop-1', '2026-01-01', '2026-12-31', false);
       expect(data.movements.map((m) => m.shareholderName)).toEqual([
-        'Aandeelhouder #1234',
+        'Aandeelhouder #7',
         'Aandeelhouder #9876',
       ]);
       expect(data.movements.map((m) => m.amount)).toEqual([50, 25]);
@@ -144,7 +146,7 @@ describe('ReportsService member names and canViewPII', () => {
         { from: '2026-01-01', to: '2026-12-31' },
         false,
       );
-      expect(csv).toContain('Aandeelhouder #1234');
+      expect(csv).toContain('Aandeelhouder #7');
       expect(csv).not.toContain('Ada');
       expect(csv).not.toContain('Lovelace');
       expect(csv).not.toContain('Acme');
@@ -163,7 +165,7 @@ describe('ReportsService member names and canViewPII', () => {
     });
 
     it.each([
-      [false, ['Aandeelhouder #1234', 'Aandeelhouder #9876']],
+      [false, ['Aandeelhouder #7', 'Aandeelhouder #9876']],
       [true, ['Ada Lovelace', 'Acme NV']],
     ])('hands the PDF the right names (canViewPII=%s)', async (canViewPII, names) => {
       const { service } = build();
@@ -191,7 +193,7 @@ describe('ReportsService member names and canViewPII', () => {
       const data = await service.getDividendSummary('coop-1', 2026, false);
       expect(data!.payouts).toEqual([
         {
-          shareholderName: 'Aandeelhouder #1234',
+          shareholderName: 'Aandeelhouder #7',
           shareCount: 2,
           grossAmount: 10,
           withholdingTax: 3,
@@ -224,7 +226,7 @@ describe('ReportsService member names and canViewPII', () => {
         { year: '2026' },
         false,
       );
-      expect(csv).toContain('Aandeelhouder #1234');
+      expect(csv).toContain('Aandeelhouder #7');
       expect(csv).not.toContain('Lovelace');
       expect(csv).not.toContain('Acme');
     });

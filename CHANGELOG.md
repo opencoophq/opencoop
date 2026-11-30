@@ -19,7 +19,7 @@ original SemVer-style tags.
 
 ### Security
 
-- **Member names hidden without `canViewPII` in the capital statement and dividend screens.** A coop admin whose role has `canViewPII` off saw members' names in the capital statement (screen, CSV and PDF), the dividend summary (screen and CSV), and the dividend period detail `GET dividends/:id`, which also showed email addresses. These now show `Aandeelhouder #<id suffix>` and `***`, like the shareholder list. The responses of `POST dividends/:id/calculate` and `mark-paid` and the payout CSV `GET dividends/:id/export` are masked the same way, because they carry the same data. Amounts, share counts, ids and payment references do not change. Admins with `canViewPII` and system admins see no change. See `docs/security/pii-masking.md`.
+- **Member names hidden without `canViewPII` in the capital statement and dividend screens.** A coop admin whose role has `canViewPII` off saw members' names in the capital statement (screen, CSV and PDF), the dividend summary (screen and CSV), and the dividend period detail `GET dividends/:id`, which also showed email addresses. These now show a member label (`Aandeelhouder #<member number>`, or the end of the shareholder id) and `***`, like the shareholder list. The responses of `POST dividends/:id/calculate` and `mark-paid` and the payout CSV `GET dividends/:id/export` are masked the same way, because they carry the same data. Amounts, share counts, ids and payment references do not change. Admins with `canViewPII` and system admins see no change. See `docs/security/pii-masking.md`.
 
 ### Fixed
 

@@ -523,7 +523,7 @@ export class DividendsService {
     // CSV rows
     const rows = payouts.map((payout) => {
       const name = !canViewPII
-        ? maskedShareholderName({ id: payout.id })
+        ? maskedShareholderName(null, payout.id)
         : payout.type === 'COMPANY'
           ? payout.companyName || ''
           : `${payout.firstName || ''} ${payout.lastName || ''}`.trim();

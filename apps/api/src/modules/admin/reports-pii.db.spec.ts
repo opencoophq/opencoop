@@ -28,7 +28,12 @@ describeDb('Member names in capital statement and dividends (database)', () => {
   const FROM = `${YEAR}-01-01`;
   const TO = `${YEAR}-12-31`;
 
-  async function seedCoop(member: { firstName: string; lastName: string; email: string }) {
+  async function seedCoop(member: {
+    firstName: string;
+    lastName: string;
+    email: string;
+    memberNumber: number;
+  }) {
     const coop = await createTestCoop(prisma);
     const shareClass = await createTestShareClass(prisma, coop.id);
     const shareholder = await prisma.shareholder.create({
@@ -92,11 +97,13 @@ describeDb('Member names in capital statement and dividends (database)', () => {
       firstName: 'Annelies',
       lastName: 'Verbeke',
       email: 'annelies@dbtest.invalid',
+      memberNumber: 41,
     });
     b = await seedCoop({
       firstName: 'Bertrand',
       lastName: 'Wouters',
       email: 'bertrand@dbtest.invalid',
+      memberNumber: 42,
     });
   });
 
@@ -105,6 +112,9 @@ describeDb('Member names in capital statement and dividends (database)', () => {
     await prisma.$disconnect();
   });
 
+  // The reports label by member number (as the register does). The dividend
+  // period detail and payout CSV use maskShareholderPII, which labels by id suffix.
+  const reportLabelA = 'Aandeelhouder #41';
   const labelA = () => `Aandeelhouder #${a.shareholder.id.slice(-4)}`;
 
   describe('capital statement', () => {
@@ -120,7 +130,7 @@ describeDb('Member names in capital statement and dividends (database)', () => {
       const data = await reports.getCapitalStatement(a.coop.id, FROM, TO, false);
 
       expect(data.movements).toEqual([
-        expect.objectContaining({ shareholderName: labelA(), quantity: 3, amount: 30 }),
+        expect.objectContaining({ shareholderName: reportLabelA, quantity: 3, amount: 30 }),
       ]);
       expect(data.closingBalance).toBe(30);
       expect(JSON.stringify(data)).not.toMatch(PII_A);
@@ -135,7 +145,7 @@ describeDb('Member names in capital statement and dividends (database)', () => {
         false,
       );
 
-      expect(csv).toContain(labelA());
+      expect(csv).toContain(reportLabelA);
       expect(csv).not.toMatch(PII_A);
       expect(csv).not.toMatch(PII_B);
     });
@@ -154,7 +164,7 @@ describeDb('Member names in capital statement and dividends (database)', () => {
 
       expect(data!.payouts).toEqual([
         {
-          shareholderName: labelA(),
+          shareholderName: reportLabelA,
           shareCount: 3,
           grossAmount: 0.6,
           withholdingTax: 0.18,
@@ -172,7 +182,7 @@ describeDb('Member names in capital statement and dividends (database)', () => {
         false,
       );
 
-      expect(csv).toContain(labelA());
+      expect(csv).toContain(reportLabelA);
       expect(csv).not.toMatch(PII_A);
       expect(csv).not.toMatch(PII_B);
     });

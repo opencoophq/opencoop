@@ -175,6 +175,7 @@ export class ReportsService {
   private displayName(
     shareholder: {
       id: string;
+      memberNumber: number | null;
       type: string;
       firstName: string | null;
       lastName: string | null;
@@ -182,7 +183,9 @@ export class ReportsService {
     },
     canViewPII: boolean,
   ): string {
-    return canViewPII ? this.getShareholderName(shareholder) : maskedShareholderName(shareholder);
+    return canViewPII
+      ? this.getShareholderName(shareholder)
+      : maskedShareholderName(shareholder.memberNumber, shareholder.id);
   }
 
   private async computeCapitalAtDate(coopId: string, before: Date): Promise<number> {
@@ -469,6 +472,7 @@ export class ReportsService {
         shareholder: {
           select: {
             id: true,
+            memberNumber: true,
             type: true,
             firstName: true,
             lastName: true,
@@ -596,6 +600,7 @@ export class ReportsService {
             shareholder: {
               select: {
                 id: true,
+                memberNumber: true,
                 type: true,
                 firstName: true,
                 lastName: true,

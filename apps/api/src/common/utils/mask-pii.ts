@@ -1,19 +1,8 @@
-/**
- * The stable, non-identifying label that replaces a member's name for an admin
- * without canViewPII: the member number, else the last 4 characters of the id.
- */
-export function maskedShareholderName(shareholder: {
-  id?: string | null;
-  shareholderNumber?: number | null;
-}): string {
-  return `Aandeelhouder #${shareholder.shareholderNumber || shareholder.id?.slice(-4) || '****'}`;
-}
-
 export function maskShareholderPII(shareholder: any) {
   // The list renders a name as `companyName || `${firstName} ${lastName}``, so all
   // three must be masked. Use a stable, non-identifying label so a coop admin
   // without canViewPII still sees a consistent placeholder per row.
-  const maskedName = maskedShareholderName(shareholder);
+  const maskedName = `Aandeelhouder #${shareholder.shareholderNumber || shareholder.id?.slice(-4) || '****'}`;
   return {
     ...shareholder,
     name: maskedName,
@@ -44,6 +33,11 @@ export function maskShareholderListPII(result: any) {
   return result;
 }
 
+/** The label that replaces a shareholder's name for an admin without canViewPII. */
+export function maskedShareholderName(memberNumber: number | null, shareholderId: string): string {
+  return `Aandeelhouder #${memberNumber || shareholderId.slice(-4)}`;
+}
+
 /**
  * Masks a row that references a shareholder (for example a charge card) for
  * an admin without canViewPII. The name gets the same label scheme as
@@ -59,10 +53,7 @@ export function maskShareholderRowPII<
 >(row: T): T {
   return {
     ...row,
-    shareholderName: maskedShareholderName({
-      id: row.shareholderId,
-      shareholderNumber: row.shareholderNumber,
-    }),
+    shareholderName: maskedShareholderName(row.shareholderNumber, row.shareholderId),
     shareholderEmail: row.shareholderEmail ? '***' : null,
   };
 }

@@ -149,10 +149,14 @@ describe('AdminController member names in reports and dividends (canViewPII)', (
     );
   });
 
-  it('returns names and emails in GET dividends/:id to an admin with canViewPII', async () => {
+  it.each([
+    ['an admin with canViewPII', admin(true)],
+    ['a role that predates canViewPII', admin(undefined)],
+    ['a system admin', admin(false, 'SYSTEM_ADMIN')],
+  ])('returns names and emails unchanged in GET dividends/:id to %s', async (_, user) => {
     const { controller } = build();
 
-    const result = await controller.getDividendPeriod('coop-1', 'period-1', admin(true));
+    const result = await controller.getDividendPeriod('coop-1', 'period-1', user);
 
     expect(result).toEqual(period());
     expect(controller.dividendsService.findById).toHaveBeenCalledWith('period-1', 'coop-1');
