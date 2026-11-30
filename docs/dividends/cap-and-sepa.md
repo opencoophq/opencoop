@@ -88,22 +88,20 @@ for the board, if the statutes ask for it.
   lower than their dividend base (`quantity × price`). That means the register and the
   registrations disagree. Check the register reconciliation before paying.
 
-### Gross or net: open question
+### Gross or net: decided
 
-The setting caps the **gross** dividend. Withholding tax is not part of the cap. This
-follows the reading of FOD Economie (recognition conditions for cooperatives): "The
+**Decided by Wouter on 30/11/2026:** the cap stays **6% of the gross dividend on
+paid-up capital**. Withholding tax is not part of the cap. No code change followed from
+this decision.
+
+This follows the reading of FOD Economie (recognition conditions for cooperatives): "The
 gross amount of the dividend distributed to the partners may not exceed 6 percent of the
 paid-up amount of the contributions."
 
 The text of KB 8 januari 1962, art. 1, §1, 5° (Justel, version with amendments up to 2016) reads: "het dividend … mag niet hoger zijn dan 6 procent van de nominale waarde
 van de aandelen, na aftrek van de roerende voorheffing". Read literally, that caps the
-**net** dividend, on the **nominal value**. The FOD page itself still contains the older
-net wording too.
-
-**Open question** for the board: which reading applies to the coop. The gross reading is
-the stricter one, so it stays on the safe side of both texts. We did not confirm the
-text after KB 28 juni 2019; check Justel (and, if needed, ask the Nationale Raad voor de
-Coöperatie).
+**net** dividend, on the **nominal value**. The gross reading on paid-up capital is the
+stricter one, so it stays on the safe side of both texts.
 
 ### Where the cap is shown
 
