@@ -120,7 +120,8 @@ The capital statement shows a name per movement in the JSON, the PDF and the
 `Aandeelhouder #<member number>` (the last four characters of the shareholder id when
 there is no member number), the same label as the shareholder register report. This
 applies in register mode and in the old mode. The MCP tool `get_capital_statement`
-passes the key owner's `canViewPII` and masks the result again in the toolkit. The
+passes the key owner's `canViewPII` and masks the result again in the toolkit. A movement
+has no shareholder id, so there the toolkit replaces the label with `***`. The
 `capital-export` CSV and XLSX hold member numbers only, for every admin.
 
 Movement columns: date, register number, member reference, class, type, shares,

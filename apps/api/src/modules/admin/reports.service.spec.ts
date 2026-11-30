@@ -799,6 +799,13 @@ describe('ReportsService capital statement with the capital export', () => {
     expect(out.register).toBeUndefined();
   });
 
+  it('flag on, register not initialised, without canViewPII: legacy names masked', async () => {
+    const { service } = build('not-initialised');
+    const out = await service.getCapitalStatement('coop-1', '2024-01-01', '2024-12-31', false);
+    expect(out.registerNotInitialised).toBe(true);
+    expect(out.movements).toEqual([{ ...LEGACY_MOVEMENT, shareholderName: 'Aandeelhouder #7' }]);
+  });
+
   it('flag on: the legacy shape from the register, plus register', async () => {
     const { service, prisma, capitalExport, timeline } = build('on');
     const out = await service.getCapitalStatement('coop-1', '2024-01-01', '2024-12-31', true);
