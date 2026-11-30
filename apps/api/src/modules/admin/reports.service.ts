@@ -9,6 +9,7 @@ import {
 import { Prisma } from '@opencoop/database';
 import React from 'react';
 import { PrismaService } from '../../prisma/prisma.service';
+import { maskedShareholderName } from '../../common/utils/mask-pii';
 
 // ============================================================================
 // HELPER TYPES
@@ -168,6 +169,23 @@ export class ReportsService {
       return shareholder.companyName || '';
     }
     return `${shareholder.firstName || ''} ${shareholder.lastName || ''}`.trim();
+  }
+
+  /** The member's name, or the member label for an admin without canViewPII. */
+  private displayName(
+    shareholder: {
+      id: string;
+      memberNumber: number | null;
+      type: string;
+      firstName: string | null;
+      lastName: string | null;
+      companyName: string | null;
+    },
+    canViewPII: boolean,
+  ): string {
+    return canViewPII
+      ? this.getShareholderName(shareholder)
+      : maskedShareholderName(shareholder.memberNumber, shareholder.id);
   }
 
   private async computeCapitalAtDate(coopId: string, before: Date): Promise<number> {
@@ -429,7 +447,12 @@ export class ReportsService {
   // 2. CAPITAL STATEMENT
   // --------------------------------------------------------------------------
 
-  async getCapitalStatement(coopId: string, from: string, to: string): Promise<CapitalStatement> {
+  async getCapitalStatement(
+    coopId: string,
+    from: string,
+    to: string,
+    canViewPII: boolean,
+  ): Promise<CapitalStatement> {
     const fromDate = new Date(from);
     const toDate = new Date(to);
     // Include the full to-date day by setting time to end of day
@@ -448,6 +471,8 @@ export class ReportsService {
       include: {
         shareholder: {
           select: {
+            id: true,
+            memberNumber: true,
             type: true,
             firstName: true,
             lastName: true,
@@ -467,7 +492,7 @@ export class ReportsService {
       return {
         date: reg.createdAt,
         type: reg.type,
-        shareholderName: this.getShareholderName(reg.shareholder),
+        shareholderName: this.displayName(reg.shareholder, canViewPII),
         shareClass: reg.shareClass?.name ?? '',
         quantity: reg.quantity,
         amount: paidAmount,
@@ -562,7 +587,11 @@ export class ReportsService {
   // 4. DIVIDEND SUMMARY
   // --------------------------------------------------------------------------
 
-  async getDividendSummary(coopId: string, year: number): Promise<DividendSummary | null> {
+  async getDividendSummary(
+    coopId: string,
+    year: number,
+    canViewPII: boolean,
+  ): Promise<DividendSummary | null> {
     const period = await this.prisma.dividendPeriod.findFirst({
       where: { coopId, year },
       include: {
@@ -570,6 +599,8 @@ export class ReportsService {
           include: {
             shareholder: {
               select: {
+                id: true,
+                memberNumber: true,
                 type: true,
                 firstName: true,
                 lastName: true,
@@ -599,7 +630,7 @@ export class ReportsService {
       const shareCount = details ? details.reduce((sum, d) => sum + (d.quantity || 0), 0) : 0;
 
       return {
-        shareholderName: this.getShareholderName(p.shareholder),
+        shareholderName: this.displayName(p.shareholder, canViewPII),
         shareCount,
         grossAmount: p.grossAmount.toNumber(),
         withholdingTax: p.withholdingTax.toNumber(),
@@ -624,7 +655,11 @@ export class ReportsService {
   // 5. PROJECT INVESTMENT
   // --------------------------------------------------------------------------
 
-  async getProjectInvestment(coopId: string, projectId?: string, projectIds?: string[]): Promise<ProjectInvestment> {
+  async getProjectInvestment(
+    coopId: string,
+    projectId?: string,
+    projectIds?: string[],
+  ): Promise<ProjectInvestment> {
     const projectFilter = projectIds?.length
       ? { id: { in: projectIds } }
       : projectId
@@ -672,8 +707,7 @@ export class ReportsService {
       const totalCapital = regCapital(p.registrations);
       const shareCount = p.registrations.reduce((sum, r) => sum + r.quantity, 0);
       const uniqueShareholders = new Set(p.registrations.map((r) => r.shareholderId)).size;
-      const percentage =
-        totalCapitalAll > 0 ? (totalCapital / totalCapitalAll) * 100 : 0;
+      const percentage = totalCapitalAll > 0 ? (totalCapital / totalCapitalAll) * 100 : 0;
 
       return {
         id: p.id,
@@ -709,7 +743,11 @@ export class ReportsService {
   // 6. SHAREHOLDERS PER PROJECT
   // --------------------------------------------------------------------------
 
-  async getShareholdersPerProject(coopId: string, projectId: string): Promise<ShareholdersPerProject> {
+  async getShareholdersPerProject(
+    coopId: string,
+    projectId: string,
+    canViewPII: boolean,
+  ): Promise<ShareholdersPerProject> {
     // Validate project belongs to coop
     const project = await this.prisma.project.findFirst({
       where: { id: projectId, coopId },
@@ -725,7 +763,17 @@ export class ReportsService {
         status: { in: ['ACTIVE', 'COMPLETED'] },
       },
       include: {
-        shareholder: { select: { id: true, firstName: true, lastName: true, companyName: true, type: true, email: true } },
+        shareholder: {
+          select: {
+            id: true,
+            memberNumber: true,
+            firstName: true,
+            lastName: true,
+            companyName: true,
+            type: true,
+            email: true,
+          },
+        },
         shareClass: { select: { name: true, code: true } },
         payments: { select: { amount: true } },
       },
@@ -738,9 +786,12 @@ export class ReportsService {
     for (const reg of registrations) {
       const key = `${reg.shareholderId}-${reg.shareClassId}`;
       const capital = reg.payments.reduce((sum, p) => sum + Number(p.amount), 0);
-      const name = reg.shareholder.type === 'COMPANY'
-        ? (reg.shareholder.companyName ?? '')
-        : `${reg.shareholder.lastName ?? ''} ${reg.shareholder.firstName ?? ''}`.trim();
+      const name = !canViewPII
+        ? maskedShareholderName(reg.shareholder.memberNumber, reg.shareholder.id)
+        : reg.shareholder.type === 'COMPANY'
+          ? (reg.shareholder.companyName ?? '')
+          : `${reg.shareholder.lastName ?? ''} ${reg.shareholder.firstName ?? ''}`.trim();
+      const email = canViewPII || !reg.shareholder.email ? reg.shareholder.email : '***';
 
       if (map.has(key)) {
         const entry = map.get(key)!;
@@ -751,7 +802,7 @@ export class ReportsService {
           shareholderId: reg.shareholderId,
           shareholderName: name,
           shareholderType: reg.shareholder.type,
-          email: reg.shareholder.email,
+          email,
           shareClass: reg.shareClass.name,
           shareClassCode: reg.shareClass.code,
           shareCount: reg.quantity,
@@ -761,8 +812,10 @@ export class ReportsService {
       }
     }
 
+    // Sort on the name as shown, so masked rows are ordered by member label
+    // and the order does not reveal the hidden names.
     const shareholders = Array.from(map.values()).sort((a, b) =>
-      a.shareholderName.localeCompare(b.shareholderName),
+      a.shareholderName.localeCompare(b.shareholderName, undefined, { numeric: true }),
     );
 
     return {
@@ -798,16 +851,28 @@ export class ReportsService {
   // 7. EXPORT REPORT
   // --------------------------------------------------------------------------
 
+  /** `canViewPII` masks member names in the capital statement and dividend summary. */
   async exportReport(
     coopId: string,
     type: string,
     params: Record<string, string>,
+    canViewPII: boolean,
   ): Promise<{ data: unknown; csv: string }> {
     switch (type) {
       case 'annual-overview': {
         const year = parseInt(params.year, 10) || new Date().getFullYear();
         const data = await this.getAnnualOverview(coopId, year);
-        const headers = ['Year', 'Capital Start', 'Capital End', 'Shareholders Start', 'Shareholders End', 'Total Purchases', 'Total Sales', 'Dividends Gross', 'Dividends Net'];
+        const headers = [
+          'Year',
+          'Capital Start',
+          'Capital End',
+          'Shareholders Start',
+          'Shareholders End',
+          'Total Purchases',
+          'Total Sales',
+          'Dividends Gross',
+          'Dividends Net',
+        ];
         const rows = [
           [
             String(data.year),
@@ -826,7 +891,7 @@ export class ReportsService {
 
       case 'capital-statement': {
         const { from, to } = this.capitalStatementRange(params);
-        const data = await this.getCapitalStatement(coopId, from, to);
+        const data = await this.getCapitalStatement(coopId, from, to, canViewPII);
         const headers = ['Date', 'Type', 'Shareholder', 'Share Class', 'Quantity', 'Amount'];
         const rows = data.movements.map((m) => [
           m.date.toISOString().split('T')[0],
@@ -841,7 +906,15 @@ export class ReportsService {
 
       case 'shareholder-register': {
         const data = await this.getShareholderRegister(coopId, params.date);
-        const headers = ['Name', 'Type', 'Email', 'Status', 'Share Count', 'Total Value', 'Join Date'];
+        const headers = [
+          'Name',
+          'Type',
+          'Email',
+          'Status',
+          'Share Count',
+          'Total Value',
+          'Join Date',
+        ];
         const rows = data.shareholders.map((sh) => [
           sh.name,
           sh.type,
@@ -856,11 +929,17 @@ export class ReportsService {
 
       case 'dividend-summary': {
         const year = parseInt(params.year, 10) || new Date().getFullYear();
-        const data = await this.getDividendSummary(coopId, year);
+        const data = await this.getDividendSummary(coopId, year, canViewPII);
         if (!data) {
           return { data: null, csv: this.generateCsv(['No dividend period found for year'], []) };
         }
-        const headers = ['Shareholder', 'Share Count', 'Gross Amount', 'Withholding Tax', 'Net Amount'];
+        const headers = [
+          'Shareholder',
+          'Share Count',
+          'Gross Amount',
+          'Withholding Tax',
+          'Net Amount',
+        ];
         const rows = data.payouts.map((p) => [
           p.shareholderName,
           String(p.shareCount),
@@ -874,7 +953,14 @@ export class ReportsService {
       case 'project-investment': {
         const ids = params.projectIds ? params.projectIds.split(',') : undefined;
         const data = await this.getProjectInvestment(coopId, params.projectId, ids);
-        const headers = ['Project', 'Type', 'Total Capital', 'Shareholders', 'Share Count', 'Percentage'];
+        const headers = [
+          'Project',
+          'Type',
+          'Total Capital',
+          'Shareholders',
+          'Share Count',
+          'Percentage',
+        ];
         const rows = data.projects.map((p) => [
           p.name,
           p.type,
@@ -888,8 +974,17 @@ export class ReportsService {
 
       case 'shareholders-per-project': {
         if (!params.projectId) return { data: null, csv: '' };
-        const data = await this.getShareholdersPerProject(coopId, params.projectId);
-        const headers = ['Shareholder', 'Type', 'Email', 'Share Class', 'Code', 'Shares', 'Capital', 'Register Date'];
+        const data = await this.getShareholdersPerProject(coopId, params.projectId, canViewPII);
+        const headers = [
+          'Shareholder',
+          'Type',
+          'Email',
+          'Share Class',
+          'Code',
+          'Shares',
+          'Capital',
+          'Register Date',
+        ];
         const rows = data.shareholders.map((s) => [
           s.shareholderName,
           s.shareholderType,
@@ -898,7 +993,9 @@ export class ReportsService {
           s.shareClassCode,
           String(s.shareCount),
           s.totalCapital.toFixed(2),
-          s.registerDate instanceof Date ? s.registerDate.toISOString().split('T')[0] : String(s.registerDate).split('T')[0],
+          s.registerDate instanceof Date
+            ? s.registerDate.toISOString().split('T')[0]
+            : String(s.registerDate).split('T')[0],
         ]);
         return { data, csv: this.generateCsv(headers, rows) };
       }
@@ -912,10 +1009,12 @@ export class ReportsService {
   // 8. PDF GENERATION
   // --------------------------------------------------------------------------
 
+  /** `canViewPII` masks member names in the capital statement. */
   async generatePdf(
     coopId: string,
     type: string,
     params: Record<string, string>,
+    canViewPII: boolean,
   ): Promise<Buffer> {
     const coop = await this.prisma.coop.findUnique({
       where: { id: coopId },
@@ -972,7 +1071,7 @@ export class ReportsService {
 
       case 'capital-statement': {
         const { from, to } = this.capitalStatementRange(params);
-        const data = await this.getCapitalStatement(coopId, from, to);
+        const data = await this.getCapitalStatement(coopId, from, to, canViewPII);
         element = React.createElement(CapitalStatementReport, {
           coopName: coop.name,
           fromDate: from,

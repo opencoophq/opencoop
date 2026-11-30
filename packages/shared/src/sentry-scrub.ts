@@ -27,9 +27,11 @@ const BE_IBAN = /\bBE\d{2}(?:[ ]?\d{4}){3}\b/gi;
 // Belgian national register number: YY.MM.DD-XXX.CC, with or without separators.
 const NATIONAL_NUMBER = /\b\d{2}[.\s]?\d{2}[.\s]?\d{2}[-.\s]?\d{3}[.\s]?\d{2}\b/g;
 
-// Keys whose value is secret or personal, whatever it looks like.
+// Keys whose value is secret or personal, whatever it looks like. `counterparty`
+// is the payer on a bank statement line; `beneficiary`, `shareholder_name`,
+// `company_name` and `sent_to` name a member in payment details and payment mails.
 const SENSITIVE_KEY =
-  /pass(word|wd)?|secret|token|authori[sz]ation|cookie|session|api[-_]?key|iban|bic|email|phone|national|rijksregister|ssn|otp|mfa|signature|^code$|^name$|full_?name|first_?name|last_?name|address|street|postal|postcode|zip|city|birth/i;
+  /pass(word|wd)?|secret|token|authori[sz]ation|cookie|session|api[-_]?key|iban|bic|email|phone|national|rijksregister|ssn|otp|mfa|signature|^code$|^name$|full_?name|first_?name|last_?name|address|street|postal|postcode|zip|city|birth|counterparty|beneficiary|shareholder_?name|company_?name|sent_?to/i;
 
 // Span attributes that name a host, not a person; keep them for tracing.
 const SAFE_KEYS = new Set(['server.address', 'network.peer.address', 'net.peer.name']);

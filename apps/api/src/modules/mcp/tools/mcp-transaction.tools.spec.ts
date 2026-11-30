@@ -314,7 +314,7 @@ describe('McpTransactionTools', () => {
       registrationId: 'r1',
       quantity: 1,
     });
-    expect(registrations.getPaymentDetails).toHaveBeenCalledWith('r1', 'coop-from-auth');
+    expect(registrations.getPaymentDetails).toHaveBeenCalledWith('r1', 'coop-from-auth', false);
     expect(registrations.complete).toHaveBeenCalledWith(
       'r1',
       'u1',

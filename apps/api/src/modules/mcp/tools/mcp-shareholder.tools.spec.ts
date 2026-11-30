@@ -179,6 +179,7 @@ describe('McpShareholderTools', () => {
   });
 
   it('creates and updates shareholders with the authenticated coop and audit context', async () => {
+    permissions.permissions.mockResolvedValue({ canManageShareholders: true, canViewPII: true });
     await tools.createShareholder({ type: 'INDIVIDUAL', email: 'new@example.com' });
     await tools.updateShareholder({ shareholderId: 'shareholder-1234', email: null });
 
@@ -221,6 +222,13 @@ describe('McpShareholderTools', () => {
     );
   });
 
+  it('refuses personal fields in update_shareholder when canViewPII is false', async () => {
+    await expect(
+      tools.updateShareholder({ shareholderId: 'shareholder-1234', bankIban: '***' }),
+    ).rejects.toThrow(/canViewPII.*bankIban/);
+    expect(shareholders.update).not.toHaveBeenCalled();
+  });
+
   it('masks updated shareholder PII when canViewPII is false', async () => {
     shareholders.update.mockResolvedValue({
       id: 'shareholder-1234',
@@ -231,7 +239,7 @@ describe('McpShareholderTools', () => {
 
     const result = await tools.updateShareholder({
       shareholderId: 'shareholder-1234',
-      email: 'new@example.com',
+      legalForm: 'CV',
     });
 
     expect(result).toEqual(

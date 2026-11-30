@@ -104,7 +104,7 @@ export class McpReportTools {
       const now = new Date();
       const from = params.from ?? `${now.getFullYear()}-01-01`;
       const to = params.to ?? now.toISOString().split('T')[0];
-      return this.reportsService.getCapitalStatement(ctx.coopId, from, to);
+      return this.reportsService.getCapitalStatement(ctx.coopId, from, to, ctx.canViewPII);
     });
   }
 
@@ -131,7 +131,7 @@ export class McpReportTools {
   async getDividendSummary(params: DividendSummaryParams) {
     return this.toolkit.run({ permission: 'canViewReports' }, params, async (ctx) => {
       const year = Number(params.year) || new Date().getFullYear();
-      return this.reportsService.getDividendSummary(ctx.coopId, year);
+      return this.reportsService.getDividendSummary(ctx.coopId, year, ctx.canViewPII);
     });
   }
 
@@ -157,7 +157,7 @@ export class McpReportTools {
   })
   async getShareholdersPerProject(params: ShareholdersPerProjectParams) {
     return this.toolkit.run({ permission: 'canViewReports' }, params, async (ctx) =>
-      this.reportsService.getShareholdersPerProject(ctx.coopId, params.projectId),
+      this.reportsService.getShareholdersPerProject(ctx.coopId, params.projectId, ctx.canViewPII),
     );
   }
 

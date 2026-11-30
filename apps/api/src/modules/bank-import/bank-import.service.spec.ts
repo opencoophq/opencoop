@@ -716,7 +716,15 @@ describe('BankImportService — importCsv OGM matching', () => {
     expect(include.matchedPayment.include.chargeCard).toEqual({
       select: {
         label: true,
-        shareholder: { select: { firstName: true, lastName: true, companyName: true } },
+        shareholder: {
+          select: {
+            id: true,
+            memberNumber: true,
+            firstName: true,
+            lastName: true,
+            companyName: true,
+          },
+        },
       },
     });
   });

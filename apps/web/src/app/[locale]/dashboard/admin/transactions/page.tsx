@@ -89,6 +89,8 @@ interface TransactionRow {
 
 interface PaymentDetails {
   direction: 'incoming' | 'outgoing';
+  // The API leaves the member's IBAN out of a refund for an admin without canViewPII.
+  bankDetailsHidden?: boolean;
   beneficiaryName: string;
   iban: string;
   bic: string;
@@ -881,7 +883,9 @@ export default function AdminTransactionsPage() {
               ) : (
                 <Alert variant="destructive">
                   <AlertDescription>
-                    {t('admin.transactions.missingBankDetails')}
+                    {paymentDetails.bankDetailsHidden
+                      ? t('admin.transactions.bankDetailsHidden')
+                      : t('admin.transactions.missingBankDetails')}
                   </AlertDescription>
                 </Alert>
               )}

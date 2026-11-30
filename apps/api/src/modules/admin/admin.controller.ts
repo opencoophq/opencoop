@@ -65,7 +65,16 @@ import { MarkDividendsPaidDto } from '../dividends/dto/mark-dividends-paid.dto';
 import { MatchBankTransactionDto } from '../bank-import/dto/match-bank-transaction.dto';
 import { UpdateCoopDto } from '../coops/dto/update-coop.dto';
 import { UpdateBrandingDto } from '../coops/dto/update-branding.dto';
-import { maskShareholderPII, maskShareholderListPII } from '../../common/utils/mask-pii';
+import {
+  maskBankTransactionPII,
+  maskDividendPeriodPII,
+  maskPaymentPII,
+  maskRegistrationListPII,
+  maskRegistrationPII,
+  maskShareholderPII,
+  maskShareholderListPII,
+} from '../../common/utils/mask-pii';
+import { assertMayChangeShareholderPII } from '../shareholders/pii-write-guard';
 import { ChannelsService } from '../channels/channels.service';
 import { CreateChannelDto } from '../channels/dto/create-channel.dto';
 import { UpdateChannelDto } from '../channels/dto/update-channel.dto';
@@ -573,7 +582,9 @@ export class AdminController {
     @Req() req: Request,
     @Body() updateShareholderDto: UpdateShareholderDto,
   ) {
-    return this.shareholdersService.update(
+    const canViewPII = this.mayViewPII(user, coopId);
+    assertMayChangeShareholderPII(updateShareholderDto, canViewPII);
+    const shareholder = await this.shareholdersService.update(
       id,
       coopId,
       updateShareholderDto,
@@ -581,6 +592,8 @@ export class AdminController {
       req.ip,
       req.headers['user-agent'],
     );
+    // The update returns the full detail record, like GET shareholders/:id.
+    return canViewPII ? shareholder : maskShareholderPII(shareholder);
   }
 
   // ==================== SHARE CLASSES ====================
@@ -751,19 +764,21 @@ export class AdminController {
   @ApiOperation({ summary: 'Get all registrations' })
   async getRegistrations(
     @Param('coopId') coopId: string,
+    @CurrentUser() user: CurrentUserData,
     @Query('page') page?: number,
     @Query('pageSize') pageSize?: number,
     @Query('status') status?: 'PENDING' | 'PENDING_PAYMENT' | 'ACTIVE' | 'COMPLETED' | 'CANCELLED',
     @Query('type') type?: string,
     @Query('shareholderId') shareholderId?: string,
   ) {
-    return this.registrationsService.findAll(coopId, {
+    const result = await this.registrationsService.findAll(coopId, {
       page,
       pageSize,
       status,
       type,
       shareholderId,
     });
+    return this.mayViewPII(user, coopId) ? result : maskRegistrationListPII(result);
   }
 
   @Put('registrations/:id/approve')
@@ -822,13 +837,15 @@ export class AdminController {
   async createBuy(
     @Param('coopId') coopId: string,
     @Param('shareholderId') shareholderId: string,
+    @CurrentUser() user: CurrentUserData,
     @Body() createBuyDto: CreateBuyDto,
   ) {
-    return this.registrationsService.createBuy({
+    const registration = await this.registrationsService.createBuy({
       coopId,
       shareholderId,
       ...createBuyDto,
     });
+    return this.mayViewPII(user, coopId) ? registration : maskRegistrationPII(registration);
   }
 
   @Post('shareholders/:shareholderId/sell')
@@ -837,13 +854,15 @@ export class AdminController {
   async createSell(
     @Param('coopId') coopId: string,
     @Param('shareholderId') shareholderId: string,
+    @CurrentUser() user: CurrentUserData,
     @Body() createSellDto: CreateSellDto,
   ) {
-    return this.registrationsService.createSell({
+    const registration = await this.registrationsService.createSell({
       coopId,
       shareholderId,
       ...createSellDto,
     });
+    return this.mayViewPII(user, coopId) ? registration : maskRegistrationPII(registration);
   }
 
   @Get('registrations/:id/payment-details')
@@ -851,8 +870,12 @@ export class AdminController {
   @ApiOperation({
     summary: 'Get payment details for a registration (IBAN, amount, OGM for QR code)',
   })
-  async getPaymentDetails(@Param('coopId') coopId: string, @Param('id') id: string) {
-    return this.registrationsService.getPaymentDetails(id, coopId);
+  async getPaymentDetails(
+    @Param('coopId') coopId: string,
+    @Param('id') id: string,
+    @CurrentUser() user: CurrentUserData,
+  ) {
+    return this.registrationsService.getPaymentDetails(id, coopId, this.mayViewPII(user, coopId));
   }
 
   @Put('registrations/:id/complete')
@@ -902,10 +925,12 @@ export class AdminController {
   @ApiOperation({ summary: 'Get unlinked payments for bank transaction matching' })
   async getUnlinkedPayments(
     @Param('coopId') coopId: string,
+    @CurrentUser() user: CurrentUserData,
     @Query('search') search?: string,
     @Query('amount') amount?: string,
   ) {
-    return this.paymentsService.findUnlinkedByCoopId(coopId, search, amount);
+    const payments = await this.paymentsService.findUnlinkedByCoopId(coopId, search, amount);
+    return this.mayViewPII(user, coopId) ? payments : payments.map(maskPaymentPII);
   }
 
   // ==================== BANK IMPORT ====================
@@ -951,17 +976,27 @@ export class AdminController {
   @ApiOperation({ summary: 'Get bank transactions' })
   async getBankTransactions(
     @Param('coopId') coopId: string,
+    @CurrentUser() user: CurrentUserData,
     @Query('bankImportId') bankImportId?: string,
     @Query('matchStatus') matchStatus?: string,
   ) {
-    return this.bankImportService.getTransactions(coopId, bankImportId, matchStatus);
+    const transactions = await this.bankImportService.getTransactions(
+      coopId,
+      bankImportId,
+      matchStatus,
+    );
+    return this.mayViewPII(user, coopId) ? transactions : transactions.map(maskBankTransactionPII);
   }
 
   @Get('bank-transactions/unmatched')
   @RequirePermission('canManageTransactions')
   @ApiOperation({ summary: 'Get unmatched Ponto bank transactions' })
-  async getUnmatchedBankTransactions(@Param('coopId') coopId: string) {
-    return this.bankImportService.getUnmatchedTransactions(coopId);
+  async getUnmatchedBankTransactions(
+    @Param('coopId') coopId: string,
+    @CurrentUser() user: CurrentUserData,
+  ) {
+    const transactions = await this.bankImportService.getUnmatchedTransactions(coopId);
+    return this.mayViewPII(user, coopId) ? transactions : transactions.map(maskBankTransactionPII);
   }
 
   @Post('bank-transactions/rematch')
@@ -1021,8 +1056,13 @@ export class AdminController {
   @Get('dividends/:id')
   @RequirePermission('canManageDividends')
   @ApiOperation({ summary: 'Get dividend period details' })
-  async getDividendPeriod(@Param('coopId') coopId: string, @Param('id') id: string) {
-    return this.dividendsService.findById(id, coopId);
+  async getDividendPeriod(
+    @Param('coopId') coopId: string,
+    @Param('id') id: string,
+    @CurrentUser() user: CurrentUserData,
+  ) {
+    const period = await this.dividendsService.findById(id, coopId);
+    return this.mayViewPII(user, coopId) ? period : maskDividendPeriodPII(period);
   }
 
   @Post('dividends')
@@ -1052,7 +1092,14 @@ export class AdminController {
     @CurrentUser() user: CurrentUserData,
     @Req() req: Request,
   ) {
-    return this.dividendsService.calculate(id, coopId, user.id, req.ip, req.headers['user-agent']);
+    const period = await this.dividendsService.calculate(
+      id,
+      coopId,
+      user.id,
+      req.ip,
+      req.headers['user-agent'],
+    );
+    return this.mayViewPII(user, coopId) ? period : maskDividendPeriodPII(period);
   }
 
   @Post('dividends/:id/mark-paid')
@@ -1065,7 +1112,7 @@ export class AdminController {
     @Req() req: Request,
     @Body() dto: MarkDividendsPaidDto,
   ) {
-    return this.dividendsService.markAsPaid(
+    const period = await this.dividendsService.markAsPaid(
       id,
       coopId,
       dto.paymentReference,
@@ -1073,6 +1120,7 @@ export class AdminController {
       req.ip,
       req.headers['user-agent'],
     );
+    return this.mayViewPII(user, coopId) ? period : maskDividendPeriodPII(period);
   }
 
   @Get('dividends/:id/export')
@@ -1081,9 +1129,10 @@ export class AdminController {
   async exportDividends(
     @Param('coopId') coopId: string,
     @Param('id') id: string,
+    @CurrentUser() user: CurrentUserData,
     @Res() res: Response,
   ) {
-    const csv = await this.dividendsService.exportToCsv(id, coopId);
+    const csv = await this.dividendsService.exportToCsv(id, coopId, this.mayViewPII(user, coopId));
     res.setHeader('Content-Type', 'text/csv');
     res.setHeader('Content-Disposition', `attachment; filename="dividend-payouts-${id}.csv"`);
     res.send(csv);
@@ -1145,13 +1194,19 @@ export class AdminController {
   @ApiOperation({ summary: 'Get capital statement report data' })
   async getCapitalStatement(
     @Param('coopId') coopId: string,
+    @CurrentUser() user: CurrentUserData,
     @Query('from') from?: string,
     @Query('to') to?: string,
   ) {
     const now = new Date();
     const fromDate = from || `${now.getFullYear()}-01-01`;
     const toDate = to || now.toISOString().split('T')[0];
-    return this.reportsService.getCapitalStatement(coopId, fromDate, toDate);
+    return this.reportsService.getCapitalStatement(
+      coopId,
+      fromDate,
+      toDate,
+      this.mayViewPII(user, coopId),
+    );
   }
 
   @Get('reports/shareholder-register')
@@ -1164,9 +1219,13 @@ export class AdminController {
   @Get('reports/dividend-summary')
   @RequirePermission('canViewReports')
   @ApiOperation({ summary: 'Get dividend summary report data' })
-  async getDividendSummary(@Param('coopId') coopId: string, @Query('year') year?: string) {
+  async getDividendSummary(
+    @Param('coopId') coopId: string,
+    @CurrentUser() user: CurrentUserData,
+    @Query('year') year?: string,
+  ) {
     const y = parseInt(year || '', 10) || new Date().getFullYear();
-    return this.reportsService.getDividendSummary(coopId, y);
+    return this.reportsService.getDividendSummary(coopId, y, this.mayViewPII(user, coopId));
   }
 
   @Get('reports/project-investment')
@@ -1184,9 +1243,14 @@ export class AdminController {
   @ApiOperation({ summary: 'Get shareholders and shares per project report data' })
   async getShareholdersPerProject(
     @Param('coopId') coopId: string,
+    @CurrentUser() user: CurrentUserData,
     @Query('projectId') projectId: string,
   ) {
-    return this.reportsService.getShareholdersPerProject(coopId, projectId);
+    return this.reportsService.getShareholdersPerProject(
+      coopId,
+      projectId,
+      this.mayViewPII(user, coopId),
+    );
   }
 
   @Get('reports/:type/csv')
@@ -1199,7 +1263,12 @@ export class AdminController {
     @Res() res: Response,
   ) {
     this.assertCanExportReport(user, coopId, type);
-    const { csv } = await this.reportsService.exportReport(coopId, type, params);
+    const { csv } = await this.reportsService.exportReport(
+      coopId,
+      type,
+      params,
+      this.mayViewPII(user, coopId),
+    );
     res.setHeader('Content-Type', 'text/csv');
     res.setHeader('Content-Disposition', `attachment; filename="${type}-${Date.now()}.csv"`);
     res.send(csv);
@@ -1215,7 +1284,12 @@ export class AdminController {
     @Res() res: Response,
   ) {
     this.assertCanExportReport(user, coopId, type);
-    const buffer = await this.reportsService.generatePdf(coopId, type, params);
+    const buffer = await this.reportsService.generatePdf(
+      coopId,
+      type,
+      params,
+      this.mayViewPII(user, coopId),
+    );
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="${type}-${Date.now()}.pdf"`);
     res.send(buffer);
@@ -1240,8 +1314,10 @@ export class AdminController {
   async resendPaymentEmail(
     @Param('coopId') coopId: string,
     @Param('registrationId') registrationId: string,
+    @CurrentUser() user: CurrentUserData,
   ) {
-    return this.registrationsService.resendPaymentEmail(registrationId, coopId);
+    const result = await this.registrationsService.resendPaymentEmail(registrationId, coopId);
+    return this.mayViewPII(user, coopId) ? result : { ...result, sentTo: '***' };
   }
 
   @Post('registrations/:registrationId/certificate')
@@ -1379,6 +1455,11 @@ export class AdminController {
     if (!canReadCoopAudit(user.role, user.coopPermissions?.[coopId])) {
       throw new ForbiddenException('Insufficient permissions');
     }
+  }
+
+  /** Same rule as the shareholder list: only an explicit `canViewPII: false` hides names. */
+  private mayViewPII(user: CurrentUserData, coopId: string): boolean {
+    return user.role === 'SYSTEM_ADMIN' || user.coopPermissions?.[coopId]?.canViewPII !== false;
   }
 
   private assertCoopSession(user: CurrentUserData) {

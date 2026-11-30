@@ -134,11 +134,16 @@ describe('McpReportTools', () => {
       'coop-from-auth',
       '2025-01-01',
       '2025-12-31',
+      true,
     );
     expect(reports.getShareholderRegister).toHaveBeenCalledWith('coop-from-auth', '2025-06-30');
-    expect(reports.getDividendSummary).toHaveBeenCalledWith('coop-from-auth', 2025);
+    expect(reports.getDividendSummary).toHaveBeenCalledWith('coop-from-auth', 2025, true);
     expect(reports.getProjectInvestment).toHaveBeenCalledWith('coop-from-auth', 'project-1');
-    expect(reports.getShareholdersPerProject).toHaveBeenCalledWith('coop-from-auth', 'project-1');
+    expect(reports.getShareholdersPerProject).toHaveBeenCalledWith(
+      'coop-from-auth',
+      'project-1',
+      true,
+    );
     expect(analytics.getReferralAnalytics).toHaveBeenCalledWith('coop-from-auth');
     expect(audit.findByCoop).toHaveBeenCalledWith('coop-from-auth', {
       entity: 'Registration',
@@ -170,8 +175,13 @@ describe('McpReportTools', () => {
       'coop-from-auth',
       `${now.getFullYear()}-01-01`,
       now.toISOString().split('T')[0],
+      true,
     );
-    expect(reports.getDividendSummary).toHaveBeenCalledWith('coop-from-auth', now.getFullYear());
+    expect(reports.getDividendSummary).toHaveBeenCalledWith(
+      'coop-from-auth',
+      now.getFullYear(),
+      true,
+    );
     expect(audit.findByCoop).toHaveBeenCalledWith('coop-from-auth', {
       entity: undefined,
       entityId: undefined,

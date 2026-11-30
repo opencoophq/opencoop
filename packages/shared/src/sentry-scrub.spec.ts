@@ -44,6 +44,31 @@ describe('scrubString', () => {
   });
 });
 
+describe('scrubValue bank and payment keys', () => {
+  it('masks the bank counterparty, the payee and member names, and the mailed address', () => {
+    const out = scrubValue({
+      counterparty: 'Jana Voorbeeld',
+      counterpartyName: 'Jana Voorbeeld',
+      beneficiaryName: 'Jana Voorbeeld',
+      shareholderName: 'Jana Voorbeeld',
+      companyName: 'Voorbeeld BV',
+      sentTo: 'jana',
+      amount: 30,
+      referenceText: '+++090/0000/00101+++',
+    });
+    expect(out).toEqual({
+      counterparty: FILTERED,
+      counterpartyName: FILTERED,
+      beneficiaryName: FILTERED,
+      shareholderName: FILTERED,
+      companyName: FILTERED,
+      sentTo: FILTERED,
+      amount: 30,
+      referenceText: '+++090/0000/00101+++',
+    });
+  });
+});
+
 describe('scrubValue', () => {
   it('masks sensitive keys and scrubs strings deeply', () => {
     const out = scrubValue({
