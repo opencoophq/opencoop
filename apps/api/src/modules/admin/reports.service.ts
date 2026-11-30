@@ -746,6 +746,7 @@ export class ReportsService {
   async getShareholdersPerProject(
     coopId: string,
     projectId: string,
+    canViewPII: boolean,
   ): Promise<ShareholdersPerProject> {
     // Validate project belongs to coop
     const project = await this.prisma.project.findFirst({
@@ -765,6 +766,7 @@ export class ReportsService {
         shareholder: {
           select: {
             id: true,
+            memberNumber: true,
             firstName: true,
             lastName: true,
             companyName: true,
@@ -784,10 +786,12 @@ export class ReportsService {
     for (const reg of registrations) {
       const key = `${reg.shareholderId}-${reg.shareClassId}`;
       const capital = reg.payments.reduce((sum, p) => sum + Number(p.amount), 0);
-      const name =
-        reg.shareholder.type === 'COMPANY'
+      const name = !canViewPII
+        ? maskedShareholderName(reg.shareholder.memberNumber, reg.shareholder.id)
+        : reg.shareholder.type === 'COMPANY'
           ? (reg.shareholder.companyName ?? '')
           : `${reg.shareholder.lastName ?? ''} ${reg.shareholder.firstName ?? ''}`.trim();
+      const email = canViewPII || !reg.shareholder.email ? reg.shareholder.email : '***';
 
       if (map.has(key)) {
         const entry = map.get(key)!;
@@ -798,7 +802,7 @@ export class ReportsService {
           shareholderId: reg.shareholderId,
           shareholderName: name,
           shareholderType: reg.shareholder.type,
-          email: reg.shareholder.email,
+          email,
           shareClass: reg.shareClass.name,
           shareClassCode: reg.shareClass.code,
           shareCount: reg.quantity,
@@ -808,8 +812,10 @@ export class ReportsService {
       }
     }
 
+    // Sort on the name as shown, so masked rows are ordered by member label
+    // and the order does not reveal the hidden names.
     const shareholders = Array.from(map.values()).sort((a, b) =>
-      a.shareholderName.localeCompare(b.shareholderName),
+      a.shareholderName.localeCompare(b.shareholderName, undefined, { numeric: true }),
     );
 
     return {
@@ -968,7 +974,7 @@ export class ReportsService {
 
       case 'shareholders-per-project': {
         if (!params.projectId) return { data: null, csv: '' };
-        const data = await this.getShareholdersPerProject(coopId, params.projectId);
+        const data = await this.getShareholdersPerProject(coopId, params.projectId, canViewPII);
         const headers = [
           'Shareholder',
           'Type',

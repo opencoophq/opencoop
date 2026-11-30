@@ -708,6 +708,7 @@
       "scanToPayRefund": "Scan de QR-code met je bankapp om de terugbetaling uit te voeren",
       "scanToPay": "De aandeelhouder kan deze QR-code scannen om te betalen",
       "missingBankDetails": "IBAN ontbreekt. Werk eerst de bankgegevens van de aandeelhouder bij.",
+      "bankDetailsHidden": "Bankgegevens verborgen: je hebt geen recht om persoonlijke gegevens in te zien.",
       "markComplete": "Markeer als voltooid",
       "editPaymentDateDescription": "Wijzig de betaaldatum voor deze voltooide transactie.",
       "bankDetailsRequired": "Een bankrekening (IBAN) is vereist om terugbetalingen te ontvangen bij het verkopen van aandelen.",

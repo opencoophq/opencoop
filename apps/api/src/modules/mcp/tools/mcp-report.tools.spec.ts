@@ -139,7 +139,11 @@ describe('McpReportTools', () => {
     expect(reports.getShareholderRegister).toHaveBeenCalledWith('coop-from-auth', '2025-06-30');
     expect(reports.getDividendSummary).toHaveBeenCalledWith('coop-from-auth', 2025, true);
     expect(reports.getProjectInvestment).toHaveBeenCalledWith('coop-from-auth', 'project-1');
-    expect(reports.getShareholdersPerProject).toHaveBeenCalledWith('coop-from-auth', 'project-1');
+    expect(reports.getShareholdersPerProject).toHaveBeenCalledWith(
+      'coop-from-auth',
+      'project-1',
+      true,
+    );
     expect(analytics.getReferralAnalytics).toHaveBeenCalledWith('coop-from-auth');
     expect(audit.findByCoop).toHaveBeenCalledWith('coop-from-auth', {
       entity: 'Registration',

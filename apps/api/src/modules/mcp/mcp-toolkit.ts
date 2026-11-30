@@ -21,6 +21,8 @@ const SHAREHOLDER_TYPES = new Set(['INDIVIDUAL', 'COMPANY', 'MINOR']);
 const FLAT_PII_KEYS = new Set([
   'email',
   'shareholderEmail',
+  // resend_payment_email returns the address it mailed.
+  'sentTo',
   'phone',
   'iban',
   'bic',

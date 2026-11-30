@@ -157,7 +157,7 @@ export class McpReportTools {
   })
   async getShareholdersPerProject(params: ShareholdersPerProjectParams) {
     return this.toolkit.run({ permission: 'canViewReports' }, params, async (ctx) =>
-      this.reportsService.getShareholdersPerProject(ctx.coopId, params.projectId),
+      this.reportsService.getShareholdersPerProject(ctx.coopId, params.projectId, ctx.canViewPII),
     );
   }
 

@@ -1,7 +1,7 @@
 # Member names and `canViewPII`
 
 A coop admin role can hide personal data with the permission `canViewPII`
-("Persoonsgegevens bekijken"). Only an explicit `false` hides data. A role
+("Persoonlijke gegevens inzien"). Only an explicit `false` hides data. A role
 without the key and a `SYSTEM_ADMIN` see everything. The REST check is
 `AdminController.mayViewPII` (and the same expression in the shareholder and
 charge card handlers).
@@ -12,16 +12,16 @@ dividend summary show `***`, not the label below.
 
 ## What a masked row shows
 
-- Name: `Aandeelhouder #<label>`. The capital statement and dividend summary
-  use the member number (`memberNumber`), else the last 4 characters of the
-  shareholder id (`maskedShareholderName` in
-  `apps/api/src/common/utils/mask-pii.ts`). The shareholder list and the
-  dividend period detail use `maskShareholderPII`, which reads a
-  `shareholderNumber` field that a shareholder record does not have, so they
-  always show the id suffix.
-- Email: `***`. Phone, address, company number: `***`, or `null` when empty.
-- Ids, share counts, amounts, dates and payment references stay. An admin can
-  still reconcile figures and open the member page by id.
+- Name: `Aandeelhouder #<member number>`, else the last 4 characters of the
+  shareholder id. `maskedShareholderName` and `maskShareholderPII` (both in
+  `apps/api/src/common/utils/mask-pii.ts`) read the `memberNumber` column.
+- Email: `***`. Phone, address, company number, bank IBAN and BIC, birth date,
+  national number: `***`, or `null` when empty. The shareholder's login email
+  (`user.email`) and the beneficial owners' names and national numbers too.
+- Bank statement lines: the payer's name (`counterparty`) becomes `***`. The
+  reference text stays when the import found a structured (OGM) reference in
+  it (`ogmCode` is set); free text without one becomes `***`.
+- VAT number: `***` (for a Belgian company it is the KBO number).
 
 ## REST endpoints that mask without `canViewPII`
 
@@ -30,24 +30,58 @@ endpoints known to mask, not every endpoint that returns names.
 
 | Endpoint                                                                                                  | Masked                                                                              |
 | --------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `GET shareholders`, `GET shareholders/:id`, `GET shareholders/:id/minors`                                 | name, contact data                                                                  |
+| `GET shareholders`, `GET shareholders/:id`, `GET shareholders/:id/minors`, `PUT shareholders/:id`         | name, contact data, bank and identity data                                          |
 | `GET charge-cards`                                                                                        | registering member's name and email                                                 |
 | `GET reports/capital-statement`, `GET reports/capital-statement/csv`, `GET reports/capital-statement/pdf` | `shareholderName` of each movement                                                  |
 | `GET reports/dividend-summary`, `GET reports/dividend-summary/csv`                                        | `shareholderName` of each payout                                                    |
 | `GET dividends/:id`, `POST dividends/:id/calculate`, `POST dividends/:id/mark-paid`                       | `payouts[].shareholder` name and email (the last two return the same detail object) |
 | `GET dividends/:id/export`                                                                                | `Name` and `Email` columns                                                          |
+| `GET reports/shareholders-per-project`, `GET reports/shareholders-per-project/csv`                        | `shareholderName` and `email` of each row                                           |
+| `GET registrations`                                                                                       | `items[].shareholder` name                                                          |
+| `POST shareholders/:id/buy`, `POST shareholders/:id/sell`                                                 | `shareholder` name, email, IBAN, BIC, `user.email`                                  |
+| `GET registrations/:id/payment-details`                                                                   | `shareholderName`; on a refund also `beneficiaryName`, `iban`, `bic`                |
+| `GET payments/unlinked`                                                                                   | `registration.shareholder` name                                                     |
+| `GET bank-transactions`, `GET bank-transactions/unmatched`                                                | `counterparty`, matched member name (registration or charge card)                   |
+| `POST registrations/:id/resend-payment-email`                                                             | `sentTo`                                                                            |
 
 The capital statement and dividend summary mask inside `ReportsService`
 (the `canViewPII` argument), so the JSON, CSV and PDF use one code path.
 The dividend period detail is masked in the controller with
 `maskDividendPeriodPII`.
 
+## Payment details
+
+`GET registrations/:id/payment-details` feeds the EPC QR code. On a purchase
+(`direction: incoming`) the payee is the coop: its name, IBAN and BIC stay for
+everyone. On a refund (`outgoing`) the payee is the member: without
+`canViewPII` the name is the member label, `iban` and `bic` are empty, and
+`bankDetailsHidden` is `true`. The web dialog then shows "bank details hidden"
+instead of a QR code. The masking is in `RegistrationsService.getPaymentDetails`,
+because only the service knows whose account it is.
+
+## Routes checked, nothing to mask
+
+These return no names, emails or IBANs: `PUT registrations/:id/approve`,
+`reject`, `cancel`, `complete` (the bare registration row, ids only),
+`PATCH registrations/:id/payment-date`, `POST registrations/:id/payments`,
+`POST transfers`, `GET bank-imports`, `POST bank-import`,
+`POST bank-transactions/rematch`, `ignore`, `unignore`, `:id/match`,
+`POST registrations/:id/certificate`. Every one filters by `coopId`, and the
+ids in a request body (registration, payment, charge card, recipient) are
+looked up within the coop.
+
 ## Not covered here
 
 - `reports/shareholder-register` has its own permission
   (`canViewShareholderRegister`) and shows names to whoever holds it.
-- `reports/shareholders-per-project` (JSON and CSV) still returns names and
-  emails to every admin with `canViewReports`. MCP masks it; REST does not yet.
-- Other admin routes that return member names, for example `GET registrations`
-  and the bank transaction and payment routes, have no mask in the controller.
-  They have not been audited for `canViewPII` yet.
+- `GET payments/unlinked?search=` still searches on real names. An admin
+  without `canViewPII` cannot read a name back, but can test whether a name
+  has an open payment.
+- MCP `list_bank_transactions` searches `counterparty` and the reference text
+  on real values: the same existence test as above.
+- The shareholder edit form loads the masked values. Saving it without
+  `canViewPII` fails on the `***` email, so no masked value is written; the
+  form should be read-only for such an admin.
+- MCP `get_payment_details` masks every `iban` key, so without `canViewPII` it
+  also hides the coop's own IBAN on a purchase. That hides too much; it leaks
+  nothing.

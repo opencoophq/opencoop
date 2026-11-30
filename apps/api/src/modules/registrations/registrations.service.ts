@@ -14,6 +14,7 @@ import { AdminNotificationsService } from '../admin-notifications/admin-notifica
 import { resolveShareholderEmail } from '../shareholders/shareholder-email.resolver';
 import { ShareholderStatusService } from '../shareholder-status/shareholder-status.service';
 import { OgmService } from '../ogm/ogm.service';
+import { maskedShareholderName } from '../../common/utils/mask-pii';
 
 @Injectable()
 export class RegistrationsService {
@@ -31,6 +32,7 @@ export class RegistrationsService {
     shareholder: {
       select: {
         id: true,
+        memberNumber: true,
         type: true,
         firstName: true,
         lastName: true,
@@ -67,6 +69,7 @@ export class RegistrationsService {
     shareholder: {
       select: {
         id: true,
+        memberNumber: true,
         type: true,
         firstName: true,
         lastName: true,
@@ -676,12 +679,19 @@ export class RegistrationsService {
     });
   }
 
-  async getPaymentDetails(id: string, coopId: string) {
+  /**
+   * Without `canViewPII` the member's name becomes the member label, and on a
+   * refund (outgoing) the member's IBAN and BIC are left out (`bankDetailsHidden`).
+   * The coop's own name and IBAN on a purchase (incoming) stay: the QR code needs them.
+   */
+  async getPaymentDetails(id: string, coopId: string, canViewPII: boolean) {
     const registration = await this.prisma.registration.findFirst({
       where: { id, coopId },
       include: {
         shareholder: {
           select: {
+            id: true,
+            memberNumber: true,
             firstName: true,
             lastName: true,
             companyName: true,
@@ -704,8 +714,9 @@ export class RegistrationsService {
       select: { name: true, bankIban: true, bankBic: true },
     });
 
-    const shareholderName =
-      registration.shareholder.type === 'COMPANY'
+    const shareholderName = !canViewPII
+      ? maskedShareholderName(registration.shareholder.memberNumber, registration.shareholder.id)
+      : registration.shareholder.type === 'COMPANY'
         ? registration.shareholder.companyName || ''
         : `${registration.shareholder.firstName || ''} ${registration.shareholder.lastName || ''}`.trim();
 
@@ -722,6 +733,7 @@ export class RegistrationsService {
         beneficiaryName: coop.name || '',
         iban: coop.bankIban,
         bic: coop.bankBic || '',
+        bankDetailsHidden: false,
         amount: Number(registration.totalAmount),
         ogmCode: registration.ogmCode || '',
         shareholderName,
@@ -731,8 +743,9 @@ export class RegistrationsService {
       return {
         direction: 'outgoing' as const,
         beneficiaryName: shareholderName,
-        iban: registration.shareholder.bankIban || '',
-        bic: registration.shareholder.bankBic || '',
+        iban: canViewPII ? registration.shareholder.bankIban || '' : '',
+        bic: canViewPII ? registration.shareholder.bankBic || '' : '',
+        bankDetailsHidden: !canViewPII,
         amount: Number(registration.totalAmount),
         ogmCode: registration.ogmCode || '',
         shareholderName,

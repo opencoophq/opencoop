@@ -393,6 +393,14 @@ describe('McpToolkit', () => {
     expect(secondRun).toEqual(firstRun);
   });
 
+  it('masks the address resend_payment_email reports as sent', async () => {
+    permissionService.permissions.mockResolvedValue({ canViewPII: false });
+
+    const result = await toolkit.run({}, undefined, async () => ({ sentTo: 'ada@example.com' }));
+
+    expect(result).toEqual({ sentTo: '***' });
+  });
+
   it('masks bank and counterparty PII keys including beneficiary names', async () => {
     permissionService.permissions.mockResolvedValue({ canViewPII: false });
 

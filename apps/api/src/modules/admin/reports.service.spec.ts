@@ -243,4 +243,91 @@ describe('ReportsService member names and canViewPII', () => {
       expect(csv).toContain('Acme NV');
     });
   });
+
+  describe('shareholders per project', () => {
+    function buildPerProject() {
+      const reg = (shareholder: any, shareClassId: string, quantity: number, amount: number) => ({
+        shareholderId: shareholder.id,
+        shareClassId,
+        quantity,
+        registerDate: new Date('2026-03-01T00:00:00Z'),
+        shareholder: { ...shareholder, email: shareholder.email ?? null },
+        shareClass: { name: 'A', code: 'A' },
+        payments: [{ amount }],
+      });
+      const prisma = {
+        project: {
+          findFirst: jest.fn().mockResolvedValue({ id: 'project-1', name: 'Wind', type: 'WIND' }),
+        },
+        registration: {
+          findMany: jest
+            .fn()
+            .mockResolvedValue([
+              reg({ ...ada, email: 'ada@example.com' }, 'class-a', 2, 50),
+              reg(acme, 'class-a', 1, 25),
+            ]),
+        },
+      };
+      return { service: new ReportsService(prisma as any), prisma };
+    }
+
+    it('returns names and emails to an admin with canViewPII', async () => {
+      const { service } = buildPerProject();
+      const data = await service.getShareholdersPerProject('coop-1', 'project-1', true);
+      expect(data.shareholders.map((s) => [s.shareholderName, s.email])).toEqual([
+        ['Acme NV', null],
+        ['Lovelace Ada', 'ada@example.com'],
+      ]);
+    });
+
+    it('replaces names and emails without canViewPII and keeps ids and figures', async () => {
+      const { service } = buildPerProject();
+      const data = await service.getShareholdersPerProject('coop-1', 'project-1', false);
+      expect(
+        data.shareholders.map((s) => [s.shareholderId, s.shareholderName, s.email, s.totalCapital]),
+      ).toEqual([
+        ['shareholder-ada-1234', 'Aandeelhouder #7', '***', 50],
+        ['shareholder-acme-9876', 'Aandeelhouder #9876', null, 25],
+      ]);
+      expect(data.totalCapital).toBe(75);
+      expect(data.totalShareholders).toBe(2);
+    });
+
+    it('reads the project and registrations of the requested coop only', async () => {
+      const { service, prisma } = buildPerProject();
+      await service.getShareholdersPerProject('coop-1', 'project-1', false);
+      expect(prisma.project.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { id: 'project-1', coopId: 'coop-1' } }),
+      );
+      expect(prisma.registration.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ coopId: 'coop-1', projectId: 'project-1' }),
+        }),
+      );
+    });
+
+    it('returns 404 for a project of another coop', async () => {
+      const { service, prisma } = buildPerProject();
+      prisma.project.findFirst.mockResolvedValue(null);
+      await expect(
+        service.getShareholdersPerProject('coop-1', 'project-of-coop-2', true),
+      ).rejects.toThrow('Project not found');
+      expect(prisma.registration.findMany).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      [false, ['Aandeelhouder #7', '***'], ['Ada', 'Lovelace', 'ada@example.com', 'Acme']],
+      [true, ['Lovelace Ada', 'ada@example.com', 'Acme NV'], []],
+    ])('masks the CSV export (canViewPII=%s)', async (canViewPII, present, absent) => {
+      const { service } = buildPerProject();
+      const { csv } = await service.exportReport(
+        'coop-1',
+        'shareholders-per-project',
+        { projectId: 'project-1' },
+        canViewPII,
+      );
+      for (const text of present) expect(csv).toContain(text);
+      for (const text of absent) expect(csv).not.toContain(text);
+    });
+  });
 });

@@ -708,6 +708,7 @@
       "scanToPayRefund": "Scan QR code with your banking app to process the refund",
       "scanToPay": "Shareholder can scan this QR code to pay",
       "missingBankDetails": "IBAN is missing. Please update the shareholder's bank details first.",
+      "bankDetailsHidden": "Bank details hidden: you do not have permission to view personal data.",
       "markComplete": "Mark Complete",
       "editPaymentDateDescription": "Change the payment date for this completed transaction.",
       "bankDetailsRequired": "A bank account (IBAN) is required to receive refunds when selling shares.",

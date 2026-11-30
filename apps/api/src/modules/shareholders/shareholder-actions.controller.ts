@@ -462,9 +462,11 @@ export class ShareholderActionsController {
 
     // Return payment details so frontend can show QR code
     if (registration) {
+      // The member's own purchase: their own data, nothing to hide.
       const paymentDetails = await this.registrationsService.getPaymentDetails(
         registration.id,
         shareholder.coopId,
+        true,
       );
       return {
         registration,

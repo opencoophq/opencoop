@@ -326,7 +326,11 @@ export class McpTransactionTools {
   })
   async getPaymentDetails(params: GetPaymentDetailsParams) {
     return this.toolkit.run({ permission: 'canManageTransactions' }, params, async (ctx) =>
-      this.registrationsService.getPaymentDetails(params.registrationId, ctx.coopId),
+      this.registrationsService.getPaymentDetails(
+        params.registrationId,
+        ctx.coopId,
+        ctx.canViewPII,
+      ),
     );
   }
 

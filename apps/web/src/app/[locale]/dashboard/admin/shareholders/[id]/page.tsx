@@ -123,6 +123,8 @@ interface ParentShareholder {
 
 interface PaymentDetails {
   direction: 'incoming' | 'outgoing';
+  // The API leaves the member's IBAN out of a refund for an admin without canViewPII.
+  bankDetailsHidden?: boolean;
   beneficiaryName: string;
   iban: string;
   bic: string;
@@ -260,7 +262,10 @@ export default function ShareholderDetailPage() {
       form.reset({
         firstName: data.firstName || '',
         lastName: data.lastName || '',
-        birthDate: data.birthDate ? data.birthDate.split('T')[0] : '',
+        // A masked value ('***', no canViewPII) is not a date; leave the picker empty.
+        birthDate: /^\d{4}-\d{2}-\d{2}/.test(data.birthDate ?? '')
+          ? (data.birthDate ?? '').split('T')[0]
+          : '',
         companyName: data.companyName || '',
         companyId: data.companyId || '',
         vatNumber: data.vatNumber || '',
@@ -1425,26 +1430,38 @@ export default function ShareholderDetailPage() {
               <Alert>
                 <AlertDescription>{t('shares.sellRequestSubmitted')}</AlertDescription>
               </Alert>
-              <div className="flex justify-center">
-                <EpcQrCode
-                  bic={sellResult.bic}
-                  beneficiaryName={sellResult.beneficiaryName}
-                  iban={sellResult.iban}
-                  amount={sellResult.amount}
-                  reference={sellResult.ogmCode}
-                  unstructured={t('payments.shareRefund', { quantity: sellResult.quantity ?? '' })}
-                  label={t('payments.shareRefund', { quantity: sellResult.quantity ?? '' })}
-                />
-              </div>
+              {sellResult.iban ? (
+                <div className="flex justify-center">
+                  <EpcQrCode
+                    bic={sellResult.bic}
+                    beneficiaryName={sellResult.beneficiaryName}
+                    iban={sellResult.iban}
+                    amount={sellResult.amount}
+                    reference={sellResult.ogmCode}
+                    unstructured={t('payments.shareRefund', { quantity: sellResult.quantity ?? '' })}
+                    label={t('payments.shareRefund', { quantity: sellResult.quantity ?? '' })}
+                  />
+                </div>
+              ) : (
+                <Alert variant="destructive">
+                  <AlertDescription>
+                    {sellResult.bankDetailsHidden
+                      ? t('admin.transactions.bankDetailsHidden')
+                      : t('admin.transactions.missingBankDetails')}
+                  </AlertDescription>
+                </Alert>
+              )}
               <div className="space-y-2 text-sm">
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">{t('payments.beneficiary')}</span>
                   <span className="font-medium">{sellResult.beneficiaryName}</span>
                 </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">{t('payments.iban')}</span>
-                  <span className="font-mono text-xs">{formatIban(sellResult.iban)}</span>
-                </div>
+                {sellResult.iban && (
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">{t('payments.iban')}</span>
+                    <span className="font-mono text-xs">{formatIban(sellResult.iban)}</span>
+                  </div>
+                )}
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">{t('common.amount')}</span>
                   <span className="font-medium">{fmtCurrency(sellResult.amount)}</span>
@@ -1545,7 +1562,9 @@ export default function ShareholderDetailPage() {
               ) : (
                 <Alert variant="destructive">
                   <AlertDescription>
-                    {t('admin.transactions.missingBankDetails')}
+                    {paymentDetails.bankDetailsHidden
+                      ? t('admin.transactions.bankDetailsHidden')
+                      : t('admin.transactions.missingBankDetails')}
                   </AlertDescription>
                 </Alert>
               )}

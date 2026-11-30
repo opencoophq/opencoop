@@ -1,4 +1,12 @@
-import { maskShareholderPII, maskShareholderListPII, maskShareholderRowPII } from './mask-pii';
+import {
+  maskBankTransactionPII,
+  maskPaymentPII,
+  maskRegistrationListPII,
+  maskShareholderPII,
+  maskShareholderListPII,
+  maskShareholderRowPII,
+  maskedShareholderName,
+} from './mask-pii';
 
 describe('maskShareholderPII', () => {
   it('masks the fields the list renders (firstName/lastName/companyName/email)', () => {
@@ -92,5 +100,180 @@ describe('maskShareholderRowPII', () => {
   it('does not change an already masked row', () => {
     const once = maskShareholderRowPII(row);
     expect(maskShareholderRowPII(once)).toEqual(once);
+  });
+});
+
+describe('maskShareholderPII member label', () => {
+  const shareholder = {
+    id: 'sh-abcd1234',
+    memberNumber: 42 as number | null,
+    type: 'INDIVIDUAL',
+    firstName: 'Jan',
+    lastName: 'Peeters',
+    email: 'jan@example.be',
+  };
+
+  it('labels the row with the member number from memberNumber and keeps that number', () => {
+    const masked = maskShareholderPII(shareholder);
+    expect(masked.firstName).toBe('Aandeelhouder #42');
+    expect(masked.name).toBe('Aandeelhouder #42');
+    expect(masked.memberNumber).toBe(42);
+    expect(masked.id).toBe('sh-abcd1234');
+    expect(masked.email).toBe('***');
+  });
+
+  it('falls back to the id suffix without a member number', () => {
+    const masked = maskShareholderPII({ ...shareholder, memberNumber: null });
+    expect(masked.firstName).toBe('Aandeelhouder #1234');
+    expect(masked.memberNumber).toBeNull();
+  });
+
+  it('gives the same label as maskedShareholderName', () => {
+    expect(maskShareholderPII(shareholder).firstName).toBe(
+      maskedShareholderName(shareholder.memberNumber, shareholder.id),
+    );
+  });
+});
+
+describe('maskShareholderPII bank, identity and linked data', () => {
+  it('masks bank details, birth date, national id, the login email and beneficial owners', () => {
+    const masked = maskShareholderPII({
+      id: 'sh-abcd1234',
+      memberNumber: 3,
+      firstName: 'Jan',
+      lastName: 'Peeters',
+      email: 'jan@example.be',
+      bankIban: 'BE68539007547034',
+      bankBic: 'GEBABEBB',
+      birthDate: new Date('1980-01-01'),
+      nationalId: '80.01.01-123.45',
+      street: 'Kerkstraat',
+      houseNumber: '1',
+      user: { id: 'user-1', email: 'jan@example.be' },
+      beneficialOwners: [
+        {
+          id: 'bo-1',
+          firstName: 'Piet',
+          lastName: 'Peeters',
+          nationalId: '70.01.01-123.45',
+          ownershipPercentage: 50,
+        },
+      ],
+    });
+    expect(masked).toMatchObject({
+      bankIban: '***',
+      bankBic: '***',
+      birthDate: '***',
+      nationalId: '***',
+      street: '***',
+      houseNumber: '***',
+      user: { id: 'user-1', email: '***' },
+      beneficialOwners: [
+        {
+          id: 'bo-1',
+          firstName: '***',
+          lastName: '***',
+          nationalId: '***',
+          ownershipPercentage: 50,
+        },
+      ],
+    });
+    expect(JSON.stringify(masked)).not.toMatch(/Jan|Piet|Peeters|BE68|GEBA|example\.be|80\.01/);
+  });
+
+  it('adds no keys a narrow select did not have, and keeps empty values null', () => {
+    const masked = maskShareholderPII({ id: 'sh-1', firstName: 'Jan', bankIban: null });
+    expect(masked.bankIban).toBeNull();
+    expect('bankBic' in masked).toBe(false);
+    expect('user' in masked).toBe(false);
+    expect('beneficialOwners' in masked).toBe(false);
+  });
+});
+
+describe('registration, payment and bank transaction masks', () => {
+  const shareholder = {
+    id: 'sh-abcd1234',
+    memberNumber: 9,
+    type: 'INDIVIDUAL',
+    firstName: 'Jan',
+    lastName: 'Peeters',
+    companyName: null,
+  };
+
+  it('maskRegistrationListPII masks each item and keeps the page fields, ids and amounts', () => {
+    const masked = maskRegistrationListPII({
+      items: [{ id: 'reg-1', totalAmount: 30, ogmCode: '+++090/0000/00101+++', shareholder }],
+      total: 1,
+      page: 1,
+    });
+    expect(masked).toMatchObject({
+      total: 1,
+      page: 1,
+      items: [
+        {
+          id: 'reg-1',
+          totalAmount: 30,
+          ogmCode: '+++090/0000/00101+++',
+          shareholder: { id: 'sh-abcd1234', firstName: 'Aandeelhouder #9', lastName: '' },
+        },
+      ],
+    });
+  });
+
+  it('maskPaymentPII masks the shareholder of the payment registration', () => {
+    const masked = maskPaymentPII({
+      id: 'pay-1',
+      amount: 30,
+      registration: { ogmCode: 'x', shareholder },
+    });
+    expect(masked.registration.shareholder.firstName).toBe('Aandeelhouder #9');
+    expect(maskPaymentPII({ id: 'pay-2', registration: null })).toEqual({
+      id: 'pay-2',
+      registration: null,
+    });
+  });
+
+  it('maskBankTransactionPII hides the counterparty and matched member names, keeps the reference and amount', () => {
+    const masked = maskBankTransactionPII({
+      id: 'tx-1',
+      amount: 30,
+      counterparty: 'JAN PEETERS',
+      referenceText: '+++090/0000/00101+++',
+      ogmCode: '+++090/0000/00101+++',
+      matchedPayment: {
+        id: 'pay-1',
+        registration: { id: 'reg-1', shareholder },
+        chargeCard: { label: 'Auto', shareholder },
+      },
+    });
+    expect(masked).toMatchObject({
+      id: 'tx-1',
+      amount: 30,
+      counterparty: '***',
+      referenceText: '+++090/0000/00101+++',
+      matchedPayment: {
+        id: 'pay-1',
+        registration: { id: 'reg-1', shareholder: { firstName: 'Aandeelhouder #9' } },
+        chargeCard: { label: 'Auto', shareholder: { firstName: 'Aandeelhouder #9' } },
+      },
+    });
+    expect(JSON.stringify(masked)).not.toMatch(/Jan|Peeters|JAN PEETERS/);
+  });
+
+  it('maskBankTransactionPII masks free reference text without a structured reference', () => {
+    const masked = maskBankTransactionPII({
+      id: 'tx-3',
+      counterparty: 'JAN PEETERS',
+      referenceText: 'aandelen voor Jan Peeters',
+      ogmCode: null,
+      matchedPayment: null,
+    });
+    expect(masked.referenceText).toBe('***');
+    expect(JSON.stringify(masked)).not.toMatch(/Jan|Peeters/);
+  });
+
+  it('maskBankTransactionPII keeps an empty counterparty and an unmatched line as they are', () => {
+    const line = { id: 'tx-2', counterparty: null, referenceText: null, matchedPayment: null };
+    expect(maskBankTransactionPII(line)).toEqual(line);
   });
 });

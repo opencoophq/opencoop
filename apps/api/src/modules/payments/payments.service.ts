@@ -124,7 +124,13 @@ export class PaymentsService {
             totalAmount: true,
             status: true,
             shareholder: {
-              select: { firstName: true, lastName: true, companyName: true },
+              select: {
+                id: true,
+                memberNumber: true,
+                firstName: true,
+                lastName: true,
+                companyName: true,
+              },
             },
           },
         },
