@@ -211,7 +211,7 @@ MCP: `update_coop_settings` accepts the five settings (same `409` rules, same pe
 | Method | Route (under `admin/coops/:coopId/meetings`) | Returns                                                                                                   |
 | ------ | -------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
 | GET    | `:id/voting-weights`                         | Preview for the meeting: settings, record day, `D`, `L`, rows for present, represented, and proxy holders |
-| GET    | `:id/resolutions/:resId/votes`               | Votes of one resolution: choice, raw, eligible, capped, reasons, proxy holder                             |
+| GET    | `:id/resolutions/:resId/votes`               | Weights of one resolution per member: raw, eligible, capped, reasons, proxy. No choice                    |
 
 Both use the meeting routes' existing guards and permission. Both return `404` for a
 meeting or resolution of another coop.
@@ -219,9 +219,24 @@ meeting or resolution of another coop.
 `GET :id/resolutions/:resId/votes` returns rows only for a resolution that was counted under
 the rules (it has a `votingRules` snapshot). For any other resolution it returns
 `{ rules: null, votes: [] }`. Before this feature no route returned individual votes, so
-with the rules off nobody can read back who voted what. With the rules on, an admin with
-`canManageMeetings` can (open question 13). `GET :id` returns the new `Resolution` and `Meeting`
-fields as they are.
+with the rules off nobody can read back who voted what.
+
+**Weights only** (decision of Emiel, 30/11/2026, answers open question 13). With the rules on,
+the route lists per member the raw, counted, and capped weight, the reasons, and whether the
+vote came through a proxy. It never returns the member's choice. Rows are sorted by name, not
+by cast time, and carry no vote id (a cuid holds its creation time), so the order gives no
+hint of a choice. The totals per choice, before and after the cap, are on the resolution
+(`votesFor/Against/Abstain`, `cappedVotesFor/Against/Abstain`). The voting page shows them
+above the list; the list itself has no choice column. The minutes print only the totals. No
+MCP tool and no export returns a choice per member. `voting-rules.db.spec.ts` proves the row
+shape and the order. `GET :id` returns the new `Resolution` and `Meeting` fields as they are.
+
+Residual risk: a member's weight and the totals per choice can still give a vote away when
+few members vote (for example one vote AGAINST equal to one member's capped weight). The
+list does not prevent that inference.
+An admin who may record votes can also probe an open resolution: record one member again
+with another choice and read how the totals move. Only someone with `canManageMeetings` can
+do that; this build does not block it.
 
 Response shapes are in `packages/shared/src/types.ts` (`VotingWeightsPreviewDto`,
 `ResolutionVoteRowDto`).
@@ -251,7 +266,8 @@ is open question Q12 of #293 and question 6 below.
 ## 8. PII
 
 The new routes return names the same way the attendance route does. No new log line writes
-a name or a choice. Sentry scrubbing is unchanged; the new fields hold numbers and codes.
+a name or a choice, and no response returns a choice per member (§5). Sentry scrubbing is
+unchanged; the new fields hold numbers and codes.
 
 ## 9. Open questions for Wouter and the board
 
@@ -294,7 +310,6 @@ conclusion.
     Accept with documentation, round capped weights to whole votes, or forbid secret
     ballots when the cap binds? For a secret round, the factor must be fixed at round open,
     so "cast or held" (item 3) needs a separate answer there.
-13. **Reading votes back.** With the rules on, the votes route shows each member's choice
-    next to the weights, to every admin with `canManageMeetings`. The admin flow records
-    votes on name, but no screen showed them again before. Keep the choice in that list, or
-    show weights only?
+13. **Reading votes back.** Decided by Emiel (30/11/2026): weights only. The votes route
+    and the voting page show raw and capped weights per member and the totals per choice,
+    never a member's choice (§5).

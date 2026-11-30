@@ -419,13 +419,15 @@ export interface VotingWeightsPreviewDto {
   rows: VotingWeightRowDto[];
 }
 
-/** GET admin/coops/:coopId/meetings/:id/resolutions/:resId/votes — one row per vote. */
+/**
+ * GET admin/coops/:coopId/meetings/:id/resolutions/:resId/votes — one row per vote, sorted by
+ * name. Weights only: a row never carries the member's choice (decision 30/11/2026). The
+ * totals per choice are on the resolution.
+ */
 export interface ResolutionVoteRowDto {
-  voteId: string;
   shareholderId: string;
   name: string;
   memberNumber?: string | null;
-  choice: VoteChoice;
   castViaProxyId?: string | null;
   /** Counted weight before the cap (after art. 6:41 suspension when that is on). */
   weight: number;

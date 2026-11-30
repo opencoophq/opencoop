@@ -163,7 +163,6 @@ export function ResolutionVotesList({
   refreshKey,
 }: ResolutionVotesListProps) {
   const t = useTranslations('meetings.votingRules');
-  const tv = useTranslations('meetings.voting');
   const fmt = useVoteNumber();
   const [open, setOpen] = useState(false);
   const [data, setData] = useState<ResolutionVotesDto | null>(null);
@@ -208,10 +207,11 @@ export function ResolutionVotesList({
         ) : (
           <ChevronRight className="h-4 w-4 mr-1" />
         )}
-        {t('votesAndWeights')}
+        {t('weightsPerMember')}
       </Button>
       {open && (
-        <div className="mt-2">
+        <div className="mt-2 space-y-2">
+          <p className="text-xs text-muted-foreground">{t('weightsOnlyHelp')}</p>
           {loading && !data ? (
             <p className="text-sm text-muted-foreground">…</p>
           ) : failed ? (
@@ -224,7 +224,6 @@ export function ResolutionVotesList({
                 <thead>
                   <tr className="border-b text-left text-muted-foreground">
                     <th className="py-2 pr-3 font-medium">{t('columns.shareholder')}</th>
-                    <th className="py-2 pr-3 font-medium">{t('columns.choice')}</th>
                     <th className="py-2 pr-3 font-medium text-right">{t('columns.raw')}</th>
                     <th className="py-2 pr-3 font-medium text-right">{t('columns.counted')}</th>
                     <th className="py-2 pr-3 font-medium text-right">{t('columns.capped')}</th>
@@ -233,7 +232,7 @@ export function ResolutionVotesList({
                 </thead>
                 <tbody>
                   {votes.map((v) => (
-                    <tr key={v.voteId} className="border-b last:border-0 align-top">
+                    <tr key={v.shareholderId} className="border-b last:border-0 align-top">
                       <td className="py-2 pr-3">
                         <div className="font-medium">{v.name}</div>
                         {v.memberNumber && (
@@ -243,15 +242,6 @@ export function ResolutionVotesList({
                           <Badge variant="outline" className="mt-1">
                             {t('viaProxy')}
                           </Badge>
-                        )}
-                      </td>
-                      <td className="py-2 pr-3">
-                        {tv(
-                          v.choice === 'FOR'
-                            ? 'for'
-                            : v.choice === 'AGAINST'
-                              ? 'against'
-                              : 'abstain',
                         )}
                       </td>
                       <td className="py-2 pr-3 text-right tabular-nums">{fmt(v.rawWeight)}</td>

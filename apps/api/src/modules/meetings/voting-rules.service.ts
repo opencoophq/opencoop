@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma, VotingWeight } from '@opencoop/database';
 import type {
+  ResolutionVoteRowDto,
   ResolutionVotesDto,
   VoteWeightReason,
   VotingRulesSnapshotDto,
@@ -307,9 +308,13 @@ export class VotingRulesService {
 
   /**
    * GET :id/resolutions/:resId/votes. 404 when the meeting or resolution is not in this coop.
-   * Returns votes only for a resolution counted under the rules (it has a snapshot). A
+   * Returns rows only for a resolution counted under the rules (it has a snapshot). A
    * resolution counted without them returns no rows: no route read individual votes back
    * before this feature, and with the rules off that stays so.
+   *
+   * Weights only (decision 30/11/2026): a row never says how the member voted. It carries no
+   * choice and no vote id, and rows are sorted by name, not by cast time, so neither the
+   * order nor a time-based id hints at a choice. The totals per choice are on the resolution.
    */
   async resolutionVotes(
     coopId: string,
@@ -324,9 +329,7 @@ export class VotingRulesService {
         votes: {
           where: { shareholder: { coopId } },
           select: {
-            id: true,
             shareholderId: true,
-            choice: true,
             castViaProxyId: true,
             weight: true,
             rawWeight: true,
@@ -334,7 +337,6 @@ export class VotingRulesService {
             weightReasons: true,
             shareholder: { select: NAME_SELECT },
           },
-          orderBy: [{ castAt: 'asc' }, { id: 'asc' }],
         },
       },
     });
@@ -343,22 +345,21 @@ export class VotingRulesService {
     const rules = (resolution.votingRules as unknown as VotingRulesSnapshotDto | null) ?? null;
     if (!rules) return { resolutionId: resolution.id, rules: null, votes: [] };
 
-    return {
-      resolutionId: resolution.id,
-      rules,
-      votes: resolution.votes.map((v) => ({
-        voteId: v.id,
+    const votes: ResolutionVoteRowDto[] = resolution.votes
+      .map((v) => ({
         shareholderId: v.shareholderId,
         name: displayName(v.shareholder),
         memberNumber: memberNumberOf(v.shareholder),
-        choice: v.choice,
         castViaProxyId: v.castViaProxyId,
         weight: v.weight,
         rawWeight: v.rawWeight,
         cappedWeight: v.cappedWeight === null ? null : Number(v.cappedWeight.toString()),
         reasons: v.weightReasons,
-      })),
-    };
+      }))
+      .sort(
+        (a, b) => a.name.localeCompare(b.name) || a.shareholderId.localeCompare(b.shareholderId),
+      );
+    return { resolutionId: resolution.id, rules, votes };
   }
 
   private async findMeeting(coopId: string, meetingId: string): Promise<VotingRulesMeeting> {

@@ -128,8 +128,13 @@ describeDb('VotingRulesService (database)', () => {
       })
     ).id;
     const clsB = (await createTestShareClass(prisma, coopB)).id;
-    for (const key of ['a1', 'a2', 'a3', 'a4', 'a5', 'a6']) {
-      a[key] = (await createTestShareholder(prisma, coopA)).id;
+    // Last names run against the cast order (a1 casts first, sorts last), so a test can
+    // tell a list sorted by name from one sorted by cast time.
+    const lastNames = { a1: 'Fa', a2: 'Ea', a3: 'Da', a4: 'Ca', a5: 'Ba', a6: 'Aa' };
+    for (const [key, lastName] of Object.entries(lastNames)) {
+      const { id } = await createTestShareholder(prisma, coopA);
+      await prisma.shareholder.update({ where: { id }, data: { lastName } });
+      a[key] = id;
     }
     b1 = (await createTestShareholder(prisma, coopB)).id;
 
@@ -235,6 +240,24 @@ describeDb('VotingRulesService (database)', () => {
     });
 
     const result = await rules.resolutionVotes(coopA, meetingA, resA);
+    // Weights only (decision 30/11/2026): no row says how a member voted.
+    for (const row of result.votes) {
+      expect(Object.keys(row).sort()).toEqual(
+        [
+          'castViaProxyId',
+          'cappedWeight',
+          'memberNumber',
+          'name',
+          'rawWeight',
+          'reasons',
+          'shareholderId',
+          'weight',
+        ].sort(),
+      );
+    }
+    expect(JSON.stringify(result)).not.toMatch(/FOR|AGAINST|ABSTAIN/);
+    // Sorted by name, not by cast time, so the order gives no hint of a choice.
+    expect(result.votes.map((v) => v.shareholderId)).toEqual([a.a6, a.a5, a.a4, a.a3, a.a2, a.a1]);
     const byId = new Map(result.votes.map((v) => [v.shareholderId, v]));
     expect(byId.has(b1)).toBe(false);
     expect(byId.get(a.a1)).toMatchObject({ weight: 30, rawWeight: 30, cappedWeight: 13.5 });
