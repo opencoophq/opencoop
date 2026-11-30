@@ -78,8 +78,9 @@ export function maskPaymentPII<T extends { registration?: { shareholder?: unknow
 /**
  * A bank statement line: the counterparty is the payer's name from the bank;
  * the matched payment names a member through its registration or charge card.
- * The reference text stays when the import found a structured (OGM) reference
- * in it (`ogmCode`); free text without one can name a person and is masked.
+ * The reference text can hold free text that names a person. When the import
+ * found a structured (OGM) reference in it (`ogmCode`), only that reference is
+ * shown; otherwise the text is masked.
  */
 export function maskBankTransactionPII<
   T extends {
@@ -96,7 +97,7 @@ export function maskBankTransactionPII<
   return {
     ...transaction,
     ...(transaction.counterparty ? { counterparty: '***' } : {}),
-    ...(transaction.referenceText && !transaction.ogmCode ? { referenceText: '***' } : {}),
+    ...(transaction.referenceText ? { referenceText: transaction.ogmCode || '***' } : {}),
     ...(payment
       ? {
           matchedPayment: {

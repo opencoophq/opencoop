@@ -260,6 +260,17 @@ describe('registration, payment and bank transaction masks', () => {
     expect(JSON.stringify(masked)).not.toMatch(/Jan|Peeters|JAN PEETERS/);
   });
 
+  it('maskBankTransactionPII shows only the OGM of a reference that also holds free text', () => {
+    const masked = maskBankTransactionPII({
+      id: 'tx-4',
+      counterparty: null,
+      referenceText: '+++090/0000/00101+++ aandelen Jan Peeters',
+      ogmCode: '+++090/0000/00101+++',
+      matchedPayment: null,
+    });
+    expect(masked.referenceText).toBe('+++090/0000/00101+++');
+  });
+
   it('maskBankTransactionPII masks free reference text without a structured reference', () => {
     const masked = maskBankTransactionPII({
       id: 'tx-3',

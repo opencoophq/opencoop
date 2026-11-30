@@ -19,8 +19,8 @@ dividend summary show `***`, not the label below.
   national number: `***`, or `null` when empty. The shareholder's login email
   (`user.email`) and the beneficial owners' names and national numbers too.
 - Bank statement lines: the payer's name (`counterparty`) becomes `***`. The
-  reference text stays when the import found a structured (OGM) reference in
-  it (`ogmCode` is set); free text without one becomes `***`.
+  reference text becomes the structured (OGM) reference the import found in it
+  (`ogmCode`), or `***` when there is none: free text can name a person.
 - VAT number: `***` (for a Belgian company it is the KBO number).
 
 ## REST endpoints that mask without `canViewPII`
@@ -79,7 +79,8 @@ looked up within the coop.
   has an open payment.
 - MCP `list_bank_transactions` searches `counterparty` and the reference text
   on real values: the same existence test as above.
-- The shareholder edit form loads the masked values. Saving it without
+- The shareholder edit form loads the masked values. A caller without
+  `canViewPII` can still write personal fields (writing is not viewing). Saving it without
   `canViewPII` fails on the `***` email, so no masked value is written; the
   form should be read-only for such an admin.
 - MCP `get_payment_details` masks every `iban` key, so without `canViewPII` it
