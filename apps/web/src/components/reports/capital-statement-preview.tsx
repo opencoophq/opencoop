@@ -144,8 +144,13 @@ export function CapitalStatementPreview() {
           <CopyTableButton tableRef={tableRef} />
           <ExportButtons
             reportType="capital-statement"
-            // The register-based PDF is translated; the legacy request stays as it was.
-            params={data?.register ? { from, to, locale: language } : { from, to }}
+            // The register-based PDF and the register-not-initialised notice are translated;
+            // the plain legacy request stays as it was.
+            params={
+              data?.register || data?.registerNotInitialised
+                ? { from, to, locale: language }
+                : { from, to }
+            }
             disabled={!data}
             pdfSupported
           />

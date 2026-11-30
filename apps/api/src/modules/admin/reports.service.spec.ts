@@ -1,7 +1,16 @@
 jest.mock('@react-pdf/renderer', () => ({ renderToBuffer: jest.fn() }));
+// The notice text is the template package's constant; the template spec checks that the
+// built package exports exactly these strings.
+const NOTICE = {
+  nl: 'Aandelenregister niet geïnitialiseerd: deze cijfers komen uit de betalingen, niet uit het aandelenregister.',
+  fr: 'Registre des parts non initialisé : ces chiffres proviennent des paiements, pas du registre des parts.',
+  de: 'Anteilsregister nicht initialisiert: Diese Zahlen stammen aus den Zahlungen, nicht aus dem Anteilsregister.',
+  en: 'Share register not initialised: these figures come from the payments, not from the share register.',
+};
 jest.mock('@opencoop/pdf-templates', () => ({
   CapitalStatementReport: 'CapitalStatementReport',
   ShareholderRegisterReport: () => null,
+  REGISTER_NOT_INITIALISED_TEXT: NOTICE,
 }));
 
 import { ConflictException } from '@nestjs/common';
@@ -986,6 +995,95 @@ describe('ReportsService capital statement with the capital export', () => {
       true,
     );
     expect(renderToBuffer.mock.calls[0][0].props.register).toBeUndefined();
+    expect(renderToBuffer.mock.calls[0][0].props.registerNotInitialised).toBeUndefined();
+  });
+
+  it('PDF, flag on: no register-not-initialised notice', async () => {
+    const { renderToBuffer } = jest.requireMock('@react-pdf/renderer');
+    renderToBuffer.mockClear();
+    jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    const { service } = build('on');
+    await service.generatePdf(
+      'coop-1',
+      'capital-statement',
+      { from: '2024-01-01', to: '2024-12-31' },
+      true,
+    );
+    expect(renderToBuffer.mock.calls[0][0].props.registerNotInitialised).toBeUndefined();
+  });
+
+  it('PDF, register not initialised: the notice flag, no register section', async () => {
+    const { renderToBuffer } = jest.requireMock('@react-pdf/renderer');
+    renderToBuffer.mockClear();
+    jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    const { service } = build('not-initialised');
+    await service.generatePdf(
+      'coop-1',
+      'capital-statement',
+      { from: '2024-01-01', to: '2024-12-31', locale: 'de' },
+      true,
+    );
+    const props = renderToBuffer.mock.calls[0][0].props;
+    expect(props.registerNotInitialised).toBe(true);
+    expect(props.register).toBeUndefined();
+    expect(props.locale).toBe('de');
+  });
+
+  const CSV_HEADER = 'Date,Type,Shareholder,Share Class,Quantity,Amount';
+  const csvField = (text: string) => `"${text.replace(/"/g, '""')}"`;
+
+  it.each(['on', 'off'] as const)('CSV, flag %s: six columns, no notice', async (state) => {
+    const { service } = build(state);
+    const { csv } = await service.exportReport(
+      'coop-1',
+      'capital-statement',
+      { from: '2024-01-01', to: '2024-12-31', locale: 'fr' },
+      true,
+    );
+    const lines = csv.split('\n');
+    expect(lines[0]).toBe(CSV_HEADER);
+    expect(lines.length).toBeGreaterThan(1);
+    expect(csv).not.toMatch(/Notice|Registre des parts|Aandelenregister/);
+  });
+
+  it('CSV, register not initialised: a Notice column in the request language', async () => {
+    const { service } = build('not-initialised');
+    const { csv } = await service.exportReport(
+      'coop-1',
+      'capital-statement',
+      { from: '2024-01-01', to: '2024-12-31', locale: 'fr' },
+      true,
+    );
+    const [header, ...rows] = csv.split('\n');
+    expect(header).toBe(`${CSV_HEADER},Notice`);
+    expect(rows).toHaveLength(1);
+    for (const row of rows) expect(row.endsWith(`,${csvField(NOTICE.fr)}`)).toBe(true);
+    expect(rows[0]).toBe(`2024-05-01,BUY,Mia Oud,Gewoon,2,50.00,${csvField(NOTICE.fr)}`);
+  });
+
+  it('CSV, register not initialised, no locale: the Dutch notice', async () => {
+    const { service } = build('not-initialised');
+    const { csv } = await service.exportReport(
+      'coop-1',
+      'capital-statement',
+      { from: '2024-01-01', to: '2024-12-31' },
+      true,
+    );
+    const [header, ...rows] = csv.split('\n');
+    expect(header).toBe(`${CSV_HEADER},Notice`);
+    expect(rows).toHaveLength(1);
+    for (const row of rows) expect(row.endsWith(`,${csvField(NOTICE.nl)}`)).toBe(true);
+  });
+
+  it('CSV, register not initialised, unknown locale: the English notice', async () => {
+    const { service } = build('not-initialised');
+    const { csv } = await service.exportReport(
+      'coop-1',
+      'capital-statement',
+      { from: '2024-01-01', to: '2024-12-31', locale: 'es' },
+      true,
+    );
+    expect(csv.split('\n')[1].endsWith(`,${csvField(NOTICE.en)}`)).toBe(true);
   });
 
   it('XLSX: only capital-export', async () => {

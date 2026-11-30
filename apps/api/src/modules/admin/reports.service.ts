@@ -10,6 +10,7 @@ import {
   ShareholderRegisterReport,
   CapitalStatementReport,
   ProjectInvestmentReport,
+  REGISTER_NOT_INITIALISED_TEXT,
 } from '@opencoop/pdf-templates';
 import { Prisma } from '@opencoop/database';
 import React from 'react';
@@ -1083,6 +1084,12 @@ export class ReportsService {
           String(m.quantity),
           m.amount.toFixed(2),
         ]);
+        // Register not initialised: the notice goes in a last column, so the header stays row 1.
+        if (data.registerNotInitialised) {
+          const notice = registerNotInitialisedText(params.locale || 'nl');
+          headers.push('Notice');
+          rows.forEach((row) => row.push(notice));
+        }
         return { data, csv: this.generateCsv(headers, rows) };
       }
 
@@ -1311,6 +1318,7 @@ export class ReportsService {
             reconciled: data.register.reconciled,
             classes: data.register.classes,
           },
+          registerNotInitialised: data.registerNotInitialised,
         });
         break;
       }
@@ -1362,4 +1370,11 @@ function registerDayOf(date: string): Date {
   } catch {
     throw new BadRequestException('date must be a valid day in the form YYYY-MM-DD');
   }
+}
+
+/** The register-not-initialised notice in nl, fr or de; any other locale gets English. */
+function registerNotInitialisedText(locale: string): string {
+  return locale === 'nl' || locale === 'fr' || locale === 'de'
+    ? REGISTER_NOT_INITIALISED_TEXT[locale]
+    : REGISTER_NOT_INITIALISED_TEXT.en;
 }

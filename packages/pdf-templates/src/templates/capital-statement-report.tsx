@@ -124,6 +124,17 @@ const styles = StyleSheet.create({
     padding: 6,
     marginBottom: 8,
   },
+  noticeBox: {
+    backgroundColor: '#fef3c7',
+    border: '1 solid #b45309',
+    padding: 8,
+    marginBottom: 16,
+  },
+  noticeText: {
+    fontSize: 10,
+    fontFamily: 'Helvetica-Bold',
+    color: '#78350f',
+  },
   classTitle: { fontSize: 10, fontFamily: 'Helvetica-Bold', marginTop: 6, marginBottom: 2 },
   recColLabel: { width: '22%' },
   recColNum: { width: '13%', textAlign: 'right' },
@@ -165,6 +176,17 @@ export interface CapitalStatementRegisterSection {
 }
 
 type Lang = 'nl' | 'en' | 'fr' | 'de';
+
+/**
+ * Notice for a coop whose capital export is on but whose register is not initialised: the
+ * figures come from the payments. The API's capital-statement CSV uses the same text.
+ */
+export const REGISTER_NOT_INITIALISED_TEXT = {
+  nl: 'Aandelenregister niet geïnitialiseerd: deze cijfers komen uit de betalingen, niet uit het aandelenregister.',
+  fr: 'Registre des parts non initialisé : ces chiffres proviennent des paiements, pas du registre des parts.',
+  de: 'Anteilsregister nicht initialisiert: Diese Zahlen stammen aus den Zahlungen, nicht aus dem Anteilsregister.',
+  en: 'Share register not initialised: these figures come from the payments, not from the share register.',
+} as const;
 
 const REGISTER_TEXT: Record<
   Lang,
@@ -406,6 +428,8 @@ export interface CapitalStatementReportProps {
   locale?: string;
   /** Present when the capital export is on: register-based types and reconciliation. */
   register?: CapitalStatementRegisterSection;
+  /** Capital export on, register not initialised: the figures are legacy ones; show a notice. */
+  registerNotInitialised?: boolean;
 }
 
 export const CapitalStatementReport: React.FC<CapitalStatementReportProps> = ({
@@ -418,6 +442,7 @@ export const CapitalStatementReport: React.FC<CapitalStatementReportProps> = ({
   capitalTimeline,
   locale = 'nl',
   register,
+  registerNotInitialised,
 }) => {
   const lang: Lang = locale === 'nl' || locale === 'fr' || locale === 'de' ? locale : 'en';
   const rt = REGISTER_TEXT[lang];
@@ -519,6 +544,12 @@ export const CapitalStatementReport: React.FC<CapitalStatementReportProps> = ({
             {t.period}: {fromDate} - {toDate}
           </Text>
         </View>
+
+        {registerNotInitialised && (
+          <View wrap={false} style={styles.noticeBox}>
+            <Text style={styles.noticeText}>{REGISTER_NOT_INITIALISED_TEXT[lang]}</Text>
+          </View>
+        )}
 
         <View style={styles.section}>
           <View style={styles.balanceBox}>
