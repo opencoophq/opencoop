@@ -72,15 +72,9 @@ describe('meeting time round trip', () => {
   });
 
   it('rejects a time that does not exist on a daylight-saving day', () => {
-    const tz = process.env.TZ;
-    process.env.TZ = 'Europe/Brussels';
-    try {
-      // Belgian clocks jump from 02:00 to 03:00 on 29/03/2026.
-      expect(parseDateTime('29/03/2026', '02:30')).toBeNull();
-      expect(parseDateTime('29/03/2026', '03:00')?.getHours()).toBe(3);
-    } finally {
-      if (tz === undefined) delete process.env.TZ;
-      else process.env.TZ = tz;
-    }
+    // jest.global-setup.js runs the tests in Europe/Brussels, where clocks
+    // jump from 02:00 to 03:00 on 29/03/2026.
+    expect(parseDateTime('29/03/2026', '02:30')).toBeNull();
+    expect(parseDateTime('29/03/2026', '03:00')?.getHours()).toBe(3);
   });
 });
