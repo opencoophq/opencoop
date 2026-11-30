@@ -43,6 +43,8 @@ endpoints known to mask, not every endpoint that returns names.
 | `GET payments/unlinked`                                                                                   | `registration.shareholder` name                                                     |
 | `GET bank-transactions`, `GET bank-transactions/unmatched`                                                | `counterparty`, matched member name (registration or charge card)                   |
 | `POST registrations/:id/resend-payment-email`                                                             | `sentTo`                                                                            |
+| `GET reports/shareholder-register`, `.../csv`, `.../pdf`                                                  | `name` and `email` of each row                                                      |
+| `GET register`, `GET register/entries` (formal register)                                                  | `members[].name`, `shareholder.name`, `counterparty.name`                           |
 
 The capital statement and dividend summary mask inside `ReportsService`
 (the `canViewPII` argument), so the JSON, CSV and PDF use one code path.
@@ -86,6 +88,23 @@ and its REST response and `GET shareholders/:id/household/search-users` are
 not masked. `POST shareholders/:id/household/emancipate` returns its claim
 token to the admin.
 
+## Formal register (`formalRegisterEnabled`)
+
+The shareholder register report and the register reads mask in the service
+(`ReportsService.getShareholderRegister`, `RegisterService.people`), so the
+JSON, CSV and PDF report use one code path. MCP `get_shareholder_register`
+passes `ctx.canViewPII` to the same method.
+
+The PDF register extract (`GET register/extract`) is not masked. By law
+(WVV art. 6:25) an extract names the member and their residence, and a masked
+extract would carry a fingerprint for a document that is not the register.
+The route requires `canViewPII` on top of `canViewShareholderRegister`
+(`@RequirePermission`), so an admin without it gets `403` and no extract is
+logged. `PermissionGuard` needs an explicit `true` here, so a role that
+predates `canViewPII` sees names on the register screens but cannot print an extract.
+`GET register/extracts/verify` and `GET register/reconciliation` return ids
+and figures only.
+
 ## Routes checked, nothing to mask
 
 These return no names, emails or IBANs: `PUT registrations/:id/approve`,
@@ -99,8 +118,6 @@ looked up within the coop.
 
 ## Not covered here
 
-- `reports/shareholder-register` has its own permission
-  (`canViewShareholderRegister`) and shows names to whoever holds it.
 - `GET payments/unlinked?search=` still searches on real names. An admin
   without `canViewPII` cannot read a name back, but can test whether a name
   has an open payment.

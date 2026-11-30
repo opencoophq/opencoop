@@ -48,6 +48,7 @@ describe('RegistrationsService.getPaymentDetails and canViewPII', () => {
       {} as any,
       {} as any,
       {} as any,
+      {} as any,
     );
     return { service, prisma };
   }

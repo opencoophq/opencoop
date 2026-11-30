@@ -109,7 +109,7 @@ describe('ReportsService member names and canViewPII', () => {
         }),
       },
     };
-    const service = new ReportsService(prisma as any);
+    const service = new ReportsService(prisma as any, {} as any);
     // Opening balance and timeline are raw SQL; they hold no names.
     jest.spyOn(service as any, 'computeCapitalAtDate').mockResolvedValue(0);
     jest.spyOn(service as any, 'computeCapitalTimelineByProject').mockResolvedValue([]);
@@ -272,7 +272,7 @@ describe('ReportsService member names and canViewPII', () => {
             ]),
         },
       };
-      return { service: new ReportsService(prisma as any), prisma };
+      return { service: new ReportsService(prisma as any, {} as any), prisma };
     }
 
     it('returns names and emails to an admin with canViewPII', async () => {

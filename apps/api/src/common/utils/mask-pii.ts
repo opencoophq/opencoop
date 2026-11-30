@@ -2,8 +2,10 @@ export function maskShareholderPII(shareholder: any) {
   // The list renders a name as `companyName || `${firstName} ${lastName}``, so all
   // three must be masked. Use a stable, non-identifying label so a coop admin
   // without canViewPII still sees a consistent placeholder per row.
-  // Label by the member number (the `memberNumber` column), as maskedShareholderName does.
-  const maskedName = `Aandeelhouder #${shareholder.memberNumber || shareholder.id?.slice(-4) || '****'}`;
+  // Label by the member number, as maskedShareholderName does. A shareholder record
+  // calls it `memberNumber`; report rows (register, charge cards) `shareholderNumber`.
+  const memberNumber = shareholder.memberNumber || shareholder.shareholderNumber;
+  const maskedName = `Aandeelhouder #${memberNumber || shareholder.id?.slice(-4) || '****'}`;
   return {
     ...shareholder,
     name: maskedName,
