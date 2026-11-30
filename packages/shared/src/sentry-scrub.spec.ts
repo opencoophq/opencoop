@@ -111,6 +111,39 @@ describe('scrubValue', () => {
   });
 });
 
+describe('scrubValue SEPA payout file keys', () => {
+  it('masks the personal fields of a pain.001 transaction and of an excluded member', () => {
+    const out = scrubValue({
+      endToEndId: 'DIV2025-12',
+      amountCents: 1234,
+      creditorName: 'Jana Voorbeeld',
+      creditor_name: 'Jana Voorbeeld',
+      debtorName: 'Fictieve Coop CV',
+      iban: 'NL91ABNA0417164300',
+      bic: 'ABNANL2A',
+      bankIban: 'nl91abna0417164300',
+      bankBic: 'abnanl2a',
+      debtor: { name: 'Fictieve Coop CV', iban: 'BE68539007547034', bic: null },
+      excluded: [{ shareholderId: 'sh-1', memberNumber: 12, name: 'Jana Voorbeeld' }],
+    }) as Record<string, unknown>;
+    for (const key of [
+      'creditorName',
+      'creditor_name',
+      'debtorName',
+      'iban',
+      'bic',
+      'bankIban',
+      'bankBic',
+    ]) {
+      expect(out[key]).toBe(FILTERED);
+    }
+    expect(out.debtor).toEqual({ name: FILTERED, iban: FILTERED, bic: null });
+    expect(out.excluded).toEqual([{ shareholderId: 'sh-1', memberNumber: 12, name: FILTERED }]);
+    expect(out.endToEndId).toBe('DIV2025-12');
+    expect(out.amountCents).toBe(1234);
+  });
+});
+
 describe('scrubValue share register keys', () => {
   it('masks the personal fields of register entries and extracts', () => {
     const out = scrubValue({
