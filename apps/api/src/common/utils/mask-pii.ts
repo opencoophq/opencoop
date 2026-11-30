@@ -1,8 +1,19 @@
+/**
+ * The stable, non-identifying label that replaces a member's name for an admin
+ * without canViewPII: the member number, else the last 4 characters of the id.
+ */
+export function maskedShareholderName(shareholder: {
+  id?: string | null;
+  shareholderNumber?: number | null;
+}): string {
+  return `Aandeelhouder #${shareholder.shareholderNumber || shareholder.id?.slice(-4) || '****'}`;
+}
+
 export function maskShareholderPII(shareholder: any) {
   // The list renders a name as `companyName || `${firstName} ${lastName}``, so all
   // three must be masked. Use a stable, non-identifying label so a coop admin
   // without canViewPII still sees a consistent placeholder per row.
-  const maskedName = `Aandeelhouder #${shareholder.shareholderNumber || shareholder.id?.slice(-4) || '****'}`;
+  const maskedName = maskedShareholderName(shareholder);
   return {
     ...shareholder,
     name: maskedName,
@@ -48,7 +59,27 @@ export function maskShareholderRowPII<
 >(row: T): T {
   return {
     ...row,
-    shareholderName: `Aandeelhouder #${row.shareholderNumber || row.shareholderId.slice(-4)}`,
+    shareholderName: maskedShareholderName({
+      id: row.shareholderId,
+      shareholderNumber: row.shareholderNumber,
+    }),
     shareholderEmail: row.shareholderEmail ? '***' : null,
+  };
+}
+
+/**
+ * Masks the dividend period detail (GET dividends/:id, and the calculate and
+ * mark-paid responses, which return the same object) for an admin without
+ * canViewPII. Amounts, share counts and shareholder ids stay.
+ */
+export function maskDividendPeriodPII<T extends { payouts: Array<{ shareholder: any }> }>(
+  period: T,
+): T {
+  return {
+    ...period,
+    payouts: period.payouts.map((payout) => ({
+      ...payout,
+      shareholder: maskShareholderPII(payout.shareholder),
+    })),
   };
 }

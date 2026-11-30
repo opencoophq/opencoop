@@ -9,6 +9,7 @@ import {
 import { Prisma } from '@opencoop/database';
 import React from 'react';
 import { PrismaService } from '../../prisma/prisma.service';
+import { maskedShareholderName } from '../../common/utils/mask-pii';
 
 // ============================================================================
 // HELPER TYPES
@@ -168,6 +169,20 @@ export class ReportsService {
       return shareholder.companyName || '';
     }
     return `${shareholder.firstName || ''} ${shareholder.lastName || ''}`.trim();
+  }
+
+  /** The member's name, or the member label for an admin without canViewPII. */
+  private displayName(
+    shareholder: {
+      id: string;
+      type: string;
+      firstName: string | null;
+      lastName: string | null;
+      companyName: string | null;
+    },
+    canViewPII: boolean,
+  ): string {
+    return canViewPII ? this.getShareholderName(shareholder) : maskedShareholderName(shareholder);
   }
 
   private async computeCapitalAtDate(coopId: string, before: Date): Promise<number> {
@@ -429,7 +444,12 @@ export class ReportsService {
   // 2. CAPITAL STATEMENT
   // --------------------------------------------------------------------------
 
-  async getCapitalStatement(coopId: string, from: string, to: string): Promise<CapitalStatement> {
+  async getCapitalStatement(
+    coopId: string,
+    from: string,
+    to: string,
+    canViewPII: boolean,
+  ): Promise<CapitalStatement> {
     const fromDate = new Date(from);
     const toDate = new Date(to);
     // Include the full to-date day by setting time to end of day
@@ -448,6 +468,7 @@ export class ReportsService {
       include: {
         shareholder: {
           select: {
+            id: true,
             type: true,
             firstName: true,
             lastName: true,
@@ -467,7 +488,7 @@ export class ReportsService {
       return {
         date: reg.createdAt,
         type: reg.type,
-        shareholderName: this.getShareholderName(reg.shareholder),
+        shareholderName: this.displayName(reg.shareholder, canViewPII),
         shareClass: reg.shareClass?.name ?? '',
         quantity: reg.quantity,
         amount: paidAmount,
@@ -562,7 +583,11 @@ export class ReportsService {
   // 4. DIVIDEND SUMMARY
   // --------------------------------------------------------------------------
 
-  async getDividendSummary(coopId: string, year: number): Promise<DividendSummary | null> {
+  async getDividendSummary(
+    coopId: string,
+    year: number,
+    canViewPII: boolean,
+  ): Promise<DividendSummary | null> {
     const period = await this.prisma.dividendPeriod.findFirst({
       where: { coopId, year },
       include: {
@@ -570,6 +595,7 @@ export class ReportsService {
           include: {
             shareholder: {
               select: {
+                id: true,
                 type: true,
                 firstName: true,
                 lastName: true,
@@ -599,7 +625,7 @@ export class ReportsService {
       const shareCount = details ? details.reduce((sum, d) => sum + (d.quantity || 0), 0) : 0;
 
       return {
-        shareholderName: this.getShareholderName(p.shareholder),
+        shareholderName: this.displayName(p.shareholder, canViewPII),
         shareCount,
         grossAmount: p.grossAmount.toNumber(),
         withholdingTax: p.withholdingTax.toNumber(),
@@ -798,10 +824,12 @@ export class ReportsService {
   // 7. EXPORT REPORT
   // --------------------------------------------------------------------------
 
+  /** `canViewPII` masks member names in the capital statement and dividend summary. */
   async exportReport(
     coopId: string,
     type: string,
     params: Record<string, string>,
+    canViewPII: boolean,
   ): Promise<{ data: unknown; csv: string }> {
     switch (type) {
       case 'annual-overview': {
@@ -826,7 +854,7 @@ export class ReportsService {
 
       case 'capital-statement': {
         const { from, to } = this.capitalStatementRange(params);
-        const data = await this.getCapitalStatement(coopId, from, to);
+        const data = await this.getCapitalStatement(coopId, from, to, canViewPII);
         const headers = ['Date', 'Type', 'Shareholder', 'Share Class', 'Quantity', 'Amount'];
         const rows = data.movements.map((m) => [
           m.date.toISOString().split('T')[0],
@@ -856,7 +884,7 @@ export class ReportsService {
 
       case 'dividend-summary': {
         const year = parseInt(params.year, 10) || new Date().getFullYear();
-        const data = await this.getDividendSummary(coopId, year);
+        const data = await this.getDividendSummary(coopId, year, canViewPII);
         if (!data) {
           return { data: null, csv: this.generateCsv(['No dividend period found for year'], []) };
         }
@@ -912,10 +940,12 @@ export class ReportsService {
   // 8. PDF GENERATION
   // --------------------------------------------------------------------------
 
+  /** `canViewPII` masks member names in the capital statement. */
   async generatePdf(
     coopId: string,
     type: string,
     params: Record<string, string>,
+    canViewPII: boolean,
   ): Promise<Buffer> {
     const coop = await this.prisma.coop.findUnique({
       where: { id: coopId },
@@ -972,7 +1002,7 @@ export class ReportsService {
 
       case 'capital-statement': {
         const { from, to } = this.capitalStatementRange(params);
-        const data = await this.getCapitalStatement(coopId, from, to);
+        const data = await this.getCapitalStatement(coopId, from, to, canViewPII);
         element = React.createElement(CapitalStatementReport, {
           coopName: coop.name,
           fromDate: from,

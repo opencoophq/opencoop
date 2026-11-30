@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
+import { maskedShareholderName } from '../../common/utils/mask-pii';
 import { CreateDividendPeriodDto } from './dto/create-dividend-period.dto';
 import {
   calculateDividend,
@@ -499,7 +500,11 @@ export class DividendsService {
   }
 
   // C4: Added coopId for tenant isolation
-  async exportToCsv(periodId: string, coopId: string): Promise<string> {
+  /**
+   * Without canViewPII the name becomes the member label and the email `***`.
+   * The shareholder id, amounts and payment reference stay.
+   */
+  async exportToCsv(periodId: string, coopId: string, canViewPII: boolean): Promise<string> {
     const payouts = await this.getExportRows(periodId, coopId);
 
     // CSV header
@@ -517,16 +522,18 @@ export class DividendsService {
 
     // CSV rows
     const rows = payouts.map((payout) => {
-      const name =
-        payout.type === 'COMPANY'
+      const name = !canViewPII
+        ? maskedShareholderName({ id: payout.id })
+        : payout.type === 'COMPANY'
           ? payout.companyName || ''
           : `${payout.firstName || ''} ${payout.lastName || ''}`.trim();
+      const email = canViewPII ? payout.email || '' : payout.email ? '***' : '';
 
       return [
         payout.id,
         `"${name}"`,
         payout.type,
-        payout.email || '',
+        email,
         payout.emailSource,
         payout.grossAmount.toFixed(2),
         payout.withholdingTax.toFixed(2),

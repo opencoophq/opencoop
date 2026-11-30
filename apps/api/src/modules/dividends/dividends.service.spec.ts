@@ -101,7 +101,9 @@ describe('DividendsService tenant isolation', () => {
 
   it('exportToCsv scopes by coopId and 404s a foreign period', async () => {
     prisma.dividendPeriod.findFirst.mockResolvedValue(null);
-    await expect(service.exportToCsv('period-B', 'coop-A')).rejects.toThrow(NotFoundException);
+    await expect(service.exportToCsv('period-B', 'coop-A', true)).rejects.toThrow(
+      NotFoundException,
+    );
     expect(prisma.dividendPeriod.findFirst).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({ id: 'period-B', coopId: 'coop-A' }),
@@ -169,10 +171,19 @@ describe('DividendsService payout exports', () => {
   });
 
   it('keeps the REST CSV bytes unchanged when a company name contains a semicolon', async () => {
-    await expect(service.exportToCsv('period-1', 'coop-1')).resolves.toBe(
+    await expect(service.exportToCsv('period-1', 'coop-1', true)).resolves.toBe(
       [
         'Shareholder ID;Name;Type;Email;Email source;Gross Amount;Withholding Tax;Net Amount;Reference',
         'shareholder-1234;"Coop; Labs";COMPANY;finance@coop-labs.example;shareholder;100.00;30.00;70.00;"Dividend 2026 payout - Open Coop"',
+      ].join('\n'),
+    );
+  });
+
+  it('masks the name and email in the CSV without canViewPII and keeps id, amounts and reference', async () => {
+    await expect(service.exportToCsv('period-1', 'coop-1', false)).resolves.toBe(
+      [
+        'Shareholder ID;Name;Type;Email;Email source;Gross Amount;Withholding Tax;Net Amount;Reference',
+        'shareholder-1234;"Aandeelhouder #1234";COMPANY;***;shareholder;100.00;30.00;70.00;"Dividend 2026 payout - Open Coop"',
       ].join('\n'),
     );
   });
