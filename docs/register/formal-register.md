@@ -161,6 +161,20 @@ source rows. A coop created after the marker was introduced needs no backfill.
 restored copy of production until Wouter approves it. Until then it runs only on test and
 development databases.
 
+### Dry run on prod copy (30/11/2026)
+
+One run was done on a throwaway copy: the 30/11/2026 production backup, restored into a
+temporary database on fsn1. Production itself was not touched.
+
+- The 3 register migrations applied cleanly on the copy.
+- `--dry-run` and then the strict run: both exit 0.
+- All 3 coops reconcile. The largest coop has 2303 entries and 731 of 731 members match;
+  shares and paid-in capital match per class.
+- A second strict run appends nothing (idempotent).
+- Nothing would block the backfill on production as the data stood on 30/11/2026.
+
+The hold above still applies to production and acc.
+
 Operator procedure, per coop:
 
 1. Run `--dry-run` on a restored copy of the production database. Check the planned

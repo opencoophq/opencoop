@@ -136,6 +136,14 @@ day (an invalid date answers `400`):
   from its bank date. Subscribed but unpaid capital is not in the report.
 - `joinDate` is `memberSince`: the start of the membership period that contains the day.
 
+**With a date and `formalRegisterEnabled` on, but no `Coop.registerInitialisedAt`** (the
+backfill has not run, or it found a mismatch), the register is empty or partial and is never
+shown. The JSON and MCP answer use the operational tables, as without a date, and add
+`registerNotInitialised: true`. The CSV and PDF answer `409 Conflict`
+(`Register not initialised for this coop; run the backfill first`), because a file cannot
+carry that notice. The capital statement (#295) uses the same rule. `canViewPII` masking
+applies in both cases. The admin report tab sends no date, so it never reaches this path.
+
 ## Limits
 
 - The service only knows what is in `register_entries`. A coop whose register was not yet

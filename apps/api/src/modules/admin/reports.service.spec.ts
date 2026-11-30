@@ -4,6 +4,7 @@ jest.mock('@opencoop/pdf-templates', () => ({
   ShareholderRegisterReport: () => null,
 }));
 
+import { ConflictException } from '@nestjs/common';
 import { renderToBuffer } from '@react-pdf/renderer';
 import { ReportsService } from './reports.service';
 
@@ -356,10 +357,16 @@ describe('ReportsService.getShareholderRegister', () => {
     ],
   };
 
-  function build(formalRegisterEnabled: boolean) {
+  const INITIALISED = new Date('2024-01-01T00:00:00Z');
+
+  function build(formalRegisterEnabled: boolean, registerInitialisedAt: Date | null = INITIALISED) {
     const prisma = {
       coop: {
-        findUnique: jest.fn(async () => ({ name: 'Voorbeeld CV', formalRegisterEnabled })),
+        findUnique: jest.fn(async () => ({
+          name: 'Voorbeeld CV',
+          formalRegisterEnabled,
+          registerInitialisedAt,
+        })),
       },
       shareholder: {
         findMany: jest.fn(async (args: any) =>
@@ -457,6 +464,7 @@ describe('ReportsService.getShareholderRegister', () => {
       coopId: 'coop-1',
       id: { in: ['sh-1', 'sh-2'] },
     });
+    expect(out.registerNotInitialised).toBeUndefined();
     expect(out.shareholders).toEqual([
       {
         id: 'sh-2',
@@ -481,6 +489,64 @@ describe('ReportsService.getShareholderRegister', () => {
         joinDate: new Date('2021-05-01T00:00:00Z'),
       },
     ]);
+  });
+
+  describe('flag on, dated, register not initialised (no backfill yet)', () => {
+    it('legacy figures, marked registerNotInitialised, no register read', async () => {
+      const { service, prisma, holdings } = build(true, null);
+      const out = await service.getShareholderRegister('coop-1', '2024-12-31', true);
+      expect(prisma.coop.findUnique).toHaveBeenCalledWith({
+        where: { id: 'coop-1' },
+        select: { formalRegisterEnabled: true, registerInitialisedAt: true },
+      });
+      expect(holdings.getHoldingsAsOf).not.toHaveBeenCalled();
+      expect(prisma.shareholder.findMany.mock.calls[0][0]).toMatchObject({
+        where: { coopId: 'coop-1', status: 'ACTIVE' },
+      });
+      expect(out.registerNotInitialised).toBe(true);
+      expect(out.shareholders).toEqual([
+        expect.objectContaining({ id: 'sh-legacy-0042', name: 'Jana Voorbeeld', shareCount: 2 }),
+      ]);
+    });
+
+    it('without canViewPII: still masked, still marked', async () => {
+      const { service } = build(true, null);
+      const out = await service.getShareholderRegister('coop-1', '2024-12-31', false);
+      expect(out.registerNotInitialised).toBe(true);
+      expect(out.shareholders).toEqual([
+        expect.objectContaining({ name: 'Aandeelhouder #42', email: '***' }),
+      ]);
+    });
+
+    it('CSV export: 409, no file', async () => {
+      const { service } = build(true, null);
+      await expect(
+        service.exportReport('coop-1', 'shareholder-register', { date: '2024-12-31' }, true),
+      ).rejects.toThrow(
+        new ConflictException('Register not initialised for this coop; run the backfill first'),
+      );
+    });
+
+    it('PDF export: 409, nothing rendered', async () => {
+      const { service } = build(true, null);
+      (renderToBuffer as jest.Mock).mockClear();
+      await expect(
+        service.generatePdf('coop-1', 'shareholder-register', { date: '2024-12-31' }, true),
+      ).rejects.toMatchObject({ status: 409 });
+      expect(renderToBuffer).not.toHaveBeenCalled();
+    });
+
+    it('undated: the old report, not marked', async () => {
+      const { service } = build(true, null);
+      const out = await service.getShareholderRegister('coop-1', undefined, true);
+      expect(out.registerNotInitialised).toBeUndefined();
+    });
+
+    it('flag off: not marked (the register is not in play)', async () => {
+      const { service } = build(false, null);
+      const out = await service.getShareholderRegister('coop-1', '2024-12-31', true);
+      expect(out.registerNotInitialised).toBeUndefined();
+    });
   });
 
   it('flag on with an invalid date: 400', async () => {

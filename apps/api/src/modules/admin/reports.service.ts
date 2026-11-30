@@ -1,4 +1,9 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { renderToBuffer } from '@react-pdf/renderer';
 import {
   AnnualOverviewReport,
@@ -81,7 +86,14 @@ export interface ShareholderRegisterEntry {
 
 export interface ShareholderRegister {
   shareholders: ShareholderRegisterEntry[];
+  /**
+   * Dated report, formal register on, but Coop.registerInitialisedAt is null:
+   * the rows come from the registrations, not from the formal register.
+   */
+  registerNotInitialised?: true;
 }
+
+const REGISTER_NOT_INITIALISED = 'Register not initialised for this coop; run the backfill first';
 
 export interface DividendSummaryPayout {
   shareholderName: string;
@@ -541,6 +553,7 @@ export class ReportsService {
     const register = await this.readShareholderRegister(coopId, date);
     if (canViewPII) return register;
     return {
+      ...register,
       shareholders: register.shareholders.map((sh) => ({
         ...sh,
         name: maskedShareholderName(sh.shareholderNumber, sh.id),
@@ -556,11 +569,25 @@ export class ReportsService {
     if (date) {
       const coop = await this.prisma.coop.findUnique({
         where: { id: coopId },
-        select: { formalRegisterEnabled: true },
+        select: { formalRegisterEnabled: true, registerInitialisedAt: true },
       });
-      if (coop?.formalRegisterEnabled) return this.getShareholderRegisterAsOf(coopId, date);
+      if (coop?.formalRegisterEnabled) {
+        if (coop.registerInitialisedAt) return this.getShareholderRegisterAsOf(coopId, date);
+        // Before the backfill the register is empty or partial: never show it as
+        // the formal register. Same rule as the capital statement and /register.
+        return {
+          ...(await this.getShareholderRegisterLegacy(coopId, date)),
+          registerNotInitialised: true,
+        };
+      }
     }
+    return this.getShareholderRegisterLegacy(coopId, date);
+  }
 
+  private async getShareholderRegisterLegacy(
+    coopId: string,
+    date: string | undefined,
+  ): Promise<ShareholderRegister> {
     const cutoff = date ? new Date(date) : undefined;
 
     const shareholders = await this.prisma.shareholder.findMany({
@@ -994,6 +1021,8 @@ export class ReportsService {
 
       case 'shareholder-register': {
         const data = await this.getShareholderRegister(coopId, params.date, canViewPII);
+        // A file cannot carry the notice, so it is refused instead.
+        if (data.registerNotInitialised) throw new ConflictException(REGISTER_NOT_INITIALISED);
         const headers = [
           'Name',
           'Type',
@@ -1137,6 +1166,8 @@ export class ReportsService {
 
       case 'shareholder-register': {
         const data = await this.getShareholderRegister(coopId, params.date, canViewPII);
+        // A file cannot carry the notice, so it is refused instead.
+        if (data.registerNotInitialised) throw new ConflictException(REGISTER_NOT_INITIALISED);
         const totalShareCount = data.shareholders.reduce((sum, s) => sum + s.shareCount, 0);
         const totalValue = data.shareholders.reduce((sum, s) => sum + s.totalValue, 0);
         element = React.createElement(ShareholderRegisterReport, {
