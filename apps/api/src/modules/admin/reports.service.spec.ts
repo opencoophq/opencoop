@@ -1075,6 +1075,18 @@ describe('ReportsService capital statement with the capital export', () => {
     for (const row of rows) expect(row.endsWith(`,${csvField(NOTICE.nl)}`)).toBe(true);
   });
 
+  it('CSV, register not initialised, no movements: the header only, no figures', async () => {
+    const { service, prisma } = build('not-initialised');
+    prisma.registration.findMany.mockResolvedValue([]);
+    const { csv } = await service.exportReport(
+      'coop-1',
+      'capital-statement',
+      { from: '2024-01-01', to: '2024-12-31' },
+      true,
+    );
+    expect(csv).toBe(`${CSV_HEADER},Notice`);
+  });
+
   it('CSV, register not initialised, unknown locale: the English notice', async () => {
     const { service } = build('not-initialised');
     const { csv } = await service.exportReport(
