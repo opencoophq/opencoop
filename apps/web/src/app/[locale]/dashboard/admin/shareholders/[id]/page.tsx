@@ -37,6 +37,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { useAdmin } from '@/contexts/admin-context';
+import { usePermissions } from '@/contexts/permissions-context';
 import { useLocale } from '@/contexts/locale-context';
 import { DatePicker } from '@/components/ui/date-picker';
 import { formatCurrency, formatDate, formatIban } from '@opencoop/shared';
@@ -121,6 +122,24 @@ interface ParentShareholder {
   userId?: string;
 }
 
+// Personal fields; read-only and never sent for an admin without canViewPII.
+// The type and guardian are not sent either: the API refuses them too.
+const PII_FIELDS = [
+  'firstName',
+  'lastName',
+  'companyName',
+  'companyId',
+  'vatNumber',
+  'nationalId',
+  'birthDate',
+  'email',
+  'phone',
+  'address',
+  'bankIban',
+  'bankBic',
+  'beneficialOwners',
+];
+
 interface PaymentDetails {
   direction: 'incoming' | 'outgoing';
   // The API leaves the member's IBAN out of a refund for an admin without canViewPII.
@@ -172,6 +191,9 @@ export default function ShareholderDetailPage() {
   const params = useParams();
   const shareholderId = params.id as string;
   const { selectedCoop } = useAdmin();
+  // Only an explicit false hides personal data, as on the API (mayViewPII).
+  const { permissions } = usePermissions();
+  const piiHidden = permissions?.canViewPII === false;
   const { locale } = useLocale();
   const [shareholder, setShareholder] = useState<ShareholderDetail | null>(null);
   const [loading, setLoading] = useState(true);
@@ -269,7 +291,8 @@ export default function ShareholderDetailPage() {
         companyName: data.companyName || '',
         companyId: data.companyId || '',
         vatNumber: data.vatNumber || '',
-        email: data.email || '',
+        // '***' is the API's mask (no canViewPII); it is not an email the form can validate.
+        email: data.email === '***' ? '' : data.email || '',
         phone: data.phone || '',
         bankIban: data.bankIban || '',
         bankBic: data.bankBic || '',
@@ -379,6 +402,14 @@ export default function ShareholderDetailPage() {
       if (ecoPowerEnabled) {
         body.isEcoPowerClient = isEcoPowerClient;
         body.ecoPowerId = ecoPowerId || null;
+      }
+
+      // The API refuses personal fields from an admin who cannot view them.
+      if (piiHidden) {
+        for (const key of PII_FIELDS) delete body[key];
+        delete body.type;
+        delete body.registeredByUserId;
+        delete body.registeredByShareholderId;
       }
 
       const updated = await api<ShareholderDetail>(
@@ -733,6 +764,11 @@ export default function ShareholderDetailPage() {
       )}
 
       <form onSubmit={form.handleSubmit(onSubmit)}>
+        {piiHidden && (
+          <Alert className="mb-6">
+            <AlertDescription>{t('admin.shareholders.piiReadOnly')}</AlertDescription>
+          </Alert>
+        )}
         <div className="grid gap-6 lg:grid-cols-2">
           {/* Personal/Company Info */}
           <Card>
@@ -755,6 +791,7 @@ export default function ShareholderDetailPage() {
                 <Label>{t('shareholder.type.label')}</Label>
                 <Select
                   value={shareholderType}
+                  disabled={piiHidden}
                   onValueChange={(value) => {
                     setShareholderType(value as 'INDIVIDUAL' | 'COMPANY' | 'MINOR');
                     if (value !== 'MINOR') {
@@ -778,15 +815,15 @@ export default function ShareholderDetailPage() {
                 <>
                   <div className="space-y-2">
                     <Label>{t('shareholder.fields.companyName')}</Label>
-                    <Input {...form.register('companyName')} />
+                    <Input {...form.register('companyName')} readOnly={piiHidden} />
                   </div>
                   <div className="space-y-2">
                     <Label>{t('shareholder.fields.companyId')}</Label>
-                    <Input {...form.register('companyId')} placeholder="0XXX.XXX.XXX" />
+                    <Input {...form.register('companyId')} readOnly={piiHidden} placeholder="0XXX.XXX.XXX" />
                   </div>
                   <div className="space-y-2">
                     <Label>{t('shareholder.fields.vatNumber')}</Label>
-                    <Input {...form.register('vatNumber')} placeholder="BE0XXX.XXX.XXX" />
+                    <Input {...form.register('vatNumber')} readOnly={piiHidden} placeholder="BE0XXX.XXX.XXX" />
                   </div>
                 </>
               ) : (
@@ -794,11 +831,11 @@ export default function ShareholderDetailPage() {
                   <div className="grid grid-cols-2 gap-4">
                     <div className="space-y-2">
                       <Label>{t('shareholder.fields.firstName')}</Label>
-                      <Input {...form.register('firstName')} />
+                      <Input {...form.register('firstName')} readOnly={piiHidden} />
                     </div>
                     <div className="space-y-2">
                       <Label>{t('shareholder.fields.lastName')}</Label>
-                      <Input {...form.register('lastName')} />
+                      <Input {...form.register('lastName')} readOnly={piiHidden} />
                     </div>
                   </div>
                   <div className="space-y-2">
@@ -806,6 +843,7 @@ export default function ShareholderDetailPage() {
                     <DatePicker
                       value={form.watch('birthDate')}
                       onChange={(value) => form.setValue('birthDate', value || '')}
+                      disabled={piiHidden}
                       captionLayout="dropdown"
                       fromYear={1920}
                       toYear={new Date().getFullYear()}
@@ -903,35 +941,40 @@ export default function ShareholderDetailPage() {
             <CardContent className="space-y-4">
               <div className="space-y-2">
                 <Label>{t('common.email')}</Label>
-                <Input type="email" {...form.register('email')} />
+                <Input
+                  type="email"
+                  {...form.register('email')}
+                  readOnly={piiHidden}
+                  placeholder={piiHidden ? '***' : undefined}
+                />
               </div>
               <div className="space-y-2">
                 <Label>{t('common.phone')}</Label>
-                <Input {...form.register('phone')} />
+                <Input {...form.register('phone')} readOnly={piiHidden} />
               </div>
               <div className="grid grid-cols-3 gap-4">
                 <div className="col-span-2 space-y-2">
                   <Label>{t('common.street')}</Label>
-                  <Input {...form.register('street')} />
+                  <Input {...form.register('street')} readOnly={piiHidden} />
                 </div>
                 <div className="space-y-2">
                   <Label>{t('common.houseNumber')}</Label>
-                  <Input {...form.register('houseNumber')} />
+                  <Input {...form.register('houseNumber')} readOnly={piiHidden} />
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label>{t('common.postalCode')}</Label>
-                  <Input {...form.register('postalCode')} />
+                  <Input {...form.register('postalCode')} readOnly={piiHidden} />
                 </div>
                 <div className="space-y-2">
                   <Label>{t('common.city')}</Label>
-                  <Input {...form.register('city')} />
+                  <Input {...form.register('city')} readOnly={piiHidden} />
                 </div>
               </div>
               <div className="space-y-2">
                 <Label>{t('common.country')}</Label>
-                <Input {...form.register('country')} />
+                <Input {...form.register('country')} readOnly={piiHidden} />
               </div>
 
               <div className="border-t pt-4 mt-4">
@@ -939,12 +982,12 @@ export default function ShareholderDetailPage() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <Label>{t('payments.iban')}</Label>
-                    <Input {...form.register('bankIban')} placeholder="e.g. BE68 5390 0754 7034" />
+                    <Input {...form.register('bankIban')} readOnly={piiHidden} placeholder="e.g. BE68 5390 0754 7034" />
                     <p className="text-xs text-muted-foreground">{t('payments.ibanExampleHint')}</p>
                   </div>
                   <div className="space-y-2">
                     <Label>{t('payments.bic')}</Label>
-                    <Input {...form.register('bankBic')} placeholder="e.g. BBRUBEBB" />
+                    <Input {...form.register('bankBic')} readOnly={piiHidden} placeholder="e.g. BBRUBEBB" />
                     <p className="text-xs text-muted-foreground">{t('payments.bicExampleHint')}</p>
                   </div>
                 </div>

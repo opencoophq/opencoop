@@ -636,6 +636,7 @@
       "addShareholder": "Anteilseigner hinzufügen",
       "viewDetails": "Details anzeigen",
       "editDetails": "Details bearbeiten",
+      "piiReadOnly": "Personenbezogene Daten sind für Ihre Rolle ausgeblendet. Diese Felder, die Art des Aktionärs und der Vormund sind daher schreibgeschützt. Die anderen Felder können Sie ändern.",
       "totalShares": "Anteile gesamt",
       "joinDate": "Beitrittsdatum",
       "lastActivity": "Letzte Aktivität",

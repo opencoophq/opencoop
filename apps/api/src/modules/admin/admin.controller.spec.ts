@@ -361,6 +361,53 @@ describe('AdminController registrations, payments and bank transactions (canView
     }
   });
 
+  it('refuses personal fields in PUT shareholders/:id without canViewPII and writes nothing', async () => {
+    const controller = build();
+    controller.shareholdersService = { update: jest.fn() };
+    const req = { ip: '127.0.0.1', headers: {} };
+
+    await expect(
+      controller.updateShareholder('coop-1', 'shareholder-1234', admin(false), req, {
+        email: 'ada@example.com',
+        bankIban: '***',
+      }),
+    ).rejects.toThrow(/canViewPII/);
+    expect(controller.shareholdersService.update).not.toHaveBeenCalled();
+  });
+
+  it('lets an admin without canViewPII change fields that are not personal data', async () => {
+    const controller = build();
+    controller.shareholdersService = { update: jest.fn().mockResolvedValue(shareholder()) };
+    const req = { ip: '127.0.0.1', headers: {} };
+
+    await controller.updateShareholder('coop-1', 'shareholder-1234', admin(false), req, {
+      legalForm: 'CV',
+    });
+    expect(controller.shareholdersService.update).toHaveBeenCalledWith(
+      'shareholder-1234',
+      'coop-1',
+      { legalForm: 'CV' },
+      'user-1',
+      '127.0.0.1',
+      undefined,
+    );
+  });
+
+  it.each([
+    ['an admin with canViewPII', admin(true)],
+    ['a role that predates canViewPII', admin(undefined)],
+    ['a system admin', admin(false, 'SYSTEM_ADMIN')],
+  ])('lets %s change personal fields', async (_, user) => {
+    const controller = build();
+    controller.shareholdersService = { update: jest.fn().mockResolvedValue(shareholder()) };
+    const req = { ip: '127.0.0.1', headers: {} };
+
+    await controller.updateShareholder('coop-1', 'shareholder-1234', user, req, {
+      bankIban: 'BE68539007547034',
+    });
+    expect(controller.shareholdersService.update).toHaveBeenCalled();
+  });
+
   it('asks every service for the coop in the route only', async () => {
     const controller = build();
     await callAll(controller, admin(false));

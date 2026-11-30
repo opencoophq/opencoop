@@ -9,6 +9,7 @@ import { UpdateShareholderDto } from '../../shareholders/dto/update-shareholder.
 import { HouseholdService } from '../../shareholders/household.service';
 import { ShareholdersService } from '../../shareholders/shareholders.service';
 import { McpToolkit } from '../mcp-toolkit';
+import { assertMayChangeShareholderPII } from '../../shareholders/pii-write-guard';
 
 export const listShareholdersParameters = z
   .object({
@@ -234,6 +235,7 @@ export class McpShareholderTools {
       params,
       async (ctx, dto) => {
         const { shareholderId: _shareholderId, ...updateDto } = dto;
+        assertMayChangeShareholderPII(updateDto, ctx.canViewPII);
         return this.shareholdersService.update(
           params.shareholderId,
           ctx.coopId,

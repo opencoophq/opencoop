@@ -638,6 +638,7 @@
       "addShareholder": "Aandeelhouder toevoegen",
       "viewDetails": "Details bekijken",
       "editDetails": "Details bewerken",
+      "piiReadOnly": "Persoonlijke gegevens zijn verborgen voor je rol. Deze velden, het type aandeelhouder en de voogd kun je daarom niet wijzigen. De andere velden kun je wel wijzigen.",
       "totalShares": "Totaal aandelen",
       "joinDate": "Lid sinds",
       "lastActivity": "Laatste activiteit",

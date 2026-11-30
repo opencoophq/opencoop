@@ -59,6 +59,33 @@ everyone. On a refund (`outgoing`) the payee is the member: without
 instead of a QR code. The masking is in `RegistrationsService.getPaymentDetails`,
 because only the service knows whose account it is.
 
+## Writing personal data
+
+An admin without `canViewPII` cannot change a shareholder's personal fields:
+`firstName`, `lastName`, `companyName`, `companyId`, `vatNumber`,
+`nationalId`, `birthDate`, `email`, `phone`, `address`, `bankIban`, `bankBic`,
+`beneficialOwners`. The same holds for `type`, `registeredByUserId` and
+`registeredByShareholderId`: a switch to MINOR with a guardian unlinks the
+member's login and gives the guardian the member's own bank-details route.
+REST `PUT shareholders/:id` and MCP `update_shareholder` answer `403` and name
+the refused fields. Nothing is written. The legal form and the Ecopower
+fields stay editable.
+
+The rule refuses every value, not only `***` or the member label. That admin
+cannot see the current value, so any new value is a blind write: a bank
+account changed this way could redirect a refund. The check is
+`assertMayChangeShareholderPII` in
+`apps/api/src/modules/shareholders/pii-write-guard.ts`.
+
+The web edit form shows these fields and the type read-only for such an
+admin, says why, and leaves them out of the save request.
+
+Not covered yet: household linking
+(`POST shareholders/:id/household/link`) sets both members' email to `null`,
+and its REST response and `GET shareholders/:id/household/search-users` are
+not masked. `POST shareholders/:id/household/emancipate` returns its claim
+token to the admin.
+
 ## Routes checked, nothing to mask
 
 These return no names, emails or IBANs: `PUT registrations/:id/approve`,
@@ -79,10 +106,7 @@ looked up within the coop.
   has an open payment.
 - MCP `list_bank_transactions` searches `counterparty` and the reference text
   on real values: the same existence test as above.
-- The shareholder edit form loads the masked values. A caller without
-  `canViewPII` can still write personal fields (writing is not viewing). Saving it without
-  `canViewPII` fails on the `***` email, so no masked value is written; the
-  form should be read-only for such an admin.
+
 - MCP `get_payment_details` masks every `iban` key, so without `canViewPII` it
   also hides the coop's own IBAN on a purchase. That hides too much; it leaks
   nothing.

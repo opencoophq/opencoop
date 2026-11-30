@@ -74,6 +74,7 @@ import {
   maskShareholderPII,
   maskShareholderListPII,
 } from '../../common/utils/mask-pii';
+import { assertMayChangeShareholderPII } from '../shareholders/pii-write-guard';
 import { ChannelsService } from '../channels/channels.service';
 import { CreateChannelDto } from '../channels/dto/create-channel.dto';
 import { UpdateChannelDto } from '../channels/dto/update-channel.dto';
@@ -581,6 +582,8 @@ export class AdminController {
     @Req() req: Request,
     @Body() updateShareholderDto: UpdateShareholderDto,
   ) {
+    const canViewPII = this.mayViewPII(user, coopId);
+    assertMayChangeShareholderPII(updateShareholderDto, canViewPII);
     const shareholder = await this.shareholdersService.update(
       id,
       coopId,
@@ -590,7 +593,7 @@ export class AdminController {
       req.headers['user-agent'],
     );
     // The update returns the full detail record, like GET shareholders/:id.
-    return this.mayViewPII(user, coopId) ? shareholder : maskShareholderPII(shareholder);
+    return canViewPII ? shareholder : maskShareholderPII(shareholder);
   }
 
   // ==================== SHARE CLASSES ====================
