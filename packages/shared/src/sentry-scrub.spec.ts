@@ -136,7 +136,8 @@ describe('scrubValue share register keys', () => {
     ]) {
       expect(out[key]).toBe(FILTERED);
     }
-    expect(out.counterparty).toEqual({ memberNumber: 3, name: FILTERED });
+    // `counterparty` is also the bank payer's name, so the whole value is masked.
+    expect(out.counterparty).toBe(FILTERED);
   });
 
   it('keeps register ids, numbers and class codes readable', () => {
@@ -149,6 +150,25 @@ describe('scrubValue share register keys', () => {
       notEnabled: true,
       contentHash: 'ab'.repeat(32),
       sequenceNumber: 12,
+    };
+    expect(scrubValue(row)).toEqual(row);
+  });
+});
+
+describe('scrubValue counterparty key', () => {
+  it('masks the whole counterparty value, a bank payer string or a register object', () => {
+    expect(
+      scrubValue({
+        counterparty: 'Jana Voorbeeld',
+        nested: { counterparty: { memberNumber: 3, name: 'Lou Voorbeeld' } },
+      }),
+    ).toEqual({ counterparty: FILTERED, nested: { counterparty: FILTERED } });
+  });
+
+  it('keeps counterparty ids readable', () => {
+    const row = {
+      counterpartyShareholderId: 'cm3x9y0abc0002lq08hzk1k2',
+      counterpartyLotId: 'lot-2',
     };
     expect(scrubValue(row)).toEqual(row);
   });
