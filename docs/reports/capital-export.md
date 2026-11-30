@@ -103,10 +103,25 @@ Register mode reads the register only when the coop has `Coop.registerInitialise
 (set by the backfill, see `docs/register/formal-register.md`). Before that, the register
 is incomplete, so no figure comes from it. With both settings on and no marker:
 
-| Request                                              | Result                                                                                              |
-| ---------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| JSON capital statement, PDF, `capital-statement` CSV | The old statement from the payments, plus `registerNotInitialised: true` in the JSON; no `register` |
-| `capital-export` CSV and XLSX                        | `409 Conflict`, "Register not initialised for this coop; run the backfill first"                    |
+| Request                                              | Result                                                                           |
+| ---------------------------------------------------- | -------------------------------------------------------------------------------- |
+| JSON capital statement, PDF, `capital-statement` CSV | The old statement from the payments, plus the notice below; no `register`        |
+| `capital-export` CSV and XLSX                        | `409 Conflict`, "Register not initialised for this coop; run the backfill first" |
+
+Each format carries the notice "register not initialised: these figures come from the
+payments, not from the share register":
+
+- JSON: `registerNotInitialised: true`.
+- PDF: an amber box under the title, before the opening balance.
+- `capital-statement` CSV: a seventh column `Notice`, with the sentence in every data row.
+  The header stays the first row, and columns 1 to 6 keep their names and order, so an
+  import by position or by column name still works. A period without movements gives the
+  header only, with no figures. Without the notice, the CSV has the usual six columns.
+
+The PDF and CSV text follows `locale` (`nl` default, `fr`, `de`, anything else `en`). The
+report screen sends the UI language in this state. The old PDF has Dutch and English
+labels only, so with `fr` or `de` the labels are English and the notice is French or
+German. The text lives in `REGISTER_NOT_INITIALISED_TEXT` in `@opencoop/pdf-templates`.
 
 The report screen shows a notice and hides the accountant downloads. The settings screen
 already refuses to turn on the formal register before the backfill, so this case needs a
