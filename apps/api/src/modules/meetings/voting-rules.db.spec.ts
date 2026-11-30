@@ -382,4 +382,97 @@ describeDb('VotingRulesService (database)', () => {
       votes: [],
     });
   });
+  // The vote dialog reopens with every member on ABSTAIN; a re-save must not overwrite.
+  it('refuses to replace a vote without replaceExisting and keeps the stored choice', async () => {
+    const { meetingId, resolutionId } = await createMeeting(coopA);
+    await checkIn(meetingId, a.a1);
+    const first = await votes.recordVotes(coopA, resolutionId, [
+      { shareholderId: a.a1, choice: 'FOR' },
+    ]);
+    // Cap now 100 % (set by an earlier test), a1 alone: D = 30.
+    expect(first).toMatchObject({ votesFor: 30, votesAgainst: 0, votesAbstain: 0 });
+
+    const error = await votes
+      .recordVotes(coopA, resolutionId, [
+        { shareholderId: a.a3, choice: 'AGAINST' },
+        { shareholderId: a.a1, choice: 'ABSTAIN' },
+      ])
+      .catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(ConflictException);
+    expect((error as ConflictException).getResponse()).toEqual({
+      statusCode: 409,
+      code: 'VOTE_EXISTS',
+      message: expect.any(String),
+      shareholderIds: [a.a1],
+    });
+    // All or nothing: a3's new vote is not written either, and the totals did not move.
+    const stored = await prisma.vote.findMany({ where: { resolutionId } });
+    expect(stored.map((v) => [v.shareholderId, v.choice])).toEqual([[a.a1, 'FOR']]);
+    expect(
+      await prisma.resolution.findUniqueOrThrow({ where: { id: resolutionId } }),
+    ).toMatchObject({ votesFor: 30, votesAgainst: 0, votesAbstain: 0 });
+
+    const replaced = await votes.recordVotes(coopA, resolutionId, [
+      { shareholderId: a.a1, choice: 'ABSTAIN', replaceExisting: true },
+    ]);
+    expect(replaced).toMatchObject({ votesFor: 0, votesAgainst: 0, votesAbstain: 30 });
+    const after = await prisma.vote.findFirstOrThrow({
+      where: { resolutionId, shareholderId: a.a1 },
+    });
+    expect(after.choice).toBe('ABSTAIN');
+  });
+
+  it('refuses to replace a vote without replaceExisting with the rules off too', async () => {
+    // Coop B's rules are off since 'leaves the rule columns empty when the rules are off'.
+    const { resolutionId } = await createMeeting(coopB);
+    await votes.recordVotes(coopB, resolutionId, [{ shareholderId: b1, choice: 'FOR' }]);
+
+    await expect(
+      votes.recordVotes(coopB, resolutionId, [{ shareholderId: b1, choice: 'FOR' }]),
+    ).rejects.toBeInstanceOf(ConflictException);
+    await votes.recordVotes(coopB, resolutionId, [
+      { shareholderId: b1, choice: 'AGAINST', replaceExisting: true },
+    ]);
+    const vote = await prisma.vote.findFirstOrThrow({ where: { resolutionId } });
+    expect(vote.choice).toBe('AGAINST');
+  });
+
+  it("ballot state lists who voted, and returns only the signed-in user's own choices", async () => {
+    const { meetingId, resolutionId } = await createMeeting(coopA);
+    await checkIn(meetingId, a.a1);
+    await checkIn(meetingId, a.a3);
+    await votes.recordVotes(coopA, resolutionId, [
+      { shareholderId: a.a1, choice: 'FOR' },
+      { shareholderId: a.a3, choice: 'AGAINST' },
+    ]);
+    // A coop B row pointing at coop A's resolution: never listed.
+    await prisma.vote.create({ data: { resolutionId, shareholderId: b1, choice: 'ABSTAIN' } });
+    const user = await prisma.user.create({
+      data: { email: `dbtest-ballot-${Date.now()}@example.test` },
+    });
+    await prisma.shareholder.update({ where: { id: a.a3 }, data: { userId: user.id } });
+    try {
+      const state = await votes.ballotState(coopA, meetingId, resolutionId, user.id);
+      expect(state).toEqual({
+        resolutionId,
+        votedShareholderIds: [a.a1, a.a3].sort(),
+        ownVotes: [{ shareholderId: a.a3, choice: 'AGAINST' }],
+      });
+      // a1's FOR and b1's ABSTAIN appear nowhere.
+      expect(JSON.stringify(state)).not.toMatch(/FOR|ABSTAIN/);
+
+      const other = await votes.ballotState(coopA, meetingId, resolutionId, 'no-such-user');
+      expect(other.ownVotes).toEqual([]);
+
+      await expect(
+        votes.ballotState(coopB, meetingId, resolutionId, user.id),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      await expect(
+        votes.ballotState(coopA, meetingB, resolutionId, user.id),
+      ).rejects.toBeInstanceOf(NotFoundException);
+    } finally {
+      await prisma.shareholder.update({ where: { id: a.a3 }, data: { userId: null } });
+      await prisma.user.delete({ where: { id: user.id } });
+    }
+  });
 });

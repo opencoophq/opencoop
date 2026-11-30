@@ -75,3 +75,34 @@ describe('MeetingsController.uploadSignedMinutes', () => {
     expect(minutes.uploadSigned).toHaveBeenCalled();
   });
 });
+
+describe('MeetingsController.ballotState', () => {
+  it('passes the signed-in user id, so own votes are those of that user only', async () => {
+    const state = { resolutionId: 'res-1', votedShareholderIds: ['sh-1'], ownVotes: [] };
+    const votes = { ballotState: jest.fn().mockResolvedValue(state) };
+    const stub = {} as never;
+    const controller = new MeetingsController(
+      stub,
+      stub,
+      stub,
+      votes as never,
+      stub,
+      stub,
+      stub,
+      stub,
+      stub,
+      stub,
+      stub,
+      stub,
+    );
+
+    const result = await controller.ballotState('coop-1', 'meeting-1', 'res-1', {
+      id: 'user-1',
+      email: 'admin@example.test',
+      role: 'COOP_ADMIN',
+    });
+
+    expect(result).toBe(state);
+    expect(votes.ballotState).toHaveBeenCalledWith('coop-1', 'meeting-1', 'res-1', 'user-1');
+  });
+});

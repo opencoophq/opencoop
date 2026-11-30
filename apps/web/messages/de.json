@@ -2352,7 +2352,13 @@
       },
       "downloadBallots": "Stembiljetten downloaden",
       "ballotQuantityPlaceholder": "Aantal (auto)",
-      "ballotQuantityHelp": "Laat leeg om aantal automatisch te bepalen op basis van RSVPs."
+      "ballotQuantityHelp": "Laat leeg om aantal automatisch te bepalen op basis van RSVPs.",
+      "ballotStateError": "Frühere Stimmen konnten nicht geladen werden. Das Speichern ist gesperrt, damit keine erfasste Stimme überschrieben wird. Schließen Sie das Fenster und versuchen Sie es erneut.",
+      "alreadyVoted": "Stimme erfasst — leer lassen, um sie zu behalten",
+      "ownEarlierVote": "Ihre frühere Stimme",
+      "clearChoice": "Löschen",
+      "nothingToSave": "Wählen Sie für mindestens ein Mitglied eine Stimme",
+      "voteConflict": "Jemand hat inzwischen eine Stimme für eines dieser Mitglieder erfasst. Die Liste wurde aktualisiert. Prüfen Sie Ihre Auswahl und speichern Sie erneut."
     },
     "minutes": {
       "heading": "Protokoll",

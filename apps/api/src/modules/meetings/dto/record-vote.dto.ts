@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsArray, IsEnum, IsOptional, IsString, ValidateNested } from 'class-validator';
+import { IsArray, IsBoolean, IsEnum, IsOptional, IsString, ValidateNested } from 'class-validator';
 import { Type } from 'class-transformer';
 import { VoteChoice } from '@opencoop/database';
 
@@ -16,6 +16,14 @@ export class RecordVoteDto {
   @IsOptional()
   @IsString()
   castViaProxyId?: string;
+
+  @ApiPropertyOptional({
+    description:
+      'Must be true to replace a vote the member already has; otherwise 409 VOTE_EXISTS.',
+  })
+  @IsOptional()
+  @IsBoolean()
+  replaceExisting?: boolean;
 }
 
 export class BulkRecordVotesDto {

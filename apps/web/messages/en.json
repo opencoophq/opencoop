@@ -2355,7 +2355,13 @@
       },
       "downloadBallots": "Download ballots",
       "ballotQuantityPlaceholder": "Quantity (auto)",
-      "ballotQuantityHelp": "Leave empty to auto-size based on RSVPs."
+      "ballotQuantityHelp": "Leave empty to auto-size based on RSVPs.",
+      "ballotStateError": "Earlier votes could not be loaded. Saving is blocked so no recorded vote is overwritten. Close the dialog and try again.",
+      "alreadyVoted": "Vote recorded — leave empty to keep it",
+      "ownEarlierVote": "Your earlier vote",
+      "clearChoice": "Clear",
+      "nothingToSave": "Choose a vote for at least one member",
+      "voteConflict": "Someone recorded a vote for one of these members in the meantime. The list is refreshed; check your choices and save again."
     },
     "minutes": {
       "heading": "Minutes",

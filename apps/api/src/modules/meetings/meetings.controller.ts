@@ -15,7 +15,11 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Response } from 'express';
-import type { ResolutionVotesDto, VotingWeightsPreviewDto } from '@opencoop/shared';
+import type {
+  ResolutionBallotStateDto,
+  ResolutionVotesDto,
+  VotingWeightsPreviewDto,
+} from '@opencoop/shared';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiTags, ApiBearerAuth, ApiConsumes, ApiBody, ApiOperation } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
@@ -182,6 +186,19 @@ export class MeetingsController {
     @Param('resId') resId: string,
   ): Promise<ResolutionVotesDto> {
     return this.votingRules.resolutionVotes(coopId, id, resId);
+  }
+
+  @Get(':id/resolutions/:resId/ballot-state')
+  @ApiOperation({
+    summary: "Which members have a vote (no choices), plus the signed-in user's own choices",
+  })
+  ballotState(
+    @Param('coopId') coopId: string,
+    @Param('id') id: string,
+    @Param('resId') resId: string,
+    @CurrentUser() user: CurrentUserData,
+  ): Promise<ResolutionBallotStateDto> {
+    return this.votes.ballotState(coopId, id, resId, user.id);
   }
 
   @Get(':id/voting-weights')

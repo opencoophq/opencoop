@@ -1,11 +1,19 @@
 import {
   Injectable,
   BadRequestException,
+  ConflictException,
   NotFoundException,
   ForbiddenException,
 } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
-import { MajorityType, RegistrationType, VotingWeight, VoteChoice } from '@opencoop/database';
+import {
+  MajorityType,
+  Prisma,
+  RegistrationType,
+  VotingWeight,
+  VoteChoice,
+} from '@opencoop/database';
+import type { ResolutionBallotStateDto, VoteExistsConflictDto } from '@opencoop/shared';
 import { RecordVoteDto } from './dto/record-vote.dto';
 import { outcomeFromMillionths } from './voting-rules';
 import {
@@ -76,6 +84,19 @@ export class VotesService {
   }
 
   async recordVotes(coopId: string, resolutionId: string, votes: RecordVoteDto[]) {
+    // One vote per member per request: a second entry would silently win over the first.
+    const seen = new Set<string>();
+    const duplicates = new Set<string>();
+    for (const v of votes) {
+      if (seen.has(v.shareholderId)) duplicates.add(v.shareholderId);
+      seen.add(v.shareholderId);
+    }
+    if (duplicates.size > 0) {
+      throw new BadRequestException(
+        `Shareholder(s) listed more than once: ${[...duplicates].sort().join(', ')}`,
+      );
+    }
+
     const resolution = await this.prisma.resolution.findUnique({
       where: { id: resolutionId },
       include: {
@@ -134,6 +155,10 @@ export class VotesService {
     }
 
     return this.prisma.$transaction(async (tx) => {
+      // The lock serialises two admins saving the same resolution, so the check below
+      // sees every vote committed before this write.
+      await this.votingRules.lockOpenResolution(tx, resolutionId, 'Resolution is closed');
+      await this.refuseSilentReplacement(tx, resolutionId, votes);
       for (const v of votes) {
         let weight = 1;
         if (perShare) {
@@ -197,6 +222,81 @@ export class VotesService {
     });
   }
 
+  /**
+   * Refuses the whole request when a vote targets a member who already has a vote and does
+   * not carry replaceExisting. The server cannot tell a deliberate change from a client that
+   * sends a default (the old dialog sent ABSTAIN for every member). The check ignores the choice: a
+   * 409 for a different choice and a 200 for the same one would reveal the stored choice.
+   * The caller holds the resolution lock.
+   */
+  private async refuseSilentReplacement(
+    tx: Prisma.TransactionClient,
+    resolutionId: string,
+    votes: RecordVoteDto[],
+  ): Promise<void> {
+    if (votes.length === 0) return;
+    const existing = await tx.vote.findMany({
+      where: { resolutionId, shareholderId: { in: votes.map((v) => v.shareholderId) } },
+      select: { shareholderId: true },
+    });
+    const voted = new Set(existing.map((v) => v.shareholderId));
+    const refused = votes
+      .filter((v) => voted.has(v.shareholderId) && v.replaceExisting !== true)
+      .map((v) => v.shareholderId)
+      .sort();
+    if (refused.length === 0) return;
+    const body: VoteExistsConflictDto = {
+      statusCode: 409,
+      code: 'VOTE_EXISTS',
+      message:
+        `A vote already exists for shareholder(s) ${refused.join(', ')}. ` +
+        'Nothing was saved. Send replaceExisting: true for each vote that should replace one.',
+      shareholderIds: refused,
+    };
+    throw new ConflictException(body);
+  }
+
+  /**
+   * GET :id/resolutions/:resId/ballot-state. 404 when the resolution is not in this meeting
+   * and coop. Says which members have a vote, never how they voted. Choices are returned
+   * only for members linked to `userId`: the query that reads choices filters on that user,
+   * so no other member's choice is ever loaded.
+   */
+  async ballotState(
+    coopId: string,
+    meetingId: string,
+    resolutionId: string,
+    userId: string,
+  ): Promise<ResolutionBallotStateDto> {
+    const resolution = await this.prisma.resolution.findFirst({
+      where: { id: resolutionId, agendaItem: { meetingId, meeting: { coopId } } },
+      select: { id: true },
+    });
+    if (!resolution) throw new NotFoundException('Resolution not found');
+
+    const [voters, own] = await Promise.all([
+      this.prisma.vote.findMany({
+        where: { resolutionId, shareholder: { coopId } },
+        select: { shareholderId: true },
+      }),
+      // Prisma drops an undefined filter and would match every member: no id, no choices.
+      userId
+        ? this.prisma.vote.findMany({
+            where: { resolutionId, shareholder: { coopId, userId } },
+            select: { shareholderId: true, choice: true },
+          })
+        : Promise.resolve([]),
+    ]);
+
+    return {
+      resolutionId: resolution.id,
+      votedShareholderIds: voters.map((v) => v.shareholderId).sort(),
+      ownVotes: own
+        .map((v) => ({ shareholderId: v.shareholderId, choice: v.choice }))
+        .sort((a, b) => (a.shareholderId < b.shareholderId ? -1 : 1)),
+    };
+  }
+
   async closeResolution(coopId: string, resolutionId: string) {
     const r = await this.prisma.resolution.findUnique({
       where: { id: resolutionId },
@@ -238,6 +338,7 @@ export class VotesService {
     return this.prisma.$transaction(
       async (tx) => {
         await this.votingRules.lockOpenResolution(tx, resolutionId, 'Resolution is closed');
+        await this.refuseSilentReplacement(tx, resolutionId, votes);
         for (const v of votes) {
           await tx.vote.upsert({
             where: {

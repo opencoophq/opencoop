@@ -24,6 +24,7 @@ jest.mock('../../meetings/votes.service', () => ({
 }));
 
 import { Test } from '@nestjs/testing';
+import { ConflictException } from '@nestjs/common';
 import { McpError } from '@modelcontextprotocol/sdk/types.js';
 import { BillingService } from '../../billing/billing.service';
 import { CoopPermissionsService } from '../../../common/utils/coop-permissions';
@@ -404,6 +405,42 @@ describe('McpMeetingTools', () => {
     );
     expect(
       updateMeetingParameters.safeParse({ meetingId: 'm', recordDate: '2026-02-30' }).success,
+    ).toBe(false);
+  });
+
+  it('passes replaceExisting through and surfaces a 409 VOTE_EXISTS as a readable error', async () => {
+    await tools.recordVotes({
+      resolutionId: 'resolution-1',
+      votes: [{ shareholderId: 'shareholder-1', choice: 'ABSTAIN', replaceExisting: true }],
+    });
+    expect(votes.recordVotes).toHaveBeenCalledWith('coop-from-auth', 'resolution-1', [
+      { shareholderId: 'shareholder-1', choice: 'ABSTAIN', replaceExisting: true },
+    ]);
+
+    votes.recordVotes.mockRejectedValueOnce(
+      new ConflictException({
+        statusCode: 409,
+        code: 'VOTE_EXISTS',
+        message: 'A vote already exists for shareholder(s) shareholder-1.',
+        shareholderIds: ['shareholder-1'],
+      }),
+    );
+    const error = await tools
+      .recordVotes({
+        resolutionId: 'resolution-1',
+        votes: [{ shareholderId: 'shareholder-1', choice: 'ABSTAIN' }],
+      })
+      .catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(McpError);
+    expect((error as McpError).message).toBe(
+      'A vote already exists for shareholder(s) shareholder-1.',
+    );
+
+    expect(
+      recordVotesParameters.safeParse({
+        resolutionId: 'resolution-1',
+        votes: [{ shareholderId: 'shareholder-1', choice: 'FOR', replaceExisting: 'yes' }],
+      }).success,
     ).toBe(false);
   });
 

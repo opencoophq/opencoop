@@ -443,6 +443,35 @@ export interface ResolutionVotesDto {
   votes: ResolutionVoteRowDto[];
 }
 
+/**
+ * What the vote entry dialog needs before a re-save. `votedShareholderIds` says only that a
+ * member has a vote, never the choice. `ownVotes` holds the choices of the members linked to
+ * the signed-in user, and nobody else's.
+ */
+export interface ResolutionBallotStateDto {
+  resolutionId: string;
+  /** Sorted by id, so the order gives no hint of cast time or choice. */
+  votedShareholderIds: string[];
+  ownVotes: { shareholderId: string; choice: VoteChoice }[];
+}
+
+/** One vote in POST :id/resolutions/:resId/votes. */
+export interface RecordVoteInput {
+  shareholderId: string;
+  choice: VoteChoice;
+  castViaProxyId?: string;
+  /** Required (true) when the member already has a vote; the server refuses it otherwise. */
+  replaceExisting?: boolean;
+}
+
+/** Body of the 409 the server returns when a submission would replace a vote silently. */
+export interface VoteExistsConflictDto {
+  statusCode: 409;
+  code: 'VOTE_EXISTS';
+  message: string;
+  shareholderIds: string[];
+}
+
 export interface ProxyDto {
   id: string;
   meetingId: string;

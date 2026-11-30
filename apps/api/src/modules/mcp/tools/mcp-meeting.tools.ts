@@ -127,6 +127,7 @@ const voteParameters = z
     shareholderId: z.string(),
     choice: z.nativeEnum(VoteChoice),
     castViaProxyId: z.string().optional(),
+    replaceExisting: z.boolean().optional(),
   })
   .strict();
 
@@ -463,7 +464,10 @@ export class McpMeetingTools {
   // Mirrors POST admin/coops/:coopId/meetings/:id/resolutions/:resId/votes
   @Tool({
     name: 'record_votes',
-    description: 'Record or replace votes for a resolution and return the updated resolution.',
+    description:
+      'Record votes for a resolution and return the updated resolution. A vote for a member ' +
+      'who already voted on it is refused (409 VOTE_EXISTS, nothing saved) unless that vote ' +
+      'has replaceExisting: true. Listing a member twice is refused.',
     parameters: recordVotesParameters,
   })
   async recordVotes(params: RecordVotesParams) {

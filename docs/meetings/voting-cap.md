@@ -238,8 +238,28 @@ An admin who may record votes can also probe an open resolution: record one memb
 with another choice and read how the totals move. Only someone with `canManageMeetings` can
 do that; this build does not block it.
 
+**Re-opening the vote dialog** (fix of 30/11/2026). The dialog used to start every member on
+ABSTAIN, so a second save overwrote real votes. Now:
+
+- `GET :id/resolutions/:resId/ballot-state` returns `votedShareholderIds` (who has a vote,
+  sorted by id, no choice) and `ownVotes` (the choices of the members linked to the signed-in
+  user, nobody else's). It works with the rules on or off.
+- The dialog prefills only `ownVotes`. Every other row starts empty. A member who already
+  voted shows "vote recorded, leave empty to keep it". The dialog sends only rows with a
+  new, explicit choice.
+- If the ballot state cannot be loaded, the dialog blocks saving and says why. It never
+  falls back to ABSTAIN.
+- `POST :id/resolutions/:resId/votes` (and MCP `record_votes`) refuses a vote for a member
+  who already has one unless that vote carries `replaceExisting: true`. The answer is `409`
+  with `code: "VOTE_EXISTS"` and the member ids, and nothing is written. The check ignores
+  whether the new choice equals the stored one, so the `409` reveals only that a vote
+  exists, never which choice. The same member twice in one request is a `400`.
+
+The probe risk above stays: an admin can still replace a vote on purpose and watch the
+totals. The fix stops accidental overwrites, not deliberate ones.
+
 Response shapes are in `packages/shared/src/types.ts` (`VotingWeightsPreviewDto`,
-`ResolutionVoteRowDto`).
+`ResolutionVoteRowDto`, `ResolutionBallotStateDto`, `RecordVoteInput`, `VoteExistsConflictDto`).
 
 ## 6. Secret ballots (later)
 

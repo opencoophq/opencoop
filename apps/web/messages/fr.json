@@ -2352,7 +2352,13 @@
       },
       "downloadBallots": "Stembiljetten downloaden",
       "ballotQuantityPlaceholder": "Aantal (auto)",
-      "ballotQuantityHelp": "Laat leeg om aantal automatisch te bepalen op basis van RSVPs."
+      "ballotQuantityHelp": "Laat leeg om aantal automatisch te bepalen op basis van RSVPs.",
+      "ballotStateError": "Les votes précédents n'ont pas pu être chargés. L'enregistrement est bloqué pour ne pas écraser un vote existant. Fermez la fenêtre et réessayez.",
+      "alreadyVoted": "Vote enregistré — laissez vide pour le conserver",
+      "ownEarlierVote": "Votre vote précédent",
+      "clearChoice": "Effacer",
+      "nothingToSave": "Choisissez un vote pour au moins un membre",
+      "voteConflict": "Quelqu'un a entre-temps enregistré un vote pour l'un de ces membres. La liste est actualisée. Vérifiez vos choix et enregistrez à nouveau."
     },
     "minutes": {
       "heading": "Procès-verbal",

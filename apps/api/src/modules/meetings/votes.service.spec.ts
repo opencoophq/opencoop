@@ -1,4 +1,4 @@
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { VotesService } from './votes.service';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -131,6 +131,7 @@ describe('VotesService.recordVotes', () => {
   ) => {
     const storedVotes: Array<{ shareholderId: string; choice: VoteChoice; weight: number }> = [];
     const tx = {
+      $queryRaw: jest.fn().mockResolvedValue([{ closedAt: null }]),
       registration: {
         findMany: jest.fn(({ where }) => {
           const shareholderId = where?.shareholderId;
@@ -138,6 +139,7 @@ describe('VotesService.recordVotes', () => {
         }),
       },
       vote: {
+        findMany: jest.fn().mockResolvedValue([]),
         upsert: jest.fn(({ create, update, where }) => {
           const shareholderId = where.resolutionId_shareholderId.shareholderId;
           const existing = storedVotes.find((v) => v.shareholderId === shareholderId);
@@ -188,7 +190,11 @@ describe('VotesService.recordVotes', () => {
       $transaction: jest.fn((callback) => callback(tx)),
     };
 
-    const votingRules = { prepare: jest.fn(), recomputeResolution: jest.fn() };
+    const votingRules = {
+      prepare: jest.fn(),
+      lockOpenResolution: jest.fn(),
+      recomputeResolution: jest.fn(),
+    };
     const moduleRef = await Test.createTestingModule({
       providers: [
         VotesService,
@@ -275,6 +281,7 @@ describe('VotesService with statutory voting rules', () => {
       $queryRaw: jest.fn().mockResolvedValue([{ closedAt: opts.lockedClosedAt ?? null }]),
       registration: { findMany: jest.fn().mockResolvedValue([]) },
       vote: {
+        findMany: jest.fn().mockResolvedValue([]),
         upsert: jest.fn().mockResolvedValue({}),
         aggregate: jest.fn().mockResolvedValue({ _sum: { weight: 0 } }),
       },
@@ -424,5 +431,284 @@ describe('VotesService with statutory voting rules', () => {
     ).rejects.toBeInstanceOf(BadRequestException);
     expect(raced.votingRules.recomputeResolution).not.toHaveBeenCalled();
     expect(raced.tx.vote.upsert).not.toHaveBeenCalled();
+  });
+});
+
+/**
+ * The vote dialog reopens with every member on ABSTAIN. A re-save must not overwrite a real
+ * earlier vote, so the server refuses any vote for a member who already has one unless the
+ * caller says replaceExisting. The refusal does not depend on the choice: a 409 for a
+ * different choice and a 200 for the same one would tell the caller the stored choice.
+ */
+describe.each([
+  ['rules off', RULES_OFF],
+  ['rules on', { ...RULES_OFF, votingCapEnabled: true }],
+])('VotesService.recordVotes refuses a silent replacement (%s)', (_label, coop) => {
+  const build = (existing: Array<{ shareholderId: string; choice: VoteChoice }>) => {
+    const tx = {
+      $queryRaw: jest.fn().mockResolvedValue([{ closedAt: null }]),
+      registration: { findMany: jest.fn().mockResolvedValue([]) },
+      vote: {
+        findMany: jest.fn(({ where }) =>
+          Promise.resolve(
+            existing
+              .filter(
+                (v) =>
+                  where.resolutionId === 'res-1' &&
+                  (where.shareholderId?.in ?? []).includes(v.shareholderId),
+              )
+              .map((v) => ({ shareholderId: v.shareholderId })),
+          ),
+        ),
+        upsert: jest.fn().mockResolvedValue({}),
+        aggregate: jest.fn().mockResolvedValue({ _sum: { weight: 0 } }),
+      },
+      resolution: {
+        update: jest.fn(({ data }) => Promise.resolve({ id: 'res-1', ...data })),
+        findUniqueOrThrow: jest.fn().mockResolvedValue({ id: 'res-1' }),
+      },
+    };
+    const prisma = {
+      resolution: {
+        findUnique: jest.fn().mockResolvedValue({
+          id: 'res-1',
+          closedAt: null,
+          majorityType: MajorityType.SIMPLE,
+          agendaItem: {
+            meeting: {
+              id: 'meeting-1',
+              coopId: 'coop-1',
+              votingWeight: VotingWeight.PER_SHARE,
+              scheduledAt: new Date('2026-05-09T08:00:00Z'),
+              recordDate: null,
+              coop,
+            },
+          },
+        }),
+      },
+      shareholder: {
+        findMany: jest.fn(({ where }) =>
+          Promise.resolve(where.id.in.map((id: string) => ({ id }))),
+        ),
+      },
+      proxy: { findMany: jest.fn().mockResolvedValue([]) },
+      $transaction: jest.fn((callback) => callback(tx)),
+    };
+    const votingRules = {
+      prepare: jest.fn().mockResolvedValue({ meetingId: 'meeting-1' }),
+      lockOpenResolution: jest.fn().mockResolvedValue(undefined),
+      recomputeResolution: jest.fn().mockResolvedValue({}),
+    };
+    const service = new VotesService(prisma as never, votingRules as never);
+    return { service, tx, votingRules };
+  };
+
+  const conflictOf = async (promise: Promise<unknown>) => {
+    const error = await promise.then(
+      () => undefined,
+      (e: unknown) => e,
+    );
+    expect(error).toBeInstanceOf(ConflictException);
+    return (error as ConflictException).getResponse();
+  };
+
+  it('refuses a re-save without replaceExisting for a member with a vote and writes nothing', async () => {
+    const { service, tx, votingRules } = build([{ shareholderId: 'sh-1', choice: VoteChoice.FOR }]);
+
+    const body = await conflictOf(
+      service.recordVotes('coop-1', 'res-1', [
+        { shareholderId: 'sh-2', choice: VoteChoice.FOR },
+        { shareholderId: 'sh-1', choice: VoteChoice.ABSTAIN },
+      ]),
+    );
+
+    expect(body).toEqual({
+      statusCode: 409,
+      code: 'VOTE_EXISTS',
+      message: expect.any(String),
+      shareholderIds: ['sh-1'],
+    });
+    // All or nothing: the new member sh-2 is not written either.
+    expect(tx.vote.upsert).not.toHaveBeenCalled();
+    expect(tx.resolution.update).not.toHaveBeenCalled();
+    expect(votingRules.recomputeResolution).not.toHaveBeenCalled();
+  });
+
+  it('refuses the same choice again too, so the answer never reveals the stored choice', async () => {
+    const { service, tx } = build([{ shareholderId: 'sh-1', choice: VoteChoice.FOR }]);
+
+    const body = await conflictOf(
+      service.recordVotes('coop-1', 'res-1', [{ shareholderId: 'sh-1', choice: VoteChoice.FOR }]),
+    );
+
+    expect(body).toMatchObject({ code: 'VOTE_EXISTS', shareholderIds: ['sh-1'] });
+    expect(tx.vote.upsert).not.toHaveBeenCalled();
+  });
+
+  it('lists every refused member, sorted by id', async () => {
+    const { service } = build([
+      { shareholderId: 'sh-b', choice: VoteChoice.FOR },
+      { shareholderId: 'sh-a', choice: VoteChoice.AGAINST },
+    ]);
+
+    const body = await conflictOf(
+      service.recordVotes('coop-1', 'res-1', [
+        { shareholderId: 'sh-b', choice: VoteChoice.ABSTAIN },
+        { shareholderId: 'sh-a', choice: VoteChoice.ABSTAIN, replaceExisting: false },
+      ]),
+    );
+
+    expect(body).toMatchObject({ shareholderIds: ['sh-a', 'sh-b'] });
+  });
+
+  it('replaces a vote when replaceExisting is true', async () => {
+    const { service, tx } = build([{ shareholderId: 'sh-1', choice: VoteChoice.FOR }]);
+
+    await service.recordVotes('coop-1', 'res-1', [
+      { shareholderId: 'sh-1', choice: VoteChoice.ABSTAIN, replaceExisting: true },
+    ]);
+
+    expect(tx.vote.upsert).toHaveBeenCalledTimes(1);
+    expect(tx.vote.upsert.mock.calls[0][0].update.choice).toBe(VoteChoice.ABSTAIN);
+  });
+
+  it('records a member without a vote, with or without the flag', async () => {
+    const { service, tx } = build([]);
+
+    await service.recordVotes('coop-1', 'res-1', [
+      { shareholderId: 'sh-1', choice: VoteChoice.FOR },
+      { shareholderId: 'sh-2', choice: VoteChoice.AGAINST, replaceExisting: true },
+    ]);
+
+    expect(tx.vote.upsert).toHaveBeenCalledTimes(2);
+  });
+
+  it('locks the resolution row before it reads the existing votes', async () => {
+    const { service, tx, votingRules } = build([]);
+
+    await service.recordVotes('coop-1', 'res-1', [
+      { shareholderId: 'sh-1', choice: VoteChoice.FOR },
+    ]);
+
+    expect(votingRules.lockOpenResolution).toHaveBeenCalledWith(
+      tx,
+      'res-1',
+      'Resolution is closed',
+    );
+    expect(votingRules.lockOpenResolution.mock.invocationCallOrder[0]).toBeLessThan(
+      tx.vote.findMany.mock.invocationCallOrder[0],
+    );
+    expect(tx.vote.findMany.mock.invocationCallOrder[0]).toBeLessThan(
+      tx.vote.upsert.mock.invocationCallOrder[0],
+    );
+  });
+
+  it('refuses a payload that lists the same member twice (400) and writes nothing', async () => {
+    const { service, tx } = build([]);
+
+    await expect(
+      service.recordVotes('coop-1', 'res-1', [
+        { shareholderId: 'sh-1', choice: VoteChoice.FOR },
+        { shareholderId: 'sh-1', choice: VoteChoice.AGAINST },
+      ]),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(tx.vote.upsert).not.toHaveBeenCalled();
+  });
+});
+
+/**
+ * GET :id/resolutions/:resId/ballot-state. A fake vote table that applies the where and the
+ * select the service sends, so a test sees exactly the fields the service asked for.
+ */
+describe('VotesService.ballotState', () => {
+  const rows = [
+    { shareholderId: 'sh-c', choice: VoteChoice.AGAINST, coopId: 'coop-1', userId: 'user-2' },
+    { shareholderId: 'sh-a', choice: VoteChoice.FOR, coopId: 'coop-1', userId: 'user-1' },
+    { shareholderId: 'sh-b', choice: VoteChoice.ABSTAIN, coopId: 'coop-1', userId: null },
+    { shareholderId: 'sh-d', choice: VoteChoice.FOR, coopId: 'coop-1', userId: 'user-1' },
+    // A row of another coop that points at this resolution: never returned.
+    { shareholderId: 'sh-x', choice: VoteChoice.AGAINST, coopId: 'coop-2', userId: 'user-1' },
+  ];
+
+  type Row = (typeof rows)[number];
+  const matches = (row: Row, where: Record<string, unknown>) => {
+    if (where.resolutionId !== 'res-1') return false;
+    const sh = (where.shareholder ?? {}) as { coopId?: string; userId?: string | null };
+    if (!('coopId' in sh) || sh.coopId !== row.coopId) return false;
+    if ('userId' in sh && sh.userId !== row.userId) return false;
+    return true;
+  };
+  const pick = (row: Row, select: Record<string, unknown>) =>
+    Object.fromEntries(
+      Object.keys(select)
+        .filter((k) => select[k] === true)
+        .map((k) => [k, row[k as keyof Row]]),
+    );
+
+  const build = (found = true) => {
+    const prisma = {
+      resolution: {
+        findFirst: jest.fn().mockResolvedValue(found ? { id: 'res-1' } : null),
+      },
+      vote: {
+        findMany: jest.fn(({ where, select }) =>
+          Promise.resolve(rows.filter((r) => matches(r, where)).map((r) => pick(r, select))),
+        ),
+      },
+    };
+    const service = new VotesService(prisma as never, {} as never);
+    return { service, prisma };
+  };
+
+  it("returns who voted without choices, and only the current user's own choices", async () => {
+    const { service, prisma } = build();
+
+    const state = await service.ballotState('coop-1', 'meeting-1', 'res-1', 'user-1');
+
+    expect(state).toEqual({
+      resolutionId: 'res-1',
+      votedShareholderIds: ['sh-a', 'sh-b', 'sh-c', 'sh-d'],
+      ownVotes: [
+        { shareholderId: 'sh-a', choice: VoteChoice.FOR },
+        { shareholderId: 'sh-d', choice: VoteChoice.FOR },
+      ],
+    });
+    expect(prisma.resolution.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          id: 'res-1',
+          agendaItem: { meetingId: 'meeting-1', meeting: { coopId: 'coop-1' } },
+        },
+      }),
+    );
+    // user-2's AGAINST for sh-c never appears.
+    expect(JSON.stringify(state)).not.toMatch(/AGAINST|ABSTAIN/);
+  });
+
+  it('returns no own votes for a user without a linked member', async () => {
+    const { service } = build();
+
+    const state = await service.ballotState('coop-1', 'meeting-1', 'res-1', 'user-9');
+
+    expect(state.ownVotes).toEqual([]);
+    expect(state.votedShareholderIds).toHaveLength(4);
+  });
+
+  it('never returns choices when the user id is missing', async () => {
+    const { service } = build();
+
+    for (const userId of ['', undefined, null]) {
+      const state = await service.ballotState('coop-1', 'meeting-1', 'res-1', userId as never);
+      expect(state.ownVotes).toEqual([]);
+    }
+  });
+
+  it('returns 404 for a resolution outside the meeting or coop', async () => {
+    const { service, prisma } = build(false);
+
+    await expect(
+      service.ballotState('coop-1', 'meeting-1', 'res-1', 'user-1'),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(prisma.vote.findMany).not.toHaveBeenCalled();
   });
 });
