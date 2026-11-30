@@ -2127,7 +2127,6 @@
       "errorCreating": "Kon vergadering niet aanmaken",
       "dateInputLabel": "Datum (DD/MM/JJJJ)",
       "timeInputLabel": "Tijd (HH:MM)",
-      "timeSelectPlaceholder": "Kies een tijdstip",
       "invalidDateTime": "Datum of tijd is ongeldig",
       "invalidReminderDays": "Voer minstens één geldig aantal dagen in",
       "errorSaving": "Kon wijzigingen niet opslaan"

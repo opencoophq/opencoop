@@ -2127,7 +2127,6 @@
       "errorCreating": "Failed to create meeting",
       "dateInputLabel": "Date (DD/MM/YYYY)",
       "timeInputLabel": "Time (HH:MM)",
-      "timeSelectPlaceholder": "Choose a time",
       "invalidDateTime": "Date or time is invalid",
       "invalidReminderDays": "Enter at least one valid number of days",
       "errorSaving": "Could not save changes"

@@ -29,7 +29,7 @@ original SemVer-style tags.
 
 ### Changed
 
-- **Meeting time is a dropdown.** The create and edit general meeting form now offers the times 00:00 to 23:45 in 15-minute steps instead of a free text field. A new meeting starts at 19:00. A saved meeting with an off-grid time, for example 19:10, still shows that time as an extra option and keeps it on save. Times stay 24-hour `HH:MM` in every language, English included.
+- **Meeting time is a dropdown.** The create and edit general meeting form now offers the times 00:00 to 23:45 in 15-minute steps instead of a free text field. A new meeting starts at 19:00. A time that does not exist on a daylight-saving day (02:30 on the day clocks jump forward) is rejected instead of saved as 03:30. A saved meeting with an off-grid time, for example 19:10, still shows that time as an extra option and keeps it on save. Times stay 24-hour `HH:MM` in every language, English included.
 
 ### Security
 

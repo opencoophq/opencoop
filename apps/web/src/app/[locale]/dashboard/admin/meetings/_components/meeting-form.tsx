@@ -238,7 +238,7 @@ export function MeetingForm({
                       onBlur={field.onBlur}
                       className="h-11 text-base tabular-nums md:h-10 md:text-sm"
                     >
-                      <SelectValue placeholder={t('meetings.new.timeSelectPlaceholder')} />
+                      <SelectValue />
                     </SelectTrigger>
                     <SelectContent className="max-h-72">
                       {timeOptions.map((time) => (

@@ -55,8 +55,15 @@ export function parseDateTime(dateStr: string, timeStr: string): Date | null {
   if (hour > 23 || minute > 59) return null;
   const dt = new Date(year, month - 1, day, hour, minute, 0);
   if (Number.isNaN(dt.getTime())) return null;
-  // Round-trip sanity: reject e.g. 31/02/2026 which overflows into March
-  if (dt.getFullYear() !== year || dt.getMonth() !== month - 1 || dt.getDate() !== day) {
+  // Round-trip sanity: reject e.g. 31/02/2026 which overflows into March, and
+  // a time that does not exist when clocks jump forward (02:30 on a DST day).
+  if (
+    dt.getFullYear() !== year ||
+    dt.getMonth() !== month - 1 ||
+    dt.getDate() !== day ||
+    dt.getHours() !== hour ||
+    dt.getMinutes() !== minute
+  ) {
     return null;
   }
   return dt;
