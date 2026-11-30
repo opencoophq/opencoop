@@ -140,7 +140,8 @@ day (an invalid date answers `400`):
 
 - The service only knows what is in `register_entries`. A coop whose register was not yet
   backfilled returns empty holdings. Run the backfill (see formal-register.md) and check
-  the reconciliation first.
+  the reconciliation first. A reconciliation mismatch blocks the backfill for that coop;
+  there is no override (see formal-register.md, "A reconciliation mismatch").
 - Share class flags (`hasVotingRights`) are current values, not historical values.
 - `deceasedAt` is read from the `shareholders` table, not from the register. Death is not
   yet a register act.

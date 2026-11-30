@@ -102,7 +102,7 @@ describeDb('Register backfill and the initialisation marker (database)', () => {
     expect(await prisma.registerEntry.count({ where: { coopId: coop.id } })).toBe(0);
   });
 
-  it('sets no marker when the reconciliation fails, although it wrote the entries', async () => {
+  it('a mismatch blocks the marker (entries stay); after fixing the source rows a rerun sets it', async () => {
     const { coop, cls, sh } = await paidCoop();
     // Known gap: a legacy transfer without toShareholderId. The recipient's shares are
     // missing from the register, so the reconciliation flags the recipient.
@@ -149,6 +149,38 @@ describeDb('Register backfill and the initialisation marker (database)', () => {
     expect(lines.join('\n')).toContain('MISMATCH');
     expect(await prisma.registerEntry.count({ where: { coopId: coop.id } })).toBeGreaterThan(0);
     expect(await marker(coop.id)).toBeNull();
+
+    // Strict by design: no override. The operator completes the transfer's source rows
+    // as the transfer flow writes them (recipient on the SELL, synthetic payments on
+    // both rows) and runs again.
+    const sell = await prisma.registration.findFirstOrThrow({
+      where: { coopId: coop.id, type: 'SELL' },
+    });
+    const transferIn = await prisma.registration.findFirstOrThrow({
+      where: { coopId: coop.id, shareholderId: recipient.id },
+    });
+    await prisma.registration.update({
+      where: { id: sell.id },
+      data: { toShareholderId: recipient.id },
+    });
+    await prisma.payment.createMany({
+      data: [sell, transferIn].map((r) => ({
+        coopId: coop.id,
+        registrationId: r.id,
+        amount: 25,
+        bankDate: at('2024-03-01'),
+      })),
+    });
+    const rerun: string[] = [];
+    const again = await runRegisterBackfill(
+      prisma,
+      sync,
+      { coop: coop.slug, dryRun: false },
+      { log: (l) => rerun.push(l), error: (l) => rerun.push(l) },
+    );
+    expect(rerun.join('\n')).toContain('reconciliation ok');
+    expect(again).toBe(0);
+    expect(await marker(coop.id)).toBeInstanceOf(Date);
   });
 
   it('the migration marks coops that already have entries with their first recordedAt', async () => {

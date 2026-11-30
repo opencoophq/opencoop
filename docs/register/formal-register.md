@@ -157,6 +157,10 @@ The register of an existing coop starts with this explicit backfill. Before it, 
 and the nightly job skip the coop. Nothing is lost: the backfill derives every entry from the
 source rows. A coop created after the marker was introduced needs no backfill.
 
+**On hold for production data.** Nobody runs the backfill on production, on acc, or on a
+restored copy of production until Wouter approves it. Until then it runs only on test and
+development databases.
+
 Operator procedure, per coop:
 
 1. Run `--dry-run` on a restored copy of the production database. Check the planned
@@ -165,9 +169,47 @@ Operator procedure, per coop:
    append-only: a mismatch found on production cannot be undone, only corrected.
 3. Run it for real (on production).
 4. Check the reconciliation in the output. A clean run sets `registerInitialisedAt`
-   (output: `register initialised`). A mismatch leaves the marker unset: fix the source
-   rows, then run again.
+   (output: `register initialised`). A mismatch leaves the marker unset: see
+   [A reconciliation mismatch](#a-reconciliation-mismatch).
 5. Turn on `formalRegisterEnabled` for the coop.
+
+### A reconciliation mismatch
+
+The backfill is strict. A mismatch blocks the coop: the run sets no
+`registerInitialisedAt`, and the coop stays uninitialised (no live writes, no nightly
+writes, extracts answer `409`, `formalRegisterEnabled` cannot be turned on). Other coops in
+the same run are not affected.
+
+**What a mismatch is.** After the sync, the backfill compares the register
+(`register_entries`, as of today) with the operational tables (registrations and payments,
+`countOperationalHoldings` in `register-derive.ts`). Per member and share class it compares
+the number of shares and the paid-in capital; for the coop, the number of members. Any
+difference is a mismatch. The output marks the class with `<- differs` and lists the
+shareholder ids. The cause is a source row that the derivation reads differently from the
+operational count, for example a legacy transfer without `toShareholderId` (see Known
+gaps).
+
+**What the operator does.**
+
+1. Read the class lines and the shareholder ids in the output.
+2. Find the source rows of those members. Do this on the restored copy, not on production.
+3. Correct the source data through the normal flows: the admin screens, the API, or MCP
+   (for example, record the missing payment or complete the transfer). If no flow can make
+   the change, the fix is a code or data change with its own review, not an operator edit.
+4. Run the backfill again for that coop. The sync notices the changed source rows. It
+   appends a `CORRECTION` for each entry that no longer matches, and then the right entry
+   (see How entries are written). The register itself is never edited by hand.
+5. Repeat until the run prints `reconciliation ok` and `register initialised`.
+
+The entries of a run with a mismatch stay in the register (append-only). A later clean run
+continues the same chain. When a fix needs more corrections than the cap, see Correction
+cap.
+
+**No override, on purpose.** The CLI has no `--force` or similar flag, and an unknown flag
+fails with exit code 2. A register that disagrees with the operational tables is not a
+legal register: initialising it would start live writes on top of wrong history and let
+extracts certify it. `--max-corrections` raises the correction cap only; it does not skip
+the reconciliation. Decided by Emiel (Engineering) in the review of PR #292.
 
 In the production image (working directory of the API container, `DATABASE_URL` set):
 
