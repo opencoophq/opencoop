@@ -584,9 +584,7 @@ export class ReportsService {
               companyName: true,
             },
           });
-    const names = new Map(
-      shareholders.map((sh) => [sh.id, this.displayName(sh, canViewPII)]),
-    );
+    const names = new Map(shareholders.map((sh) => [sh.id, this.displayName(sh, canViewPII)]));
     const classNames = new Map(register.classes.map((c) => [c.shareClassId, c.shareClassName]));
 
     const movements: CapitalMovement[] = register.rows.map((r) => ({
