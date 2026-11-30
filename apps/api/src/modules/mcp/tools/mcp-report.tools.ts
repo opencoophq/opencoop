@@ -96,7 +96,7 @@ export class McpReportTools {
   @Tool({
     name: 'get_capital_statement',
     description:
-      'Get the capital statement for a date range. Returns opening balance, movements, and closing balance.',
+      'Get the capital statement for a date range. Returns opening balance, movements, and closing balance. Without canViewPII, shareholder names are masked. With the capital export on, the statement comes from the formal share register (register section); registerNotInitialised: true means the export is on but the register is not initialised yet, so the figures are the legacy ones.',
     parameters: capitalStatementParameters,
   })
   async getCapitalStatement(params: CapitalStatementParams) {

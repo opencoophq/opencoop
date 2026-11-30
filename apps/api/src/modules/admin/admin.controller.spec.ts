@@ -434,6 +434,7 @@ describe('AdminController shareholder register report and PII', () => {
     const controller = Object.create(AdminController.prototype) as any;
     controller.reportsService = {
       getShareholderRegister: jest.fn().mockResolvedValue({ shareholders: [] }),
+      getCapitalStatement: jest.fn().mockResolvedValue({ movements: [] }),
       exportReport: jest.fn().mockResolvedValue({ csv: '' }),
       generatePdf: jest.fn().mockResolvedValue(Buffer.from('')),
     };
@@ -446,6 +447,7 @@ describe('AdminController shareholder register report and PII', () => {
     coopPermissions: {
       'coop-1': {
         canViewShareholderRegister: true,
+        canViewReports: true,
         ...(canViewPII === undefined ? {} : { canViewPII }),
       },
     },
@@ -479,6 +481,38 @@ describe('AdminController shareholder register report and PII', () => {
       'coop-1',
       'shareholder-register',
       {},
+      expected,
+    );
+  });
+
+  it.each([
+    ['a coop admin without canViewPII', admin(false), false],
+    ['a coop admin with canViewPII', admin(true), true],
+    ['a system admin', sysAdmin, true],
+  ])('capital statement: passes canViewPII for %s', async (_label, user, expected) => {
+    const controller = build();
+    const params = { from: '2024-01-01', to: '2024-12-31' };
+
+    await controller.getCapitalStatement('coop-1', user, params.from, params.to);
+    await controller.exportReportCsv('coop-1', 'capital-statement', params, user, res());
+    await controller.exportReportPdf('coop-1', 'capital-statement', params, user, res());
+
+    expect(controller.reportsService.getCapitalStatement).toHaveBeenCalledWith(
+      'coop-1',
+      '2024-01-01',
+      '2024-12-31',
+      expected,
+    );
+    expect(controller.reportsService.exportReport).toHaveBeenCalledWith(
+      'coop-1',
+      'capital-statement',
+      params,
+      expected,
+    );
+    expect(controller.reportsService.generatePdf).toHaveBeenCalledWith(
+      'coop-1',
+      'capital-statement',
+      params,
       expected,
     );
   });

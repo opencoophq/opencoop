@@ -621,10 +621,19 @@ describe('CoopsService.update — formalRegisterEnabled needs an initialised reg
 });
 
 describe('CoopsService.update — capitalExportEnabled needs the formal register', () => {
-  function build(coop: { formalRegisterEnabled: boolean; capitalExportEnabled: boolean }) {
+  function build(coop: {
+    formalRegisterEnabled: boolean;
+    capitalExportEnabled: boolean;
+    registerInitialisedAt?: Date | null;
+  }) {
     const prisma = {
       coop: {
-        findUnique: jest.fn().mockResolvedValue({ id: 'c1', ...coop }),
+        // Initialised by default, as the backfill leaves a coop.
+        findUnique: jest.fn().mockResolvedValue({
+          id: 'c1',
+          registerInitialisedAt: new Date('2026-11-29T12:00:00.000Z'),
+          ...coop,
+        }),
         update: jest.fn(async ({ data }: { data: Record<string, unknown> }) => ({
           id: 'c1',
           ...data,
@@ -691,6 +700,19 @@ describe('CoopsService.update — capitalExportEnabled needs the formal register
       capitalExportEnabled: true,
       formalRegisterEnabled: true,
     });
+  });
+
+  it('refuses both in one save before the backfill, and saves nothing', async () => {
+    const { service, prisma } = build({
+      formalRegisterEnabled: false,
+      capitalExportEnabled: false,
+      registerInitialisedAt: null,
+    });
+
+    await expect(
+      service.update('c1', { capitalExportEnabled: true, formalRegisterEnabled: true } as never),
+    ).rejects.toThrow('Register not initialised for this coop; run the backfill first');
+    expect(prisma.coop.update).not.toHaveBeenCalled();
   });
 
   it('always allows turning it off', async () => {

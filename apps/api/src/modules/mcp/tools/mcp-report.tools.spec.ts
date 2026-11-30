@@ -291,6 +291,13 @@ describe('McpReportTools', () => {
 
     const result = await tools.getCapitalStatement({});
 
+    // The service masks too (canViewPII false); the toolkit masks the result again.
+    expect(reports.getCapitalStatement).toHaveBeenCalledWith(
+      'coop-from-auth',
+      expect.any(String),
+      expect.any(String),
+      false,
+    );
     expect(result).toEqual({
       movements: [{ shareholderName: '***', amount: 10 }],
     });

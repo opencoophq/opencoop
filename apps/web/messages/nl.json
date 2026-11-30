@@ -1819,6 +1819,7 @@
       "qty": "Aantal",
       "amount": "Bedrag",
       "dateRule": "Datumregel: onderschreven kapitaal telt op de registratiedatum, gestort kapitaal op de bankdatum van de betaling, overdrachten en terugnames op hun datum in het register.",
+      "registerNotInitialised": "De kapitaalexport staat aan, maar het aandelenregister van deze coöperatie is nog niet geïnitialiseerd. Een operator moet eerst de backfill uitvoeren. Tot dan toont deze staat de cijfers uit de inschrijvingen en is de export voor de boekhouder niet beschikbaar.",
       "reconciliation": {
         "title": "Afstemming met het aandelenregister",
         "cutoff": "Register tot inschrijving nr. {n}",

@@ -28,6 +28,14 @@ describe('ReportsService.exportReport capital-statement', () => {
     expect(spy).toHaveBeenCalledWith('coop-1', '2026-01-01', '2026-11-09', true);
   });
 
+  it('passes canViewPII on to the statement', async () => {
+    const { service, spy } = build();
+
+    await service.exportReport('coop-1', 'capital-statement', {}, false);
+
+    expect(spy).toHaveBeenCalledWith('coop-1', expect.any(String), expect.any(String), false);
+  });
+
   it('keeps an explicit range', async () => {
     const { service, spy } = build();
 
@@ -675,8 +683,8 @@ describe('ReportsService capital statement with the capital export', () => {
         date: '2024-03-01',
         sequenceNumber: 5,
         entryType: 'TRANSFER',
-        shareholderId: 'sh-2',
-        memberRef: '2',
+        shareholderId: 'sh-0002',
+        memberRef: 'sh-0002',
         shareClassId: 'cls-a',
         shareClassCode: 'A',
         shares: 4,
@@ -694,20 +702,50 @@ describe('ReportsService capital statement with the capital export', () => {
     reconciled: false,
   };
 
-  function build(enabled: boolean) {
+  const LEGACY_REGISTRATION = {
+    createdAt: new Date('2024-05-01T10:00:00.000Z'),
+    type: 'BUY',
+    quantity: 2,
+    shareholder: {
+      id: 'sh-legacy-0007',
+      memberNumber: 7,
+      type: 'INDIVIDUAL',
+      firstName: 'Mia',
+      lastName: 'Oud',
+      companyName: null,
+    },
+    shareClass: { name: 'Gewoon' },
+    payments: [{ amount: 50 }],
+  };
+
+  function build(state: 'off' | 'not-initialised' | 'on') {
     const prisma = {
       coop: { findUnique: jest.fn(async () => ({ name: 'Testcoop' })) },
       shareholder: {
         findMany: jest.fn(async () => [
-          { id: 'sh-1', type: 'INDIVIDUAL', firstName: 'Lou', lastName: 'Een', companyName: null },
-          { id: 'sh-2', type: 'COMPANY', firstName: null, lastName: null, companyName: 'Twee BV' },
+          {
+            id: 'sh-1',
+            memberNumber: 1,
+            type: 'INDIVIDUAL',
+            firstName: 'Lou',
+            lastName: 'Een',
+            companyName: null,
+          },
+          {
+            id: 'sh-0002',
+            memberNumber: null,
+            type: 'COMPANY',
+            firstName: null,
+            lastName: null,
+            companyName: 'Twee BV',
+          },
         ]),
       },
-      registration: { findMany: jest.fn(async () => []) },
+      registration: { findMany: jest.fn(async () => [LEGACY_REGISTRATION]) },
       $queryRaw: jest.fn(async () => [{ total: '0' }]),
     };
     const capitalExport = {
-      isEnabled: jest.fn(async () => enabled),
+      getState: jest.fn(async () => state),
       getStatement: jest.fn(async () => REGISTER),
     };
     const service = new ReportsService(prisma as any, {} as any, capitalExport as any);
@@ -717,28 +755,58 @@ describe('ReportsService capital statement with the capital export', () => {
     return { service, prisma, capitalExport, timeline };
   }
 
+  const LEGACY_MOVEMENT = {
+    date: new Date('2024-05-01T10:00:00.000Z'),
+    type: 'BUY',
+    shareholderName: 'Mia Oud',
+    shareClass: 'Gewoon',
+    quantity: 2,
+    amount: 50,
+  };
+
   it('flag off: the legacy statement, no register read', async () => {
-    const { service, prisma, capitalExport } = build(false);
-    const out = await service.getCapitalStatement('coop-1', '2024-01-01', '2024-12-31');
-    expect(capitalExport.isEnabled).toHaveBeenCalledWith('coop-1');
+    const { service, prisma, capitalExport } = build('off');
+    const out = await service.getCapitalStatement('coop-1', '2024-01-01', '2024-12-31', true);
+    expect(capitalExport.getState).toHaveBeenCalledWith('coop-1');
     expect(capitalExport.getStatement).not.toHaveBeenCalled();
     expect(prisma.registration.findMany).toHaveBeenCalled();
     expect(out).toEqual({
       openingBalance: 0,
-      closingBalance: 0,
-      movements: [],
+      closingBalance: 50,
+      movements: [LEGACY_MOVEMENT],
       capitalTimeline: [],
     });
   });
 
+  it('flag off without canViewPII: legacy names masked by member number', async () => {
+    const { service } = build('off');
+    const out = await service.getCapitalStatement('coop-1', '2024-01-01', '2024-12-31', false);
+    expect(out.movements).toEqual([{ ...LEGACY_MOVEMENT, shareholderName: 'Aandeelhouder #7' }]);
+  });
+
+  it('flag on, register not initialised: legacy figures, the marker, no register read', async () => {
+    const { service, prisma, capitalExport } = build('not-initialised');
+    const out = await service.getCapitalStatement('coop-1', '2024-01-01', '2024-12-31', true);
+    expect(capitalExport.getStatement).not.toHaveBeenCalled();
+    expect(prisma.registration.findMany).toHaveBeenCalled();
+    expect(out).toEqual({
+      openingBalance: 0,
+      closingBalance: 50,
+      movements: [LEGACY_MOVEMENT],
+      capitalTimeline: [],
+      registerNotInitialised: true,
+    });
+    expect(out.register).toBeUndefined();
+  });
+
   it('flag on: the legacy shape from the register, plus register', async () => {
-    const { service, prisma, capitalExport, timeline } = build(true);
-    const out = await service.getCapitalStatement('coop-1', '2024-01-01', '2024-12-31');
+    const { service, prisma, capitalExport, timeline } = build('on');
+    const out = await service.getCapitalStatement('coop-1', '2024-01-01', '2024-12-31', true);
 
     expect(capitalExport.getStatement).toHaveBeenCalledWith('coop-1', '2024-01-01', '2024-12-31');
     expect(prisma.registration.findMany).not.toHaveBeenCalled();
     expect(prisma.shareholder.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { coopId: 'coop-1', id: { in: ['sh-1', 'sh-2'] } } }),
+      expect.objectContaining({ where: { coopId: 'coop-1', id: { in: ['sh-1', 'sh-0002'] } } }),
     );
     expect(timeline).toHaveBeenCalled();
     expect(out).toEqual({
@@ -767,47 +835,128 @@ describe('ReportsService capital statement with the capital export', () => {
     });
   });
 
+  it('flag on without canViewPII: names masked, figures unchanged', async () => {
+    const { service } = build('on');
+    const out = await service.getCapitalStatement('coop-1', '2024-01-01', '2024-12-31', false);
+    expect(out.movements.map((m) => m.shareholderName)).toEqual([
+      'Aandeelhouder #1',
+      // No member number: the last four characters of the id.
+      'Aandeelhouder #0002',
+    ]);
+    expect(out.movements.map((m) => m.amount)).toEqual([-40, 40]);
+    expect(JSON.stringify(out)).not.toMatch(/Lou|Een|Twee BV/);
+  });
+
+  it('capital-statement CSV and PDF without canViewPII carry no names', async () => {
+    const { renderToBuffer } = jest.requireMock('@react-pdf/renderer');
+    renderToBuffer.mockClear();
+    jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    const { service } = build('on');
+    const params = { from: '2024-01-01', to: '2024-12-31' };
+
+    const { csv } = await service.exportReport('coop-1', 'capital-statement', params, false);
+    expect(csv).toContain('Aandeelhouder #1');
+    expect(csv).not.toMatch(/Lou|Een|Twee BV/);
+
+    await service.generatePdf('coop-1', 'capital-statement', params, false);
+    const props = renderToBuffer.mock.calls[0][0].props;
+    expect(props.movements.map((m: { shareholderName: string }) => m.shareholderName)).toEqual([
+      'Aandeelhouder #1',
+      'Aandeelhouder #0002',
+    ]);
+  });
+
+  it('capital-export CSV and XLSX: member numbers only, never names', async () => {
+    const { service } = build('on');
+    const params = { from: '2024-01-01', to: '2024-12-31' };
+    for (const canViewPII of [true, false]) {
+      for (const sheet of ['movements', 'summary']) {
+        const { csv } = await service.exportReport(
+          'coop-1',
+          'capital-export',
+          { ...params, sheet },
+          canViewPII,
+        );
+        expect(csv).not.toMatch(/Lou|Een|Twee BV/);
+      }
+    }
+    const { buffer } = await service.exportReportXlsx('coop-1', 'capital-export', params);
+    const ExcelJS = jest.requireActual('exceljs');
+    const book = new ExcelJS.Workbook();
+    await book.xlsx.load(buffer);
+    const text: string[] = [];
+    book.eachSheet((sheet: any) =>
+      sheet.eachRow((row: any) => text.push(JSON.stringify(row.values))),
+    );
+    expect(text.join('\n')).toContain('sh-0002');
+    expect(text.join('\n')).not.toMatch(/Lou|Een|Twee BV/);
+  });
+
   it('capital-export CSV: movements by default, summary on request, with a file name', async () => {
-    const { service } = build(true);
-    const movements = await service.exportReport('coop-1', 'capital-export', {
-      from: '2024-01-01',
-      to: '2024-12-31',
-      locale: 'en',
-    });
+    const { service } = build('on');
+    const movements = await service.exportReport(
+      'coop-1',
+      'capital-export',
+      { from: '2024-01-01', to: '2024-12-31', locale: 'en' },
+      true,
+    );
     expect(movements.csv.split('\n')[0]).toBe(
       'Date,Register no.,Member ref,Class,Type,Shares,Subscribed,Paid-in,Repaid,Counterparty ref,Corrects register no.',
     );
     expect(movements.filename).toBe('capital-export-2024-01-01-2024-12-31.csv');
 
-    const summary = await service.exportReport('coop-1', 'capital-export', {
-      from: '2024-01-01',
-      to: '2024-12-31',
-      sheet: 'summary',
-    });
+    const summary = await service.exportReport(
+      'coop-1',
+      'capital-export',
+      { from: '2024-01-01', to: '2024-12-31', sheet: 'summary' },
+      true,
+    );
     expect(summary.csv.split('\n')[0]).toMatch(/^Coöperatie,Testcoop/);
     expect(summary.filename).toBe('capital-export-2024-01-01-2024-12-31-summary.csv');
   });
 
   it('capital-export CSV with the flag off: 404 from the service', async () => {
-    const { service, capitalExport } = build(false);
+    const { service, capitalExport } = build('off');
     capitalExport.getStatement.mockRejectedValue(
       new (jest.requireActual('@nestjs/common').NotFoundException)('off'),
     );
     await expect(
-      service.exportReport('coop-1', 'capital-export', { from: '2024-01-01', to: '2024-12-31' }),
+      service.exportReport(
+        'coop-1',
+        'capital-export',
+        { from: '2024-01-01', to: '2024-12-31' },
+        true,
+      ),
     ).rejects.toMatchObject({ status: 404 });
+  });
+
+  it('capital-export CSV and XLSX, register not initialised: the 409 from the service', async () => {
+    const { service, capitalExport } = build('not-initialised');
+    capitalExport.getStatement.mockRejectedValue(
+      new (jest.requireActual('@nestjs/common').ConflictException)(
+        'Register not initialised for this coop; run the backfill first',
+      ),
+    );
+    const params = { from: '2024-01-01', to: '2024-12-31' };
+    await expect(
+      service.exportReport('coop-1', 'capital-export', params, true),
+    ).rejects.toMatchObject({ status: 409 });
+    await expect(
+      service.exportReportXlsx('coop-1', 'capital-export', params),
+    ).rejects.toMatchObject({ status: 409 });
   });
 
   it('PDF, flag on: passes the register section and the locale to the template', async () => {
     const { renderToBuffer } = jest.requireMock('@react-pdf/renderer');
     renderToBuffer.mockClear();
     jest.spyOn(console, 'error').mockImplementation(() => undefined); // template is mocked away
-    const { service } = build(true);
-    await service.generatePdf('coop-1', 'capital-statement', {
-      from: '2024-01-01',
-      to: '2024-12-31',
-      locale: 'fr',
-    });
+    const { service } = build('on');
+    await service.generatePdf(
+      'coop-1',
+      'capital-statement',
+      { from: '2024-01-01', to: '2024-12-31', locale: 'fr' },
+      true,
+    );
     const props = renderToBuffer.mock.calls[0][0].props;
     expect(props.locale).toBe('fr');
     expect(props.openingBalance).toBe(90);
@@ -822,16 +971,18 @@ describe('ReportsService capital statement with the capital export', () => {
     const { renderToBuffer } = jest.requireMock('@react-pdf/renderer');
     renderToBuffer.mockClear();
     jest.spyOn(console, 'error').mockImplementation(() => undefined);
-    const { service } = build(false);
-    await service.generatePdf('coop-1', 'capital-statement', {
-      from: '2024-01-01',
-      to: '2024-12-31',
-    });
+    const { service } = build('off');
+    await service.generatePdf(
+      'coop-1',
+      'capital-statement',
+      { from: '2024-01-01', to: '2024-12-31' },
+      true,
+    );
     expect(renderToBuffer.mock.calls[0][0].props.register).toBeUndefined();
   });
 
   it('XLSX: only capital-export', async () => {
-    const { service } = build(true);
+    const { service } = build('on');
     await expect(service.exportReportXlsx('coop-1', 'capital-statement', {})).rejects.toMatchObject(
       {
         status: 404,

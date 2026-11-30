@@ -1,4 +1,9 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../../../prisma/prisma.service';
 import { HoldingsAsOfService } from '../../register/holdings-as-of.service';
 import { formatRegisterDay, parseRegisterDay, toRegisterDay } from '../../register/register-dates';
@@ -7,12 +12,28 @@ import type { RegisterCapitalStatement } from './capital-export.types';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** True when the coop has the capital export on (it needs the formal register too). */
-export function capitalExportOn(
-  coop: { formalRegisterEnabled: boolean; capitalExportEnabled: boolean } | null,
-): boolean {
-  return !!coop && coop.formalRegisterEnabled && coop.capitalExportEnabled;
+/**
+ * - `off`: the capital export or the formal register is off.
+ * - `not-initialised`: both flags are on, but the register has no
+ *   Coop.registerInitialisedAt yet. Its figures are incomplete, so nothing reads them.
+ * - `on`: the statement comes from the register.
+ */
+export type CapitalExportState = 'off' | 'not-initialised' | 'on';
+
+export function capitalExportState(
+  coop: {
+    formalRegisterEnabled: boolean;
+    capitalExportEnabled: boolean;
+    registerInitialisedAt: Date | null;
+  } | null,
+): CapitalExportState {
+  if (!coop || !coop.formalRegisterEnabled || !coop.capitalExportEnabled) return 'off';
+  return coop.registerInitialisedAt ? 'on' : 'not-initialised';
 }
+
+/** Same text as the settings save that refuses the register before the backfill. */
+export const REGISTER_NOT_INITIALISED_MESSAGE =
+  'Register not initialised for this coop; run the backfill first';
 
 /**
  * Register-based capital statement (Coop.capitalExportEnabled). Every read is scoped to
@@ -26,13 +47,17 @@ export class CapitalExportService {
     private readonly holdingsAsOf: HoldingsAsOfService,
   ) {}
 
-  /** Whether the capital export is on for this coop. */
-  async isEnabled(coopId: string): Promise<boolean> {
+  /** Whether the capital export is on for this coop, and whether its register is ready. */
+  async getState(coopId: string): Promise<CapitalExportState> {
     const coop = await this.prisma.coop.findUnique({
       where: { id: coopId },
-      select: { formalRegisterEnabled: true, capitalExportEnabled: true },
+      select: {
+        formalRegisterEnabled: true,
+        capitalExportEnabled: true,
+        registerInitialisedAt: true,
+      },
     });
-    return capitalExportOn(coop);
+    return capitalExportState(coop);
   }
 
   async getStatement(coopId: string, from: string, to: string): Promise<RegisterCapitalStatement> {
@@ -41,8 +66,12 @@ export class CapitalExportService {
     if (fromDay > toDay) {
       throw new BadRequestException('from must be on or before to');
     }
-    if (!(await this.isEnabled(coopId))) {
+    const state = await this.getState(coopId);
+    if (state === 'off') {
       throw new NotFoundException('Capital export is not enabled for this coop');
+    }
+    if (state === 'not-initialised') {
+      throw new ConflictException(REGISTER_NOT_INITIALISED_MESSAGE);
     }
 
     // The closing read fixes the register prefix; every other read uses the same one.

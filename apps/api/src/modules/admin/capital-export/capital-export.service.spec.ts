@@ -1,9 +1,15 @@
-import { BadRequestException, NotFoundException } from '@nestjs/common';
-import { CapitalExportService } from './capital-export.service';
+import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
+import { CapitalExportService, capitalExportState } from './capital-export.service';
 
 const d = (day: string) => new Date(`${day}T00:00:00.000Z`);
 
-function build(coop: { formalRegisterEnabled: boolean; capitalExportEnabled: boolean } | null) {
+type CoopFlags = {
+  formalRegisterEnabled: boolean;
+  capitalExportEnabled: boolean;
+  registerInitialisedAt: Date | null;
+};
+
+function build(coop: CoopFlags | null) {
   const prisma = {
     coop: { findUnique: jest.fn(async () => coop) },
     shareClass: {
@@ -70,7 +76,12 @@ function build(coop: { formalRegisterEnabled: boolean; capitalExportEnabled: boo
   return { service, prisma, holdings };
 }
 
-const ON = { formalRegisterEnabled: true, capitalExportEnabled: true };
+const INITIALISED = new Date('2026-11-29T12:00:00.000Z');
+const ON = {
+  formalRegisterEnabled: true,
+  capitalExportEnabled: true,
+  registerInitialisedAt: INITIALISED,
+};
 
 describe('CapitalExportService.getStatement', () => {
   it('pins every register read to the closing read sequence number', async () => {
@@ -118,8 +129,12 @@ describe('CapitalExportService.getStatement', () => {
   });
 
   it.each([
-    ['capital export off', { formalRegisterEnabled: true, capitalExportEnabled: false }],
-    ['formal register off', { formalRegisterEnabled: false, capitalExportEnabled: true }],
+    ['capital export off', { ...ON, capitalExportEnabled: false }],
+    ['formal register off', { ...ON, formalRegisterEnabled: false }],
+    [
+      'both off and not initialised',
+      { ...ON, formalRegisterEnabled: false, registerInitialisedAt: null },
+    ],
     ['no coop', null],
   ])('%s: 404 and no register read', async (_label, coop) => {
     const { service, holdings } = build(coop);
@@ -128,6 +143,24 @@ describe('CapitalExportService.getStatement', () => {
       new NotFoundException('Capital export is not enabled for this coop'),
     );
     expect(holdings.getHoldingsAsOf).not.toHaveBeenCalled();
+  });
+
+  it('flags on but the register not initialised: 409 and no register read', async () => {
+    const { service, holdings, prisma } = build({ ...ON, registerInitialisedAt: null });
+
+    await expect(service.getStatement('coop-1', '2024-01-01', '2024-12-31')).rejects.toThrow(
+      new ConflictException('Register not initialised for this coop; run the backfill first'),
+    );
+    expect(prisma.coop.findUnique).toHaveBeenCalledWith({
+      where: { id: 'coop-1' },
+      select: {
+        formalRegisterEnabled: true,
+        capitalExportEnabled: true,
+        registerInitialisedAt: true,
+      },
+    });
+    expect(holdings.getHoldingsAsOf).not.toHaveBeenCalled();
+    expect(holdings.getEntriesAsOf).not.toHaveBeenCalled();
   });
 
   it('from after to: 400', async () => {
@@ -163,5 +196,18 @@ describe('CapitalExportService.getStatement', () => {
     const out = await service.getStatement('coop-1', '2024-12-31', '2024-12-31');
     expect(out.from).toBe('2024-12-31');
     expect(out.to).toBe('2024-12-31');
+  });
+});
+
+describe('capitalExportState', () => {
+  it.each([
+    [null, 'off'],
+    [{ ...ON, capitalExportEnabled: false }, 'off'],
+    [{ ...ON, formalRegisterEnabled: false }, 'off'],
+    [{ ...ON, capitalExportEnabled: false, registerInitialisedAt: null }, 'off'],
+    [{ ...ON, registerInitialisedAt: null }, 'not-initialised'],
+    [ON, 'on'],
+  ])('%p → %s', (coop, expected) => {
+    expect(capitalExportState(coop)).toBe(expected);
   });
 });

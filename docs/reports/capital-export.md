@@ -97,6 +97,32 @@ register cut-off (last register number) so two exports can be compared.
 The accountant export answers `404` when the setting is off. It needs `canViewReports`,
 like the other reports. `locale` is `nl` (default), `fr`, `de` or `en`.
 
+### Register not initialised
+
+Register mode reads the register only when the coop has `Coop.registerInitialisedAt`
+(set by the backfill, see `docs/register/formal-register.md`). Before that, the register
+is incomplete, so no figure comes from it. With both settings on and no marker:
+
+| Request                                              | Result                                                                                              |
+| ---------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| JSON capital statement, PDF, `capital-statement` CSV | The old statement from the payments, plus `registerNotInitialised: true` in the JSON; no `register` |
+| `capital-export` CSV and XLSX                        | `409 Conflict`, "Register not initialised for this coop; run the backfill first"                    |
+
+The report screen shows a notice and hides the accountant downloads. The settings screen
+already refuses to turn on the formal register before the backfill, so this case needs a
+coop whose register setting is on without the marker (for example from before the
+marker existed).
+
+### Names and canViewPII
+
+The capital statement shows a name per movement in the JSON, the PDF and the
+`capital-statement` CSV. For an admin without `canViewPII`, every name is
+`Aandeelhouder #<member number>` (the last four characters of the shareholder id when
+there is no member number), the same label as the shareholder register report. This
+applies in register mode and in the old mode. The MCP tool `get_capital_statement`
+passes the key owner's `canViewPII` and masks the result again in the toolkit. The
+`capital-export` CSV and XLSX hold member numbers only, for every admin.
+
 Movement columns: date, register number, member reference, class, type, shares,
 subscribed, paid-in, repaid (repayment), counterparty
 reference (transfer), corrected register number (correction). Amounts are signed from the
@@ -126,7 +152,7 @@ uses one source: register mode reads only the register, the old mode only paymen
 That note also plans to move the capital statement to the register for every coop with
 an initialised register, without a setting. This PR keeps a per-coop setting, because
 the wave 2 rules require every new feature behind a setting that is off by default.
-Dropping the setting later is one line in `capitalExportOn`. Decision for Wouter.
+Dropping the setting later is one line in `capitalExportState`. Decision for Wouter.
 
 ## Not built
 

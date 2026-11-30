@@ -1819,6 +1819,7 @@
       "qty": "Qty",
       "amount": "Amount",
       "dateRule": "Date rule: subscribed capital counts on the registration date, paid-in capital on the bank date of the payment, transfers and withdrawals on their date in the register.",
+      "registerNotInitialised": "The capital export is on, but the share register of this cooperative has not been initialised yet. An operator must run the backfill first. Until then this statement shows the figures from the registrations, and the accountant export is not available.",
       "reconciliation": {
         "title": "Reconciliation with the share register",
         "cutoff": "Register up to entry no. {n}",

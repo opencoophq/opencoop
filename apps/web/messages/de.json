@@ -1816,6 +1816,7 @@
       "qty": "Anz.",
       "amount": "Betrag",
       "dateRule": "Datumsregel: gezeichnetes Kapital zählt am Registrierungsdatum, eingezahltes Kapital am Bankdatum der Zahlung, Übertragungen und Austritte an ihrem Datum im Register.",
+      "registerNotInitialised": "Der Kapitalexport ist aktiviert, aber das Anteilsregister dieser Genossenschaft ist noch nicht initialisiert. Ein Operator muss zuerst den Backfill ausführen. Bis dahin zeigt diese Aufstellung die Zahlen aus den Zeichnungen, und der Export für die Buchhaltung ist nicht verfügbar.",
       "reconciliation": {
         "title": "Abstimmung mit dem Anteilsregister",
         "cutoff": "Register bis Eintrag Nr. {n}",

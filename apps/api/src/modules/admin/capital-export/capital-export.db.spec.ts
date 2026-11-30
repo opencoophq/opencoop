@@ -38,7 +38,12 @@ describeDb('CapitalExportService (database)', () => {
     for (const id of [coopA, coopB]) {
       await prisma.coop.update({
         where: { id },
-        data: { formalRegisterEnabled: true, capitalExportEnabled: true },
+        // As the backfill leaves an existing coop: register on and initialised.
+        data: {
+          formalRegisterEnabled: true,
+          capitalExportEnabled: true,
+          registerInitialisedAt: new Date(),
+        },
       });
     }
     clsA = (await createTestShareClass(prisma, coopA)).id;
@@ -200,5 +205,20 @@ describeDb('CapitalExportService (database)', () => {
       status: 404,
     });
     await prisma.coop.update({ where: { id: coopB }, data: { capitalExportEnabled: true } });
+  });
+
+  it('the flags on but the register not initialised gives 409', async () => {
+    const { registerInitialisedAt } = await prisma.coop.findUniqueOrThrow({
+      where: { id: coopB },
+      select: { registerInitialisedAt: true },
+    });
+    await prisma.coop.update({ where: { id: coopB }, data: { registerInitialisedAt: null } });
+    try {
+      await expect(service.getStatement(coopB, '2024-01-01', '2024-12-31')).rejects.toMatchObject({
+        status: 409,
+      });
+    } finally {
+      await prisma.coop.update({ where: { id: coopB }, data: { registerInitialisedAt } });
+    }
   });
 });

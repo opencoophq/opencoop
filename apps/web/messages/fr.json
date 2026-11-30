@@ -1816,6 +1816,7 @@
       "qty": "Qté",
       "amount": "Montant",
       "dateRule": "Règle de date : le capital souscrit compte à la date d'enregistrement, le capital libéré à la date bancaire du paiement, les cessions et retraits à leur date dans le registre.",
+      "registerNotInitialised": "L'export du capital est activé, mais le registre des parts de cette coopérative n'est pas encore initialisé. Un opérateur doit d'abord lancer le backfill. D'ici là, cet état affiche les chiffres des souscriptions et l'export pour le comptable n'est pas disponible.",
       "reconciliation": {
         "title": "Rapprochement avec le registre des parts",
         "cutoff": "Registre jusqu'à l'inscription n° {n}",
