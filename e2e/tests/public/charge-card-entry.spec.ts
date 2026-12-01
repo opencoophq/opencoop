@@ -25,8 +25,11 @@ test.describe('Public charge-card entry', () => {
   });
 
   test('an unknown cooperative does not offer the form', async ({ page }) => {
-    await page.goto('/nl/no-such-coop-xyz/laadpas');
-    await expect(page.getByText('Wij vonden deze coöperatie niet.')).toBeVisible({ timeout: 15_000 });
+    // The [coopSlug] layout answers an unknown coop with a real 404 before the form loads.
+    const response = await page.goto('/nl/no-such-coop-xyz/laadpas');
+    expect(response?.status()).toBe(404);
+    await expect(page.getByTestId('locale-not-found')).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByTestId('charge-card-yes')).toHaveCount(0);
   });
 
   test('a member who logs in from the entry lands on the request form', async ({ page }) => {

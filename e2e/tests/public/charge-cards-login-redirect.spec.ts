@@ -61,17 +61,16 @@ test.describe('Login keeps the charge-cards deep link', () => {
 
 test.describe('[coopSlug] login redirect carries the query string', () => {
   test('redirects 307 to the default channel and keeps ?redirect= in the Location header', async ({ page }) => {
-    // These server pages (apps/web/src/app/[locale]/[coopSlug]/login/page.tsx
-    // and .../[coopSlug]/page.tsx) do not check whether the coop exists, so no
-    // seeded coop is needed here — a request-level check is enough.
+    // The seeded coop (slug "demo"). An unknown slug is a 404 since the
+    // [coopSlug] layout checks that the coop exists (see seo.spec.ts).
     const response = await page.request.get(
-      '/nl/any-slug-at-all/login?redirect=%2Fnl%2Fdashboard%2Fcharge-cards',
+      '/nl/demo/login?redirect=%2Fnl%2Fdashboard%2Fcharge-cards',
       { maxRedirects: 0 },
     );
 
     expect(response.status()).toBe(307);
     const location = response.headers()['location'];
-    expect(location).toMatch(/\/nl\/any-slug-at-all\/default\/login\?redirect=/);
+    expect(location).toMatch(/\/nl\/demo\/default\/login\?redirect=/);
     expect(location).toContain('redirect=%2Fnl%2Fdashboard%2Fcharge-cards');
   });
 });
