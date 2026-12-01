@@ -114,7 +114,8 @@
     "savedSuccessfully": "Erfolgreich gespeichert",
     "language": "Sprache",
     "done": "Fertig",
-    "copied": "Kopiert"
+    "copied": "Kopiert",
+    "exclVat": "zzgl. MwSt."
   },
   "auth": {
     "login": "Anmelden",

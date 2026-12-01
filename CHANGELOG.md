@@ -23,6 +23,7 @@ original SemVer-style tags.
 
 - **SEO: guides hub, real 404s, sitemap.** `/[locale]/blog` is an indexable guides hub ("Gidsen voor coöperaties"); guides live in `apps/web/src/content/guides` with their own title, description, canonical, Article and BreadcrumbList JSON-LD, and hreflang only for the languages they exist in. One test guide (`/nl/blog/testgids`) is `noindex` and stays out of the hub and the sitemap until a real guide is approved. An unknown `/[locale]/<slug>` is now a 404 instead of a redirect to a coop login. `/[locale]/features` and `/[locale]/signup` redirect (301) to the home page and onboarding. The sitemap lists every public page in all four languages with hreflang (including x-default) and a fixed `lastmod`. Titles no longer repeat the brand ("Prijzen voor coöperaties | OpenCoop"). Onboarding and register have their own titles and `noindex`; register has an H1.
 - **Reserved coop slugs.** `RESERVED_COOP_SLUGS` in `@opencoop/shared` (blog, contact, partners, cases, about, over-ons, features, gidsen, nieuwsbrief, and every existing top-level route) are refused at onboarding and when a system admin creates a coop. A unit test fails when a new top-level route is not reserved.
+- **"excl. btw" next to every plan price.** The pricing page shows "excl. btw" / "excl. VAT" / "HTVA" / "zzgl. MwSt." next to the monthly price, the per-month price when billed yearly, and the yearly total. The admin billing plan buttons show it too. Free (€0) has no mention. Amounts, plans and billing are unchanged.
 
 ### Changed
 

@@ -114,7 +114,8 @@
     "savedSuccessfully": "Enregistré avec succès",
     "language": "Langue",
     "done": "Terminé",
-    "copied": "Copié"
+    "copied": "Copié",
+    "exclVat": "HTVA"
   },
   "auth": {
     "login": "Se connecter",

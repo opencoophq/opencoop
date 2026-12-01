@@ -114,7 +114,8 @@
     "savedSuccessfully": "Saved successfully",
     "language": "Language",
     "done": "Done",
-    "copied": "Copied"
+    "copied": "Copied",
+    "exclVat": "excl. VAT"
   },
   "auth": {
     "login": "Log in",

@@ -114,7 +114,8 @@
     "savedSuccessfully": "Succesvol opgeslagen",
     "language": "Taal",
     "done": "Klaar",
-    "copied": "Gekopieerd"
+    "copied": "Gekopieerd",
+    "exclVat": "excl. btw"
   },
   "auth": {
     "login": "Inloggen",
