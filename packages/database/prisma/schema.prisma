@@ -1215,6 +1215,8 @@ model MigrationRequest {
   estimatedShareholders String?
   currentSystem         String?
   message               String
+  /// Contact page topic (demo, migration, other). Null for the migration form.
+  topic                 String?
   locale                String?
   createdAt             DateTime @default(now())
 

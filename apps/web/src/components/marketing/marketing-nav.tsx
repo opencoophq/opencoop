@@ -25,6 +25,7 @@ export function MarketingNav() {
   const isPricing = pathname === '/pricing';
   const isDemo = pathname === '/demo';
   const isMigration = pathname === '/migration';
+  const isContact = pathname === '/contact';
   const [mobileOpen, setMobileOpen] = useState(false);
 
   return (
@@ -44,7 +45,7 @@ export function MarketingNav() {
         </Link>
 
         {/* Desktop nav */}
-        <div className="hidden md:flex items-center gap-3">
+        <div className="hidden lg:flex items-center gap-3">
           <Link href="/pricing">
             <Button
               variant="ghost"
@@ -77,6 +78,15 @@ export function MarketingNav() {
               {t('nav.docs')}
             </Button>
           </a>
+          <Link href="/contact">
+            <Button
+              variant="ghost"
+              size="sm"
+              className={isContact ? 'text-primary' : ''}
+            >
+              {t('nav.contact')}
+            </Button>
+          </Link>
           <Link href="/login">
             <Button variant="ghost" size="sm">
               {t('nav.login')}
@@ -92,7 +102,7 @@ export function MarketingNav() {
         {/* Mobile hamburger */}
         <button
           type="button"
-          className="md:hidden inline-flex h-11 w-11 items-center justify-center -mr-2.5 active:scale-[0.97] motion-reduce:active:scale-100 transition-transform duration-150 ease-out"
+          className="lg:hidden inline-flex h-11 w-11 items-center justify-center -mr-2.5 active:scale-[0.97] motion-reduce:active:scale-100 transition-transform duration-150 ease-out"
           aria-label="Toggle menu"
           onClick={() => setMobileOpen((v) => !v)}
         >
@@ -102,7 +112,7 @@ export function MarketingNav() {
 
       {/* Mobile menu panel */}
       {mobileOpen && (
-        <div className="md:hidden border-t bg-background/95 backdrop-blur-xl">
+        <div className="lg:hidden border-t bg-background/95 backdrop-blur-xl">
           <div className="flex flex-col gap-1 px-6 py-4">
             <Link href="/pricing" onClick={() => setMobileOpen(false)}>
               <Button
@@ -136,6 +146,15 @@ export function MarketingNav() {
                 {t('nav.docs')}
               </Button>
             </a>
+            <Link href="/contact" onClick={() => setMobileOpen(false)}>
+              <Button
+                variant="ghost"
+                size="sm"
+                className={`w-full justify-start ${isContact ? 'text-primary' : ''}`}
+              >
+                {t('nav.contact')}
+              </Button>
+            </Link>
             <Link href="/login" onClick={() => setMobileOpen(false)}>
               <Button variant="ghost" size="sm" className="w-full justify-start">
                 {t('nav.login')}

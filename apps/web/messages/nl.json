@@ -27,6 +27,10 @@
     "chargeCards": {
       "title": "Laadpas aanvragen",
       "description": "Vraag een laadpas aan als coöperant. Nog geen lid? Word eerst coöperant van deze coöperatie."
+    },
+    "contact": {
+      "title": "Plan een gesprek",
+      "description": "Praat 30 minuten met het OpenCoop-team over uw aandelenregister of een migratie."
     }
   },
   "common": {
@@ -1314,15 +1318,16 @@
       "pricing": "Prijzen",
       "demo": "Demo",
       "migration": "Migratie",
-      "docs": "Documentatie"
+      "docs": "Documentatie",
+      "contact": "Plan een gesprek"
     },
     "hero": {
       "title": "Aandeelhoudersbeheer voor coöperaties",
-      "subtitle": "Het open-source platform waarmee coöperaties hun aandeelhouders, aandelen, dividenden en documenten beheren — alles op één plek.",
+      "subtitle": "Het open-source platform waarmee coöperaties hun aandeelhouders, aandelen, dividenden en documenten op één plek beheren.",
       "cta": "Aan de slag",
-      "secondaryCta": "Bekijk op GitHub",
       "demoCta": "Probeer de demo",
-      "openSourceBadge": "Open source — AGPL-3.0"
+      "talk": "Liever eerst praten? <link>Plan een gesprek</link>",
+      "license": "Open source onder AGPL-3.0."
     },
     "features": {
       "title": "Alles wat uw coöperatie nodig heeft",
@@ -1392,9 +1397,8 @@
     },
     "cta": {
       "title": "Klaar om uw coöperatie te moderniseren?",
-      "subtitle": "Sluit u aan bij de coöperaties die OpenCoop al gebruiken om hun aandeelhouders te beheren.",
-      "primary": "Aan de slag",
-      "secondary": "Bekijk broncode op GitHub"
+      "subtitle": "Doe zoals Bronsgroen en beheer uw aandeelhouders op één plek.",
+      "primary": "Aan de slag"
     },
     "demoCta": {
       "title": "Bekijk het in actie",
@@ -1414,7 +1418,14 @@
     "footer": {
       "copyright": "OpenCoop",
       "license": "Gelicentieerd onder AGPL-3.0",
-      "language": "Taal"
+      "language": "Taal",
+      "contact": "Contact",
+      "company": "OpenCoop is een product van Armlab BV (BE0899.277.201), Bilzen-Hoeselt."
+    },
+    "proof": {
+      "title": "Live bij Bronsgroen",
+      "text": "Bronsgroen, een burgerenergiecoöperatie, beheert {count, number} aandeelhouders met OpenCoop.",
+      "logoAlt": "Logo van Bronsgroen"
     }
   },
   "demo": {
@@ -2920,5 +2931,28 @@
     "timeFormat": "Vul het uur in als UU:MM",
     "slugFormat": "Gebruik alleen kleine letters, cijfers en streepjes",
     "invalid": "Dit veld is ongeldig"
+  },
+  "contact": {
+    "title": "Plan een gesprek",
+    "intro": "Een halfuur online, met een mens. We bekijken uw aandelenregister en uw vragen, en zeggen eerlijk of OpenCoop bij uw coöperatie past.",
+    "form": {
+      "name": "Naam",
+      "email": "E-mail",
+      "organisation": "Coöperatie of organisatie",
+      "shareholders": "Aantal aandeelhouders (optioneel)",
+      "topic": "Waarover wilt u praten?",
+      "topicDemo": "Demo",
+      "topicMigration": "Migratie",
+      "topicOther": "Iets anders",
+      "message": "Bericht",
+      "required": "verplicht",
+      "submit": "Verstuur aanvraag",
+      "success": "Bedankt. We nemen binnen 2 werkdagen contact op om een moment te kiezen.",
+      "error": "Uw aanvraag is niet verstuurd. Probeer het opnieuw of mail naar support@opencoop.be."
+    },
+    "company": {
+      "title": "Wie zit er achter OpenCoop?",
+      "text": "OpenCoop is een product van Armlab BV, Sint-Hubertusstraat 67, 3730 Bilzen-Hoeselt, België. Ondernemingsnummer BE0899.277.201. E-mail: <email>support@opencoop.be</email>."
+    }
   }
 }

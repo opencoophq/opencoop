@@ -20,7 +20,8 @@ export class MigrationRequestsService {
         coopName: dto.coopName,
         estimatedShareholders: dto.estimatedShareholders,
         currentSystem: dto.currentSystem,
-        message: dto.message,
+        message: dto.message ?? '',
+        topic: dto.topic,
         locale: dto.locale,
       },
     });
@@ -33,19 +34,21 @@ export class MigrationRequestsService {
   }
 
   private async sendNotificationEmail(dto: CreateMigrationRequestDto) {
+    const kind = dto.topic ? `Contact request (${dto.topic})` : 'Migration request';
     await this.emailService.sendPlatformEmail({
       to: 'hello@opencoop.be',
-      subject: `Migration request: ${dto.coopName}`,
+      subject: `${kind}: ${dto.coopName}`,
       templateKey: 'migration-request',
       text: [
-        `New migration request from ${dto.name} (${dto.email})`,
+        `New ${kind.toLowerCase()} from ${dto.name} (${dto.email})`,
         ``,
         `Cooperative: ${dto.coopName}`,
         `Estimated shareholders: ${dto.estimatedShareholders || 'Not specified'}`,
+        ...(dto.topic ? [`Topic: ${dto.topic}`] : []),
         `Current system: ${dto.currentSystem || 'Not specified'}`,
         ``,
         `Message:`,
-        dto.message,
+        dto.message || '(none)',
       ].join('\n'),
     });
   }

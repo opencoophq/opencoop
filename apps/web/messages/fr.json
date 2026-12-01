@@ -27,6 +27,10 @@
     "chargeCards": {
       "title": "Demander une carte de recharge",
       "description": "Demandez une carte de recharge en tant que coopérateur. Pas encore membre ? Devenez d'abord coopérateur de cette coopérative."
+    },
+    "contact": {
+      "title": "Planifier un entretien",
+      "description": "Parlez 30 minutes avec l'équipe OpenCoop de votre registre des parts ou d'une migration."
     }
   },
   "common": {
@@ -1311,15 +1315,16 @@
       "pricing": "Tarifs",
       "demo": "Démo",
       "migration": "Migration",
-      "docs": "Documentation"
+      "docs": "Documentation",
+      "contact": "Planifier un entretien"
     },
     "hero": {
       "title": "Gestion des coopérateurs pour les coopératives",
-      "subtitle": "La plateforme open source qui aide les coopératives à gérer leurs coopérateurs, parts, dividendes et documents — tout en un seul endroit.",
+      "subtitle": "La plateforme open source avec laquelle les coopératives gèrent leurs coopérateurs, leurs parts, leurs dividendes et leurs documents en un seul endroit.",
       "cta": "Commencer",
-      "secondaryCta": "Voir sur GitHub",
       "demoCta": "Essayer la démo",
-      "openSourceBadge": "Open source — AGPL-3.0"
+      "talk": "Vous préférez d'abord en parler ? <link>Planifiez un entretien</link>",
+      "license": "Open source sous licence AGPL-3.0."
     },
     "features": {
       "title": "Tout ce dont votre coopérative a besoin",
@@ -1389,9 +1394,8 @@
     },
     "cta": {
       "title": "Prêt à moderniser votre coopérative ?",
-      "subtitle": "Rejoignez les coopératives qui utilisent déjà OpenCoop pour gérer leurs coopérateurs.",
-      "primary": "Commencer",
-      "secondary": "Voir le code source sur GitHub"
+      "subtitle": "Faites comme Bronsgroen et gérez vos coopérateurs en un seul endroit.",
+      "primary": "Commencer"
     },
     "demoCta": {
       "title": "Voyez-le en action",
@@ -1411,7 +1415,14 @@
     "footer": {
       "copyright": "OpenCoop",
       "license": "Sous licence AGPL-3.0",
-      "language": "Langue"
+      "language": "Langue",
+      "contact": "Contact",
+      "company": "OpenCoop est un produit d'Armlab BV (BE0899.277.201), Bilzen-Hoeselt."
+    },
+    "proof": {
+      "title": "En service chez Bronsgroen",
+      "text": "Bronsgroen, une coopérative citoyenne d'énergie, gère {count, number} coopérateurs avec OpenCoop.",
+      "logoAlt": "Logo de Bronsgroen"
     }
   },
   "demo": {
@@ -2917,5 +2928,28 @@
     "timeFormat": "Saisissez l'heure au format HH:MM",
     "slugFormat": "Utilisez uniquement des minuscules, des chiffres et des tirets",
     "invalid": "Ce champ n'est pas valide"
+  },
+  "contact": {
+    "title": "Planifier un entretien",
+    "intro": "Une demi-heure en ligne, avec une vraie personne. Nous examinons votre registre des parts et vos questions, et vous disons honnêtement si OpenCoop convient à votre coopérative.",
+    "form": {
+      "name": "Nom",
+      "email": "E-mail",
+      "organisation": "Coopérative ou organisation",
+      "shareholders": "Nombre de coopérateurs (facultatif)",
+      "topic": "De quoi souhaitez-vous parler ?",
+      "topicDemo": "Démo",
+      "topicMigration": "Migration",
+      "topicOther": "Autre chose",
+      "message": "Message",
+      "required": "obligatoire",
+      "submit": "Envoyer la demande",
+      "success": "Merci. Nous vous contacterons dans les 2 jours ouvrables pour fixer un moment.",
+      "error": "Votre demande n'a pas été envoyée. Veuillez réessayer ou écrire à support@opencoop.be."
+    },
+    "company": {
+      "title": "Qui est derrière OpenCoop ?",
+      "text": "OpenCoop est un produit d'Armlab BV, Sint-Hubertusstraat 67, 3730 Bilzen-Hoeselt, Belgique. Numéro d'entreprise BE0899.277.201. E-mail : <email>support@opencoop.be</email>."
+    }
   }
 }

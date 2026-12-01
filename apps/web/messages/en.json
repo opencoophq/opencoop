@@ -27,6 +27,10 @@
     "chargeCards": {
       "title": "Request a charge card",
       "description": "Request a charge card as a member. Not a member yet? Become a shareholder of this cooperative first."
+    },
+    "contact": {
+      "title": "Book a call",
+      "description": "Talk to the OpenCoop team for 30 minutes about your share register or a migration."
     }
   },
   "common": {
@@ -1314,15 +1318,16 @@
       "pricing": "Pricing",
       "demo": "Demo",
       "migration": "Migration",
-      "docs": "Documentation"
+      "docs": "Documentation",
+      "contact": "Book a call"
     },
     "hero": {
       "title": "Shareholder management for cooperatives",
-      "subtitle": "The open-source platform that helps cooperatives manage shareholders, shares, dividends, and documents — all in one place.",
+      "subtitle": "The open-source platform where cooperatives manage their shareholders, shares, dividends and documents in one place.",
       "cta": "Get started",
-      "secondaryCta": "View on GitHub",
       "demoCta": "Try the demo",
-      "openSourceBadge": "Open source — AGPL-3.0"
+      "talk": "Prefer to talk first? <link>Book a call</link>",
+      "license": "Open source under AGPL-3.0."
     },
     "features": {
       "title": "Everything your cooperative needs",
@@ -1392,9 +1397,8 @@
     },
     "cta": {
       "title": "Ready to modernize your cooperative?",
-      "subtitle": "Join the cooperatives already using OpenCoop to manage their shareholders.",
-      "primary": "Get started",
-      "secondary": "View source on GitHub"
+      "subtitle": "Follow Bronsgroen and manage your shareholders in one place.",
+      "primary": "Get started"
     },
     "demoCta": {
       "title": "See it in action",
@@ -1414,7 +1418,14 @@
     "footer": {
       "copyright": "OpenCoop",
       "license": "Licensed under AGPL-3.0",
-      "language": "Language"
+      "language": "Language",
+      "contact": "Contact",
+      "company": "OpenCoop is a product of Armlab BV (BE0899.277.201), Bilzen-Hoeselt."
+    },
+    "proof": {
+      "title": "Live at Bronsgroen",
+      "text": "Bronsgroen, a citizen energy cooperative, manages {count, number} shareholders with OpenCoop.",
+      "logoAlt": "Bronsgroen logo"
     }
   },
   "demo": {
@@ -2920,5 +2931,28 @@
     "timeFormat": "Enter the time as HH:MM",
     "slugFormat": "Use only lowercase letters, numbers and hyphens",
     "invalid": "This field is not valid"
+  },
+  "contact": {
+    "title": "Book a call",
+    "intro": "Half an hour online, with a real person. We look at your share register and your questions, and tell you honestly whether OpenCoop fits your cooperative.",
+    "form": {
+      "name": "Name",
+      "email": "Email",
+      "organisation": "Cooperative or organisation",
+      "shareholders": "Number of shareholders (optional)",
+      "topic": "What would you like to talk about?",
+      "topicDemo": "Demo",
+      "topicMigration": "Migration",
+      "topicOther": "Something else",
+      "message": "Message",
+      "required": "required",
+      "submit": "Send request",
+      "success": "Thank you. We will contact you within 2 working days to pick a time.",
+      "error": "Your request was not sent. Please try again or email support@opencoop.be."
+    },
+    "company": {
+      "title": "Who is behind OpenCoop?",
+      "text": "OpenCoop is a product of Armlab BV, Sint-Hubertusstraat 67, 3730 Bilzen-Hoeselt, Belgium. Enterprise number BE0899.277.201. Email: <email>support@opencoop.be</email>."
+    }
   }
 }
