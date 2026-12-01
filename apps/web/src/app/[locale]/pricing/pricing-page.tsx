@@ -67,6 +67,7 @@ const FAQ_KEYS = ['q1', 'q2', 'q3', 'q4'] as const;
 
 export function PricingPage({ isWaitlistMode }: { isWaitlistMode: boolean }) {
   const t = useTranslations('pricing');
+  const tCommon = useTranslations('common');
   const locale = useLocale();
   const [yearly, setYearly] = useState(false);
   const [openFaq, setOpenFaq] = useState<string | null>(null);
@@ -216,17 +217,18 @@ export function PricingPage({ isWaitlistMode }: { isWaitlistMode: boolean }) {
               </div>
 
               <div className="mb-8">
-                <div className="flex items-baseline gap-1">
+                <div className="flex flex-wrap items-baseline gap-x-1">
                   <span className="text-5xl font-extrabold tracking-tight tabular-nums">
                     &euro;{yearly ? t('essentials.priceYearlyPerMonth') : t('essentials.priceMonthly')}
                   </span>
                   <span className="text-muted-foreground text-lg">
                     {t('billing.perMonth')}
                   </span>
+                  <span className="text-muted-foreground text-sm">{tCommon('exclVat')}</span>
                 </div>
                 <p className="text-sm text-muted-foreground mt-1 tabular-nums">
                   {yearly
-                    ? t('billing.billedYearlyAt', { total: t('essentials.priceYearly') })
+                    ? `${t('billing.billedYearlyAt', { total: t('essentials.priceYearly') })} (${tCommon('exclVat')})`
                     : t('billing.billedMonthly')}
                 </p>
                 <p className="text-sm text-primary font-medium mt-1">{t('billing.freeTrial')}</p>
@@ -275,17 +277,18 @@ export function PricingPage({ isWaitlistMode }: { isWaitlistMode: boolean }) {
               </div>
 
               <div className="mb-8">
-                <div className="flex items-baseline gap-1">
+                <div className="flex flex-wrap items-baseline gap-x-1">
                   <span className="text-5xl font-extrabold tracking-tight tabular-nums">
                     &euro;{yearly ? t('professional.priceYearlyPerMonth') : t('professional.priceMonthly')}
                   </span>
                   <span className="text-muted-foreground text-lg">
                     {t('billing.perMonth')}
                   </span>
+                  <span className="text-muted-foreground text-sm">{tCommon('exclVat')}</span>
                 </div>
                 <p className="text-sm text-muted-foreground mt-1 tabular-nums">
                   {yearly
-                    ? t('billing.billedYearlyAt', { total: t('professional.priceYearly') })
+                    ? `${t('billing.billedYearlyAt', { total: t('professional.priceYearly') })} (${tCommon('exclVat')})`
                     : t('billing.billedMonthly')}
                 </p>
                 <p className="text-sm text-primary font-medium mt-1">{t('billing.freeTrial')}</p>

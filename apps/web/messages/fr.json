@@ -114,7 +114,8 @@
     "savedSuccessfully": "Enregistré avec succès",
     "language": "Langue",
     "done": "Terminé",
-    "copied": "Copié"
+    "copied": "Copié",
+    "exclVat": "HTVA"
   },
   "auth": {
     "login": "Se connecter",
@@ -1161,8 +1162,8 @@
       "subscribeDescription": "Choisissez un abonnement pour continuer à utiliser toutes les fonctionnalités après votre période d'essai.",
       "essentialsDescription": "Tout ce dont vous avez besoin pour gérer une coopérative.",
       "professionalDescription": "Fonctionnalités avancées pour les grandes coopératives.",
-      "subscribeYearly": "S'abonner — €{price}/an",
-      "subscribeMonthly": "€{price}/mois",
+      "subscribeYearly": "S'abonner à l'année : €{price} par an",
+      "subscribeMonthly": "€{price} par mois",
       "manageBilling": "Gérer la facturation",
       "manageBillingDescription": "Modifiez votre moyen de paiement, consultez vos factures ou annulez votre abonnement.",
       "openBillingPortal": "Ouvrir le portail de facturation",

@@ -114,7 +114,8 @@
     "savedSuccessfully": "Saved successfully",
     "language": "Language",
     "done": "Done",
-    "copied": "Copied"
+    "copied": "Copied",
+    "exclVat": "excl. VAT"
   },
   "auth": {
     "login": "Log in",
@@ -1163,8 +1164,8 @@
       "subscribeDescription": "Choose a plan to continue using all features after your trial ends.",
       "essentialsDescription": "Everything you need to manage a cooperative.",
       "professionalDescription": "Advanced features for larger cooperatives.",
-      "subscribeYearly": "Subscribe — €{price}/year",
-      "subscribeMonthly": "€{price}/month",
+      "subscribeYearly": "Subscribe yearly: €{price} per year",
+      "subscribeMonthly": "€{price} per month",
       "manageBilling": "Manage Billing",
       "manageBillingDescription": "Update your payment method, view invoices, or cancel your subscription.",
       "openBillingPortal": "Open Billing Portal",

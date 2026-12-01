@@ -114,7 +114,8 @@
     "savedSuccessfully": "Erfolgreich gespeichert",
     "language": "Sprache",
     "done": "Fertig",
-    "copied": "Kopiert"
+    "copied": "Kopiert",
+    "exclVat": "zzgl. MwSt."
   },
   "auth": {
     "login": "Anmelden",
@@ -1161,8 +1162,8 @@
       "subscribeDescription": "Wählen Sie ein Abonnement, um nach Ihrer Testphase alle Funktionen weiterhin nutzen zu können.",
       "essentialsDescription": "Alles, was Sie zur Verwaltung einer Genossenschaft benötigen.",
       "professionalDescription": "Erweiterte Funktionen für größere Genossenschaften.",
-      "subscribeYearly": "Abonnieren — €{price}/Jahr",
-      "subscribeMonthly": "€{price}/Monat",
+      "subscribeYearly": "Jährlich abonnieren: €{price} pro Jahr",
+      "subscribeMonthly": "€{price} pro Monat",
       "manageBilling": "Abrechnung verwalten",
       "manageBillingDescription": "Zahlungsmethode ändern, Rechnungen anzeigen oder Abonnement kündigen.",
       "openBillingPortal": "Abrechnungsportal öffnen",
