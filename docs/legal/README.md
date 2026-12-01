@@ -13,7 +13,9 @@ lists and tables. The web page and the DPA PDF use the same parser, so they show
 same text. A round-trip test checks that the parser drops no text.
 
 `apps/web/src/content/legal/legal-content.spec.ts` checks the title and the "last
-updated" line of all 12 files, and that no internal notes are present.
+updated" line of all 12 files, and that no internal notes are present. For the four
+privacy files it also checks that the newsletter and product-update lines are in
+sections 3, 4, 5, 6 and in the Brevo row of section 8.
 
 ## Versions
 

@@ -17,6 +17,10 @@ original SemVer-style tags.
 
 ## [Unreleased]
 
+### Changed
+
+- **Privacy policy covers the OpenCoop newsletter and product updates to coop administrators.** The four `/privacy` pages (NL/EN/FR/DE) get the approved sentences in sections 3 (data), 4 (purposes), 5 (legal basis: legitimate interest for product updates to administrators, next to the existing legitimate-interest and marketing-consent bullets) and 6 (retention). In the section 8 table only the Brevo purpose cell changes. For these mailings Armlab is the controller, so the DPA, its PDFs and the terms are unchanged. `PRIVACY_VERSION` stays `2026-12-01`, the date of the changed text; nothing asks users to accept the privacy policy again. `legal-content.spec.ts` checks each new line in its section in all four languages.
+
 ### Fixed
 
 - **Migrations now produce the full schema.** Migration `20261123120000_catch_up_schema_drift` adds what `schema.prisma` had without a migration: the tables `audit_logs` and `refresh_tokens`, the columns `coops.apiKeyHash`/`apiKeyPrefix` and the four gift columns on `registrations`, and the `DocumentType` value `CORRESPONDENCE`. It renames the table `"WebAuthnCredential"` to `webauthn_credentials` in place (passkeys are kept), renames an old foreign key on `shareholder_emancipation_tokens`, drops four join-table indexes that the schema does not declare, and gives six role foreign keys the schema's actions. Every statement is idempotent. On acc and prod it changes only those foreign keys, indexes, and the name: deleting a role that only the legacy `coop_admins.roleId` or `admin_invitations.roleId` column still points to now clears that column instead of failing. The CI drift check now allows no drift at all; `prisma/migration-drift.baseline.sql` is gone.

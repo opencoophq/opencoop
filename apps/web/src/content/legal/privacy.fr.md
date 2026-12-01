@@ -20,6 +20,7 @@ Nous collectons les catégories suivantes de données personnelles :
 - Données d'utilisation : horodatages de connexion, adresses IP, informations du navigateur
 - Données de communication : messages envoyés via la Plateforme
 - Données de bénévolat : nom, adresse e-mail, numéro de téléphone facultatif, code postal, commune et centres d'intérêt, uniquement après le consentement de la personne
+- Données de lettre d'information et de mises à jour produit : adresse e-mail, nom facultatif, langue préférée, source et date d'inscription ; pour les mises à jour aux administrateurs, également le nom de la coopérative et le rôle
 
 4. Finalités du traitement
 
@@ -33,12 +34,15 @@ Nous traitons les données personnelles aux fins suivantes :
 - Améliorer la Plateforme et l'expérience utilisateur
 - Respecter les obligations légales
 - Contacter les personnes qui ont consenti à aider comme bénévoles
+- L'envoi de mises à jour produit sur OpenCoop aux administrateurs des coopératives clientes
+- L'envoi de la lettre d'information OpenCoop aux personnes qui s'y inscrivent
 
 5. Base juridique (RGPD Art. 6)
 
 Nous traitons les données personnelles sur les bases juridiques suivantes :
 - Exécution d'un contrat (Art. 6(1)(b)) : Traitement nécessaire à la fourniture des services de la Plateforme
 - Intérêts légitimes (Art. 6(1)(f)) : Sécurité de la Plateforme, prévention de la fraude et amélioration du service
+- Intérêt légitime (Art. 6(1)(f)) : mises à jour produit aux administrateurs des coopératives qui utilisent OpenCoop, toujours avec un lien de désinscription
 - Obligation légale (Art. 6(1)(c)) : Conformité au droit belge des sociétés coopératives et à la réglementation fiscale
 - Consentement (Art. 6(1)(a)) : Lorsqu'il est expressément donné, par exemple pour les communications marketing
 - Consentement (Art. 6(1)(a)) : inscription de bénévoles. Le consentement est libre, spécifique et révocable. Être coopérateur n'est pas un consentement à être contacté comme bénévole.
@@ -52,6 +56,7 @@ Nous conservons les données personnelles aussi longtemps que nécessaire pour r
 - Données d'utilisation : conservées pendant 12 mois
 - Données de communication : conservées pendant 24 mois
 - Inscriptions de bénévoles non confirmées : supprimées après 30 jours. Inscriptions confirmées : conservées jusqu'au retrait par la personne ou à la suppression par la coopérative
+- Contacts de la lettre d'information et des mises à jour produit : conservés jusqu'à la désinscription, ou jusqu'à la fin de la relation client de la coopérative et de la fonction d'administrateur, plus un court délai administratif
 
 7. Vos droits
 
@@ -76,7 +81,7 @@ Nous faisons appel aux sous-traitants ultérieurs suivants :
 | Cloudflare, Inc. | DNS, CDN/reverse proxy et terminaison TLS | Périphérie mondiale, y compris hors de l'UE |
 | Cloudflare, Inc. (R2) | Sauvegarde hors site, chiffrée avant envoi, conservation de 30 jours | Juridiction UE |
 | OVH SAS (OVHcloud) | Archives de sauvegarde chiffrées | France |
-| Sendinblue SAS (Brevo) | E-mail transactionnel | France (leur contrat de sous-traitance autorise un traitement hors EEE par leurs propres sous-traitants) |
+| Sendinblue SAS (Brevo) | E-mail transactionnel, mises à jour produit aux administrateurs et lettre d'information OpenCoop | France (leur contrat de sous-traitance autorise un traitement hors EEE par leurs propres sous-traitants) |
 | Stripe Payments Europe, Limited (Irlande) | Facturation au niveau de la coopérative | Irlande. Stripe peut faire appel à une société du groupe aux États-Unis, sous le cadre de protection des données UE-États-Unis ou les clauses contractuelles types. |
 | Google Ireland Ltd / Google LLC | Connexion avec Google | Irlande / États-Unis |
 | Apple Distribution International Ltd / Apple Inc. | Connexion avec Apple | Irlande / États-Unis |

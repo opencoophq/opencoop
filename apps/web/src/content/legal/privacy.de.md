@@ -20,6 +20,7 @@ Wir erheben folgende Kategorien personenbezogener Daten:
 - Nutzungsdaten: Anmeldezeitstempel, IP-Adressen, Browserinformationen
 - Kommunikationsdaten: über die Plattform versandte Nachrichten
 - Freiwilligendaten: Name, E-Mail-Adresse, optionale Telefonnummer, Postleitzahl, Gemeinde und Interessen, erst nachdem die Person eingewilligt hat
+- Daten für den Newsletter und für Produktupdates: E-Mail-Adresse, optional der Name, Sprache, Quelle und Datum der Anmeldung; bei Produktupdates an Verwalterinnen und Verwalter auch der Name der Genossenschaft und die Rolle
 
 4. Zwecke der Verarbeitung
 
@@ -33,12 +34,15 @@ Wir verarbeiten personenbezogene Daten zu folgenden Zwecken:
 - Verbesserung der Plattform und der Nutzererfahrung
 - Erfüllung gesetzlicher Verpflichtungen
 - Kontaktaufnahme mit Personen, die eingewilligt haben, als Freiwillige zu helfen
+- den Versand von Produktupdates zu OpenCoop an Verwalterinnen und Verwalter von Kundengenossenschaften
+- den Versand des OpenCoop-Newsletters an Personen, die sich dafür anmelden
 
 5. Rechtsgrundlage (DSGVO Art. 6)
 
 Wir verarbeiten personenbezogene Daten auf folgenden Rechtsgrundlagen:
 - Vertragserfüllung (Art. 6(1)(b)): Verarbeitung, die zur Erbringung der Plattformdienste erforderlich ist
 - Berechtigte Interessen (Art. 6(1)(f)): Plattformsicherheit, Betrugsprävention und Serviceverbesserung
+- Berechtigtes Interesse (Art. 6(1)(f)): Produktupdates an Verwalterinnen und Verwalter von Genossenschaften, die OpenCoop nutzen, stets mit einem Abmeldelink
 - Rechtliche Verpflichtung (Art. 6(1)(c)): Einhaltung des belgischen Genossenschaftsrechts und der steuerlichen Vorschriften
 - Einwilligung (Art. 6(1)(a)): Wenn ausdrücklich erteilt, z. B. für Marketingkommunikation
 - Einwilligung (Art. 6(1)(a)): Freiwilligenregistrierung. Die Einwilligung ist freiwillig, konkret und widerrufbar. Anteilseigner zu sein ist keine Einwilligung, als Freiwillige oder Freiwilliger kontaktiert zu werden.
@@ -52,6 +56,7 @@ Wir bewahren personenbezogene Daten so lange auf, wie es zur Erfüllung der in d
 - Nutzungsdaten: 12 Monate aufbewahrt
 - Kommunikationsdaten: 24 Monate aufbewahrt
 - Unbestätigte Freiwilligenregistrierungen: nach 30 Tagen gelöscht. Bestätigte Registrierungen: aufbewahrt, bis die Person sie zurückzieht oder die Genossenschaft sie löscht
+- Newsletter- und Produktupdate-Kontakte: gespeichert bis zur Abmeldung, oder bis die Kundenbeziehung der Genossenschaft endet und die Person keine Verwaltungsrolle mehr hat, plus eine kurze administrative Frist
 
 7. Ihre Rechte
 
@@ -76,7 +81,7 @@ Wir setzen folgende Unterauftragsverarbeiter ein:
 | Cloudflare, Inc. | DNS, CDN/Reverse-Proxy und TLS-Terminierung | Globaler Edge, auch außerhalb der EU |
 | Cloudflare, Inc. (R2) | Off-Site-Backup, vor dem Upload verschlüsselt, Aufbewahrung 30 Tage | EU-Jurisdiktion |
 | OVH SAS (OVHcloud) | Verschlüsselte Backup-Archive | Frankreich |
-| Sendinblue SAS (Brevo) | Transaktionale E-Mail | Frankreich (ihre AVV erlaubt eine Verarbeitung außerhalb des EWR durch ihre eigenen Unterauftragsverarbeiter) |
+| Sendinblue SAS (Brevo) | Transaktionale E-Mail, Produktupdates an Verwalterinnen und Verwalter und der OpenCoop-Newsletter | Frankreich (ihre AVV erlaubt eine Verarbeitung außerhalb des EWR durch ihre eigenen Unterauftragsverarbeiter) |
 | Stripe Payments Europe, Limited (Irland) | Abrechnung auf Ebene der Genossenschaft | Irland. Stripe kann eine US-Gruppengesellschaft einsetzen, unter dem Datenschutzrahmen EU-USA oder den Standardvertragsklauseln. |
 | Google Ireland Ltd / Google LLC | Anmelden mit Google | Irland / Vereinigte Staaten |
 | Apple Distribution International Ltd / Apple Inc. | Anmelden mit Apple | Irland / Vereinigte Staaten |

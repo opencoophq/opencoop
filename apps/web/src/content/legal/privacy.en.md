@@ -20,6 +20,7 @@ We collect the following categories of personal data:
 - Usage data: login timestamps, IP addresses, browser information
 - Communication data: messages sent through the Platform
 - Volunteer data: name, email address, optional phone number, postcode, municipality and interests, only after the person gives consent
+- Newsletter and product-update data: email address, optional name, language preference, source and date of sign-up; for product updates to administrators also the cooperative's name and the role
 
 4. Purposes of Processing
 
@@ -33,12 +34,15 @@ We process personal data for the following purposes:
 - Improving the Platform and user experience
 - Complying with legal obligations
 - Contacting people who consented to help as volunteers
+- Sending product updates about OpenCoop to administrators of customer cooperatives
+- Sending the OpenCoop newsletter to people who subscribe to it
 
 5. Legal Basis (GDPR Art. 6)
 
 We process personal data based on the following legal grounds:
 - Contract performance (Art. 6(1)(b)): Processing necessary to provide the Platform services
 - Legitimate interests (Art. 6(1)(f)): Platform security, fraud prevention, and service improvement
+- Legitimate interest (Art. 6(1)(f)): product updates to administrators of cooperatives that use OpenCoop, always with an unsubscribe link
 - Legal obligation (Art. 6(1)(c)): Compliance with Belgian cooperative law and tax regulations
 - Consent (Art. 6(1)(a)): Where explicitly provided, such as for marketing communications
 - Consent (Art. 6(1)(a)): volunteer registration. Consent is freely given, specific and withdrawable. Being a shareholder is not consent to be contacted as a volunteer.
@@ -52,6 +56,7 @@ We retain personal data for as long as necessary to fulfill the purposes describ
 - Usage data: retained for 12 months
 - Communication data: retained for 24 months
 - Unconfirmed volunteer registrations: deleted after 30 days. Confirmed registrations: kept until the person withdraws them or the cooperative deletes them
+- Newsletter and product-update contacts: kept until the person unsubscribes, or until the cooperative's customer relationship ends and the person is no longer an administrator, plus a short administrative period
 
 7. Your Rights
 
@@ -76,7 +81,7 @@ We use the following sub-processors:
 | Cloudflare, Inc. | DNS, CDN/reverse proxy and TLS termination | Global edge, including outside the EU |
 | Cloudflare, Inc. (R2) | Off-site backup, encrypted before upload, 30-day retention | EU jurisdiction |
 | OVH SAS (OVHcloud) | Encrypted backup archives | France |
-| Sendinblue SAS (Brevo) | Transactional email | France (their DPA allows processing outside the EEA by their own sub-processors) |
+| Sendinblue SAS (Brevo) | Transactional email, product updates to administrators and the OpenCoop newsletter | France (their DPA allows processing outside the EEA by their own sub-processors) |
 | Stripe Payments Europe, Limited (Ireland) | Billing at cooperative level | Ireland. Stripe may use a U.S. group company, under the EU-U.S. Data Privacy Framework or the standard contractual clauses. |
 | Google Ireland Ltd / Google LLC | Sign in with Google | Ireland / United States |
 | Apple Distribution International Ltd / Apple Inc. | Sign in with Apple | Ireland / United States |
