@@ -105,14 +105,14 @@ const NEWSLETTER_BULLETS: Record<
 > = {
   nl: {
     data: [
-      'Nieuwsbrief- en productupdategegevens: e-mailadres, optioneel de naam, taalvoorkeur, bron en datum van inschrijving; bij productupdates aan beheerders ook de naam van de coöperatie en de rol',
+      'Nieuwsbrief- en productupdategegevens: e-mailadres, optioneel de naam, voorkeurstaal, bron en datum van inschrijving; bij productupdates aan beheerders ook de naam van de coöperatie en de rol',
     ],
     purposes: [
       'Het sturen van productupdates over OpenCoop aan beheerders van klantcoöperaties',
       'Het sturen van de OpenCoop-nieuwsbrief aan personen die zich daarvoor inschrijven',
     ],
     basis: [
-      'Gerechtvaardigd belang (Art. 6(1)(f)): productupdates aan beheerders van coöperaties die OpenCoop gebruiken, steeds met een uitschrijflink',
+      'Gerechtvaardigd belang (Art. 6(1)(f)): Productupdates aan beheerders van coöperaties die OpenCoop gebruiken, steeds met een uitschrijflink',
       'Gerechtvaardigd belang (Art. 6(1)(f)): Platformbeveiliging, fraudepreventie en serviceverbetering',
       'Toestemming (Art. 6(1)(a)): Waar uitdrukkelijk verleend, zoals voor marketingcommunicatie',
     ],
@@ -122,14 +122,14 @@ const NEWSLETTER_BULLETS: Record<
   },
   en: {
     data: [
-      "Newsletter and product-update data: email address, optional name, language preference, source and date of sign-up; for product updates to administrators also the cooperative's name and the role",
+      "Newsletter and product-update data: email address, optional name, preferred language, source and date of sign-up; for product updates to administrators also the cooperative's name and the role",
     ],
     purposes: [
       'Sending product updates about OpenCoop to administrators of customer cooperatives',
       'Sending the OpenCoop newsletter to people who subscribe to it',
     ],
     basis: [
-      'Legitimate interest (Art. 6(1)(f)): product updates to administrators of cooperatives that use OpenCoop, always with an unsubscribe link',
+      'Legitimate interests (Art. 6(1)(f)): Product updates to administrators of cooperatives that use OpenCoop, always with an unsubscribe link',
       'Legitimate interests (Art. 6(1)(f)): Platform security, fraud prevention, and service improvement',
       'Consent (Art. 6(1)(a)): Where explicitly provided, such as for marketing communications',
     ],
@@ -142,11 +142,11 @@ const NEWSLETTER_BULLETS: Record<
       "Données de lettre d'information et de mises à jour produit : adresse e-mail, nom facultatif, langue préférée, source et date d'inscription ; pour les mises à jour aux administrateurs, également le nom de la coopérative et le rôle",
     ],
     purposes: [
-      "L'envoi de mises à jour produit sur OpenCoop aux administrateurs des coopératives clientes",
-      "L'envoi de la lettre d'information OpenCoop aux personnes qui s'y inscrivent",
+      "Envoyer des mises à jour produit sur OpenCoop aux administrateurs des coopératives clientes",
+      "Envoyer la lettre d'information OpenCoop aux personnes qui s'y inscrivent",
     ],
     basis: [
-      'Intérêt légitime (Art. 6(1)(f)) : mises à jour produit aux administrateurs des coopératives qui utilisent OpenCoop, toujours avec un lien de désinscription',
+      'Intérêts légitimes (Art. 6(1)(f)) : Mises à jour produit aux administrateurs des coopératives qui utilisent OpenCoop, toujours avec un lien de désinscription',
       'Intérêts légitimes (Art. 6(1)(f)) : Sécurité de la Plateforme, prévention de la fraude et amélioration du service',
       "Consentement (Art. 6(1)(a)) : Lorsqu'il est expressément donné, par exemple pour les communications marketing",
     ],
@@ -156,19 +156,19 @@ const NEWSLETTER_BULLETS: Record<
   },
   de: {
     data: [
-      'Daten für den Newsletter und für Produktupdates: E-Mail-Adresse, optional der Name, Sprache, Quelle und Datum der Anmeldung; bei Produktupdates an Verwalterinnen und Verwalter auch der Name der Genossenschaft und die Rolle',
+      'Daten für den Newsletter und für Produktupdates: E-Mail-Adresse, optional der Name, bevorzugte Sprache, Quelle und Datum der Anmeldung; bei Produktupdates an Administratoren auch der Name der Genossenschaft und die Rolle',
     ],
     purposes: [
-      'den Versand von Produktupdates zu OpenCoop an Verwalterinnen und Verwalter von Kundengenossenschaften',
-      'den Versand des OpenCoop-Newsletters an Personen, die sich dafür anmelden',
+      'Versand von Produktupdates zu OpenCoop an Administratoren von Kundengenossenschaften',
+      'Versand des OpenCoop-Newsletters an Personen, die sich dafür anmelden',
     ],
     basis: [
-      'Berechtigtes Interesse (Art. 6(1)(f)): Produktupdates an Verwalterinnen und Verwalter von Genossenschaften, die OpenCoop nutzen, stets mit einem Abmeldelink',
+      'Berechtigte Interessen (Art. 6(1)(f)): Produktupdates an Administratoren von Genossenschaften, die OpenCoop nutzen, stets mit einem Abmeldelink',
       'Berechtigte Interessen (Art. 6(1)(f)): Plattformsicherheit, Betrugsprävention und Serviceverbesserung',
       'Einwilligung (Art. 6(1)(a)): Wenn ausdrücklich erteilt, z. B. für Marketingkommunikation',
     ],
     retention: [
-      'Newsletter- und Produktupdate-Kontakte: gespeichert bis zur Abmeldung, oder bis die Kundenbeziehung der Genossenschaft endet und die Person keine Verwaltungsrolle mehr hat, plus eine kurze administrative Frist',
+      'Newsletter- und Produktupdate-Kontakte: gespeichert bis zur Abmeldung, oder bis die Kundenbeziehung der Genossenschaft endet und die Person kein Administrator mehr ist, plus eine kurze administrative Frist',
     ],
   },
 };
@@ -177,7 +177,7 @@ const BREVO_PURPOSE: Record<LegalLocale, string> = {
   nl: 'Transactionele e-mail, productupdates aan beheerders en de OpenCoop-nieuwsbrief',
   en: 'Transactional email, product updates to administrators and the OpenCoop newsletter',
   fr: "E-mail transactionnel, mises à jour produit aux administrateurs et lettre d'information OpenCoop",
-  de: 'Transaktionale E-Mail, Produktupdates an Verwalterinnen und Verwalter und der OpenCoop-Newsletter',
+  de: 'Transaktionale E-Mail, Produktupdates an Administratoren und der OpenCoop-Newsletter',
 };
 
 /** Blocks between the heading that starts with `prefix` and the next heading. */

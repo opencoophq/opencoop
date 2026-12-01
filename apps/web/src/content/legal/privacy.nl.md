@@ -20,7 +20,7 @@ Wij verzamelen de volgende categorieën persoonsgegevens:
 - Gebruiksgegevens: inlogtijdstempels, IP-adressen, browserinformatie
 - Communicatiegegevens: berichten verzonden via het Platform
 - Vrijwilligersgegevens: naam, e-mailadres, optioneel telefoonnummer, postcode, gemeente en interesses, alleen nadat de persoon toestemming geeft
-- Nieuwsbrief- en productupdategegevens: e-mailadres, optioneel de naam, taalvoorkeur, bron en datum van inschrijving; bij productupdates aan beheerders ook de naam van de coöperatie en de rol
+- Nieuwsbrief- en productupdategegevens: e-mailadres, optioneel de naam, voorkeurstaal, bron en datum van inschrijving; bij productupdates aan beheerders ook de naam van de coöperatie en de rol
 
 4. Doeleinden van de verwerking
 
@@ -42,7 +42,7 @@ Wij verwerken persoonsgegevens voor de volgende doeleinden:
 Wij verwerken persoonsgegevens op basis van de volgende rechtsgronden:
 - Uitvoering van een overeenkomst (Art. 6(1)(b)): Verwerking noodzakelijk voor het leveren van de Platformdiensten
 - Gerechtvaardigd belang (Art. 6(1)(f)): Platformbeveiliging, fraudepreventie en serviceverbetering
-- Gerechtvaardigd belang (Art. 6(1)(f)): productupdates aan beheerders van coöperaties die OpenCoop gebruiken, steeds met een uitschrijflink
+- Gerechtvaardigd belang (Art. 6(1)(f)): Productupdates aan beheerders van coöperaties die OpenCoop gebruiken, steeds met een uitschrijflink
 - Wettelijke verplichting (Art. 6(1)(c)): Naleving van het Belgisch vennootschapsrecht en fiscale regelgeving
 - Toestemming (Art. 6(1)(a)): Waar uitdrukkelijk verleend, zoals voor marketingcommunicatie
 - Toestemming (Art. 6(1)(a)): vrijwilligersregistratie. De toestemming is vrij, specifiek en intrekbaar. Aandeelhouder zijn is geen toestemming om als vrijwilliger gecontacteerd te worden.

@@ -20,7 +20,7 @@ We collect the following categories of personal data:
 - Usage data: login timestamps, IP addresses, browser information
 - Communication data: messages sent through the Platform
 - Volunteer data: name, email address, optional phone number, postcode, municipality and interests, only after the person gives consent
-- Newsletter and product-update data: email address, optional name, language preference, source and date of sign-up; for product updates to administrators also the cooperative's name and the role
+- Newsletter and product-update data: email address, optional name, preferred language, source and date of sign-up; for product updates to administrators also the cooperative's name and the role
 
 4. Purposes of Processing
 
@@ -42,7 +42,7 @@ We process personal data for the following purposes:
 We process personal data based on the following legal grounds:
 - Contract performance (Art. 6(1)(b)): Processing necessary to provide the Platform services
 - Legitimate interests (Art. 6(1)(f)): Platform security, fraud prevention, and service improvement
-- Legitimate interest (Art. 6(1)(f)): product updates to administrators of cooperatives that use OpenCoop, always with an unsubscribe link
+- Legitimate interests (Art. 6(1)(f)): Product updates to administrators of cooperatives that use OpenCoop, always with an unsubscribe link
 - Legal obligation (Art. 6(1)(c)): Compliance with Belgian cooperative law and tax regulations
 - Consent (Art. 6(1)(a)): Where explicitly provided, such as for marketing communications
 - Consent (Art. 6(1)(a)): volunteer registration. Consent is freely given, specific and withdrawable. Being a shareholder is not consent to be contacted as a volunteer.

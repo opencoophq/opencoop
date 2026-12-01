@@ -34,15 +34,15 @@ Nous traitons les données personnelles aux fins suivantes :
 - Améliorer la Plateforme et l'expérience utilisateur
 - Respecter les obligations légales
 - Contacter les personnes qui ont consenti à aider comme bénévoles
-- L'envoi de mises à jour produit sur OpenCoop aux administrateurs des coopératives clientes
-- L'envoi de la lettre d'information OpenCoop aux personnes qui s'y inscrivent
+- Envoyer des mises à jour produit sur OpenCoop aux administrateurs des coopératives clientes
+- Envoyer la lettre d'information OpenCoop aux personnes qui s'y inscrivent
 
 5. Base juridique (RGPD Art. 6)
 
 Nous traitons les données personnelles sur les bases juridiques suivantes :
 - Exécution d'un contrat (Art. 6(1)(b)) : Traitement nécessaire à la fourniture des services de la Plateforme
 - Intérêts légitimes (Art. 6(1)(f)) : Sécurité de la Plateforme, prévention de la fraude et amélioration du service
-- Intérêt légitime (Art. 6(1)(f)) : mises à jour produit aux administrateurs des coopératives qui utilisent OpenCoop, toujours avec un lien de désinscription
+- Intérêts légitimes (Art. 6(1)(f)) : Mises à jour produit aux administrateurs des coopératives qui utilisent OpenCoop, toujours avec un lien de désinscription
 - Obligation légale (Art. 6(1)(c)) : Conformité au droit belge des sociétés coopératives et à la réglementation fiscale
 - Consentement (Art. 6(1)(a)) : Lorsqu'il est expressément donné, par exemple pour les communications marketing
 - Consentement (Art. 6(1)(a)) : inscription de bénévoles. Le consentement est libre, spécifique et révocable. Être coopérateur n'est pas un consentement à être contacté comme bénévole.
