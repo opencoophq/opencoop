@@ -1,5 +1,5 @@
 /** @jest-environment node */
-import { coopExists } from './coop-exists';
+import { COOP_LOOKUP_TIMEOUT_MS, coopExists } from './coop-exists';
 
 function fakeFetch(status: number | 'error') {
   return jest.fn(async () => {
@@ -36,6 +36,25 @@ describe('coopExists', () => {
   it('is null when the API cannot answer', async () => {
     expect(await coopExists('bronsgroen', fakeFetch(503))).toBeNull();
     expect(await coopExists('bronsgroen', fakeFetch('error'))).toBeNull();
+  });
+
+  it('passes a timeout signal and is null when the API hangs', async () => {
+    jest.useFakeTimers();
+    try {
+      const hanging = jest.fn(
+        (_url: string, init?: RequestInit) =>
+          new Promise<Response>((_resolve, reject) => {
+            init?.signal?.addEventListener('abort', () => reject(init.signal?.reason));
+          }),
+      ) as unknown as typeof fetch;
+      const result = coopExists('bronsgroen', hanging);
+      jest.advanceTimersByTime(COOP_LOOKUP_TIMEOUT_MS + 1);
+      expect(await result).toBeNull();
+      const init = (hanging as unknown as jest.Mock).mock.calls[0][1] as RequestInit;
+      expect(init.signal).toBeInstanceOf(AbortSignal);
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it('is null when only a relative API URL is configured', async () => {

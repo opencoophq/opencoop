@@ -23,6 +23,15 @@ test.describe('SEO routing and metadata', () => {
     }
   });
 
+  test('bare /features and /signup are a single 301', async ({ request }) => {
+    const features = await request.get('/features', { maxRedirects: 0 });
+    expect(features.status()).toBe(301);
+    expect(features.headers().location).toMatch(/\/nl$/);
+    const signup = await request.get('/signup', { maxRedirects: 0 });
+    expect(signup.status()).toBe(301);
+    expect(signup.headers().location).toMatch(/\/nl\/onboarding$/);
+  });
+
   test('the guides hub is indexable with its own title and canonical', async ({ page }) => {
     const res = await page.goto('/nl/blog');
     expect(res?.status()).toBe(200);
