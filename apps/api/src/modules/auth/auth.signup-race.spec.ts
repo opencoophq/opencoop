@@ -162,6 +162,7 @@ describe('AuthService — concurrent signups with the same email', () => {
     name: 'Ada',
     preferredLanguage: 'nl',
     termsAccepted: true,
+    dpaAccepted: true,
   });
 
   it('onboard: same email in parallel returns the normal email 409 and one user', async () => {

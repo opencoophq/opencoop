@@ -13,6 +13,7 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import { dpaPdfPath, LEGAL_LOCALES, type LegalLocale } from '@opencoop/shared';
 import { saveSession } from '@/lib/sessions';
 import { Check, ArrowRight, ArrowLeft, Loader2, Mail } from 'lucide-react';
 
@@ -31,6 +32,9 @@ export default function OnboardingPage() {
   const t = useTranslations('onboarding');
   const tLegal = useTranslations('legal');
   const locale = useLocale();
+  const legalLocale: LegalLocale = (LEGAL_LOCALES as readonly string[]).includes(locale)
+    ? (locale as LegalLocale)
+    : 'nl';
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -68,7 +72,12 @@ export default function OnboardingPage() {
 
   const accountForm = useForm<AccountForm>({
     resolver: zodResolver(accountSchema),
-    defaultValues: { email: '', password: '', confirmPassword: '', acceptTerms: undefined as never },
+    defaultValues: {
+      email: '',
+      password: '',
+      confirmPassword: '',
+      acceptTerms: undefined as never,
+    },
   });
 
   const coopForm = useForm<CoopForm>({
@@ -101,6 +110,7 @@ export default function OnboardingPage() {
           plan,
           ...(!isFree && { billingPeriod: billing }),
           termsAccepted: accountValues.acceptTerms === true,
+          dpaAccepted: accountValues.acceptTerms === true,
           preferredLanguage: locale,
         }),
       });
@@ -124,7 +134,11 @@ export default function OnboardingPage() {
 
       const result = await res.json();
 
-      saveSession({ accessToken: result.accessToken, refreshToken: result.refreshToken, user: result.user });
+      saveSession({
+        accessToken: result.accessToken,
+        refreshToken: result.refreshToken,
+        user: result.user,
+      });
 
       setStep(2);
     } catch {
@@ -161,9 +175,7 @@ export default function OnboardingPage() {
               >
                 {label}
               </span>
-              {i < steps.length - 1 && (
-                <div className="w-8 h-px bg-border mx-1" />
-              )}
+              {i < steps.length - 1 && <div className="w-8 h-px bg-border mx-1" />}
             </div>
           ))}
         </div>
@@ -188,7 +200,7 @@ export default function OnboardingPage() {
                   type="email"
                   autoComplete="email"
                   {...accountForm.register('email')}
-                  className="mt-1"
+                  className="mt-1 text-base md:text-sm"
                 />
                 {accountForm.formState.errors.email && (
                   <p className="text-sm text-destructive mt-1">
@@ -204,7 +216,7 @@ export default function OnboardingPage() {
                   type="password"
                   autoComplete="new-password"
                   {...accountForm.register('password')}
-                  className="mt-1"
+                  className="mt-1 text-base md:text-sm"
                 />
                 {accountForm.formState.errors.password && (
                   <p className="text-sm text-destructive mt-1">
@@ -220,7 +232,7 @@ export default function OnboardingPage() {
                   type="password"
                   autoComplete="new-password"
                   {...accountForm.register('confirmPassword')}
-                  className="mt-1"
+                  className="mt-1 text-base md:text-sm"
                 />
                 {accountForm.formState.errors.confirmPassword && (
                   <p className="text-sm text-destructive mt-1">
@@ -229,29 +241,76 @@ export default function OnboardingPage() {
                 )}
               </div>
 
-              <div className="flex items-start space-x-2 mt-4">
-                <Checkbox
-                  id="acceptTerms"
-                  checked={accountForm.watch('acceptTerms') || false}
-                  onCheckedChange={(checked) =>
-                    accountForm.setValue('acceptTerms', checked === true ? true : undefined as never, { shouldValidate: true })
-                  }
-                />
-                <Label htmlFor="acceptTerms" className="text-sm leading-5">
-                  {tLegal.rich('acceptTermsAndConditions', {
-                    link: (chunks) => (
-                      <Link href="/terms" target="_blank" className="underline hover:no-underline text-primary">
-                        {chunks}
-                      </Link>
-                    ),
-                  })}
-                </Label>
+              <div className="mt-4">
+                <div
+                  className="relative rounded-lg border px-5 py-3 transition-colors active:bg-muted/70 focus-within:ring-2 focus-within:ring-ring motion-reduce:transition-none [@media(hover:hover)]:hover:bg-muted/50"
+                  data-testid="accept-terms-dpa-group"
+                >
+                  <div className="flex min-h-11 items-start gap-3">
+                    <Checkbox
+                      id="acceptTerms"
+                      data-testid="accept-terms-dpa"
+                      aria-invalid={accountForm.formState.errors.acceptTerms ? true : undefined}
+                      aria-describedby={
+                        accountForm.formState.errors.acceptTerms ? 'acceptTerms-error' : undefined
+                      }
+                      className="relative mt-0.5 h-5 w-5 after:absolute after:-inset-3 after:content-['']"
+                      checked={accountForm.watch('acceptTerms') === true}
+                      onCheckedChange={(checked) =>
+                        accountForm.setValue(
+                          'acceptTerms',
+                          checked === true ? true : (undefined as never),
+                          { shouldValidate: true },
+                        )
+                      }
+                    />
+                    <Label
+                      htmlFor="acceptTerms"
+                      className="max-w-[68ch] cursor-pointer text-sm font-normal leading-6"
+                    >
+                      {tLegal.rich('acceptTermsAndDpa', {
+                        terms: (chunks) => (
+                          <Link
+                            href="/terms"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            data-testid="accept-terms-dpa-terms-link"
+                            className="text-primary underline [@media(hover:hover)]:hover:no-underline"
+                          >
+                            {chunks}
+                          </Link>
+                        ),
+                        dpa: (chunks) => (
+                          <Link
+                            href="/dpa"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            data-testid="accept-terms-dpa-dpa-link"
+                            className="text-primary underline [@media(hover:hover)]:hover:no-underline"
+                          >
+                            {chunks}
+                          </Link>
+                        ),
+                      })}
+                    </Label>
+                  </div>
+                  <a
+                    href={dpaPdfPath(legalLocale)}
+                    download
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-testid="accept-terms-dpa-pdf-link"
+                    className="ml-8 mt-1 inline-flex min-h-11 items-center text-sm leading-6 text-primary underline [@media(hover:hover)]:hover:no-underline"
+                  >
+                    {tLegal('dpaDownloadPdf')}
+                  </a>
+                </div>
+                {accountForm.formState.errors.acceptTerms && (
+                  <p id="acceptTerms-error" role="alert" className="mt-1 text-sm text-destructive">
+                    {accountForm.formState.errors.acceptTerms.message}
+                  </p>
+                )}
               </div>
-              {accountForm.formState.errors.acceptTerms && (
-                <p className="text-sm text-destructive mt-1">
-                  {accountForm.formState.errors.acceptTerms.message}
-                </p>
-              )}
 
               <Button type="submit" className="w-full">
                 {t('steps.cooperative')}
@@ -279,7 +338,7 @@ export default function OnboardingPage() {
                       }
                     },
                   })}
-                  className="mt-1"
+                  className="mt-1 text-base md:text-sm"
                 />
                 {coopForm.formState.errors.coopName && (
                   <p className="text-sm text-destructive mt-1">
@@ -299,7 +358,7 @@ export default function OnboardingPage() {
                     {...coopForm.register('coopSlug', {
                       onChange: () => setSlugTouched(true),
                     })}
-                    className="rounded-l-none"
+                    className="rounded-l-none text-base md:text-sm"
                   />
                 </div>
                 {coopForm.formState.errors.coopSlug && (
@@ -311,11 +370,17 @@ export default function OnboardingPage() {
 
               <div className="flex gap-3 pt-2">
                 <Badge variant="secondary" className="text-sm">
-                  {t('cooperative.plan')}: {isFree ? t('cooperative.freePlan') : plan === 'essentials' ? 'Essentials' : 'Professional'}
+                  {t('cooperative.plan')}:{' '}
+                  {isFree
+                    ? t('cooperative.freePlan')
+                    : plan === 'essentials'
+                      ? 'Essentials'
+                      : 'Professional'}
                 </Badge>
                 {!isFree && (
                   <Badge variant="secondary" className="text-sm">
-                    {t('cooperative.billing')}: {billing === 'yearly' ? t('billing.yearly') : t('billing.monthly')}
+                    {t('cooperative.billing')}:{' '}
+                    {billing === 'yearly' ? t('billing.yearly') : t('billing.monthly')}
                   </Badge>
                 )}
               </div>
@@ -344,9 +409,11 @@ export default function OnboardingPage() {
         {/* Step 3: Done */}
         {step === 2 && (
           <div className="bg-white rounded-xl border p-6 shadow-sm text-center">
-            <div className={`w-12 h-12 rounded-full flex items-center justify-center mx-auto mb-4 ${
-              isFree ? 'bg-primary/10 text-primary' : 'bg-green-100 text-green-600'
-            }`}>
+            <div
+              className={`w-12 h-12 rounded-full flex items-center justify-center mx-auto mb-4 ${
+                isFree ? 'bg-primary/10 text-primary' : 'bg-green-100 text-green-600'
+              }`}
+            >
               {isFree ? <Mail className="w-6 h-6" /> : <Check className="w-6 h-6" />}
             </div>
             <h2 className="text-lg font-semibold mb-2">{t('done.title')}</h2>

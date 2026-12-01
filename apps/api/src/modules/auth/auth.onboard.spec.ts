@@ -5,7 +5,11 @@ jest.mock('../documents/documents.service', () => ({
 jest.mock('@sentry/nestjs', () => ({ captureException: jest.fn() }));
 
 import * as Sentry from '@sentry/nestjs';
-import { ConflictException } from '@nestjs/common';
+import { BadRequestException, ConflictException } from '@nestjs/common';
+import { plainToInstance } from 'class-transformer';
+import { validate } from 'class-validator';
+import { DPA_VERSION, TERMS_VERSION } from '@opencoop/shared';
+import { OnboardingDto } from './dto/onboarding.dto';
 import { AuthService } from './auth.service';
 
 describe('AuthService.onboard', () => {
@@ -19,6 +23,7 @@ describe('AuthService.onboard', () => {
     name: 'Ada Admin',
     preferredLanguage: 'de',
     termsAccepted: true,
+    dpaAccepted: true,
   };
 
   function build() {
@@ -97,6 +102,9 @@ describe('AuthService.onboard', () => {
         { field: 'plan', oldValue: null, newValue: 'ESSENTIALS' },
         { field: 'adminEmail', oldValue: null, newValue: 'ada@zukunftdorf.example' },
         { field: 'source', oldValue: null, newValue: 'self-signup' },
+        { field: 'termsVersion', oldValue: null, newValue: TERMS_VERSION },
+        { field: 'dpaVersion', oldValue: null, newValue: DPA_VERSION },
+        { field: 'acceptedAt', oldValue: null, newValue: expect.any(String) },
       ],
       actorId: 'user-1',
       ipAddress: '203.0.113.10',
@@ -162,5 +170,69 @@ describe('AuthService.onboard', () => {
     await expect(service.onboard(dto, '203.0.113.10')).rejects.toBeInstanceOf(ConflictException);
     expect(auditService.log).not.toHaveBeenCalled();
     expect(emailService.notifyCoopCreated).not.toHaveBeenCalled();
+  });
+
+  describe('terms and DPA acceptance', () => {
+    it.each([
+      ['termsAccepted false', { termsAccepted: false }],
+      ['termsAccepted missing', { termsAccepted: undefined }],
+      ['dpaAccepted false', { dpaAccepted: false }],
+      ['dpaAccepted missing', { dpaAccepted: undefined }],
+    ])('rejects with %s and creates nothing', async (_label, override) => {
+      const { service, prisma, tx, auditService, emailService } = build();
+
+      await expect(
+        service.onboard({ ...dto, ...override } as never, '203.0.113.10'),
+      ).rejects.toThrow(
+        new BadRequestException(
+          'You must accept the terms and conditions and the data processing agreement',
+        ),
+      );
+      expect(prisma.user.findUnique).not.toHaveBeenCalled();
+      expect(prisma.$transaction).not.toHaveBeenCalled();
+      expect(tx.user.create).not.toHaveBeenCalled();
+      expect(auditService.log).not.toHaveBeenCalled();
+      expect(emailService.notifyCoopCreated).not.toHaveBeenCalled();
+    });
+
+    it('persists both acceptances with one timestamp and the current versions', async () => {
+      const { service, tx, auditService } = build();
+
+      await service.onboard(dto, '203.0.113.10', 'Mozilla/5.0');
+
+      const data = tx.user.create.mock.calls[0][0].data;
+      expect(data.termsAcceptedAt).toBeInstanceOf(Date);
+      expect(data.dpaAcceptedAt).toBe(data.termsAcceptedAt);
+      expect(data.termsVersion).toBe(TERMS_VERSION);
+      expect(data.dpaVersion).toBe(DPA_VERSION);
+      const audit = auditService.log.mock.calls[0][0];
+      expect(audit.actorId).toBe('user-1');
+      expect(audit.changes).toEqual(
+        expect.arrayContaining([
+          { field: 'termsVersion', oldValue: null, newValue: TERMS_VERSION },
+          { field: 'dpaVersion', oldValue: null, newValue: DPA_VERSION },
+          { field: 'acceptedAt', oldValue: null, newValue: data.dpaAcceptedAt.toISOString() },
+        ]),
+      );
+    });
+  });
+
+  describe('OnboardingDto validation', () => {
+    const errorsFor = async (override: Record<string, unknown>) =>
+      (await validate(plainToInstance(OnboardingDto, { ...dto, ...override }))).map(
+        (e) => e.property,
+      );
+
+    it('accepts a complete payload', async () => {
+      expect(await errorsFor({})).toEqual([]);
+    });
+
+    it('fails when dpaAccepted is missing', async () => {
+      expect(await errorsFor({ dpaAccepted: undefined })).toContain('dpaAccepted');
+    });
+
+    it.each(['true', 1, null])('fails when dpaAccepted is %p, not a boolean', async (value) => {
+      expect(await errorsFor({ dpaAccepted: value })).toContain('dpaAccepted');
+    });
   });
 });

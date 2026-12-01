@@ -358,6 +358,8 @@ model User {
   // Terms acceptance
   termsAcceptedAt DateTime?
   termsVersion    String?
+  dpaAcceptedAt   DateTime?
+  dpaVersion      String?
 
   // Relations
   coopAdminOf                CoopAdmin[]
