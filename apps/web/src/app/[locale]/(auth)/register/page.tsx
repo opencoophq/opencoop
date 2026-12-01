@@ -9,7 +9,7 @@ import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader } from '@/components/ui/card';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { saveSession } from '@/lib/sessions';
 
@@ -76,7 +76,9 @@ export default function RegisterPage() {
           <div className="w-12 h-12 rounded-lg bg-primary flex items-center justify-center mx-auto mb-4">
             <span className="text-white font-bold text-2xl">O</span>
           </div>
-          <CardTitle className="text-2xl">{t('registration.createAccount')}</CardTitle>
+          <h1 className="text-2xl font-semibold leading-tight tracking-tight">
+            {t('registration.createAccount')}
+          </h1>
           <CardDescription>OpenCoop</CardDescription>
         </CardHeader>
         <CardContent>

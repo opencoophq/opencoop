@@ -14,6 +14,20 @@ const nextConfig = {
     config.module.rules.push({ test: /\.md$/, type: 'asset/source' });
     return config;
   },
+  // Old marketing URLs. 301 (not Next's default 308) as asked in the site brief.
+  async redirects() {
+    return [
+      // Bare paths too, so they are one 301 instead of the locale 307 followed by a 301.
+      { source: '/features', destination: '/nl', statusCode: 301 },
+      { source: '/signup', destination: '/nl/onboarding', statusCode: 301 },
+      { source: '/:locale(nl|en|fr|de)/features', destination: '/:locale', statusCode: 301 },
+      {
+        source: '/:locale(nl|en|fr|de)/signup',
+        destination: '/:locale/onboarding',
+        statusCode: 301,
+      },
+    ];
+  },
   async headers() {
     return [
       {

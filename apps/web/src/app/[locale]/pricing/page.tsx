@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { routing } from '@/i18n/routing';
+import { pageMetadata } from '@/lib/seo';
 import { PricingPage } from './pricing-page';
 
 export function generateStaticParams() {
@@ -8,8 +9,6 @@ export function generateStaticParams() {
 }
 
 export const revalidate = 3600;
-
-const BASE_URL = 'https://opencoop.be';
 
 export async function generateMetadata({
   params,
@@ -19,24 +18,12 @@ export async function generateMetadata({
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: 'metadata' });
 
-  const languages: Record<string, string> = {};
-  for (const loc of routing.locales) {
-    languages[loc] = `${BASE_URL}/${loc}/pricing`;
-  }
-
-  return {
+  return pageMetadata({
+    locale,
+    path: '/pricing',
     title: t('pricing.title'),
     description: t('pricing.description'),
-    alternates: {
-      canonical: `${BASE_URL}/${locale}/pricing`,
-      languages,
-    },
-    openGraph: {
-      title: t('pricing.title'),
-      description: t('pricing.description'),
-      url: `${BASE_URL}/${locale}/pricing`,
-    },
-  };
+  });
 }
 
 export default function Page() {

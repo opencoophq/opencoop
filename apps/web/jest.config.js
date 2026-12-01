@@ -5,4 +5,5 @@ module.exports = {
   roots: ['<rootDir>/src'],
   transform: { '\\.md$': '<rootDir>/jest-md-transform.js' },
   testMatch: ['**/*.spec.ts'],
+  moduleNameMapper: { '^@/(.*)$': '<rootDir>/src/$1' },
 };

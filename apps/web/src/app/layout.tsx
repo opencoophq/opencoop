@@ -6,10 +6,11 @@ const BASE_URL = 'https://opencoop.be';
 export const metadata: Metadata = {
   metadataBase: new URL(BASE_URL),
   title: {
-    default: 'OpenCoop — Shareholder Management for Cooperatives',
+    default: 'Shareholder management for cooperatives | OpenCoop',
     template: '%s | OpenCoop',
   },
-  description: 'The open-source platform that helps cooperatives manage shareholders, shares, dividends, and documents — all in one place.',
+  description:
+    'The open-source platform where cooperatives manage their shareholders, shares, dividends and documents in one place.',
   openGraph: {
     type: 'website',
     siteName: 'OpenCoop',

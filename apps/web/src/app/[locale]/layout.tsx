@@ -6,11 +6,10 @@ import { NextIntlClientProvider } from 'next-intl';
 import { getMessages, getTranslations, setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import { routing } from '@/i18n/routing';
+import { SITE_NAME } from '@/lib/seo';
 import { LocaleProvider } from '@/contexts/locale-context';
 import { CookieNotice } from '@/components/cookie-notice';
 import { ZodErrorMessages } from '@/components/zod-error-messages';
-
-const BASE_URL = 'https://opencoop.be';
 
 const inter = Inter({ subsets: ['latin'] });
 
@@ -22,21 +21,17 @@ export async function generateMetadata({
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: 'metadata' });
 
-  const languages: Record<string, string> = {};
-  for (const loc of routing.locales) {
-    languages[loc] = `${BASE_URL}/${loc}`;
-  }
-
+  // No canonical or hreflang here: a layout value would leak to every page below
+  // (all of them would claim to be /<locale>). Each indexable page sets its own.
   return {
-    title: t('home.title'),
-    description: t('home.description'),
-    alternates: {
-      canonical: `${BASE_URL}/${locale}`,
-      languages,
+    // The root layout's template adds " | OpenCoop" to this default; pages below use ours.
+    title: {
+      default: t('home.title'),
+      template: `%s | ${SITE_NAME}`,
     },
+    description: t('home.description'),
     openGraph: {
       locale: locale === 'nl' ? 'nl_BE' : locale === 'fr' ? 'fr_FR' : locale === 'de' ? 'de_DE' : 'en_US',
-      url: `${BASE_URL}/${locale}`,
     },
   };
 }

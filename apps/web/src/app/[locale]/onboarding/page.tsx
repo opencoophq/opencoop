@@ -13,7 +13,7 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { dpaPdfPath, LEGAL_LOCALES, type LegalLocale } from '@opencoop/shared';
+import { dpaPdfPath, isReservedCoopSlug, LEGAL_LOCALES, type LegalLocale } from '@opencoop/shared';
 import { saveSession } from '@/lib/sessions';
 import { Check, ArrowRight, ArrowLeft, Loader2, Mail } from 'lucide-react';
 
@@ -64,7 +64,8 @@ export default function OnboardingPage() {
     coopSlug: z
       .string()
       .min(3, t('validation.slugMin'))
-      .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, t('validation.slugFormat')),
+      .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, t('validation.slugFormat'))
+      .refine((slug) => !isReservedCoopSlug(slug), t('errors.slugTaken')),
   });
 
   type AccountForm = z.infer<typeof accountSchema>;

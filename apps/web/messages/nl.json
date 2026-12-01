@@ -1,11 +1,11 @@
 {
   "metadata": {
     "home": {
-      "title": "OpenCoop — Aandeelhoudersbeheer voor coöperaties",
-      "description": "Het open-source platform waarmee coöperaties hun aandeelhouders, aandelen, dividenden en documenten beheren — alles op één plek."
+      "title": "Aandeelhoudersbeheer voor coöperaties",
+      "description": "Het open-source platform waarmee coöperaties hun aandeelhouders, aandelen, dividenden en documenten op één plek beheren."
     },
     "pricing": {
-      "title": "Prijzen",
+      "title": "Prijzen voor coöperaties",
       "description": "Eenvoudige, transparante prijzen voor coöperatief aandeelhoudersbeheer. Start gratis of kies een plan dat bij uw coöperatie past."
     },
     "demo": {
@@ -13,8 +13,8 @@
       "description": "Ontdek OpenCoop met een live demo. Log in als beheerder of aandeelhouder en ervaar coöperatiebeheer in de praktijk."
     },
     "migration": {
-      "title": "Migreer naar OpenCoop",
-      "description": "Stap over van spreadsheets of verouderde tools naar OpenCoop. Wij verzorgen de datamigratie voor uw coöperatie — gratis."
+      "title": "Migratie van uw aandeelhoudersgegevens",
+      "description": "Stap over van spreadsheets of verouderde tools naar OpenCoop. Wij verzorgen de datamigratie voor uw coöperatie, gratis."
     },
     "featureRequest": {
       "title": "Feature aanvragen",
@@ -31,6 +31,18 @@
     "contact": {
       "title": "Plan een gesprek",
       "description": "Praat 30 minuten met het OpenCoop-team over uw aandelenregister of een migratie."
+    },
+    "blog": {
+      "title": "Gidsen voor coöperaties",
+      "description": "Praktische gidsen over aandeelhoudersbeheer, aandelenregisters en dividenden voor coöperaties in België."
+    },
+    "onboarding": {
+      "title": "Start uw coöperatie",
+      "description": "Maak een OpenCoop-account aan voor uw coöperatie."
+    },
+    "register": {
+      "title": "Account aanmaken",
+      "description": "Maak een OpenCoop-account aan."
     }
   },
   "common": {
@@ -2954,5 +2966,14 @@
       "title": "Wie zit er achter OpenCoop?",
       "text": "OpenCoop is een product van Armlab BV, Sint-Hubertusstraat 67, 3730 Bilzen-Hoeselt, België. Ondernemingsnummer BE0899.277.201. E-mail: <email>support@opencoop.be</email>."
     }
+  },
+  "guides": {
+    "title": "Gidsen voor coöperaties",
+    "intro": "Praktische gidsen over aandeelhoudersbeheer, aandelenregisters en dividenden voor coöperaties in België.",
+    "empty": "Binnenkort verschijnen hier de eerste gidsen.",
+    "home": "Startpagina",
+    "readMore": "Lees de gids",
+    "updated": "Bijgewerkt op {date}",
+    "back": "Alle gidsen"
   }
 }

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { routing } from '@/i18n/routing';
+import { pageMetadata } from '@/lib/seo';
 import ContactPage from './contact-page';
 
 export function generateStaticParams() {
@@ -8,8 +9,6 @@ export function generateStaticParams() {
 }
 
 export const revalidate = 3600;
-
-const BASE_URL = 'https://opencoop.be';
 
 export async function generateMetadata({
   params,
@@ -19,25 +18,12 @@ export async function generateMetadata({
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: 'metadata' });
 
-  const languages: Record<string, string> = {};
-  for (const loc of routing.locales) {
-    languages[loc] = `${BASE_URL}/${loc}/contact`;
-  }
-
-  return {
-    // Absolute: deeper segments do not inherit the root title template yet.
-    title: { absolute: `${t('contact.title')} | OpenCoop` },
+  return pageMetadata({
+    locale,
+    path: '/contact',
+    title: t('contact.title'),
     description: t('contact.description'),
-    alternates: {
-      canonical: `${BASE_URL}/${locale}/contact`,
-      languages,
-    },
-    openGraph: {
-      title: t('contact.title'),
-      description: t('contact.description'),
-      url: `${BASE_URL}/${locale}/contact`,
-    },
-  };
+  });
 }
 
 export default function Page() {
