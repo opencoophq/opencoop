@@ -29,7 +29,7 @@ test.describe('Onboarding - legal acceptance (Terms + DPA)', () => {
       'href',
       '/legal/opencoop-dpa-nl-2026-12-01.pdf',
     );
-    for (const id of ['terms-link', 'dpa-link', 'dpa-pdf-link']) {
+    for (const id of ['terms-link', 'dpa-link', 'pdf-link']) {
       const link = page.getByTestId(`accept-terms-dpa-${id}`);
       await expect(link).toHaveAttribute('target', '_blank');
       await expect(link).toHaveAttribute('rel', /noopener/);
