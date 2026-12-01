@@ -23,6 +23,9 @@ original SemVer-style tags.
 
 ### Fixed
 
+- **Billing checkout charges 21% BTW.** `BillingService.createCheckoutSession` puts the Stripe tax rate from the new `STRIPE_TAX_RATE_ID` on the line item and on `subscription_data.default_tax_rates`, so the first invoice and every renewal carry VAT. It does not use `automatic_tax`. Without `STRIPE_TAX_RATE_ID` checkout returns 400 and makes no Stripe call. The variable is wired through `deploy/docker-compose.yml` and both `.env.example` files.
+- **Admin billing page shows the real yearly amounts.** The subscribe buttons said €390 and €890 a year; the pricing page and Stripe charge €399 and €899. Both pages now read the amounts from `apps/web/src/lib/plan-pricing.ts`, and `plan-pricing.spec.ts` checks that the `pricing.*` amounts in all four message files match it.
+
 - **Migrations now produce the full schema.** Migration `20261123120000_catch_up_schema_drift` adds what `schema.prisma` had without a migration: the tables `audit_logs` and `refresh_tokens`, the columns `coops.apiKeyHash`/`apiKeyPrefix` and the four gift columns on `registrations`, and the `DocumentType` value `CORRESPONDENCE`. It renames the table `"WebAuthnCredential"` to `webauthn_credentials` in place (passkeys are kept), renames an old foreign key on `shareholder_emancipation_tokens`, drops four join-table indexes that the schema does not declare, and gives six role foreign keys the schema's actions. Every statement is idempotent. On acc and prod it changes only those foreign keys, indexes, and the name: deleting a role that only the legacy `coop_admins.roleId` or `admin_invitations.roleId` column still points to now clears that column instead of failing. The CI drift check now allows no drift at all; `prisma/migration-drift.baseline.sql` is gone.
 
 ## [2026.49.0] - 2026-12-01

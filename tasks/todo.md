@@ -14,9 +14,9 @@ Code is implemented but the following steps are needed before this feature is li
 - [ ] Create a Stripe account (or use existing) at https://dashboard.stripe.com
 - [ ] Create 4 prices in Stripe:
   - Essentials Monthly (€39/mo)
-  - Essentials Yearly (€390/yr)
+  - Essentials Yearly (€399/yr)
   - Professional Monthly (€89/mo)
-  - Professional Yearly (€890/yr)
+  - Professional Yearly (€899/yr)
 - [ ] Note down the `price_xxx` IDs for each
 - [ ] Set up Stripe Customer Portal (Settings → Billing → Customer Portal) — enable invoice history, payment method updates, subscription cancellation
 - [ ] Create a webhook endpoint in Stripe pointing to `https://<your-domain>/billing/webhook`

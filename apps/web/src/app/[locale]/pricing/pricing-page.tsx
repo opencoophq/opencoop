@@ -2,6 +2,7 @@
 
 import { useTranslations, useLocale } from 'next-intl';
 import { Link } from '@/i18n/routing';
+import { PLAN_PRICES } from '@/lib/plan-pricing';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
@@ -217,7 +218,7 @@ export function PricingPage({ isWaitlistMode }: { isWaitlistMode: boolean }) {
               <div className="mb-8">
                 <div className="flex items-baseline gap-1">
                   <span className="text-5xl font-extrabold tracking-tight">
-                    &euro;{yearly ? t('essentials.priceYearlyPerMonth') : t('essentials.priceMonthly')}
+                    &euro;{yearly ? PLAN_PRICES.ESSENTIALS.yearlyPerMonth : PLAN_PRICES.ESSENTIALS.monthly}
                   </span>
                   <span className="text-muted-foreground text-lg">
                     {t('billing.perMonth')}
@@ -225,7 +226,7 @@ export function PricingPage({ isWaitlistMode }: { isWaitlistMode: boolean }) {
                 </div>
                 <p className="text-sm text-muted-foreground mt-1">
                   {yearly
-                    ? t('billing.billedYearlyAt', { total: t('essentials.priceYearly') })
+                    ? t('billing.billedYearlyAt', { total: PLAN_PRICES.ESSENTIALS.yearly })
                     : t('billing.billedMonthly')}
                 </p>
                 <p className="text-sm text-primary font-medium mt-1">{t('billing.freeTrial')}</p>
@@ -276,7 +277,7 @@ export function PricingPage({ isWaitlistMode }: { isWaitlistMode: boolean }) {
               <div className="mb-8">
                 <div className="flex items-baseline gap-1">
                   <span className="text-5xl font-extrabold tracking-tight">
-                    &euro;{yearly ? t('professional.priceYearlyPerMonth') : t('professional.priceMonthly')}
+                    &euro;{yearly ? PLAN_PRICES.PROFESSIONAL.yearlyPerMonth : PLAN_PRICES.PROFESSIONAL.monthly}
                   </span>
                   <span className="text-muted-foreground text-lg">
                     {t('billing.perMonth')}
@@ -284,7 +285,7 @@ export function PricingPage({ isWaitlistMode }: { isWaitlistMode: boolean }) {
                 </div>
                 <p className="text-sm text-muted-foreground mt-1">
                   {yearly
-                    ? t('billing.billedYearlyAt', { total: t('professional.priceYearly') })
+                    ? t('billing.billedYearlyAt', { total: PLAN_PRICES.PROFESSIONAL.yearly })
                     : t('billing.billedMonthly')}
                 </p>
                 <p className="text-sm text-primary font-medium mt-1">{t('billing.freeTrial')}</p>
