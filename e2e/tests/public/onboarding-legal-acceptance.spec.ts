@@ -20,7 +20,10 @@ test.describe('Onboarding - legal acceptance (Terms + DPA)', () => {
     const group = page.getByTestId('accept-terms-dpa-group');
     await expect(group).toContainText('verklaar bevoegd te zijn om de Coöperatie te verbinden');
 
-    await expect(page.getByTestId('accept-terms-dpa-terms-link')).toHaveAttribute('href', /\/terms$/);
+    await expect(page.getByTestId('accept-terms-dpa-terms-link')).toHaveAttribute(
+      'href',
+      /\/terms$/,
+    );
     await expect(page.getByTestId('accept-terms-dpa-dpa-link')).toHaveAttribute('href', /\/dpa$/);
     await expect(page.getByTestId('accept-terms-dpa-pdf-link')).toHaveAttribute(
       'href',
@@ -47,7 +50,9 @@ test.describe('Onboarding - legal acceptance (Terms + DPA)', () => {
     await fillAccount(page);
     await page.locator('form button[type="submit"]').click();
 
-    await expect(page.getByRole('alert').filter({ hasText: 'verwerkersovereenkomst' })).toBeVisible();
+    await expect(
+      page.getByRole('alert').filter({ hasText: 'verwerkersovereenkomst' }),
+    ).toBeVisible();
     // Still on the account step, nothing sent.
     await expect(page.locator('#email')).toBeVisible();
     expect(bodies).toHaveLength(0);

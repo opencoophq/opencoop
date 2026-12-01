@@ -1,4 +1,13 @@
-import { IsEmail, IsString, IsBoolean, MinLength, MaxLength, Matches, IsIn, IsOptional } from 'class-validator';
+import {
+  IsEmail,
+  IsString,
+  IsBoolean,
+  MinLength,
+  MaxLength,
+  Matches,
+  IsIn,
+  IsOptional,
+} from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 
 export class OnboardingDto {
@@ -11,7 +20,8 @@ export class OnboardingDto {
   @MinLength(8)
   @MaxLength(128)
   @Matches(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).+$/, {
-    message: 'Password must contain at least one lowercase letter, one uppercase letter, and one digit',
+    message:
+      'Password must contain at least one lowercase letter, one uppercase letter, and one digit',
   })
   password: string;
 

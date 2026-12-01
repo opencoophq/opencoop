@@ -21,7 +21,14 @@ export interface LegalDocumentPdfProps {
 const BORDER = '#d1d5db';
 
 const styles = StyleSheet.create({
-  page: { paddingTop: 50, paddingHorizontal: 55, paddingBottom: 70, fontFamily: 'Helvetica', fontSize: 10, color: '#111827' },
+  page: {
+    paddingTop: 50,
+    paddingHorizontal: 55,
+    paddingBottom: 70,
+    fontFamily: 'Helvetica',
+    fontSize: 10,
+    color: '#111827',
+  },
   body: { lineHeight: 1.4 },
   title: { fontSize: 20, fontFamily: 'Helvetica-Bold', marginBottom: 4 },
   lastUpdated: { fontSize: 10, color: '#6b7280', marginBottom: 18 },
@@ -33,9 +40,24 @@ const styles = StyleSheet.create({
   bulletText: { flex: 1 },
   table: { marginTop: 8, borderTop: `1 solid ${BORDER}`, borderLeft: `1 solid ${BORDER}` },
   row: { flexDirection: 'row' },
-  cell: { flex: 1, padding: 4, fontSize: 9, borderRight: `1 solid ${BORDER}`, borderBottom: `1 solid ${BORDER}` },
+  cell: {
+    flex: 1,
+    padding: 4,
+    fontSize: 9,
+    borderRight: `1 solid ${BORDER}`,
+    borderBottom: `1 solid ${BORDER}`,
+  },
   headCell: { fontFamily: 'Helvetica-Bold', backgroundColor: '#f3f4f6' },
-  footer: { position: 'absolute', bottom: 28, left: 55, right: 55, flexDirection: 'row', justifyContent: 'space-between', fontSize: 8, color: '#6b7280' },
+  footer: {
+    position: 'absolute',
+    bottom: 28,
+    left: 55,
+    right: 55,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    fontSize: 8,
+    color: '#6b7280',
+  },
 });
 
 function renderBlock(block: LegalPdfBlock, i: number) {

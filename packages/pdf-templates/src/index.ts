@@ -34,4 +34,8 @@ export type {
   RegisterExtractEntryType,
   RegisterExtractStrings,
 } from './templates/register-extract';
-export { LegalDocumentPdf, type LegalDocumentPdfProps, type LegalPdfBlock } from './templates/legal-document';
+export {
+  LegalDocumentPdf,
+  type LegalDocumentPdfProps,
+  type LegalPdfBlock,
+} from './templates/legal-document';

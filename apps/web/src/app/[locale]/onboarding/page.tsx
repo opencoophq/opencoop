@@ -32,8 +32,9 @@ export default function OnboardingPage() {
   const t = useTranslations('onboarding');
   const tLegal = useTranslations('legal');
   const locale = useLocale();
-  const legalLocale: LegalLocale =
-    (LEGAL_LOCALES as readonly string[]).includes(locale) ? (locale as LegalLocale) : 'nl';
+  const legalLocale: LegalLocale = (LEGAL_LOCALES as readonly string[]).includes(locale)
+    ? (locale as LegalLocale)
+    : 'nl';
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -71,7 +72,12 @@ export default function OnboardingPage() {
 
   const accountForm = useForm<AccountForm>({
     resolver: zodResolver(accountSchema),
-    defaultValues: { email: '', password: '', confirmPassword: '', acceptTerms: undefined as never },
+    defaultValues: {
+      email: '',
+      password: '',
+      confirmPassword: '',
+      acceptTerms: undefined as never,
+    },
   });
 
   const coopForm = useForm<CoopForm>({
@@ -128,7 +134,11 @@ export default function OnboardingPage() {
 
       const result = await res.json();
 
-      saveSession({ accessToken: result.accessToken, refreshToken: result.refreshToken, user: result.user });
+      saveSession({
+        accessToken: result.accessToken,
+        refreshToken: result.refreshToken,
+        user: result.user,
+      });
 
       setStep(2);
     } catch {
@@ -165,9 +175,7 @@ export default function OnboardingPage() {
               >
                 {label}
               </span>
-              {i < steps.length - 1 && (
-                <div className="w-8 h-px bg-border mx-1" />
-              )}
+              {i < steps.length - 1 && <div className="w-8 h-px bg-border mx-1" />}
             </div>
           ))}
         </div>
@@ -298,11 +306,7 @@ export default function OnboardingPage() {
                   </a>
                 </div>
                 {accountForm.formState.errors.acceptTerms && (
-                  <p
-                    id="acceptTerms-error"
-                    role="alert"
-                    className="mt-1 text-sm text-destructive"
-                  >
+                  <p id="acceptTerms-error" role="alert" className="mt-1 text-sm text-destructive">
                     {accountForm.formState.errors.acceptTerms.message}
                   </p>
                 )}
@@ -366,11 +370,17 @@ export default function OnboardingPage() {
 
               <div className="flex gap-3 pt-2">
                 <Badge variant="secondary" className="text-sm">
-                  {t('cooperative.plan')}: {isFree ? t('cooperative.freePlan') : plan === 'essentials' ? 'Essentials' : 'Professional'}
+                  {t('cooperative.plan')}:{' '}
+                  {isFree
+                    ? t('cooperative.freePlan')
+                    : plan === 'essentials'
+                      ? 'Essentials'
+                      : 'Professional'}
                 </Badge>
                 {!isFree && (
                   <Badge variant="secondary" className="text-sm">
-                    {t('cooperative.billing')}: {billing === 'yearly' ? t('billing.yearly') : t('billing.monthly')}
+                    {t('cooperative.billing')}:{' '}
+                    {billing === 'yearly' ? t('billing.yearly') : t('billing.monthly')}
                   </Badge>
                 )}
               </div>
@@ -399,9 +409,11 @@ export default function OnboardingPage() {
         {/* Step 3: Done */}
         {step === 2 && (
           <div className="bg-white rounded-xl border p-6 shadow-sm text-center">
-            <div className={`w-12 h-12 rounded-full flex items-center justify-center mx-auto mb-4 ${
-              isFree ? 'bg-primary/10 text-primary' : 'bg-green-100 text-green-600'
-            }`}>
+            <div
+              className={`w-12 h-12 rounded-full flex items-center justify-center mx-auto mb-4 ${
+                isFree ? 'bg-primary/10 text-primary' : 'bg-green-100 text-green-600'
+              }`}
+            >
               {isFree ? <Mail className="w-6 h-6" /> : <Check className="w-6 h-6" />}
             </div>
             <h2 className="text-lg font-semibold mb-2">{t('done.title')}</h2>

@@ -70,8 +70,7 @@ export function parseLegalDocument(md: string): LegalDocument {
       const [header, ...body] = rows;
       blocks.push({ type: 'table', header, rows: body, ...mark });
     } else {
-      const lonely =
-        (i + 1 >= lines.length || lines[i + 1] === '') && (blankBefore || i === 2);
+      const lonely = (i + 1 >= lines.length || lines[i + 1] === '') && (blankBefore || i === 2);
       blocks.push({
         type: lonely && HEADING_RE.test(line) ? 'heading' : 'paragraph',
         text: line,

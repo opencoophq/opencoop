@@ -45,12 +45,12 @@ terms and the DPA and declares authority to bind the cooperative. The label link
 The API requires `termsAccepted: true` and `dpaAccepted: true` and answers `400`
 otherwise. On success it stores on the user:
 
-| Column | Value |
-|---|---|
-| `termsAcceptedAt` | time of sign-up |
-| `termsVersion` | `TERMS_VERSION` |
-| `dpaAcceptedAt` | same time as `termsAcceptedAt` |
-| `dpaVersion` | `DPA_VERSION` |
+| Column            | Value                          |
+| ----------------- | ------------------------------ |
+| `termsAcceptedAt` | time of sign-up                |
+| `termsVersion`    | `TERMS_VERSION`                |
+| `dpaAcceptedAt`   | same time as `termsAcceptedAt` |
+| `dpaVersion`      | `DPA_VERSION`                  |
 
 The audit log also records the acceptance with both versions.
 

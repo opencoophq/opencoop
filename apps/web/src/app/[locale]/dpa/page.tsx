@@ -35,11 +35,7 @@ export async function generateMetadata({
   };
 }
 
-export default async function DpaPage({
-  params,
-}: {
-  params: Promise<{ locale: string }>;
-}) {
+export default async function DpaPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: 'legal' });
   const pdfLocale: LegalLocale = (LEGAL_LOCALES as readonly string[]).includes(locale)

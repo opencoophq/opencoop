@@ -1,11 +1,6 @@
 import { existsSync, readFileSync } from 'fs';
 import { join } from 'path';
-import {
-  DPA_VERSION,
-  LEGAL_LOCALES,
-  parseLegalDocument,
-  type LegalLocale,
-} from '@opencoop/shared';
+import { DPA_VERSION, LEGAL_LOCALES, parseLegalDocument, type LegalLocale } from '@opencoop/shared';
 
 const KINDS = ['terms', 'privacy', 'dpa'] as const;
 type Kind = (typeof KINDS)[number];
