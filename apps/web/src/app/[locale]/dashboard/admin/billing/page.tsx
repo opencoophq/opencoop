@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 import { useAdmin } from '@/contexts/admin-context';
 import { api } from '@/lib/api';
 import { useLocale } from '@/contexts/locale-context';
+import { PLAN_PRICES } from '@/lib/plan-pricing';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -204,7 +205,7 @@ export default function BillingPage() {
                       onClick={() => handleCheckout('ESSENTIALS', 'YEARLY')}
                     >
                       {checkoutLoading && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-                      {`${t('subscribeYearly', { price: '390' })} ${tCommon('exclVat')}`}
+                      {`${t('subscribeYearly', { price: PLAN_PRICES.ESSENTIALS.yearly })} ${tCommon('exclVat')}`}
                     </Button>
                     <Button
                       variant="outline"
@@ -212,7 +213,7 @@ export default function BillingPage() {
                       disabled={checkoutLoading}
                       onClick={() => handleCheckout('ESSENTIALS', 'MONTHLY')}
                     >
-                      {`${t('subscribeMonthly', { price: '39' })} ${tCommon('exclVat')}`}
+                      {`${t('subscribeMonthly', { price: PLAN_PRICES.ESSENTIALS.monthly })} ${tCommon('exclVat')}`}
                     </Button>
                   </div>
                 </CardContent>
@@ -228,7 +229,7 @@ export default function BillingPage() {
                       onClick={() => handleCheckout('PROFESSIONAL', 'YEARLY')}
                     >
                       {checkoutLoading && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-                      {`${t('subscribeYearly', { price: '890' })} ${tCommon('exclVat')}`}
+                      {`${t('subscribeYearly', { price: PLAN_PRICES.PROFESSIONAL.yearly })} ${tCommon('exclVat')}`}
                     </Button>
                     <Button
                       variant="outline"
@@ -236,7 +237,7 @@ export default function BillingPage() {
                       disabled={checkoutLoading}
                       onClick={() => handleCheckout('PROFESSIONAL', 'MONTHLY')}
                     >
-                      {`${t('subscribeMonthly', { price: '89' })} ${tCommon('exclVat')}`}
+                      {`${t('subscribeMonthly', { price: PLAN_PRICES.PROFESSIONAL.monthly })} ${tCommon('exclVat')}`}
                     </Button>
                   </div>
                 </CardContent>
