@@ -1,6 +1,13 @@
 import { existsSync, readFileSync } from 'fs';
 import { join } from 'path';
-import { DPA_VERSION, LEGAL_LOCALES, parseLegalDocument, type LegalLocale } from '@opencoop/shared';
+import {
+  DPA_VERSION,
+  LEGAL_LOCALES,
+  parseLegalDocument,
+  type LegalBlock,
+  type LegalLocale,
+} from '@opencoop/shared';
+import { getLegalMarkdown } from './index';
 
 const KINDS = ['terms', 'privacy', 'dpa'] as const;
 type Kind = (typeof KINDS)[number];
@@ -77,5 +84,132 @@ describe.each(LEGAL_LOCALES)('DPA PDF %s', (locale) => {
   it('exists and is a PDF', () => {
     expect(existsSync(file)).toBe(true);
     expect(readFileSync(file).subarray(0, 4).toString('latin1')).toBe('%PDF');
+  });
+});
+
+// Newsletter and product-update additions (approved wording, December 2026). Each line must
+// sit in the right section of the parsed text, which is what the /privacy page renders.
+type Section = 'data' | 'purposes' | 'basis' | 'retention' | 'subprocessors';
+
+const SECTION_HEADING: Record<Section, string> = {
+  data: '3. ',
+  purposes: '4. ',
+  basis: '5. ',
+  retention: '6. ',
+  subprocessors: '8. ',
+};
+
+const NEWSLETTER_BULLETS: Record<
+  LegalLocale,
+  Record<Exclude<Section, 'subprocessors'>, string[]>
+> = {
+  nl: {
+    data: [
+      'Nieuwsbrief- en productupdategegevens: e-mailadres, optioneel de naam, voorkeurstaal, bron en datum van inschrijving; bij productupdates aan beheerders ook de naam van de coöperatie en de rol',
+    ],
+    purposes: [
+      'Het sturen van productupdates over OpenCoop aan beheerders van klantcoöperaties',
+      'Het sturen van de OpenCoop-nieuwsbrief aan personen die zich daarvoor inschrijven',
+    ],
+    basis: [
+      'Gerechtvaardigd belang (Art. 6(1)(f)): Productupdates aan beheerders van coöperaties die OpenCoop gebruiken, steeds met een uitschrijflink',
+      'Gerechtvaardigd belang (Art. 6(1)(f)): Platformbeveiliging, fraudepreventie en serviceverbetering',
+      'Toestemming (Art. 6(1)(a)): Waar uitdrukkelijk verleend, zoals voor marketingcommunicatie',
+    ],
+    retention: [
+      'Nieuwsbrief- en productupdatecontacten: bewaard tot uitschrijving, of tot de klantrelatie van de coöperatie stopt en de persoon geen beheerder meer is, plus een korte administratieve termijn',
+    ],
+  },
+  en: {
+    data: [
+      "Newsletter and product-update data: email address, optional name, preferred language, source and date of sign-up; for product updates to administrators also the cooperative's name and the role",
+    ],
+    purposes: [
+      'Sending product updates about OpenCoop to administrators of customer cooperatives',
+      'Sending the OpenCoop newsletter to people who subscribe to it',
+    ],
+    basis: [
+      'Legitimate interests (Art. 6(1)(f)): Product updates to administrators of cooperatives that use OpenCoop, always with an unsubscribe link',
+      'Legitimate interests (Art. 6(1)(f)): Platform security, fraud prevention, and service improvement',
+      'Consent (Art. 6(1)(a)): Where explicitly provided, such as for marketing communications',
+    ],
+    retention: [
+      "Newsletter and product-update contacts: kept until the person unsubscribes, or until the cooperative's customer relationship ends and the person is no longer an administrator, plus a short administrative period",
+    ],
+  },
+  fr: {
+    data: [
+      "Données de lettre d'information et de mises à jour produit : adresse e-mail, nom facultatif, langue préférée, source et date d'inscription ; pour les mises à jour aux administrateurs, également le nom de la coopérative et le rôle",
+    ],
+    purposes: [
+      "Envoyer des mises à jour produit sur OpenCoop aux administrateurs des coopératives clientes",
+      "Envoyer la lettre d'information OpenCoop aux personnes qui s'y inscrivent",
+    ],
+    basis: [
+      'Intérêts légitimes (Art. 6(1)(f)) : Mises à jour produit aux administrateurs des coopératives qui utilisent OpenCoop, toujours avec un lien de désinscription',
+      'Intérêts légitimes (Art. 6(1)(f)) : Sécurité de la Plateforme, prévention de la fraude et amélioration du service',
+      "Consentement (Art. 6(1)(a)) : Lorsqu'il est expressément donné, par exemple pour les communications marketing",
+    ],
+    retention: [
+      "Contacts de la lettre d'information et des mises à jour produit : conservés jusqu'à la désinscription, ou jusqu'à la fin de la relation client de la coopérative et de la fonction d'administrateur, plus un court délai administratif",
+    ],
+  },
+  de: {
+    data: [
+      'Daten für den Newsletter und für Produktupdates: E-Mail-Adresse, optional der Name, bevorzugte Sprache, Quelle und Datum der Anmeldung; bei Produktupdates an Administratoren auch der Name der Genossenschaft und die Rolle',
+    ],
+    purposes: [
+      'Versand von Produktupdates zu OpenCoop an Administratoren von Kundengenossenschaften',
+      'Versand des OpenCoop-Newsletters an Personen, die sich dafür anmelden',
+    ],
+    basis: [
+      'Berechtigte Interessen (Art. 6(1)(f)): Produktupdates an Administratoren von Genossenschaften, die OpenCoop nutzen, stets mit einem Abmeldelink',
+      'Berechtigte Interessen (Art. 6(1)(f)): Plattformsicherheit, Betrugsprävention und Serviceverbesserung',
+      'Einwilligung (Art. 6(1)(a)): Wenn ausdrücklich erteilt, z. B. für Marketingkommunikation',
+    ],
+    retention: [
+      'Newsletter- und Produktupdate-Kontakte: gespeichert bis zur Abmeldung, oder bis die Kundenbeziehung der Genossenschaft endet und die Person kein Administrator mehr ist, plus eine kurze administrative Frist',
+    ],
+  },
+};
+
+const BREVO_PURPOSE: Record<LegalLocale, string> = {
+  nl: 'Transactionele e-mail, productupdates aan beheerders en de OpenCoop-nieuwsbrief',
+  en: 'Transactional email, product updates to administrators and the OpenCoop newsletter',
+  fr: "E-mail transactionnel, mises à jour produit aux administrateurs et lettre d'information OpenCoop",
+  de: 'Transaktionale E-Mail, Produktupdates an Administratoren und der OpenCoop-Newsletter',
+};
+
+/** Blocks between the heading that starts with `prefix` and the next heading. */
+function sectionBlocks(blocks: LegalBlock[], prefix: string): LegalBlock[] {
+  const start = blocks.findIndex((b) => b.type === 'heading' && b.text.startsWith(prefix));
+  expect(start).toBeGreaterThanOrEqual(0);
+  const end = blocks.findIndex((b, i) => i > start && b.type === 'heading');
+  return blocks.slice(start + 1, end === -1 ? undefined : end);
+}
+
+describe.each(LEGAL_LOCALES)('privacy %s: newsletter and product updates', (locale) => {
+  const doc = parseLegalDocument(getLegalMarkdown('privacy', locale));
+
+  it.each(['data', 'purposes', 'basis', 'retention'] as const)(
+    'lists the approved bullets in section %s',
+    (section) => {
+      const items = sectionBlocks(doc.blocks, SECTION_HEADING[section]).flatMap((b) =>
+        b.type === 'bullets' ? b.items : [],
+      );
+      for (const bullet of NEWSLETTER_BULLETS[locale][section]) {
+        expect(items).toContain(bullet);
+      }
+    },
+  );
+
+  it('names the newsletter and product updates as the Brevo purpose', () => {
+    const tables = sectionBlocks(doc.blocks, SECTION_HEADING.subprocessors).filter(
+      (b): b is Extract<LegalBlock, { type: 'table' }> => b.type === 'table',
+    );
+    expect(tables).toHaveLength(1);
+    const brevo = tables[0].rows.filter((row) => row[0] === 'Sendinblue SAS (Brevo)');
+    expect(brevo).toHaveLength(1);
+    expect(brevo[0][1]).toBe(BREVO_PURPOSE[locale]);
   });
 });

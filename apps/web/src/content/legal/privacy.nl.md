@@ -20,6 +20,7 @@ Wij verzamelen de volgende categorieën persoonsgegevens:
 - Gebruiksgegevens: inlogtijdstempels, IP-adressen, browserinformatie
 - Communicatiegegevens: berichten verzonden via het Platform
 - Vrijwilligersgegevens: naam, e-mailadres, optioneel telefoonnummer, postcode, gemeente en interesses, alleen nadat de persoon toestemming geeft
+- Nieuwsbrief- en productupdategegevens: e-mailadres, optioneel de naam, voorkeurstaal, bron en datum van inschrijving; bij productupdates aan beheerders ook de naam van de coöperatie en de rol
 
 4. Doeleinden van de verwerking
 
@@ -33,12 +34,15 @@ Wij verwerken persoonsgegevens voor de volgende doeleinden:
 - Het verbeteren van het Platform en de gebruikerservaring
 - Het naleven van wettelijke verplichtingen
 - Het contacteren van mensen die toestemden om als vrijwilliger te helpen
+- Het sturen van productupdates over OpenCoop aan beheerders van klantcoöperaties
+- Het sturen van de OpenCoop-nieuwsbrief aan personen die zich daarvoor inschrijven
 
 5. Rechtsgrond (AVG Art. 6)
 
 Wij verwerken persoonsgegevens op basis van de volgende rechtsgronden:
 - Uitvoering van een overeenkomst (Art. 6(1)(b)): Verwerking noodzakelijk voor het leveren van de Platformdiensten
 - Gerechtvaardigd belang (Art. 6(1)(f)): Platformbeveiliging, fraudepreventie en serviceverbetering
+- Gerechtvaardigd belang (Art. 6(1)(f)): Productupdates aan beheerders van coöperaties die OpenCoop gebruiken, steeds met een uitschrijflink
 - Wettelijke verplichting (Art. 6(1)(c)): Naleving van het Belgisch vennootschapsrecht en fiscale regelgeving
 - Toestemming (Art. 6(1)(a)): Waar uitdrukkelijk verleend, zoals voor marketingcommunicatie
 - Toestemming (Art. 6(1)(a)): vrijwilligersregistratie. De toestemming is vrij, specifiek en intrekbaar. Aandeelhouder zijn is geen toestemming om als vrijwilliger gecontacteerd te worden.
@@ -52,6 +56,7 @@ Wij bewaren persoonsgegevens zolang als nodig is om de in dit beleid beschreven 
 - Gebruiksgegevens: bewaard gedurende 12 maanden
 - Communicatiegegevens: bewaard gedurende 24 maanden
 - Onbevestigde vrijwilligersregistraties: verwijderd na 30 dagen. Bevestigde registraties: bewaard tot de persoon ze intrekt of de coöperatie ze verwijdert
+- Nieuwsbrief- en productupdatecontacten: bewaard tot uitschrijving, of tot de klantrelatie van de coöperatie stopt en de persoon geen beheerder meer is, plus een korte administratieve termijn
 
 7. Uw rechten
 
@@ -76,7 +81,7 @@ Wij maken gebruik van de volgende sub-verwerkers:
 | Cloudflare, Inc. | DNS, CDN/reverse proxy en TLS-terminatie | Wereldwijde edge, ook buiten de EU |
 | Cloudflare, Inc. (R2) | Off-site back-up, versleuteld vóór upload, retentie van 30 dagen | Jurisdictie EU |
 | OVH SAS (OVHcloud) | Versleutelde back-uparchieven | Frankrijk |
-| Sendinblue SAS (Brevo) | Transactionele e-mail | Frankrijk (hun DPA staat verwerking buiten de EER toe door hun eigen sub-verwerkers) |
+| Sendinblue SAS (Brevo) | Transactionele e-mail, productupdates aan beheerders en de OpenCoop-nieuwsbrief | Frankrijk (hun DPA staat verwerking buiten de EER toe door hun eigen sub-verwerkers) |
 | Stripe Payments Europe, Limited (Ierland) | Facturatie op het niveau van de coöperatie | Ierland. Stripe kan een Amerikaanse groepsvennootschap inschakelen, onder het EU-VS-dataprivacykader of de standaardcontractbepalingen. |
 | Google Ireland Ltd / Google LLC | Aanmelden met Google | Ierland / Verenigde Staten |
 | Apple Distribution International Ltd / Apple Inc. | Aanmelden met Apple | Ierland / Verenigde Staten |
