@@ -30,16 +30,16 @@ Une nouvelle coopérative sur Essentials ou Professional bénéficie d'un **essa
 Allez dans **Facturation** dans la barre latérale d'administration. Vous avez besoin de la permission **Gérer les paramètres** pour voir cette page.
 
 - **Abonnement actuel** affiche votre abonnement et son statut : actif, jours restants d'essai, paiement échoué, période d'essai expirée ou pas d'abonnement.
-- **S'abonner** démarre un abonnement mensuel ou annuel. Les boutons affichent le prix hors TVA.
-- **Ouvrir le portail de facturation** ouvre le portail de facturation Stripe, où vous gérez vos données de paiement, vos factures et votre abonnement.
+- **S'abonner** démarre un abonnement mensuel ou annuel. Les boutons affichent le prix hors TVA. Une coopérative sur Early Access n'a pas de boutons d'abonnement : cette page ne lui propose pas de mise à niveau.
+- **Ouvrir le portail de facturation** ouvre le portail de facturation Stripe, où vous gérez vos données de paiement, vos factures et votre abonnement. Ce bouton n'apparaît qu'après votre premier paiement par le checkout.
 
 ## À la fin d'un abonnement
 
 Sur un abonnement payant, votre coopérative passe en **lecture seule** lorsque l'essai est terminé et qu'il n'y a pas d'abonnement actif :
 
 - Vous pouvez toujours consulter toutes les données et télécharger les rapports.
-- Vous ne pouvez plus modifier les données. Les boutons affichent **Abonnez-vous pour débloquer**.
-- L'inscription publique des actionnaires reste ouverte pendant 14 jours après la fin d'un abonnement payant, puis se ferme.
+- Vous ne pouvez plus modifier les données. Une bannière en haut du tableau de bord indique que la coopérative a besoin d'un abonnement, avec un bouton **S'abonner** qui ouvre la page **Facturation**. OpenCoop refuse toute modification tant que vous ne vous abonnez pas.
+- Lorsqu'un abonnement payant expire, l'inscription publique des actionnaires reste ouverte encore 14 jours, puis se ferme. Lorsqu'un essai se termine sans abonnement, l'inscription publique reste ouverte, sans date de fin.
 - Les assistants IA connectés via [MCP](/fr/docs/mcp) peuvent toujours lire, mais plus écrire.
 
 Abonnez-vous à nouveau sur la page **Facturation** pour débloquer votre coopérative. L'abonnement Early Access ne passe jamais en lecture seule.
