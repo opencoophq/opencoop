@@ -17,9 +17,14 @@ original SemVer-style tags.
 
 ## [Unreleased]
 
+### Added
+
+- **Home page: hero, proof and contact.** The hero has one primary button ("Aan de slag"), one secondary button ("Probeer de demo") and a text link to the new contact page; the badge and the GitHub button are gone ("Bekijk op GitHub" stays in the Community card). The H1 sizes to the viewport under 640px, so "Aandeelhoudersbeheer" fits on one line at 360px. A new block under the hero shows Bronsgroen (official logo, shareholder count in `apps/web/src/config/marketing.ts`). New page `/[locale]/contact` ("Plan een gesprek") sends to the same place as the migration form (`POST /migration-requests` with a new optional `topic`; migration `20261201150000_migration_request_topic` adds a nullable `topic` column). The contact page shows the Armlab BV company details. The marketing nav has "Plan een gesprek" next to "Inloggen" (desktop links from 1024px, menu below). The footer lists its links without separators, adds "Contact", and adds a company line. On phones the cookie banner is a full-width bar on the bottom edge, and the page reserves its height, so it no longer covers the Bronsgroen block or the footer. French footer labels use sentence case ("Conditions générales").
+
 ### Changed
 
 - **Privacy policy covers the OpenCoop newsletter and product updates to coop administrators.** The four `/privacy` pages (NL/EN/FR/DE) get the approved sentences in sections 3 (data), 4 (purposes), 5 (legal basis: legitimate interests for product updates to administrators, next to the existing legitimate-interests and marketing-consent bullets) and 6 (retention). In the section 8 table only the Brevo purpose cell changes. For these mailings Armlab is the controller, so the DPA, its PDFs and the terms are unchanged. `PRIVACY_VERSION` stays `2026-12-01`, the date of the changed text; nothing asks users to accept the privacy policy again. `legal-content.spec.ts` checks each new line in its section in all four languages.
+- **UI polish pass.** Marketing hero titles get 1.15x line-height and hyphenate long Dutch and German words on phones; `<html lang>` now follows the page locale. Money and share figures use tabular numbers. Buttons, the theme toggle, and the mobile menu button have a 44px touch area and a short press effect. Motion is shorter (under 250ms, ease-out), never uses `transition: all`, scopes hover effects to devices with a mouse, and respects reduced motion. In dark mode, cards and popovers are lighter than the page. Menus, popovers, and selects grow from their trigger.
 
 ### Fixed
 
