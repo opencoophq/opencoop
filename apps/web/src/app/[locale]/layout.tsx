@@ -13,6 +13,8 @@ import { ZodErrorMessages } from '@/components/zod-error-messages';
 
 const inter = Inter({ subsets: ['latin'] });
 
+const inter = Inter({ subsets: ['latin'] });
+
 export async function generateMetadata({
   params,
 }: {
