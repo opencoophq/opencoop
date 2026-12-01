@@ -9,6 +9,11 @@ const nextConfig = {
   transpilePackages: ['@opencoop/shared'],
   // Next 15: the instrumentation hook (src/instrumentation.ts) is stable and enabled
   // by default — no experimental flag needed. Sentry server/edge init runs from there.
+  // Legal texts live in src/content/legal/*.md and are imported as raw strings.
+  webpack(config) {
+    config.module.rules.push({ test: /\.md$/, type: 'asset/source' });
+    return config;
+  },
   async headers() {
     return [
       {
