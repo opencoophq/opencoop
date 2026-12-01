@@ -17,6 +17,10 @@ original SemVer-style tags.
 
 ## [Unreleased]
 
+### Docs
+
+- **Design: member voting at the general assembly** (`docs/design/member-voting.md`). Draft design, no code. Covers live portal voting during a physical, hybrid, or digital AV; advance voting behind a coop switch and a per-AV switch, counted for quorum (Q1 decided 2026-11-29); strongly secret ballot per resolution, unlinkable also for database administrators: a participation register plus a ballot box of weight-only buckets, final once cast, with residual risks listed (Q13 decided 2026-11-29); the unanimous written procedure of art. 6:71 WVV for the existing `WRITTEN` type; the hook for the wave-2 voting cap; data model on top of holdings-as-of, API, per-coop flags (default off), i18n, tenant isolation, PII scrubbing, tests, a phased plan (13.5 to 18.5 dev days), and 24 open legal and statutory questions.
+
 ### Fixed
 
 - **Migrations now produce the full schema.** Migration `20261123120000_catch_up_schema_drift` adds what `schema.prisma` had without a migration: the tables `audit_logs` and `refresh_tokens`, the columns `coops.apiKeyHash`/`apiKeyPrefix` and the four gift columns on `registrations`, and the `DocumentType` value `CORRESPONDENCE`. It renames the table `"WebAuthnCredential"` to `webauthn_credentials` in place (passkeys are kept), renames an old foreign key on `shareholder_emancipation_tokens`, drops four join-table indexes that the schema does not declare, and gives six role foreign keys the schema's actions. Every statement is idempotent. On acc and prod it changes only those foreign keys, indexes, and the name: deleting a role that only the legacy `coop_admins.roleId` or `admin_invitations.roleId` column still points to now clears that column instead of failing. The CI drift check now allows no drift at all; `prisma/migration-drift.baseline.sql` is gone.
