@@ -4,6 +4,8 @@ import { test, expect } from '@playwright/test';
 // API call, and CI runs the API without NEWSLETTER_BREVO_API_KEY (signup disabled).
 const API_URL = process.env.API_URL || 'http://localhost:3001';
 
+// The consent label also contains the words "e-mailadres", so the email field is
+// found by role and exact name, not by label text.
 test.describe('Newsletter signup', () => {
   test('footer form shows the literal errors and an unticked consent box', async ({ page }) => {
     await page.goto('/nl');
@@ -29,7 +31,9 @@ test.describe('Newsletter signup', () => {
     });
     await page.goto('/de');
     const footer = page.locator('footer');
-    await footer.getByLabel('E-Mail-Adresse').fill('e2e-newsletter@example.com');
+    await footer
+      .getByRole('textbox', { name: 'E-Mail-Adresse', exact: true })
+      .fill('e2e-newsletter@example.com');
     await footer.getByRole('checkbox').check();
     await footer.getByRole('button', { name: 'Anmelden' }).click();
     await expect(page).toHaveURL(/\/de\/nieuwsbrief\/bevestig$/);
@@ -51,7 +55,9 @@ test.describe('Newsletter signup', () => {
     });
     await page.goto('/nl/blog/testgids');
     const form = page.locator('article');
-    await form.getByLabel('E-mailadres').fill('e2e-gids@example.com');
+    await form
+      .getByRole('textbox', { name: 'E-mailadres', exact: true })
+      .fill('e2e-gids@example.com');
     await form.getByRole('checkbox').check();
     await form.getByRole('button', { name: 'Inschrijven' }).click();
     await expect(page).toHaveURL(/\/nl\/nieuwsbrief\/bevestig$/);
