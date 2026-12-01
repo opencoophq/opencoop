@@ -11,6 +11,7 @@ import {
   createTestShareClass,
   describeDb,
 } from '../../test-utils/test-db';
+import { CapitalExportService } from '../admin/capital-export/capital-export.service';
 import { ReportsService } from '../admin/reports.service';
 import { HoldingsAsOfService } from './holdings-as-of.service';
 import { RegisterService } from './register.service';
@@ -37,7 +38,7 @@ describeDb('Register reads and canViewPII (database)', () => {
     const holdings = new HoldingsAsOfService(db);
     // reconcile() is not called here, so the sync service is not needed.
     register = new RegisterService(db, holdings, {} as never);
-    reports = new ReportsService(db, holdings);
+    reports = new ReportsService(db, holdings, new CapitalExportService(db, holdings));
 
     for (let i = 0; i < 2; i++) {
       const coopId = (await createTestCoop(prisma)).id;

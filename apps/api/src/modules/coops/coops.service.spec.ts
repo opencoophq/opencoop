@@ -619,3 +619,118 @@ describe('CoopsService.update — formalRegisterEnabled needs an initialised reg
     expect(prisma.coop.update.mock.calls[0][0].data.formalRegisterEnabled).toBe(false);
   });
 });
+
+describe('CoopsService.update — capitalExportEnabled needs the formal register', () => {
+  function build(coop: {
+    formalRegisterEnabled: boolean;
+    capitalExportEnabled: boolean;
+    registerInitialisedAt?: Date | null;
+  }) {
+    const prisma = {
+      coop: {
+        // Initialised by default, as the backfill leaves a coop.
+        findUnique: jest.fn().mockResolvedValue({
+          id: 'c1',
+          registerInitialisedAt: new Date('2026-11-29T12:00:00.000Z'),
+          ...coop,
+        }),
+        update: jest.fn(async ({ data }: { data: Record<string, unknown> }) => ({
+          id: 'c1',
+          ...data,
+        })),
+      },
+      registerEntry: { findFirst: jest.fn().mockResolvedValue({ id: 'e1' }) },
+    };
+    const auditService = { diff: jest.fn().mockReturnValue([]), log: jest.fn() };
+    const service = new CoopsService(
+      prisma as never,
+      {} as never,
+      {} as never,
+      auditService as never,
+      {} as never,
+      { add: jest.fn() } as never,
+    );
+    return { service, prisma };
+  }
+
+  it('refuses to turn it on while the register stays off and saves nothing', async () => {
+    const { service, prisma } = build({
+      formalRegisterEnabled: false,
+      capitalExportEnabled: false,
+    });
+
+    const result = service.update('c1', { capitalExportEnabled: true, name: 'X' } as never);
+
+    await expect(result).rejects.toBeInstanceOf(ConflictException);
+    await expect(result).rejects.toThrow(
+      'Capital export needs the formal register; turn it on first',
+    );
+    expect(prisma.coop.update).not.toHaveBeenCalled();
+  });
+
+  it('refuses it when the same save turns the register off', async () => {
+    const { service, prisma } = build({ formalRegisterEnabled: true, capitalExportEnabled: false });
+
+    await expect(
+      service.update('c1', { capitalExportEnabled: true, formalRegisterEnabled: false } as never),
+    ).rejects.toBeInstanceOf(ConflictException);
+    expect(prisma.coop.update).not.toHaveBeenCalled();
+  });
+
+  it('turns it on when the register is already on', async () => {
+    const { service, prisma } = build({ formalRegisterEnabled: true, capitalExportEnabled: false });
+
+    await service.update('c1', { capitalExportEnabled: true } as never);
+
+    expect(prisma.coop.update.mock.calls[0][0].data.capitalExportEnabled).toBe(true);
+  });
+
+  it('turns both on in one save', async () => {
+    const { service, prisma } = build({
+      formalRegisterEnabled: false,
+      capitalExportEnabled: false,
+    });
+
+    await service.update('c1', {
+      capitalExportEnabled: true,
+      formalRegisterEnabled: true,
+    } as never);
+
+    expect(prisma.coop.update.mock.calls[0][0].data).toMatchObject({
+      capitalExportEnabled: true,
+      formalRegisterEnabled: true,
+    });
+  });
+
+  it('refuses both in one save before the backfill, and saves nothing', async () => {
+    const { service, prisma } = build({
+      formalRegisterEnabled: false,
+      capitalExportEnabled: false,
+      registerInitialisedAt: null,
+    });
+
+    await expect(
+      service.update('c1', { capitalExportEnabled: true, formalRegisterEnabled: true } as never),
+    ).rejects.toThrow('Register not initialised for this coop; run the backfill first');
+    expect(prisma.coop.update).not.toHaveBeenCalled();
+  });
+
+  it('always allows turning it off', async () => {
+    const { service, prisma } = build({ formalRegisterEnabled: false, capitalExportEnabled: true });
+
+    await service.update('c1', { capitalExportEnabled: false } as never);
+
+    expect(prisma.coop.update.mock.calls[0][0].data.capitalExportEnabled).toBe(false);
+  });
+
+  it('turning the register off turns the export off too', async () => {
+    const { service, prisma } = build({ formalRegisterEnabled: true, capitalExportEnabled: true });
+
+    await service.update('c1', { formalRegisterEnabled: false } as never);
+
+    expect(prisma.coop.update.mock.calls[0][0].data).toMatchObject({
+      formalRegisterEnabled: false,
+      capitalExportEnabled: false,
+    });
+  });
+});

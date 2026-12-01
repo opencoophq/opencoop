@@ -10,6 +10,7 @@ import {
   ShareholderRegisterReport,
   CapitalStatementReport,
   ProjectInvestmentReport,
+  REGISTER_NOT_INITIALISED_TEXT,
 } from '@opencoop/pdf-templates';
 import { Prisma } from '@opencoop/database';
 import React from 'react';
@@ -17,6 +18,10 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { maskedShareholderName } from '../../common/utils/mask-pii';
 import { HoldingsAsOfService } from '../register/holdings-as-of.service';
 import { parseRegisterDay, toRegisterDay } from '../register/register-dates';
+import { CapitalExportService } from './capital-export/capital-export.service';
+import { toCsv, toXlsx } from './capital-export/capital-export.files';
+import type { RegisterCapitalStatement } from './capital-export/capital-export.types';
+import { generateCsv } from './csv';
 
 // ============================================================================
 // HELPER TYPES
@@ -69,6 +74,13 @@ export interface CapitalStatement {
   closingBalance: number;
   movements: CapitalMovement[];
   capitalTimeline: CapitalTimelineBucket[];
+  /** Set when the capital export is on: the statement built from the formal register. */
+  register?: RegisterCapitalStatement;
+  /**
+   * True when the capital export is on but the register has no registerInitialisedAt yet.
+   * The statement is then the legacy one and `register` is absent.
+   */
+  registerNotInitialised?: true;
 }
 
 export interface ShareholderRegisterEntry {
@@ -164,6 +176,7 @@ export class ReportsService {
   constructor(
     private prisma: PrismaService,
     private holdingsAsOf: HoldingsAsOfService,
+    private capitalExport: CapitalExportService,
   ) {}
 
   // --------------------------------------------------------------------------
@@ -467,12 +480,18 @@ export class ReportsService {
   // 2. CAPITAL STATEMENT
   // --------------------------------------------------------------------------
 
+  /** Without canViewPII, every shareholder name is the masked label (see maskedShareholderName). */
   async getCapitalStatement(
     coopId: string,
     from: string,
     to: string,
     canViewPII: boolean,
   ): Promise<CapitalStatement> {
+    const exportState = await this.capitalExport.getState(coopId);
+    if (exportState === 'on') {
+      return this.getRegisterCapitalStatement(coopId, from, to, canViewPII);
+    }
+
     const fromDate = new Date(from);
     const toDate = new Date(to);
     // Include the full to-date day by setting time to end of day
@@ -534,6 +553,63 @@ export class ReportsService {
       closingBalance: openingBalance + netMovement,
       movements,
       capitalTimeline,
+      // The export is on, but its register is not ready: say so, and show the legacy figures.
+      ...(exportState === 'not-initialised' ? { registerNotInitialised: true as const } : {}),
+    };
+  }
+
+  /**
+   * Capital export on: the statement from the formal register, in the legacy shape plus
+   * `register`. Balances are paid-in capital; one movement per register row, signed.
+   */
+  private async getRegisterCapitalStatement(
+    coopId: string,
+    from: string,
+    to: string,
+    canViewPII: boolean,
+  ): Promise<CapitalStatement> {
+    const register = await this.capitalExport.getStatement(coopId, from, to);
+    const ids = [...new Set(register.rows.map((r) => r.shareholderId))];
+    const shareholders =
+      ids.length === 0
+        ? []
+        : await this.prisma.shareholder.findMany({
+            where: { coopId, id: { in: ids } },
+            select: {
+              id: true,
+              memberNumber: true,
+              type: true,
+              firstName: true,
+              lastName: true,
+              companyName: true,
+            },
+          });
+    const names = new Map(shareholders.map((sh) => [sh.id, this.displayName(sh, canViewPII)]));
+    const classNames = new Map(register.classes.map((c) => [c.shareClassId, c.shareClassName]));
+
+    const movements: CapitalMovement[] = register.rows.map((r) => ({
+      date: parseRegisterDay(r.date),
+      type: r.entryType,
+      shareholderName: names.get(r.shareholderId) ?? r.memberRef,
+      shareClass: classNames.get(r.shareClassId) ?? r.shareClassCode,
+      quantity: r.shares,
+      amount: r.paidIn,
+    }));
+
+    const toDateEnd = new Date(to);
+    toDateEnd.setUTCHours(23, 59, 59, 999);
+    const capitalTimeline = await this.computeCapitalTimelineByProject(
+      coopId,
+      new Date(from),
+      toDateEnd,
+    );
+
+    return {
+      openingBalance: register.total.opening.paidIn,
+      closingBalance: register.total.closing.paidIn,
+      movements,
+      capitalTimeline,
+      register,
     };
   }
 
@@ -949,17 +1025,7 @@ export class ReportsService {
   // --------------------------------------------------------------------------
 
   generateCsv(headers: string[], rows: string[][]): string {
-    const escapeField = (field: string): string => {
-      if (field.includes(',') || field.includes('"') || field.includes('\n')) {
-        return `"${field.replace(/"/g, '""')}"`;
-      }
-      return field;
-    };
-
-    const headerLine = headers.map(escapeField).join(',');
-    const dataLines = rows.map((row) => row.map(escapeField).join(','));
-
-    return [headerLine, ...dataLines].join('\n');
+    return generateCsv(headers, rows);
   }
 
   // --------------------------------------------------------------------------
@@ -972,7 +1038,7 @@ export class ReportsService {
     type: string,
     params: Record<string, string>,
     canViewPII: boolean,
-  ): Promise<{ data: unknown; csv: string }> {
+  ): Promise<{ data: unknown; csv: string; filename?: string }> {
     switch (type) {
       case 'annual-overview': {
         const year = parseInt(params.year, 10) || new Date().getFullYear();
@@ -1016,6 +1082,12 @@ export class ReportsService {
           String(m.quantity),
           m.amount.toFixed(2),
         ]);
+        // Register not initialised: the notice goes in a last column, so the header stays row 1.
+        if (data.registerNotInitialised) {
+          const notice = registerNotInitialisedText(params.locale || 'nl');
+          headers.push('Notice');
+          rows.forEach((row) => row.push(notice));
+        }
         return { data, csv: this.generateCsv(headers, rows) };
       }
 
@@ -1117,9 +1189,41 @@ export class ReportsService {
         return { data, csv: this.generateCsv(headers, rows) };
       }
 
+      case 'capital-export': {
+        const { from, to } = this.capitalStatementRange(params);
+        const [data, coop] = await Promise.all([
+          this.capitalExport.getStatement(coopId, from, to),
+          this.prisma.coop.findUnique({ where: { id: coopId }, select: { name: true } }),
+        ]);
+        const sheet = params.sheet === 'summary' ? 'summary' : 'movements';
+        return {
+          data,
+          csv: toCsv(data, params.locale, sheet, coop?.name),
+          filename: capitalExportFilename(data.from, data.to, 'csv', sheet === 'summary'),
+        };
+      }
+
       default:
         return { data: null, csv: '' };
     }
+  }
+
+  /** XLSX export. Only the capital export has one. */
+  async exportReportXlsx(
+    coopId: string,
+    type: string,
+    params: Record<string, string>,
+  ): Promise<{ buffer: Buffer; filename: string }> {
+    if (type !== 'capital-export') {
+      throw new NotFoundException(`XLSX export not available for report type: ${type}`);
+    }
+    const { from, to } = this.capitalStatementRange(params);
+    const [data, coop] = await Promise.all([
+      this.capitalExport.getStatement(coopId, from, to),
+      this.prisma.coop.findUnique({ where: { id: coopId }, select: { name: true } }),
+    ]);
+    const buffer = await toXlsx(data, { coopName: coop?.name ?? '', locale: params.locale });
+    return { buffer, filename: capitalExportFilename(data.from, data.to, 'xlsx') };
   }
 
   // --------------------------------------------------------------------------
@@ -1207,6 +1311,12 @@ export class ReportsService {
           })),
           capitalTimeline: data.capitalTimeline,
           locale,
+          register: data.register && {
+            lastSequenceNumber: data.register.lastSequenceNumber,
+            reconciled: data.register.reconciled,
+            classes: data.register.classes,
+          },
+          registerNotInitialised: data.registerNotInitialised,
         });
         break;
       }
@@ -1239,6 +1349,16 @@ export class ReportsService {
   }
 }
 
+/** capital-export-<from>-<to>[-summary].<ext> */
+export function capitalExportFilename(
+  from: string,
+  to: string,
+  ext: 'csv' | 'xlsx',
+  summary = false,
+): string {
+  return `capital-export-${from}-${to}${summary ? '-summary' : ''}.${ext}`;
+}
+
 /** A report `date` (YYYY-MM-DD, or any parseable date) as a register day. */
 function registerDayOf(date: string): Date {
   try {
@@ -1248,4 +1368,11 @@ function registerDayOf(date: string): Date {
   } catch {
     throw new BadRequestException('date must be a valid day in the form YYYY-MM-DD');
   }
+}
+
+/** The register-not-initialised notice in nl, fr or de; any other locale gets English. */
+function registerNotInitialisedText(locale: string): string {
+  return locale === 'nl' || locale === 'fr' || locale === 'de'
+    ? REGISTER_NOT_INITIALISED_TEXT[locale]
+    : REGISTER_NOT_INITIALISED_TEXT.en;
 }

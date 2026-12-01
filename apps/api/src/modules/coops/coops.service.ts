@@ -398,6 +398,7 @@ export class CoopsService {
         chargeCardsEnabled: true,
         volunteersEnabled: true,
         formalRegisterEnabled: true,
+        capitalExportEnabled: true,
         volunteerInterests: true,
         chargeCardFee: true,
         chargeCardReplacementFee: true,
@@ -570,7 +571,17 @@ export class CoopsService {
       throw new ConflictException('Register not initialised for this coop; run the backfill first');
     }
 
+    // The capital export reads the formal register, so it needs the register on after
+    // this save. The effective flag is capitalExportEnabled && formalRegisterEnabled.
+    if (
+      updateCoopDto.capitalExportEnabled === true &&
+      !(updateCoopDto.formalRegisterEnabled ?? coop.formalRegisterEnabled)
+    ) {
+      throw new ConflictException('Capital export needs the formal register; turn it on first');
+    }
+
     const data: Record<string, unknown> = { ...updateCoopDto };
+    if (updateCoopDto.formalRegisterEnabled === false) data.capitalExportEnabled = false;
     if (Array.isArray(data.volunteerInterests)) {
       data.volunteerInterests = sanitizeInterestTags(data.volunteerInterests as string[]);
     }

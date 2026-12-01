@@ -1817,7 +1817,39 @@
       "shareholder": "Aandeelhouder",
       "shareClass": "Aandelenklasse",
       "qty": "Aantal",
-      "amount": "Bedrag"
+      "amount": "Bedrag",
+      "dateRule": "Datumregel: onderschreven kapitaal telt op de registratiedatum, gestort kapitaal op de bankdatum van de betaling, overdrachten en terugnames op hun datum in het register.",
+      "registerNotInitialised": "De kapitaalexport staat aan, maar het aandelenregister van deze coöperatie is nog niet geïnitialiseerd. Een operator moet eerst de backfill uitvoeren. Tot dan toont deze staat de cijfers uit de inschrijvingen en is de export voor de boekhouder niet beschikbaar.",
+      "reconciliation": {
+        "title": "Afstemming met het aandelenregister",
+        "cutoff": "Register tot inschrijving nr. {n}",
+        "ok": "Afgestemd",
+        "difference": "Verschil gevonden",
+        "okText": "Begin + mutaties = eind, en het eind klopt met de stand per aandelenklasse.",
+        "differenceText": "Het eind wijkt af van begin + mutaties voor minstens één aandelenklasse. De verschillen staan hieronder.",
+        "class": "Aandelenklasse",
+        "row": "Rij",
+        "opening": "Begin",
+        "mutations": "Mutaties",
+        "closing": "Eind",
+        "difference_row": "Verschil",
+        "shares": "Aandelen",
+        "subscribed": "Onderschreven",
+        "paidIn": "Gestort",
+        "total": "Totaal"
+      },
+      "openingSubscribed": "Beginsaldo onderschreven kapitaal",
+      "closingSubscribed": "Eindsaldo onderschreven kapitaal",
+      "openingPaidIn": "Beginsaldo gestort kapitaal",
+      "closingPaidIn": "Eindsaldo gestort kapitaal",
+      "paidInAmount": "Gestort bedrag",
+      "export": {
+        "title": "Export voor de boekhouder",
+        "csvMovements": "CSV (bewegingen)",
+        "csvSummary": "CSV (samenvatting)",
+        "xlsx": "XLSX",
+        "error": "De download is mislukt. Probeer opnieuw."
+      }
     },
     "shareholderRegister": {
       "name": "Naam",
@@ -1867,6 +1899,15 @@
       "registerDate": "Registratiedatum",
       "shareholders": "Aandeelhouders",
       "details": "Aandeelhouderdetails"
+    },
+    "registerTypes": {
+      "ISSUE": "Uitgifte",
+      "PAYMENT": "Storting",
+      "TRANSFER": "Overdracht",
+      "WITHDRAWAL": "Uittreding",
+      "EXCLUSION": "Uitsluiting",
+      "REPAYMENT": "Terugbetaling",
+      "CORRECTION": "Correctie"
     }
   },
   "feedback": {
@@ -2918,5 +2959,13 @@
     "timeFormat": "Vul het uur in als UU:MM",
     "slugFormat": "Gebruik alleen kleine letters, cijfers en streepjes",
     "invalid": "Dit veld is ongeldig"
+  },
+  "capitalExport": {
+    "settings": {
+      "enabled": "Kapitaaloverzicht op basis van het register en export voor de boekhouder",
+      "description": "Het kapitaaloverzicht wordt dan berekend uit het formele aandelenregister met één datumregel, en de rapportenpagina biedt CSV- en XLSX-downloads voor je boekhouder.",
+      "needsRegister": "Zet eerst het formele aandelenregister aan. De kapitaalexport is erop gebaseerd.",
+      "conflict": "De kapitaalexport kon niet worden aangezet. Het formele aandelenregister moet eerst aan staan. Er zijn geen instellingen opgeslagen."
+    }
   }
 }

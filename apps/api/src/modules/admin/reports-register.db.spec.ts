@@ -14,6 +14,7 @@ import {
 } from '../../test-utils/test-db';
 import { HoldingsAsOfService } from '../register/holdings-as-of.service';
 import { insertChainedEntries } from '../register/register-test-utils';
+import { CapitalExportService } from './capital-export/capital-export.service';
 import { ReportsService } from './reports.service';
 
 const d = (iso: string) => new Date(`${iso}T00:00:00.000Z`);
@@ -31,9 +32,11 @@ describeDb('ReportsService dated shareholder register and the register marker (d
   beforeAll(async () => {
     prisma = createTestPrisma();
     await cleanupTestCoops(prisma);
+    const holdings = new HoldingsAsOfService(prisma as unknown as PrismaService);
     service = new ReportsService(
       prisma as unknown as PrismaService,
-      new HoldingsAsOfService(prisma as unknown as PrismaService),
+      holdings,
+      new CapitalExportService(prisma as unknown as PrismaService, holdings),
     );
 
     coopA = (await createTestCoop(prisma)).id;

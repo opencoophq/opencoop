@@ -625,6 +625,7 @@ export class AuthService {
                 chargeCardsEnabled: true,
                 volunteersEnabled: true,
                 formalRegisterEnabled: true,
+                capitalExportEnabled: true,
                 channels: {
                   where: { isDefault: true },
                   select: { logoUrl: true },
@@ -759,6 +760,7 @@ export class AuthService {
           chargeCardsEnabled: true,
           volunteersEnabled: true,
           formalRegisterEnabled: true,
+          capitalExportEnabled: true,
           channels: { where: { isDefault: true }, select: { logoUrl: true }, take: 1 },
         },
         orderBy: { name: 'asc' },

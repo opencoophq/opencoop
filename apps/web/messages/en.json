@@ -1817,7 +1817,39 @@
       "shareholder": "Shareholder",
       "shareClass": "Share Class",
       "qty": "Qty",
-      "amount": "Amount"
+      "amount": "Amount",
+      "dateRule": "Date rule: subscribed capital counts on the registration date, paid-in capital on the bank date of the payment, transfers and withdrawals on their date in the register.",
+      "registerNotInitialised": "The capital export is on, but the share register of this cooperative has not been initialised yet. An operator must run the backfill first. Until then this statement shows the figures from the registrations, and the accountant export is not available.",
+      "reconciliation": {
+        "title": "Reconciliation with the share register",
+        "cutoff": "Register up to entry no. {n}",
+        "ok": "Reconciled",
+        "difference": "Difference found",
+        "okText": "Opening + mutations = closing, and the closing matches the holdings per share class.",
+        "differenceText": "The closing differs from opening + mutations for at least one share class. The differences are shown below.",
+        "class": "Share class",
+        "row": "Row",
+        "opening": "Opening",
+        "mutations": "Mutations",
+        "closing": "Closing",
+        "difference_row": "Difference",
+        "shares": "Shares",
+        "subscribed": "Subscribed",
+        "paidIn": "Paid-in",
+        "total": "Total"
+      },
+      "openingSubscribed": "Opening subscribed capital",
+      "closingSubscribed": "Closing subscribed capital",
+      "openingPaidIn": "Opening paid-in capital",
+      "closingPaidIn": "Closing paid-in capital",
+      "paidInAmount": "Paid-in amount",
+      "export": {
+        "title": "Export for accountant",
+        "csvMovements": "CSV (movements)",
+        "csvSummary": "CSV (summary)",
+        "xlsx": "XLSX",
+        "error": "The download failed. Try again."
+      }
     },
     "shareholderRegister": {
       "name": "Name",
@@ -1867,6 +1899,15 @@
       "registerDate": "Register Date",
       "shareholders": "Shareholders",
       "details": "Shareholder Details"
+    },
+    "registerTypes": {
+      "ISSUE": "Issue",
+      "PAYMENT": "Payment",
+      "TRANSFER": "Transfer",
+      "WITHDRAWAL": "Withdrawal",
+      "EXCLUSION": "Exclusion",
+      "REPAYMENT": "Repayment",
+      "CORRECTION": "Correction"
     }
   },
   "feedback": {
@@ -2918,5 +2959,13 @@
     "timeFormat": "Enter the time as HH:MM",
     "slugFormat": "Use only lowercase letters, numbers and hyphens",
     "invalid": "This field is not valid"
+  },
+  "capitalExport": {
+    "settings": {
+      "enabled": "Register-based capital statement and accountant export",
+      "description": "The capital statement is then computed from the formal share register with one date rule, and the reports page offers CSV and XLSX downloads for your accountant.",
+      "needsRegister": "Turn on the formal share register first. The capital export is based on it.",
+      "conflict": "The capital export could not be turned on. The formal share register must be on first. No settings were saved."
+    }
   }
 }

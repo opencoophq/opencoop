@@ -9,6 +9,7 @@ describe('report and audit access', () => {
   it('requires the register permission only for the shareholder register export', () => {
     expect(requiredPermissionForReport('shareholder-register')).toBe('canViewShareholderRegister');
     expect(requiredPermissionForReport('capital-statement')).toBe('canViewReports');
+    expect(requiredPermissionForReport('capital-export')).toBe('canViewReports');
   });
 
   it('lets a GDPR Viewer export ordinary reports and not the register', () => {

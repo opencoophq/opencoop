@@ -434,6 +434,7 @@ describe('AdminController shareholder register report and PII', () => {
     const controller = Object.create(AdminController.prototype) as any;
     controller.reportsService = {
       getShareholderRegister: jest.fn().mockResolvedValue({ shareholders: [] }),
+      getCapitalStatement: jest.fn().mockResolvedValue({ movements: [] }),
       exportReport: jest.fn().mockResolvedValue({ csv: '' }),
       generatePdf: jest.fn().mockResolvedValue(Buffer.from('')),
     };
@@ -446,6 +447,7 @@ describe('AdminController shareholder register report and PII', () => {
     coopPermissions: {
       'coop-1': {
         canViewShareholderRegister: true,
+        canViewReports: true,
         ...(canViewPII === undefined ? {} : { canViewPII }),
       },
     },
@@ -480,6 +482,110 @@ describe('AdminController shareholder register report and PII', () => {
       'shareholder-register',
       {},
       expected,
+    );
+  });
+
+  it.each([
+    ['a coop admin without canViewPII', admin(false), false],
+    ['a coop admin with canViewPII', admin(true), true],
+    ['a system admin', sysAdmin, true],
+  ])('capital statement: passes canViewPII for %s', async (_label, user, expected) => {
+    const controller = build();
+    const params = { from: '2024-01-01', to: '2024-12-31' };
+
+    await controller.getCapitalStatement('coop-1', user, params.from, params.to);
+    await controller.exportReportCsv('coop-1', 'capital-statement', params, user, res());
+    await controller.exportReportPdf('coop-1', 'capital-statement', params, user, res());
+
+    expect(controller.reportsService.getCapitalStatement).toHaveBeenCalledWith(
+      'coop-1',
+      '2024-01-01',
+      '2024-12-31',
+      expected,
+    );
+    expect(controller.reportsService.exportReport).toHaveBeenCalledWith(
+      'coop-1',
+      'capital-statement',
+      params,
+      expected,
+    );
+    expect(controller.reportsService.generatePdf).toHaveBeenCalledWith(
+      'coop-1',
+      'capital-statement',
+      params,
+      expected,
+    );
+  });
+});
+
+describe('AdminController report file exports', () => {
+  function build() {
+    const controller = Object.create(AdminController.prototype) as any;
+    controller.reportsService = {
+      exportReport: jest.fn(async (_coopId: string, type: string) =>
+        type === 'capital-export'
+          ? { data: {}, csv: 'a,b', filename: 'capital-export-2024-01-01-2024-12-31.csv' }
+          : { data: {}, csv: 'a,b' },
+      ),
+      exportReportXlsx: jest.fn(async () => ({
+        buffer: Buffer.from('xlsx'),
+        filename: 'capital-export-2024-01-01-2024-12-31.xlsx',
+      })),
+    };
+    const res = { setHeader: jest.fn(), send: jest.fn() };
+    return { controller, res };
+  }
+  const reportsUser = {
+    role: 'COOP_ADMIN',
+    coopPermissions: { 'coop-1': { canViewReports: true } },
+  };
+
+  it('XLSX: spreadsheet content type and the period file name', async () => {
+    const { controller, res } = build();
+    const params = { from: '2024-01-01', to: '2024-12-31' };
+
+    await controller.exportReportXlsx('coop-1', 'capital-export', params, reportsUser, res);
+
+    expect(controller.reportsService.exportReportXlsx).toHaveBeenCalledWith(
+      'coop-1',
+      'capital-export',
+      params,
+    );
+    expect(res.setHeader).toHaveBeenCalledWith(
+      'Content-Type',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    );
+    expect(res.setHeader).toHaveBeenCalledWith(
+      'Content-Disposition',
+      'attachment; filename="capital-export-2024-01-01-2024-12-31.xlsx"',
+    );
+    expect(res.send).toHaveBeenCalledWith(Buffer.from('xlsx'));
+  });
+
+  it('XLSX: needs canViewReports', async () => {
+    const { controller, res } = build();
+    const user = { role: 'COOP_ADMIN', coopPermissions: { 'coop-1': { canViewReports: false } } };
+
+    await expect(
+      controller.exportReportXlsx('coop-1', 'capital-export', {}, user, res),
+    ).rejects.toThrow('Insufficient permissions');
+    expect(controller.reportsService.exportReportXlsx).not.toHaveBeenCalled();
+  });
+
+  it('CSV: capital-export uses the server file name, other reports keep theirs', async () => {
+    const { controller, res } = build();
+
+    await controller.exportReportCsv('coop-1', 'capital-export', {}, reportsUser, res);
+    expect(res.setHeader).toHaveBeenCalledWith(
+      'Content-Disposition',
+      'attachment; filename="capital-export-2024-01-01-2024-12-31.csv"',
+    );
+
+    res.setHeader.mockClear();
+    await controller.exportReportCsv('coop-1', 'capital-statement', {}, reportsUser, res);
+    expect(res.setHeader).toHaveBeenCalledWith(
+      'Content-Disposition',
+      expect.stringMatching(/^attachment; filename="capital-statement-\d+\.csv"$/),
     );
   });
 });
