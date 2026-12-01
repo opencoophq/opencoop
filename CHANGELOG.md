@@ -19,7 +19,7 @@ original SemVer-style tags.
 
 ### Changed
 
-- **Privacy policy covers the OpenCoop newsletter and product updates to coop administrators.** The four `/privacy` pages (NL/EN/FR/DE) get the approved sentences in sections 3 (data), 4 (purposes), 5 (legal basis: legitimate interest for product updates to administrators, next to the existing legitimate-interest and marketing-consent bullets) and 6 (retention). In the section 8 table only the Brevo purpose cell changes. For these mailings Armlab is the controller, so the DPA, its PDFs and the terms are unchanged. `PRIVACY_VERSION` stays `2026-12-01`, the date of the changed text; nothing asks users to accept the privacy policy again. `legal-content.spec.ts` checks each new line in its section in all four languages.
+- **Privacy policy covers the OpenCoop newsletter and product updates to coop administrators.** The four `/privacy` pages (NL/EN/FR/DE) get the approved sentences in sections 3 (data), 4 (purposes), 5 (legal basis: legitimate interests for product updates to administrators, next to the existing legitimate-interests and marketing-consent bullets) and 6 (retention). In the section 8 table only the Brevo purpose cell changes. For these mailings Armlab is the controller, so the DPA, its PDFs and the terms are unchanged. `PRIVACY_VERSION` stays `2026-12-01`, the date of the changed text; nothing asks users to accept the privacy policy again. `legal-content.spec.ts` checks each new line in its section in all four languages.
 
 ### Fixed
 
