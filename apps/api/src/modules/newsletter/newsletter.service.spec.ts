@@ -71,6 +71,12 @@ describe('NewsletterService', () => {
     expect(body.attributes).toEqual({ LANGUAGE: 'nl', SOURCE: 'website-footer' });
   });
 
+  it('reports enabled only when the configuration is complete', () => {
+    expect(new NewsletterService(mockFetch(204) as unknown as typeof fetch).isEnabled()).toBe(true);
+    delete process.env.NEWSLETTER_BREVO_DOI_TEMPLATE_ID_FR;
+    expect(new NewsletterService(mockFetch(204) as unknown as typeof fetch).isEnabled()).toBe(false);
+  });
+
   it('is disabled without a key and calls nothing', async () => {
     delete process.env.NEWSLETTER_BREVO_API_KEY;
     const fetchMock = mockFetch(204);

@@ -1,4 +1,4 @@
-import { Body, Controller, HttpCode, Post } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Post } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Public } from '../../common/decorators/public.decorator';
@@ -9,6 +9,14 @@ import { NewsletterService } from './newsletter.service';
 @Controller('newsletter')
 export class NewsletterController {
   constructor(private readonly newsletterService: NewsletterService) {}
+
+  /** Lets the site hide the form until the Brevo settings exist. Gives no reason. */
+  @Public()
+  @Get('status')
+  @ApiOperation({ summary: 'Whether the newsletter signup is configured' })
+  status(): { enabled: boolean } {
+    return { enabled: this.newsletterService.isEnabled() };
+  }
 
   @Public()
   @Post('subscriptions')

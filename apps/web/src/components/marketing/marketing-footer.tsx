@@ -29,9 +29,10 @@ export function MarketingFooter({ showNewsletter = true }: { showNewsletter?: bo
   return (
     <footer className="border-t py-8">
       {showNewsletter && (
-        <div className="max-w-6xl mx-auto px-6 pt-4 pb-10 mb-8 border-b">
-          <NewsletterSignup source="website-footer" />
-        </div>
+        <NewsletterSignup
+          source="website-footer"
+          className="max-w-6xl mx-auto px-6 pt-4 pb-10 mb-8 border-b"
+        />
       )}
       <div className="max-w-6xl mx-auto px-6 flex flex-col gap-4 text-sm text-muted-foreground">
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4">

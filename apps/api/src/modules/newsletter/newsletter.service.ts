@@ -24,6 +24,11 @@ export class NewsletterService {
 
   constructor(private readonly fetchImpl: typeof fetch = fetch) {}
 
+  /** Whether the signup is configured. The site hides the form when it is not. */
+  isEnabled(): boolean {
+    return readNewsletterConfig().ok;
+  }
+
   async subscribe(dto: SubscribeNewsletterDto): Promise<{ status: 'pending_confirmation' }> {
     const result = readNewsletterConfig();
     if (!result.ok) {

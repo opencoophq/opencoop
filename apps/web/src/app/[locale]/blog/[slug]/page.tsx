@@ -165,9 +165,7 @@ export default async function GuidePage({ params }: { params: Params }) {
               }
             })}
           </div>
-          <div className="mt-16 border-t pt-10">
-            <NewsletterSignup source="website-gids" />
-          </div>
+          <NewsletterSignup source="website-gids" className="mt-16 border-t pt-10" />
         </article>
       </main>
       <MarketingFooter showNewsletter={false} />
