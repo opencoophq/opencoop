@@ -4,6 +4,7 @@ import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { Link } from '@/i18n/routing';
 import { MarketingNav } from '@/components/marketing/marketing-nav';
 import { MarketingFooter } from '@/components/marketing/marketing-footer';
+import { NewsletterSignup } from '@/components/marketing/newsletter-signup';
 import { GUIDES, findGuide, type Guide } from '@/content/guides';
 import { parseGuideMarkdown, type Inline } from '@/lib/guide-markdown';
 import { DEFAULT_LOCALE, NOINDEX, SITE_NAME, SITE_URL, localeUrl } from '@/lib/seo';
@@ -164,10 +165,10 @@ export default async function GuidePage({ params }: { params: Params }) {
               }
             })}
           </div>
-          {/* Newsletter signup (source website-gids) goes here: see the newsletter PR. */}
+          <NewsletterSignup source="website-gids" className="mt-16 border-t pt-10" />
         </article>
       </main>
-      <MarketingFooter />
+      <MarketingFooter showNewsletter={false} />
     </div>
   );
 }

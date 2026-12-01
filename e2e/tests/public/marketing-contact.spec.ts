@@ -33,11 +33,13 @@ test.describe('Marketing home and contact page', () => {
 
   test('a contact request without a message is accepted', async ({ page }) => {
     await page.goto('/en/contact');
-    await page.getByLabel(/^Name/).fill('E2E Contact');
-    await page.getByLabel(/^Email/).fill('e2e-contact@example.com');
-    await page.getByLabel(/^Cooperative or organisation/).fill('E2E Coop');
-    await page.getByLabel('What would you like to talk about?').selectOption('migration');
-    await page.getByRole('button', { name: 'Send request' }).click();
+    // Scope to <main>: the footer has its own email field (newsletter).
+    const main = page.locator('main');
+    await main.getByLabel(/^Name/).fill('E2E Contact');
+    await main.getByLabel(/^Email/).fill('e2e-contact@example.com');
+    await main.getByLabel(/^Cooperative or organisation/).fill('E2E Coop');
+    await main.getByLabel('What would you like to talk about?').selectOption('migration');
+    await main.getByRole('button', { name: 'Send request' }).click();
     await expect(
       page.getByText('Thank you. We will contact you within 2 working days to pick a time.'),
     ).toBeVisible({ timeout: 15_000 });

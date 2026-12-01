@@ -2973,5 +2973,29 @@
     "readMore": "Zum Leitfaden",
     "updated": "Aktualisiert am {date}",
     "back": "Alle Leitfäden"
+  },
+  "newsletter": {
+    "form": {
+      "title": "Bleiben Sie auf dem Laufenden",
+      "text": "Melden Sie sich für den Newsletter von OpenCoop an. Von Zeit zu Zeit erhalten Sie eine E-Mail mit Leitfäden und Neuigkeiten zur Verwaltung einer Genossenschaft. Sie können sich jederzeit abmelden.",
+      "emailLabel": "E-Mail-Adresse",
+      "firstNameLabel": "Vorname (optional)",
+      "emailPlaceholder": "sie@adresse.be",
+      "firstNamePlaceholder": "Ihr Vorname",
+      "consent": "Ich möchte den Newsletter von OpenCoop erhalten. OpenCoop darf meine E-Mail-Adresse dafür verwenden, wie in der <privacy>Datenschutzerklärung</privacy> beschrieben.",
+      "submit": "Anmelden",
+      "errorEmailEmpty": "Bitte geben Sie eine E-Mail-Adresse ein.",
+      "errorEmailInvalid": "Diese E-Mail-Adresse scheint nicht zu stimmen.",
+      "errorConsent": "Bitte bestätigen Sie, dass Sie den Newsletter erhalten möchten.",
+      "errorSend": "Ihre Anmeldung konnte nicht gesendet werden. Bitte versuchen Sie es später erneut."
+    },
+    "pending": {
+      "title": "Schauen Sie in Ihr Postfach",
+      "text": "Danke. Wir haben Ihnen eine E-Mail geschickt. Klicken Sie auf den Link in dieser E-Mail, um Ihre Anmeldung zu bestätigen. Der Link ist nur begrenzte Zeit gültig. Wenn die E-Mail nicht ankommt, prüfen Sie bitte auch den Spam-Ordner."
+    },
+    "confirmed": {
+      "title": "Sie sind angemeldet",
+      "text": "Danke, Ihre Anmeldung ist bestätigt. Sie erhalten den nächsten OpenCoop-Newsletter in Ihrem Postfach. Möchten Sie jetzt schon etwas lesen? Schauen Sie sich unsere <guides>Leitfäden</guides> an."
+    }
   }
 }
