@@ -3,9 +3,9 @@ title: Paiements bancaires
 description: Comment OpenCoop rapproche les paiements bancaires entrants des achats de parts — via Ponto, par import CSV ou manuellement.
 ---
 
-Chaque achat de parts reçoit un code OGM unique (communication structurée, `+++XXX/XXXX/XXXXX+++`). L'actionnaire indique ce code sur son virement. OpenCoop lit le code sur le paiement entrant et relie le paiement au bon achat. Lorsqu'un achat est entièrement payé, les parts deviennent actives et l'actionnaire reçoit un e-mail de confirmation de paiement avec son certificat de parts.
+Chaque achat de parts reçoit un code OGM unique (communication structurée, `+++XXX/XXXX/XXXXX+++`). L'actionnaire indique ce code sur son virement. OpenCoop lit le code sur le paiement entrant et relie le paiement au bon achat. Lorsqu'un achat est entièrement payé, les parts deviennent actives et l'actionnaire reçoit un e-mail de confirmation de paiement, normalement avec son certificat de parts en pièce jointe.
 
-Si votre coopérative utilise des cartes de recharge, les frais de carte reçoivent un code OGM de la même série et sont rapprochés de la même manière.
+Si votre coopérative utilise des cartes de recharge, les frais de carte reçoivent un code OGM de la même série et sont rapprochés de la même manière. Un paiement de carte n'est rapproché que s'il couvre la totalité des frais. Un montant inférieur reste non rapproché ; OpenCoop ne l'enregistre pas comme paiement partiel.
 
 Il existe trois façons d'intégrer les paiements bancaires dans OpenCoop. Vous pouvez les combiner.
 
