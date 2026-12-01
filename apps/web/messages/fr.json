@@ -1,11 +1,11 @@
 {
   "metadata": {
     "home": {
-      "title": "OpenCoop — Gestion des coopérateurs pour les coopératives",
-      "description": "La plateforme open source qui aide les coopératives à gérer leurs coopérateurs, parts, dividendes et documents — tout en un seul endroit."
+      "title": "Gestion des coopérateurs pour les coopératives",
+      "description": "La plateforme open source avec laquelle les coopératives gèrent leurs coopérateurs, leurs parts, leurs dividendes et leurs documents en un seul endroit."
     },
     "pricing": {
-      "title": "Tarifs",
+      "title": "Tarifs pour les coopératives",
       "description": "Des tarifs simples et transparents pour la gestion coopérative des coopérateurs. Commencez gratuitement ou choisissez un plan adapté."
     },
     "demo": {
@@ -13,8 +13,8 @@
       "description": "Découvrez OpenCoop avec une démo en direct. Connectez-vous en tant qu'administrateur ou coopérateur pour voir la gestion coopérative en action."
     },
     "migration": {
-      "title": "Migrer vers OpenCoop",
-      "description": "Passez des tableurs ou des outils existants à OpenCoop. Nous gérons la migration de vos données — gratuitement."
+      "title": "Migration de vos données de coopérateurs",
+      "description": "Passez des tableurs ou des outils existants à OpenCoop. Nous gérons la migration de vos données, gratuitement."
     },
     "featureRequest": {
       "title": "Demander une fonctionnalité",
@@ -31,6 +31,18 @@
     "contact": {
       "title": "Planifier un entretien",
       "description": "Parlez 30 minutes avec l'équipe OpenCoop de votre registre des parts ou d'une migration."
+    },
+    "blog": {
+      "title": "Guides pour les coopératives",
+      "description": "Des guides pratiques sur la gestion des coopérateurs, le registre des parts et les dividendes pour les coopératives en Belgique."
+    },
+    "onboarding": {
+      "title": "Créez votre coopérative",
+      "description": "Créez un compte OpenCoop pour votre coopérative."
+    },
+    "register": {
+      "title": "Créer un compte",
+      "description": "Créez un compte OpenCoop."
     }
   },
   "common": {
@@ -2951,5 +2963,14 @@
       "title": "Qui est derrière OpenCoop ?",
       "text": "OpenCoop est un produit d'Armlab BV, Sint-Hubertusstraat 67, 3730 Bilzen-Hoeselt, Belgique. Numéro d'entreprise BE0899.277.201. E-mail : <email>support@opencoop.be</email>."
     }
+  },
+  "guides": {
+    "title": "Guides pour les coopératives",
+    "intro": "Des guides pratiques sur la gestion des coopérateurs, le registre des parts et les dividendes pour les coopératives en Belgique.",
+    "empty": "Les premiers guides paraîtront bientôt ici.",
+    "home": "Accueil",
+    "readMore": "Lire le guide",
+    "updated": "Mis à jour le {date}",
+    "back": "Tous les guides"
   }
 }

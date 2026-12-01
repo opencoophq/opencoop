@@ -1,9 +1,7 @@
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
-import { routing } from '@/i18n/routing';
+import { pageMetadata } from '@/lib/seo';
 import MigrationPage from './migration-page';
-
-const BASE_URL = 'https://opencoop.be';
 
 export async function generateMetadata({
   params,
@@ -13,24 +11,12 @@ export async function generateMetadata({
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: 'metadata' });
 
-  const languages: Record<string, string> = {};
-  for (const loc of routing.locales) {
-    languages[loc] = `${BASE_URL}/${loc}/migration`;
-  }
-
-  return {
+  return pageMetadata({
+    locale,
+    path: '/migration',
     title: t('migration.title'),
     description: t('migration.description'),
-    alternates: {
-      canonical: `${BASE_URL}/${locale}/migration`,
-      languages,
-    },
-    openGraph: {
-      title: t('migration.title'),
-      description: t('migration.description'),
-      url: `${BASE_URL}/${locale}/migration`,
-    },
-  };
+  });
 }
 
 export default function Page() {

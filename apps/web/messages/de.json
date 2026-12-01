@@ -1,11 +1,11 @@
 {
   "metadata": {
     "home": {
-      "title": "OpenCoop — Anteilseignerverwaltung für Genossenschaften",
-      "description": "Die Open-Source-Plattform, die Genossenschaften bei der Verwaltung von Anteilseignern, Anteilen, Dividenden und Dokumenten unterstützt — alles an einem Ort."
+      "title": "Anteilseignerverwaltung für Genossenschaften",
+      "description": "Die Open-Source-Plattform, mit der Genossenschaften ihre Anteilseigner, Anteile, Dividenden und Dokumente an einem Ort verwalten."
     },
     "pricing": {
-      "title": "Preise",
+      "title": "Preise für Genossenschaften",
       "description": "Einfache, transparente Preise für genossenschaftliche Anteilseignerverwaltung. Starten Sie kostenlos oder wählen Sie einen passenden Plan."
     },
     "demo": {
@@ -13,8 +13,8 @@
       "description": "Entdecken Sie OpenCoop mit einer Live-Demo. Melden Sie sich als Administrator oder Anteilseigner an und erleben Sie Genossenschaftsverwaltung in Aktion."
     },
     "migration": {
-      "title": "Zu OpenCoop migrieren",
-      "description": "Wechseln Sie von Tabellenkalkulationen oder bestehenden Tools zu OpenCoop. Wir übernehmen die Datenmigration — kostenlos."
+      "title": "Migration Ihrer Anteilseignerdaten",
+      "description": "Wechseln Sie von Tabellenkalkulationen oder bestehenden Tools zu OpenCoop. Wir übernehmen die Datenmigration, kostenlos."
     },
     "featureRequest": {
       "title": "Feature anfragen",
@@ -31,6 +31,18 @@
     "contact": {
       "title": "Gespräch vereinbaren",
       "description": "Sprechen Sie 30 Minuten mit dem OpenCoop-Team über Ihr Anteilsregister oder eine Migration."
+    },
+    "blog": {
+      "title": "Leitfäden für Genossenschaften",
+      "description": "Praktische Leitfäden zu Anteilseignerverwaltung, Anteilsregister und Dividenden für Genossenschaften in Belgien."
+    },
+    "onboarding": {
+      "title": "Starten Sie Ihre Genossenschaft",
+      "description": "Erstellen Sie ein OpenCoop-Konto für Ihre Genossenschaft."
+    },
+    "register": {
+      "title": "Konto erstellen",
+      "description": "Erstellen Sie ein OpenCoop-Konto."
     }
   },
   "common": {
@@ -2951,5 +2963,14 @@
       "title": "Wer steht hinter OpenCoop?",
       "text": "OpenCoop ist ein Produkt der Armlab BV, Sint-Hubertusstraat 67, 3730 Bilzen-Hoeselt, Belgien. Unternehmensnummer BE0899.277.201. E-Mail: <email>support@opencoop.be</email>."
     }
+  },
+  "guides": {
+    "title": "Leitfäden für Genossenschaften",
+    "intro": "Praktische Leitfäden zu Anteilseignerverwaltung, Anteilsregister und Dividenden für Genossenschaften in Belgien.",
+    "empty": "Die ersten Leitfäden erscheinen hier in Kürze.",
+    "home": "Startseite",
+    "readMore": "Zum Leitfaden",
+    "updated": "Aktualisiert am {date}",
+    "back": "Alle Leitfäden"
   }
 }

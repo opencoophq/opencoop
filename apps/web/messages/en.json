@@ -1,20 +1,20 @@
 {
   "metadata": {
     "home": {
-      "title": "OpenCoop — Shareholder Management for Cooperatives",
-      "description": "The open-source platform that helps cooperatives manage shareholders, shares, dividends, and documents — all in one place."
+      "title": "Shareholder management for cooperatives",
+      "description": "The open-source platform where cooperatives manage their shareholders, shares, dividends and documents in one place."
     },
     "pricing": {
-      "title": "Pricing",
+      "title": "Pricing for cooperatives",
       "description": "Simple, transparent pricing for cooperative shareholder management. Start free or choose a plan that fits your cooperative."
     },
     "demo": {
-      "title": "Try the Demo",
+      "title": "Try the demo",
       "description": "Explore OpenCoop with a live demo. Log in as an admin or shareholder to see cooperative management in action."
     },
     "migration": {
-      "title": "Migrate to OpenCoop",
-      "description": "Switch from spreadsheets or legacy tools to OpenCoop. We handle the data migration for your cooperative — free of charge."
+      "title": "Migrate your shareholder data",
+      "description": "Switch from spreadsheets or legacy tools to OpenCoop. We handle the data migration for your cooperative, free of charge."
     },
     "featureRequest": {
       "title": "Request a Feature",
@@ -31,6 +31,18 @@
     "contact": {
       "title": "Book a call",
       "description": "Talk to the OpenCoop team for 30 minutes about your share register or a migration."
+    },
+    "blog": {
+      "title": "Guides for cooperatives",
+      "description": "Practical guides on shareholder management, share registers and dividends for cooperatives in Belgium."
+    },
+    "onboarding": {
+      "title": "Start your cooperative",
+      "description": "Create an OpenCoop account for your cooperative."
+    },
+    "register": {
+      "title": "Create account",
+      "description": "Create an OpenCoop account."
     }
   },
   "common": {
@@ -2954,5 +2966,14 @@
       "title": "Who is behind OpenCoop?",
       "text": "OpenCoop is a product of Armlab BV, Sint-Hubertusstraat 67, 3730 Bilzen-Hoeselt, Belgium. Enterprise number BE0899.277.201. Email: <email>support@opencoop.be</email>."
     }
+  },
+  "guides": {
+    "title": "Guides for cooperatives",
+    "intro": "Practical guides on shareholder management, share registers and dividends for cooperatives in Belgium.",
+    "empty": "The first guides will appear here soon.",
+    "home": "Home",
+    "readMore": "Read the guide",
+    "updated": "Updated on {date}",
+    "back": "All guides"
   }
 }

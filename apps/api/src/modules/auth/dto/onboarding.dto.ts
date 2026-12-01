@@ -9,6 +9,7 @@ import {
   IsOptional,
 } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
+import { IsNotReservedCoopSlug } from '../../../common/decorators/is-not-reserved-coop-slug.decorator';
 
 export class OnboardingDto {
   @ApiProperty({ example: 'admin@mycoop.be' })
@@ -38,6 +39,7 @@ export class OnboardingDto {
   @Matches(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, {
     message: 'Slug must be lowercase letters, numbers, and dashes only',
   })
+  @IsNotReservedCoopSlug()
   coopSlug: string;
 
   @ApiProperty({ example: 'essentials', enum: ['free', 'essentials', 'professional'] })
