@@ -6,7 +6,7 @@ import { Link } from '@/i18n/routing';
 import { MarketingNav } from '@/components/marketing/marketing-nav';
 import { MarketingFooter } from '@/components/marketing/marketing-footer';
 import { FadeIn } from '@/components/marketing/fade-in';
-import { AnimatedGridBg } from '@/components/marketing/animated-grid-bg';
+import { AnimatedGridBg, CtaGlow } from '@/components/marketing/animated-grid-bg';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -97,9 +97,7 @@ export default function MigrationPage() {
           </FadeIn>
 
           <FadeIn delay={80}>
-            <HeroTitle>
-              {t('hero.title')}
-            </HeroTitle>
+            <HeroTitle>{t('hero.title')}</HeroTitle>
           </FadeIn>
 
           <FadeIn delay={160}>
@@ -125,12 +123,8 @@ export default function MigrationPage() {
       <section className="py-24 md:py-32 bg-muted/40">
         <div className="max-w-4xl mx-auto px-6">
           <FadeIn className="text-center mb-16">
-            <h2 className="text-3xl md:text-4xl font-bold tracking-tight">
-              {t('process.title')}
-            </h2>
-            <p className="mt-4 text-lg text-muted-foreground">
-              {t('process.subtitle')}
-            </p>
+            <h2 className="text-3xl md:text-4xl font-bold tracking-tight">{t('process.title')}</h2>
+            <p className="mt-4 text-lg text-muted-foreground">{t('process.subtitle')}</p>
           </FadeIn>
 
           <div className="grid md:grid-cols-4 gap-10 md:gap-6">
@@ -144,9 +138,7 @@ export default function MigrationPage() {
                   <div className="text-xs font-bold text-primary/60 uppercase tracking-wider mb-2">
                     {t('process.stepLabel', { number: i + 1 })}
                   </div>
-                  <h3 className="text-lg font-semibold mb-2">
-                    {t(`process.${step}.title`)}
-                  </h3>
+                  <h3 className="text-lg font-semibold mb-2">{t(`process.${step}.title`)}</h3>
                   <p className="text-sm text-muted-foreground leading-normal">
                     {t(`process.${step}.description`)}
                   </p>
@@ -176,9 +168,7 @@ export default function MigrationPage() {
                   <div className="mb-4 inline-flex items-center justify-center w-11 h-11 rounded-lg bg-primary/10 text-primary group-hover:bg-primary group-hover:text-primary-foreground transition-colors duration-200 ease-out">
                     <Icon className="w-5 h-5" />
                   </div>
-                  <h3 className="text-lg font-semibold mb-2">
-                    {t(`dataTypes.${key}.title`)}
-                  </h3>
+                  <h3 className="text-lg font-semibold mb-2">{t(`dataTypes.${key}.title`)}</h3>
                   <p className="text-sm text-muted-foreground leading-normal">
                     {t(`dataTypes.${key}.description`)}
                   </p>
@@ -193,9 +183,7 @@ export default function MigrationPage() {
       <section id="contact" className="py-24 md:py-32 bg-muted/40 scroll-mt-16">
         <div className="max-w-2xl mx-auto px-6">
           <FadeIn className="text-center mb-12">
-            <h2 className="text-3xl md:text-4xl font-bold tracking-tight">
-              {t('form.title')}
-            </h2>
+            <h2 className="text-3xl md:text-4xl font-bold tracking-tight">{t('form.title')}</h2>
             <p className="mt-4 text-lg text-muted-foreground max-w-lg mx-auto">
               {t('form.subtitle')}
             </p>
@@ -244,7 +232,9 @@ export default function MigrationPage() {
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="estimatedShareholders">{t('form.estimatedShareholders')}</Label>
+                      <Label htmlFor="estimatedShareholders">
+                        {t('form.estimatedShareholders')}
+                      </Label>
                       <Input
                         id="estimatedShareholders"
                         name="estimatedShareholders"
@@ -273,16 +263,10 @@ export default function MigrationPage() {
                     />
                   </div>
 
-                  {error && (
-                    <p className="text-sm text-destructive">{t('form.error')}</p>
-                  )}
+                  {error && <p className="text-sm text-destructive">{t('form.error')}</p>}
 
                   <Button type="submit" className="w-full h-11" disabled={submitting}>
-                    {submitting ? (
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                    ) : (
-                      t('form.submit')
-                    )}
+                    {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : t('form.submit')}
                   </Button>
                 </form>
               )}
@@ -292,21 +276,12 @@ export default function MigrationPage() {
       </section>
 
       {/* CTA */}
-      <section className="relative py-24 md:py-32 overflow-hidden">
-        <div className="absolute inset-0 pointer-events-none" aria-hidden>
-          <div
-            className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[400px] rounded-full opacity-10 blur-[120px]"
-            style={{ background: 'hsl(221.2, 83.2%, 53.3%)' }}
-          />
-        </div>
+      <section className="relative py-24 md:py-32">
+        <CtaGlow />
 
         <FadeIn className="relative max-w-3xl mx-auto px-6 text-center">
-          <h2 className="text-3xl md:text-4xl font-bold tracking-tight">
-            {t('cta.title')}
-          </h2>
-          <p className="mt-4 text-lg text-muted-foreground max-w-xl mx-auto">
-            {t('cta.subtitle')}
-          </p>
+          <h2 className="text-3xl md:text-4xl font-bold tracking-tight">{t('cta.title')}</h2>
+          <p className="mt-4 text-lg text-muted-foreground max-w-xl mx-auto">{t('cta.subtitle')}</p>
 
           <div className="mt-10 flex flex-col sm:flex-row gap-4 justify-center">
             <Link href="/pricing">
@@ -316,11 +291,7 @@ export default function MigrationPage() {
               </Button>
             </Link>
             <Link href="/demo">
-              <Button
-                size="lg"
-                variant="outline"
-                className="w-full sm:w-auto text-base px-8 h-12"
-              >
+              <Button size="lg" variant="outline" className="w-full sm:w-auto text-base px-8 h-12">
                 {t('cta.secondary')}
               </Button>
             </Link>

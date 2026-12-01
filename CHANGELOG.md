@@ -33,6 +33,7 @@ original SemVer-style tags.
 
 ### Fixed
 
+- **Marketing background no longer ends in a hard line.** The hero glow and grid (`AnimatedGridBg`) fade out toward the bottom of the hero instead of being cut off by its `overflow-hidden` edge, so the pricing toggle and the Bronsgroen block no longer sit on a seam. The CTA glow on home, pricing and migration is now a radial gradient that fades inside its section (`CtaGlow`), so it is no longer clipped at the section's top and bottom.
 - **Billing checkout charges 21% BTW.** `BillingService.createCheckoutSession` puts the Stripe tax rate from the new `STRIPE_TAX_RATE_ID` on the line item and on `subscription_data.default_tax_rates`, so the first invoice and every renewal carry VAT. It does not use `automatic_tax`. Without `STRIPE_TAX_RATE_ID` checkout returns 400 and makes no Stripe call. The variable is wired through `deploy/docker-compose.yml` and both `.env.example` files.
 - **Admin billing page shows the real yearly amounts.** The subscribe buttons said €390 and €890 a year; the pricing page and Stripe charge €399 and €899. Both pages now read the amounts from `apps/web/src/lib/plan-pricing.ts`, and `plan-pricing.spec.ts` checks that the `pricing.*` amounts in all four message files match it.
 
