@@ -55,15 +55,13 @@ If your cooperative has **Require approval** enabled (in Settings), purchases st
 
 ### Payment Tracking
 
-Each purchase transaction gets a unique OGM code (+++XXX/XXXX/XXXXX+++). When you import bank statements, OpenCoop automatically matches payments to transactions using these codes.
+Each purchase transaction gets a unique OGM code (+++XXX/XXXX/XXXXX+++). OpenCoop uses this code to match the incoming bank payment to the transaction. You can match payments in three ways:
 
-### Bank Import
+- **Ponto bank connection** — Payments arrive and are matched automatically. A system admin must enable Ponto for your cooperative first.
+- **CSV import** — Upload a statement from your bank on the **Bank Import** page.
+- **By hand** — Match a bank line to a transaction yourself.
 
-Go to **Bank Import** to upload CSV files from your bank. OpenCoop will:
-
-1. Parse all incoming transactions
-2. Match them to pending payments via OGM codes
-3. Show unmatched transactions for manual review
+See [Bank Payments](/en/docs/bank-payments) for the details.
 
 ## Dividends
 
@@ -72,6 +70,10 @@ Navigate to **Dividends** to manage dividend distributions:
 1. **Create a dividend round** — Set the fiscal year and dividend rate (%)
 2. **Calculate** — OpenCoop computes each shareholder's dividend, including Belgian withholding tax (30%)
 3. **Approve and distribute** — Generate dividend statements and tax documents
+
+## Documents
+
+When a payment is complete, the shareholder receives a payment confirmation email with their share certificate attached as a PDF. Shareholders can also create a new certificate at any time: on their **Documents** page they click **Generate Certificate**. The certificate uses the signatory name and signature that you set in **Settings**.
 
 ## Reports
 
@@ -90,3 +92,33 @@ In **Settings** you can manage:
 - **Branding** — Logo, primary color, custom email templates
 - **Email** — SMTP configuration and notification preferences
 - **Bank account** — IBAN and BIC for payment matching
+- **AI API Keys** — Create personal API keys for AI assistants. See [AI Assistants (MCP)](/en/docs/mcp).
+
+Your subscription is on a separate **Billing** page. See [Plans & Billing](/en/docs/billing).
+
+## Team and Roles
+
+On the **Team** page you invite other administrators and give them one or more roles. Every cooperative starts with five default roles: Admin, Viewer, Meeting Admin, GDPR Viewer, and GDPR Admin. You can create custom roles under **Team → Roles**, and override single permissions for one administrator. Some permissions, such as viewing volunteers or charge cards, are not part of any default role. You must assign them yourself.
+
+## Optional Features
+
+These features are off for every cooperative until they are turned on. Coops that don't use them see no change.
+
+### Volunteers
+
+Turn this on in **Settings → Volunteers** with **Enable volunteer registration**. You choose the interest tags that people can pick (for example flyers, workshops, or board of directors).
+
+- **Members** see an **I want to help** card on their dashboard. Their sign-up is active at once.
+- **Anyone else**, members or not, can sign up on the public page `https://opencoop.be/{locale}/{your-coop-slug}/vrijwilligers`. They must confirm their email address first. A sign-up that is not confirmed within 30 days is deleted.
+- Every volunteer receives a welcome email with a link to withdraw.
+
+Administrators see sign-ups on the **Volunteers** page: name, municipality, postcode, and interests. From there they can export a CSV file or email a group. The list shows only people who signed up as volunteers. It never shows the share register. To see this page, an administrator needs the **View and contact volunteers** permission. No default role has it, so assign it under **Team → Roles**.
+
+### Charge cards
+
+Turn this on in **Settings → Charge cards**. You set the card fee and the replacement fee, both including VAT. Shareholders then see a **Charge cards** page, and administrators manage the cards on the admin **Charge cards** page. Card fees get an OGM code and are matched like share purchases.
+
+### Formal share register
+
+**Settings → Formal share register** adds the **Share register** page: the register on a chosen date and signed PDF extracts per member or for the full register. An OpenCoop operator must prepare your register before you can turn this on. Contact OpenCoop if you want to use it.
+

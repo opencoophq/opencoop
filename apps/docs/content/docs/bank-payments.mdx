@@ -1,0 +1,51 @@
+---
+title: Bank Payments
+description: How OpenCoop matches incoming bank payments to share purchases — with Ponto, a CSV import, or by hand.
+---
+
+Every share purchase gets a unique OGM code (structured communication, `+++XXX/XXXX/XXXXX+++`). The shareholder puts this code on the bank transfer. OpenCoop reads the code on the incoming payment and links the payment to the right purchase. When a purchase is fully paid, the shares become active and the shareholder receives a payment confirmation email with their share certificate.
+
+If your cooperative uses charge cards, the card fees get an OGM code from the same series and are matched the same way.
+
+There are three ways to get bank payments into OpenCoop. You can combine them.
+
+## Ponto bank connection
+
+Ponto (Open Banking) connects your cooperative's bank account to OpenCoop. New incoming payments arrive without a file upload.
+
+### Turn it on
+
+1. A system administrator of OpenCoop enables Ponto for your cooperative. Contact OpenCoop to ask for it.
+2. Go to **Settings**. The **Bank Connection** card appears.
+3. Click **Connect bank account** and authorize the account at your bank through Ponto.
+
+The card then shows the connected account (masked IBAN), the bank name, and the time of the **Last sync**.
+
+### How matching works
+
+- When the bank reports new transactions, OpenCoop processes them.
+- OpenCoop matches only incoming payments. Outgoing payments are ignored.
+- For a share purchase, the amount must match the open amount to the cent.
+- With **Automatically register matched payments** on (the default), OpenCoop registers a matching payment without asking you. With it off, a bank line that needs a new payment stays unmatched until you match it yourself on the **Bank Import** page.
+
+### Keeping the connection alive
+
+A bank authorization expires after some time. OpenCoop checks the connection every day and emails the administrators when it expires within 7 days. When it has expired, the **Bank Connection** card shows a **Reauthorize** button. You can also **Disconnect** the account there.
+
+## CSV import
+
+Go to **Bank Import**:
+
+1. **Select bank** — Belfius, KBC, BNP Paribas Fortis, ING, or Generic CSV.
+2. **Upload CSV** — Upload the statement export from your bank.
+
+OpenCoop reads every transaction, matches incoming payments by OGM code, and lists the lines it could not match. **Automatically rematch** runs the matching again, for example after you added a missing purchase.
+
+## Match by hand
+
+On the **Bank Import** page, open an unmatched line and click **Match** to link it to a purchase yourself, for example when a shareholder forgot the OGM code. Click **Ignore** for lines that are not share payments.
+
+## Who can do this
+
+- Connecting Ponto and changing its options needs the **Settings** permission.
+- The **Bank Import** page needs the permission to manage transactions.

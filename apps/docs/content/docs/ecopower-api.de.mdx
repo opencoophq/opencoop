@@ -186,6 +186,40 @@ Wenn ein Anteilseigner nicht gefunden wird:
 
 **Haushalts-Fan-out:** Wenn mehrere Anteilseigner dieselbe E-Mail-Adresse teilen (Haushaltsfall), wird die Statusaktualisierung auf **alle** übereinstimmenden Anteilseigner angewendet. Bei einem Fan-out wird serverseitig eine Warnung protokolliert.
 
+
+### 3. Anteilseigner nach Namen suchen
+
+Suchen Sie Anteilseigner nach Namen, wenn Sie ihre E-Mail-Adresse nicht kennen.
+
+```
+GET /shareholders/search?name=jan%20peeters
+```
+
+- `name` ist erforderlich, 2 bis 200 Zeichen.
+- Die Suche unterscheidet nicht zwischen Groß- und Kleinschreibung. Jedes Wort in `name` muss im Vor- oder Nachnamen vorkommen.
+- Die Summen zählen nur bezahlte Anteile, abzüglich verkaufter Anteile.
+
+**Antwort:**
+
+```json
+{
+  "results": [
+    {
+      "id": "clx...",
+      "email": "jan.peeters@example.com",
+      "firstName": "Jan",
+      "lastName": "Peeters",
+      "companyName": null,
+      "type": "INDIVIDUAL",
+      "totalShares": 4,
+      "totalShareValue": 1000,
+      "isEcoPowerClient": true,
+      "ecoPowerId": "ECO-12345"
+    }
+  ]
+}
+```
+
 ## Migrationspfad
 
 Ersetzen Sie das alte Muster, das `found` prüfte:

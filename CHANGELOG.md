@@ -17,10 +17,11 @@ original SemVer-style tags.
 
 ## [Unreleased]
 
+## [2026.49.2] - 2026-12-01
+
 ### Added
 
 - **Home page: hero, proof and contact.** The hero has one primary button ("Aan de slag"), one secondary button ("Probeer de demo") and a text link to the new contact page; the badge and the GitHub button are gone ("Bekijk op GitHub" stays in the Community card). The H1 sizes to the viewport under 640px, so "Aandeelhoudersbeheer" fits on one line at 360px. A new block under the hero shows Bronsgroen (official logo, shareholder count in `apps/web/src/config/marketing.ts`). New page `/[locale]/contact` ("Plan een gesprek") sends to the same place as the migration form (`POST /migration-requests` with a new optional `topic`; migration `20261201150000_migration_request_topic` adds a nullable `topic` column). The contact page shows the Armlab BV company details. The marketing nav has "Plan een gesprek" next to "Inloggen" (desktop links from 1024px, menu below). The footer lists its links without separators, adds "Contact", and adds a company line. On phones the cookie banner is a full-width bar on the bottom edge, and the page reserves its height, so it no longer covers the Bronsgroen block or the footer. French footer labels use sentence case ("Conditions générales").
-
 - **SEO: guides hub, real 404s, sitemap.** `/[locale]/blog` is an indexable guides hub ("Gidsen voor coöperaties"); guides live in `apps/web/src/content/guides` with their own title, description, canonical, Article and BreadcrumbList JSON-LD, and hreflang only for the languages they exist in. One test guide (`/nl/blog/testgids`) is `noindex` and stays out of the hub and the sitemap until a real guide is approved. An unknown `/[locale]/<slug>` is now a 404 instead of a redirect to a coop login. `/[locale]/features` and `/[locale]/signup` redirect (301) to the home page and onboarding. The sitemap lists every public page in all four languages with hreflang (including x-default) and a fixed `lastmod`. Titles no longer repeat the brand ("Prijzen voor coöperaties | OpenCoop"). Onboarding and register have their own titles and `noindex`; register has an H1.
 - **Reserved coop slugs.** `RESERVED_COOP_SLUGS` in `@opencoop/shared` (blog, contact, partners, cases, about, over-ons, features, gidsen, nieuwsbrief, and every existing top-level route) are refused at onboarding and when a system admin creates a coop. A unit test fails when a new top-level route is not reserved.
 - **"excl. btw" next to every plan price.** The pricing page shows "excl. btw" / "excl. VAT" / "HTVA" / "zzgl. MwSt." next to the monthly price, the per-month price when billed yearly, and the yearly total. The admin billing plan buttons show it too. Free (€0) has no mention. Amounts, plans and billing are unchanged.
@@ -28,7 +29,6 @@ original SemVer-style tags.
 
 ### Changed
 
-- **Privacy policy covers the OpenCoop newsletter and product updates to coop administrators.** The four `/privacy` pages (NL/EN/FR/DE) get the approved sentences in sections 3 (data), 4 (purposes), 5 (legal basis: legitimate interests for product updates to administrators, next to the existing legitimate-interests and marketing-consent bullets) and 6 (retention). In the section 8 table only the Brevo purpose cell changes. For these mailings Armlab is the controller, so the DPA, its PDFs and the terms are unchanged. `PRIVACY_VERSION` stays `2026-12-01`, the date of the changed text; nothing asks users to accept the privacy policy again. `legal-content.spec.ts` checks each new line in its section in all four languages.
 - **UI polish pass.** Marketing hero titles get 1.15x line-height and hyphenate long Dutch and German words on phones; `<html lang>` now follows the page locale. Money and share figures use tabular numbers. Buttons, the theme toggle, and the mobile menu button have a 44px touch area and a short press effect. Motion is shorter (under 250ms, ease-out), never uses `transition: all`, scopes hover effects to devices with a mouse, and respects reduced motion. In dark mode, cards and popovers are lighter than the page. Menus, popovers, and selects grow from their trigger.
 
 ### Fixed
@@ -37,7 +37,11 @@ original SemVer-style tags.
 - **Billing checkout charges 21% BTW.** `BillingService.createCheckoutSession` puts the Stripe tax rate from the new `STRIPE_TAX_RATE_ID` on the line item and on `subscription_data.default_tax_rates`, so the first invoice and every renewal carry VAT. It does not use `automatic_tax`. Without `STRIPE_TAX_RATE_ID` checkout returns 400 and makes no Stripe call. The variable is wired through `deploy/docker-compose.yml` and both `.env.example` files.
 - **Admin billing page shows the real yearly amounts.** The subscribe buttons said €390 and €890 a year; the pricing page and Stripe charge €399 and €899. Both pages now read the amounts from `apps/web/src/lib/plan-pricing.ts`, and `plan-pricing.spec.ts` checks that the `pricing.*` amounts in all four message files match it.
 
-- **Migrations now produce the full schema.** Migration `20261123120000_catch_up_schema_drift` adds what `schema.prisma` had without a migration: the tables `audit_logs` and `refresh_tokens`, the columns `coops.apiKeyHash`/`apiKeyPrefix` and the four gift columns on `registrations`, and the `DocumentType` value `CORRESPONDENCE`. It renames the table `"WebAuthnCredential"` to `webauthn_credentials` in place (passkeys are kept), renames an old foreign key on `shareholder_emancipation_tokens`, drops four join-table indexes that the schema does not declare, and gives six role foreign keys the schema's actions. Every statement is idempotent. On acc and prod it changes only those foreign keys, indexes, and the name: deleting a role that only the legacy `coop_admins.roleId` or `admin_invitations.roleId` column still points to now clears that column instead of failing. The CI drift check now allows no drift at all; `prisma/migration-drift.baseline.sql` is gone.
+## [2026.49.1] - 2026-12-01
+
+### Changed
+
+- **Privacy policy covers the OpenCoop newsletter and product updates to coop administrators.** The four `/privacy` pages (NL/EN/FR/DE) get the approved sentences in sections 3 (data), 4 (purposes), 5 (legal basis: legitimate interests for product updates to administrators, next to the existing legitimate-interests and marketing-consent bullets) and 6 (retention). In the section 8 table only the Brevo purpose cell changes. For these mailings Armlab is the controller, so the DPA, its PDFs and the terms are unchanged. `PRIVACY_VERSION` stays `2026-12-01`, the date of the changed text; nothing asks users to accept the privacy policy again. `legal-content.spec.ts` checks each new line in its section in all four languages.
 
 ## [2026.49.0] - 2026-12-01
 
@@ -66,6 +70,10 @@ original SemVer-style tags.
 ### Changed
 
 - **NOTICE names Armlab BV as the copyright holder.**
+
+### Fixed
+
+- **Migrations now produce the full schema.** Migration `20261123120000_catch_up_schema_drift` adds what `schema.prisma` had without a migration: the tables `audit_logs` and `refresh_tokens`, the columns `coops.apiKeyHash`/`apiKeyPrefix` and the four gift columns on `registrations`, and the `DocumentType` value `CORRESPONDENCE`. It renames the table `"WebAuthnCredential"` to `webauthn_credentials` in place (passkeys are kept), renames an old foreign key on `shareholder_emancipation_tokens`, drops four join-table indexes that the schema does not declare, and gives six role foreign keys the schema's actions. Every statement is idempotent. On acc and prod it changes only those foreign keys, indexes, and the name: deleting a role that only the legacy `coop_admins.roleId` or `admin_invitations.roleId` column still points to now clears that column instead of failing. The CI drift check now allows no drift at all; `prisma/migration-drift.baseline.sql` is gone.
 
 ## [2026.47.3] - 2026-11-19
 

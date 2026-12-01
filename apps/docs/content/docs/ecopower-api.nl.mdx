@@ -186,6 +186,40 @@ Als een aandeelhouder niet gevonden wordt:
 
 **Huishoudelijke fan-out:** wanneer meerdere aandeelhouders hetzelfde e-mailadres delen, wordt de statusupdate toegepast op **alle** overeenkomende aandeelhouders. Wanneer een fan-out plaatsvindt, wordt een waarschuwing gelogd aan de serverzijde.
 
+
+### 3. Aandeelhouders zoeken op naam
+
+Zoek aandeelhouders op naam als u hun e-mailadres niet kent.
+
+```
+GET /shareholders/search?name=jan%20peeters
+```
+
+- `name` is verplicht, 2 tot 200 tekens.
+- De zoekopdracht is niet hoofdlettergevoelig. Elk woord in `name` moet voorkomen in de voornaam of de achternaam.
+- De totalen tellen alleen betaalde aandelen, min de verkochte aandelen.
+
+**Antwoord:**
+
+```json
+{
+  "results": [
+    {
+      "id": "clx...",
+      "email": "jan.peeters@example.com",
+      "firstName": "Jan",
+      "lastName": "Peeters",
+      "companyName": null,
+      "type": "INDIVIDUAL",
+      "totalShares": 4,
+      "totalShareValue": 1000,
+      "isEcoPowerClient": true,
+      "ecoPowerId": "ECO-12345"
+    }
+  ]
+}
+```
+
 ## Migratiepad
 
 Vervang het oude patroon dat `found` controleerde:
