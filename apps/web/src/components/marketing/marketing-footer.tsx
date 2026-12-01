@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 import { Link, usePathname, useRouter } from '@/i18n/routing';
 import { Building2, Globe } from 'lucide-react';
+import { NewsletterSignup } from '@/components/marketing/newsletter-signup';
 
 const locales = [
   { code: 'nl', label: 'NL' },
@@ -11,7 +12,8 @@ const locales = [
   { code: 'de', label: 'DE' },
 ] as const;
 
-export function MarketingFooter() {
+/** `showNewsletter={false}` on pages that already show the form (guides, newsletter pages). */
+export function MarketingFooter({ showNewsletter = true }: { showNewsletter?: boolean } = {}) {
   const t = useTranslations('landing');
   const tLegal = useTranslations('legal');
   const pathname = usePathname();
@@ -26,6 +28,11 @@ export function MarketingFooter() {
 
   return (
     <footer className="border-t py-8">
+      {showNewsletter && (
+        <div className="max-w-6xl mx-auto px-6 pt-4 pb-10 mb-8 border-b">
+          <NewsletterSignup source="website-footer" />
+        </div>
+      )}
       <div className="max-w-6xl mx-auto px-6 flex flex-col gap-4 text-sm text-muted-foreground">
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-5 gap-y-1">

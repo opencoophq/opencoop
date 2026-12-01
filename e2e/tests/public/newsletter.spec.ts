@@ -1,0 +1,73 @@
+import { test, expect } from '@playwright/test';
+
+// Block 4 of the site brief. No test here reaches Brevo: the browser tests stub the
+// API call, and CI runs the API without NEWSLETTER_BREVO_API_KEY (signup disabled).
+const API_URL = process.env.API_URL || 'http://localhost:3001';
+
+test.describe('Newsletter signup', () => {
+  test('footer form shows the literal errors and an unticked consent box', async ({ page }) => {
+    await page.goto('/nl');
+    const footer = page.locator('footer');
+    await expect(footer.getByRole('heading', { name: 'Blijf op de hoogte' })).toBeVisible();
+    await expect(footer.getByRole('checkbox')).not.toBeChecked();
+    await footer.getByRole('button', { name: 'Inschrijven' }).click();
+    await expect(footer.getByText('Vul een e-mailadres in.')).toBeVisible();
+    await expect(footer.getByText('Bevestig dat u de nieuwsbrief wilt ontvangen.')).toBeVisible();
+    await expect(footer.getByRole('link', { name: 'privacybeleid', exact: true })).toHaveAttribute(
+      'href',
+      '/nl/privacy',
+    );
+  });
+
+  test('a valid signup sends language and source, then shows the check-your-inbox page', async ({
+    page,
+  }) => {
+    let body: Record<string, unknown> | null = null;
+    await page.route('**/newsletter/subscriptions', async (route) => {
+      body = route.request().postDataJSON();
+      await route.fulfill({ status: 202, json: { status: 'pending_confirmation' } });
+    });
+    await page.goto('/de');
+    const footer = page.locator('footer');
+    await footer.getByLabel('E-Mail-Adresse').fill('e2e-newsletter@example.com');
+    await footer.getByRole('checkbox').check();
+    await footer.getByRole('button', { name: 'Anmelden' }).click();
+    await expect(page).toHaveURL(/\/de\/nieuwsbrief\/bevestig$/);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Schauen Sie in Ihr Postfach');
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
+    expect(body).toEqual({
+      email: 'e2e-newsletter@example.com',
+      consent: true,
+      locale: 'de',
+      source: 'website-footer',
+    });
+  });
+
+  test('the guide form uses source website-gids', async ({ page }) => {
+    let body: Record<string, unknown> | null = null;
+    await page.route('**/newsletter/subscriptions', async (route) => {
+      body = route.request().postDataJSON();
+      await route.fulfill({ status: 202, json: { status: 'pending_confirmation' } });
+    });
+    await page.goto('/nl/blog/testgids');
+    const form = page.locator('article');
+    await form.getByLabel('E-mailadres').fill('e2e-gids@example.com');
+    await form.getByRole('checkbox').check();
+    await form.getByRole('button', { name: 'Inschrijven' }).click();
+    await expect(page).toHaveURL(/\/nl\/nieuwsbrief\/bevestig$/);
+    expect(body).toMatchObject({ locale: 'nl', source: 'website-gids' });
+  });
+
+  test('the confirmed page is noindex and uses the approved copy', async ({ page }) => {
+    await page.goto('/en/nieuwsbrief/bevestigd');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('You are subscribed');
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
+  });
+
+  test('the API refuses a signup without consent', async ({ request }) => {
+    const res = await request.post(`${API_URL}/newsletter/subscriptions`, {
+      data: { email: 'e2e@example.com', consent: false, locale: 'nl', source: 'website-footer' },
+    });
+    expect(res.status()).toBe(400);
+  });
+});

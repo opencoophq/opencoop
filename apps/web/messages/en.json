@@ -2976,5 +2976,29 @@
     "readMore": "Read the guide",
     "updated": "Updated on {date}",
     "back": "All guides"
+  },
+  "newsletter": {
+    "form": {
+      "title": "Stay up to date",
+      "text": "Subscribe to the OpenCoop newsletter. From time to time you will receive an email with guides and news about running a cooperative. You can unsubscribe at any time.",
+      "emailLabel": "Email address",
+      "firstNameLabel": "First name (optional)",
+      "emailPlaceholder": "you@example.com",
+      "firstNamePlaceholder": "Your first name",
+      "consent": "I want to receive the OpenCoop newsletter. OpenCoop may use my email address for that purpose, as described in the <privacy>privacy policy</privacy>.",
+      "submit": "Subscribe",
+      "errorEmailEmpty": "Please enter an email address.",
+      "errorEmailInvalid": "This email address does not look correct.",
+      "errorConsent": "Please confirm that you want to receive the newsletter.",
+      "errorSend": "Your subscription was not sent. Please try again later."
+    },
+    "pending": {
+      "title": "Check your inbox",
+      "text": "Thank you. We have sent you an email. Please click the link in that email to confirm your subscription. The link is only valid for a limited time. If you cannot find the email, please also check your junk folder."
+    },
+    "confirmed": {
+      "title": "You are subscribed",
+      "text": "Thank you, your subscription is confirmed. You will receive the next OpenCoop newsletter in your inbox. Would you like to read something now? Have a look at our <guides>guides</guides>."
+    }
   }
 }

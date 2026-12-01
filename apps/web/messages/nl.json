@@ -2976,5 +2976,29 @@
     "readMore": "Lees de gids",
     "updated": "Bijgewerkt op {date}",
     "back": "Alle gidsen"
+  },
+  "newsletter": {
+    "form": {
+      "title": "Blijf op de hoogte",
+      "text": "Schrijf u in voor de nieuwsbrief van OpenCoop. U krijgt af en toe een mail met gidsen en nieuws over het beheer van een coöperatie. U kunt zich altijd uitschrijven.",
+      "emailLabel": "E-mailadres",
+      "firstNameLabel": "Voornaam (niet verplicht)",
+      "emailPlaceholder": "uw@adres.be",
+      "firstNamePlaceholder": "Uw voornaam",
+      "consent": "Ik wil de nieuwsbrief van OpenCoop ontvangen. OpenCoop mag mijn e-mailadres daarvoor gebruiken, zoals beschreven in het <privacy>privacybeleid</privacy>.",
+      "submit": "Inschrijven",
+      "errorEmailEmpty": "Vul een e-mailadres in.",
+      "errorEmailInvalid": "Dit e-mailadres lijkt niet te kloppen.",
+      "errorConsent": "Bevestig dat u de nieuwsbrief wilt ontvangen.",
+      "errorSend": "De inschrijving is niet verstuurd. Probeer het later opnieuw."
+    },
+    "pending": {
+      "title": "Kijk in uw mailbox",
+      "text": "Bedankt. We hebben u een mail gestuurd. Klik op de link in die mail om uw inschrijving te bevestigen. De link blijft een beperkte tijd geldig. Komt de mail niet aan? Kijk dan ook bij ongewenste mail."
+    },
+    "confirmed": {
+      "title": "U bent ingeschreven",
+      "text": "Bedankt, uw inschrijving is bevestigd. U ontvangt de volgende nieuwsbrief van OpenCoop in uw mailbox. Wilt u nu al iets lezen? Bekijk dan onze <guides>gidsen</guides>."
+    }
   }
 }
