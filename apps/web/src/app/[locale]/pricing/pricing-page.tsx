@@ -125,9 +125,7 @@ export function PricingPage({ isWaitlistMode }: { isWaitlistMode: boolean }) {
             </Badge>
           </FadeIn>
           <FadeIn delay={80}>
-            <HeroTitle>
-              {t('hero.title')}
-            </HeroTitle>
+            <HeroTitle>{t('hero.title')}</HeroTitle>
           </FadeIn>
           <FadeIn delay={160}>
             <p className="mt-6 text-lg md:text-xl text-muted-foreground max-w-[62ch] mx-auto leading-normal text-balance">
@@ -185,13 +183,18 @@ export function PricingPage({ isWaitlistMode }: { isWaitlistMode: boolean }) {
 
               <div className="mb-8">
                 <div className="flex items-baseline gap-1">
-                  <span className="text-5xl font-extrabold tracking-tight tabular-nums">&euro;0</span>
+                  <span className="text-5xl font-extrabold tracking-tight tabular-nums">
+                    &euro;0
+                  </span>
                 </div>
                 <p className="text-sm text-muted-foreground mt-1">{t('free.earlyAccessNote')}</p>
               </div>
 
               <Link href="/onboarding?plan=free">
-                <Button size="lg" className="w-full text-base h-12 mb-8 bg-green-500 hover:bg-green-600">
+                <Button
+                  size="lg"
+                  className="w-full text-base h-12 mb-8 bg-green-500 hover:bg-green-600"
+                >
                   {t('free.cta')}
                   <ArrowRight className="w-4 h-4 ml-1" />
                 </Button>
@@ -219,11 +222,10 @@ export function PricingPage({ isWaitlistMode }: { isWaitlistMode: boolean }) {
               <div className="mb-8">
                 <div className="flex flex-wrap items-baseline gap-x-1">
                   <span className="text-5xl font-extrabold tracking-tight tabular-nums">
-                    &euro;{yearly ? t('essentials.priceYearlyPerMonth') : t('essentials.priceMonthly')}
+                    &euro;
+                    {yearly ? t('essentials.priceYearlyPerMonth') : t('essentials.priceMonthly')}
                   </span>
-                  <span className="text-muted-foreground text-lg">
-                    {t('billing.perMonth')}
-                  </span>
+                  <span className="text-muted-foreground text-lg">{t('billing.perMonth')}</span>
                   <span className="text-muted-foreground text-sm">{tCommon('exclVat')}</span>
                 </div>
                 <p className="text-sm text-muted-foreground mt-1 tabular-nums">
@@ -273,17 +275,20 @@ export function PricingPage({ isWaitlistMode }: { isWaitlistMode: boolean }) {
 
               <div className="mb-6">
                 <h3 className="text-xl font-bold">{t('professional.name')}</h3>
-                <p className="text-sm text-muted-foreground mt-1">{t('professional.description')}</p>
+                <p className="text-sm text-muted-foreground mt-1">
+                  {t('professional.description')}
+                </p>
               </div>
 
               <div className="mb-8">
                 <div className="flex flex-wrap items-baseline gap-x-1">
                   <span className="text-5xl font-extrabold tracking-tight tabular-nums">
-                    &euro;{yearly ? t('professional.priceYearlyPerMonth') : t('professional.priceMonthly')}
+                    &euro;
+                    {yearly
+                      ? t('professional.priceYearlyPerMonth')
+                      : t('professional.priceMonthly')}
                   </span>
-                  <span className="text-muted-foreground text-lg">
-                    {t('billing.perMonth')}
-                  </span>
+                  <span className="text-muted-foreground text-lg">{t('billing.perMonth')}</span>
                   <span className="text-muted-foreground text-sm">{tCommon('exclVat')}</span>
                 </div>
                 <p className="text-sm text-muted-foreground mt-1 tabular-nums">
@@ -304,7 +309,9 @@ export function PricingPage({ isWaitlistMode }: { isWaitlistMode: boolean }) {
                   <ArrowRight className="w-4 h-4 ml-1" />
                 </Button>
               ) : (
-                <Link href={`/onboarding?plan=professional&billing=${yearly ? 'yearly' : 'monthly'}`}>
+                <Link
+                  href={`/onboarding?plan=professional&billing=${yearly ? 'yearly' : 'monthly'}`}
+                >
                   <Button size="lg" className="w-full text-base h-12 mb-8">
                     {t('professional.cta')}
                     <ArrowRight className="w-4 h-4 ml-1" />
@@ -414,9 +421,7 @@ export function PricingPage({ isWaitlistMode }: { isWaitlistMode: boolean }) {
         <CtaGlow />
         <FadeIn className="relative max-w-3xl mx-auto px-6 text-center">
           <h2 className="text-3xl md:text-4xl font-bold tracking-tight">{t('cta.title')}</h2>
-          <p className="mt-4 text-lg text-muted-foreground max-w-xl mx-auto">
-            {t('cta.subtitle')}
-          </p>
+          <p className="mt-4 text-lg text-muted-foreground max-w-xl mx-auto">{t('cta.subtitle')}</p>
           <div className="mt-10 flex flex-col sm:flex-row gap-4 justify-center">
             {isWaitlistMode ? (
               <Button
@@ -436,11 +441,7 @@ export function PricingPage({ isWaitlistMode }: { isWaitlistMode: boolean }) {
               </Link>
             )}
             <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer">
-              <Button
-                size="lg"
-                variant="outline"
-                className="w-full sm:w-auto text-base px-8 h-12"
-              >
+              <Button size="lg" variant="outline" className="w-full sm:w-auto text-base px-8 h-12">
                 <Github className="w-4 h-4" />
                 {t('cta.secondary')}
               </Button>
@@ -488,9 +489,7 @@ export function PricingPage({ isWaitlistMode }: { isWaitlistMode: boolean }) {
                 />
               </div>
 
-              {waitlistError && (
-                <p className="text-sm text-destructive">{t('waitlist.error')}</p>
-              )}
+              {waitlistError && <p className="text-sm text-destructive">{t('waitlist.error')}</p>}
 
               <Button type="submit" className="w-full" disabled={waitlistSubmitting}>
                 {waitlistSubmitting && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}

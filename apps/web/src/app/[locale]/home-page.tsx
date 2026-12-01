@@ -117,7 +117,10 @@ export default function HomePage() {
               />
             </div>
             <div>
-              <h2 id="proof-title" className="text-2xl md:text-3xl font-bold tracking-tight leading-tight">
+              <h2
+                id="proof-title"
+                className="text-2xl md:text-3xl font-bold tracking-tight leading-tight"
+              >
                 {t('proof.title')}
               </h2>
               <p className="mt-3 text-lg text-muted-foreground leading-normal max-w-[62ch]">
@@ -132,9 +135,7 @@ export default function HomePage() {
       <section className="py-24 md:py-32 bg-muted/40">
         <div className="max-w-6xl mx-auto px-6">
           <FadeIn className="text-center mb-16">
-            <h2 className="text-3xl md:text-4xl font-bold tracking-tight">
-              {t('features.title')}
-            </h2>
+            <h2 className="text-3xl md:text-4xl font-bold tracking-tight">{t('features.title')}</h2>
             <p className="mt-4 text-lg text-muted-foreground max-w-[62ch] mx-auto">
               {t('features.subtitle')}
             </p>
@@ -147,9 +148,7 @@ export default function HomePage() {
                   <div className="mb-4 inline-flex items-center justify-center w-11 h-11 rounded-lg bg-primary/10 text-primary group-hover:bg-primary group-hover:text-primary-foreground transition-colors duration-200 ease-out">
                     <Icon className="w-5 h-5" />
                   </div>
-                  <h3 className="text-lg font-semibold mb-2">
-                    {t(`features.${key}.title`)}
-                  </h3>
+                  <h3 className="text-lg font-semibold mb-2">{t(`features.${key}.title`)}</h3>
                   <p className="text-sm text-muted-foreground leading-normal">
                     {t(`features.${key}.description`)}
                   </p>
@@ -167,9 +166,7 @@ export default function HomePage() {
             <h2 className="text-3xl md:text-4xl font-bold tracking-tight">
               {t('howItWorks.title')}
             </h2>
-            <p className="mt-4 text-lg text-muted-foreground">
-              {t('howItWorks.subtitle')}
-            </p>
+            <p className="mt-4 text-lg text-muted-foreground">{t('howItWorks.subtitle')}</p>
           </FadeIn>
 
           <div className="grid md:grid-cols-3 gap-10 md:gap-8">
@@ -179,9 +176,7 @@ export default function HomePage() {
                   {String(i + 1).padStart(2, '0')}
                 </div>
                 <div className="-mt-10 relative">
-                  <h3 className="text-xl font-semibold mb-3">
-                    {t(`howItWorks.${step}.title`)}
-                  </h3>
+                  <h3 className="text-xl font-semibold mb-3">{t(`howItWorks.${step}.title`)}</h3>
                   <p className="text-muted-foreground text-sm leading-normal">
                     {t(`howItWorks.${step}.description`)}
                   </p>
@@ -198,9 +193,7 @@ export default function HomePage() {
           <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-primary/10 text-primary mb-5">
             <Play className="w-6 h-6" />
           </div>
-          <h2 className="text-3xl md:text-4xl font-bold tracking-tight">
-            {t('demoCta.title')}
-          </h2>
+          <h2 className="text-3xl md:text-4xl font-bold tracking-tight">{t('demoCta.title')}</h2>
           <p className="mt-4 text-lg text-muted-foreground max-w-xl mx-auto">
             {t('demoCta.subtitle')}
           </p>
@@ -305,12 +298,8 @@ export default function HomePage() {
         <CtaGlow />
 
         <FadeIn className="relative max-w-3xl mx-auto px-6 text-center">
-          <h2 className="text-3xl md:text-4xl font-bold tracking-tight">
-            {t('cta.title')}
-          </h2>
-          <p className="mt-4 text-lg text-muted-foreground max-w-xl mx-auto">
-            {t('cta.subtitle')}
-          </p>
+          <h2 className="text-3xl md:text-4xl font-bold tracking-tight">{t('cta.title')}</h2>
+          <p className="mt-4 text-lg text-muted-foreground max-w-xl mx-auto">{t('cta.subtitle')}</p>
 
           <div className="mt-10 flex justify-center">
             <Link href="/pricing">
