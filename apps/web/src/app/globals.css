@@ -56,6 +56,12 @@
   }
   body {
     @apply bg-background text-foreground;
+    /* Space for the fixed cookie banner while it shows (set by CookieNotice). */
+    padding-bottom: var(--cookie-notice-space, 0px);
+  }
+  html {
+    /* Anchors and scrollIntoView stop above the cookie banner. */
+    scroll-padding-bottom: var(--cookie-notice-space, 0px);
   }
 }
 

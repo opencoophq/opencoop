@@ -43,3 +43,32 @@ test.describe('Marketing home and contact page', () => {
     ).toBeVisible({ timeout: 15_000 });
   });
 });
+
+test.describe('Cookie banner on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 }, storageState: { cookies: [], origins: [] } });
+
+  test('keeps the hero actions visible and lets the proof block and footer scroll clear', async ({
+    page,
+  }) => {
+    await page.goto('/de');
+    const banner = page.getByRole('button', { name: 'OK', exact: true });
+    await expect(banner).toBeVisible();
+    const bannerTop = async () =>
+      (await page.locator('div.fixed.bottom-0').boundingBox())?.y ?? Number.POSITIVE_INFINITY;
+
+    const demo = await page.getByRole('link', { name: 'Demo ausprobieren' }).first().boundingBox();
+    expect(demo!.y + demo!.height).toBeLessThanOrEqual(await bannerTop());
+
+    await page
+      .locator('#proof-title')
+      .evaluate((el) => el.closest('section')!.scrollIntoView({ block: 'end' }));
+    const proof = await page
+      .locator('#proof-title')
+      .evaluate((el) => el.closest('section')!.getBoundingClientRect().bottom);
+    expect(proof).toBeLessThanOrEqual((await bannerTop()) + 1);
+
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    const company = await page.getByText(/OpenCoop ist ein Produkt der Armlab BV/).boundingBox();
+    expect(company!.y + company!.height).toBeLessThanOrEqual(await bannerTop());
+  });
+});

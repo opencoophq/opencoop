@@ -1397,7 +1397,7 @@
     },
     "cta": {
       "title": "Ready to modernize your cooperative?",
-      "subtitle": "Follow Bronsgroen and manage your shareholders in one place.",
+      "subtitle": "Do as Bronsgroen does and manage your shareholders in one place.",
       "primary": "Get started"
     },
     "demoCta": {
@@ -1423,7 +1423,7 @@
       "company": "OpenCoop is a product of Armlab BV (BE0899.277.201), Bilzen-Hoeselt."
     },
     "proof": {
-      "title": "Live at Bronsgroen",
+      "title": "In use at Bronsgroen",
       "text": "Bronsgroen, a citizen energy cooperative, manages {count, number} shareholders with OpenCoop.",
       "logoAlt": "Bronsgroen logo"
     }
@@ -2934,7 +2934,7 @@
   },
   "contact": {
     "title": "Book a call",
-    "intro": "Half an hour online, with a real person. We look at your share register and your questions, and tell you honestly whether OpenCoop fits your cooperative.",
+    "intro": "Half an hour online, with a person. We look at your share register and your questions, and tell you honestly whether OpenCoop fits your cooperative.",
     "form": {
       "name": "Name",
       "email": "Email",

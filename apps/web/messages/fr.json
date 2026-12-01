@@ -1323,7 +1323,7 @@
       "subtitle": "La plateforme open source avec laquelle les coopératives gèrent leurs coopérateurs, leurs parts, leurs dividendes et leurs documents en un seul endroit.",
       "cta": "Commencer",
       "demoCta": "Essayer la démo",
-      "talk": "Vous préférez d'abord en parler ? <link>Planifiez un entretien</link>",
+      "talk": "Vous préférez d'abord en parler ? <link>Planifiez un entretien</link>",
       "license": "Open source sous licence AGPL-3.0."
     },
     "features": {
@@ -1420,7 +1420,7 @@
       "company": "OpenCoop est un produit d'Armlab BV (BE0899.277.201), Bilzen-Hoeselt."
     },
     "proof": {
-      "title": "En service chez Bronsgroen",
+      "title": "Utilisé par Bronsgroen",
       "text": "Bronsgroen, une coopérative citoyenne d'énergie, gère {count, number} coopérateurs avec OpenCoop.",
       "logoAlt": "Logo de Bronsgroen"
     }
@@ -1988,11 +1988,11 @@
     "from": "De"
   },
   "legal": {
-    "termsTitle": "Conditions Générales",
-    "privacyTitle": "Politique de Confidentialité",
+    "termsTitle": "Conditions générales",
+    "privacyTitle": "Politique de confidentialité",
     "acceptTermsAndConditions": "J'accepte les <link>Conditions Générales</link>",
     "acceptPrivacyPolicy": "J'accepte la <link>Politique de Confidentialité</link>",
-    "dpaTitle": "Contrat de Sous-traitance",
+    "dpaTitle": "Contrat de sous-traitance",
     "acceptTermsAndDpa": "J'accepte les <terms>Conditions Générales</terms> et le <dpa>Contrat de Sous-traitance</dpa>, et je déclare avoir le pouvoir d'engager la Coopérative.",
     "dpaDownloadPdf": "Télécharger le Contrat de Sous-traitance (PDF)"
   },
@@ -2937,19 +2937,19 @@
       "email": "E-mail",
       "organisation": "Coopérative ou organisation",
       "shareholders": "Nombre de coopérateurs (facultatif)",
-      "topic": "De quoi souhaitez-vous parler ?",
+      "topic": "De quoi souhaitez-vous parler ?",
       "topicDemo": "Démo",
       "topicMigration": "Migration",
       "topicOther": "Autre chose",
       "message": "Message",
       "required": "obligatoire",
       "submit": "Envoyer la demande",
-      "success": "Merci. Nous vous contacterons dans les 2 jours ouvrables pour fixer un moment.",
+      "success": "Merci. Nous vous contacterons dans les 2 jours ouvrables pour convenir d'un rendez-vous.",
       "error": "Votre demande n'a pas été envoyée. Veuillez réessayer ou écrire à support@opencoop.be."
     },
     "company": {
-      "title": "Qui est derrière OpenCoop ?",
-      "text": "OpenCoop est un produit d'Armlab BV, Sint-Hubertusstraat 67, 3730 Bilzen-Hoeselt, Belgique. Numéro d'entreprise BE0899.277.201. E-mail : <email>support@opencoop.be</email>."
+      "title": "Qui est derrière OpenCoop ?",
+      "text": "OpenCoop est un produit d'Armlab BV, Sint-Hubertusstraat 67, 3730 Bilzen-Hoeselt, Belgique. Numéro d'entreprise BE0899.277.201. E-mail : <email>support@opencoop.be</email>."
     }
   }
 }
