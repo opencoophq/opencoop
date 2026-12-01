@@ -25,7 +25,7 @@ De kaart toont daarna de verbonden rekening (gemaskeerd IBAN), de naam van de ba
 
 - Wanneer de bank nieuwe transacties meldt, verwerkt OpenCoop ze.
 - OpenCoop koppelt alleen inkomende betalingen. Uitgaande betalingen worden genegeerd.
-- Bij een aandelenaankoop moet het bedrag tot op de cent gelijk zijn aan het openstaande bedrag.
+- OpenCoop koppelt op basis van de OGM-code. Is het bedrag lager dan het openstaande bedrag, dan registreert OpenCoop het als een gedeeltelijke betaling. De aandelen worden actief zodra de aankoop volledig betaald is.
 - Staat **Overeenkomende betalingen automatisch registreren** aan (de standaard), dan registreert OpenCoop een overeenkomende betaling zonder het u te vragen. Staat het uit, dan blijft een bankregel die een nieuwe betaling nodig heeft ongekoppeld tot u die zelf koppelt op de pagina **Bank import**.
 
 ### De verbinding actief houden

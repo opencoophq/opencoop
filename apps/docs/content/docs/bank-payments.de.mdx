@@ -25,7 +25,7 @@ Die Karte zeigt dann das verbundene Konto (maskierte IBAN), den Namen der Bank u
 
 - Wenn die Bank neue Buchungen meldet, verarbeitet OpenCoop sie.
 - OpenCoop ordnet nur eingehende Zahlungen zu. Ausgehende Zahlungen werden ignoriert.
-- Bei einem Anteilskauf muss der Betrag auf den Cent genau dem offenen Betrag entsprechen.
+- OpenCoop ordnet Zahlungen über den OGM-Code zu. Ist der Betrag niedriger als der offene Betrag, erfasst OpenCoop ihn als Teilzahlung. Die Anteile werden aktiv, sobald der Kauf vollständig bezahlt ist.
 - Ist **Übereinstimmende Zahlungen automatisch registrieren** eingeschaltet (Standard), registriert OpenCoop eine passende Zahlung ohne Rückfrage. Ist die Option ausgeschaltet, bleibt eine Bankbuchung, die eine neue Zahlung erfordert, unzugeordnet, bis Sie sie selbst auf der Seite **Bankimport** zuordnen.
 
 ### Die Verbindung aufrechterhalten

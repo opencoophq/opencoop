@@ -25,7 +25,7 @@ La carte affiche ensuite le compte connecté (IBAN masqué), le nom de la banque
 
 - Lorsque la banque signale de nouvelles transactions, OpenCoop les traite.
 - OpenCoop rapproche uniquement les paiements entrants. Les paiements sortants sont ignorés.
-- Pour un achat de parts, le montant doit correspondre au centime près au montant restant dû.
+- OpenCoop rapproche les paiements grâce au code OGM. Si le montant est inférieur au montant restant dû, OpenCoop l'enregistre comme paiement partiel. Les parts deviennent actives lorsque l'achat est entièrement payé.
 - Avec **Enregistrer automatiquement les paiements correspondants** activé (par défaut), OpenCoop enregistre un paiement correspondant sans vous le demander. Si l'option est désactivée, une ligne bancaire qui nécessite un nouveau paiement reste non rapprochée jusqu'à ce que vous la rapprochiez vous-même sur la page **Import bancaire**.
 
 ### Maintenir la connexion active

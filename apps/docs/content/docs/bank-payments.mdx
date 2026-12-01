@@ -25,7 +25,7 @@ The card then shows the connected account (masked IBAN), the bank name, and the 
 
 - When the bank reports new transactions, OpenCoop processes them.
 - OpenCoop matches only incoming payments. Outgoing payments are ignored.
-- For a share purchase, the amount must match the open amount to the cent.
+- OpenCoop matches on the OGM code. If the amount is lower than the open amount, OpenCoop registers it as a partial payment. The shares become active when the purchase is fully paid.
 - With **Automatically register matched payments** on (the default), OpenCoop registers a matching payment without asking you. With it off, a bank line that needs a new payment stays unmatched until you match it yourself on the **Bank Import** page.
 
 ### Keeping the connection alive
