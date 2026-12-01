@@ -55,15 +55,13 @@ Si votre coopérative a activé **Approbation requise** (dans Paramètres), les 
 
 ### Suivi des paiements
 
-Chaque transaction d'achat reçoit un code OGM unique (+++XXX/XXXX/XXXXX+++). Lorsque vous importez des extraits bancaires, OpenCoop associe automatiquement les paiements aux transactions via ces codes.
+Chaque transaction d'achat reçoit un code OGM unique (+++XXX/XXXX/XXXXX+++). OpenCoop utilise ce code pour rapprocher le paiement bancaire entrant de la transaction. Vous pouvez rapprocher les paiements de trois façons :
 
-### Import bancaire
+- **Connexion bancaire Ponto** — Les paiements arrivent et sont rapprochés automatiquement. Un administrateur système doit d'abord activer Ponto pour votre coopérative.
+- **Import CSV** — Téléversez un relevé de votre banque sur la page **Import bancaire**.
+- **Manuellement** — Rapprochez vous-même une ligne bancaire d'une transaction.
 
-Allez dans **Import bancaire** pour télécharger des fichiers CSV de votre banque. OpenCoop va :
-
-1. Analyser toutes les transactions entrantes
-2. Les associer aux paiements en attente via les codes OGM
-3. Afficher les transactions non associées pour un examen manuel
+Voir [Paiements bancaires](/fr/docs/bank-payments) pour les détails.
 
 ## Dividendes
 
@@ -72,6 +70,10 @@ Naviguez vers **Dividendes** pour gérer les distributions de dividendes :
 1. **Créer un cycle de dividendes** — Définissez l'exercice fiscal et le taux de dividende (%)
 2. **Calculer** — OpenCoop calcule le dividende de chaque actionnaire, y compris le précompte mobilier belge (30%)
 3. **Approuver et distribuer** — Générez les relevés de dividendes et les documents fiscaux
+
+## Documents
+
+Lorsqu'un paiement est complet, l'actionnaire reçoit un e-mail de confirmation de paiement avec son certificat de parts en PDF en pièce jointe. L'actionnaire peut aussi créer un nouveau certificat à tout moment : sur sa page **Documents**, il clique sur **Générer un certificat**. Le certificat utilise le nom et la signature du signataire que vous définissez dans **Paramètres**.
 
 ## Rapports
 
@@ -90,3 +92,32 @@ Dans **Paramètres**, vous pouvez gérer :
 - **Image de marque** — Logo, couleur principale, modèles d'e-mail personnalisés
 - **E-mail** — Configuration SMTP et préférences de notification
 - **Compte bancaire** — IBAN et BIC pour le rapprochement des paiements
+- **Clés API IA** — Créez des clés API personnelles pour les assistants IA. Voir [Assistants IA (MCP)](/fr/docs/mcp).
+
+Votre abonnement se gère sur une page **Facturation** distincte. Voir [Abonnements et facturation](/fr/docs/billing).
+
+## Équipe et rôles
+
+Sur la page **Équipe**, vous invitez d'autres administrateurs et leur attribuez un ou plusieurs rôles. Chaque coopérative démarre avec cinq rôles par défaut : Admin, Viewer, Meeting Admin, GDPR Viewer et GDPR Admin. Vous pouvez créer des rôles personnalisés sous **Équipe → Rôles** et modifier une permission précise pour un seul administrateur. Certaines permissions, comme la consultation des bénévoles ou des cartes de recharge, ne font partie d'aucun rôle par défaut. Vous devez les attribuer vous-même.
+
+## Fonctionnalités optionnelles
+
+Ces fonctionnalités sont désactivées pour chaque coopérative jusqu'à ce qu'on les active. Les coopératives qui ne les utilisent pas ne voient aucun changement.
+
+### Bénévoles
+
+Activez cette fonctionnalité dans **Paramètres → Bénévoles** avec **Activer l'inscription des bénévoles**. Vous choisissez les centres d'intérêt que les personnes peuvent cocher (par exemple flyers, ateliers ou conseil d'administration).
+
+- **Les membres** voient une carte **Je veux aider** sur leur tableau de bord. Leur inscription est active immédiatement.
+- **Toute autre personne**, membre ou non, peut s'inscrire sur la page publique `https://opencoop.be/{locale}/{your-coop-slug}/vrijwilligers`. Elle doit d'abord confirmer son adresse e-mail. Une inscription non confirmée dans les 30 jours est supprimée.
+- Chaque bénévole reçoit un e-mail de bienvenue avec un lien pour se désinscrire.
+
+Les administrateurs voient les inscriptions sur la page **Bénévoles** : nom, commune, code postal et centres d'intérêt. De là, ils peuvent exporter un fichier CSV ou envoyer un e-mail à un groupe. La liste montre uniquement les personnes inscrites comme bénévoles. Elle ne montre jamais le registre des parts. Pour voir cette page, un administrateur a besoin de la permission **Voir et contacter les bénévoles**. Aucun rôle par défaut ne l'inclut : attribuez-la sous **Équipe → Rôles**.
+
+### Cartes de recharge
+
+Activez cette fonctionnalité dans **Paramètres → Cartes de recharge**. Vous fixez le prix de la carte et le prix de remplacement, tous deux TVA comprise. Les actionnaires voient alors une page **Cartes de recharge**, et les administrateurs gèrent les cartes sur la page d'administration **Cartes de recharge**. Les frais de carte reçoivent un code OGM et sont rapprochés comme les achats de parts.
+
+### Registre des parts formel
+
+**Paramètres → Registre des parts formel** ajoute la page **Registre des parts** : le registre à une date choisie et des extraits PDF signés par membre ou pour le registre complet. Un opérateur d'OpenCoop doit préparer votre registre avant que vous puissiez activer cette fonctionnalité. Contactez OpenCoop si vous souhaitez l'utiliser.

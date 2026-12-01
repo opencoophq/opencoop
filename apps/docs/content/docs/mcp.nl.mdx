@@ -1,0 +1,76 @@
+---
+title: AI-assistenten (MCP)
+description: Verbind Claude of een andere MCP-client met uw coöperatie via een persoonlijke API-sleutel.
+---
+
+OpenCoop heeft een MCP-server (Model Context Protocol). Daarmee kan een AI-assistent zoals Claude de gegevens van uw coöperatie lezen en, als u dat toestaat, wijzigingen voor u uitvoeren. De assistent werkt met uw eigen rechten. Hij kan niet meer zien of doen dan u in het dashboard.
+
+## Server-URL
+
+```
+https://mcp.opencoop.be/mcp
+```
+
+De server gebruikt het MCP-transport Streamable HTTP. Elk verzoek vereist een API-sleutel.
+
+## Een API-sleutel aanmaken
+
+1. Ga naar **Instellingen** in de beheerderszijbalk.
+2. Klik in de kaart **AI API-sleutels** op **API-sleutel aanmaken**.
+3. Geef de sleutel een naam, bijvoorbeeld `Claude Code - laptop`.
+4. Kies het **Toegangsniveau**:
+   - **Alleen lezen** (standaard) — De assistent kan gegevens lezen, maar niet wijzigen.
+   - **Lezen & schrijven** — De assistent kan ook gegevens wijzigen, met uw rechten.
+5. Kopieer de sleutel. Die begint met `oc_`. OpenCoop toont hem maar één keer.
+
+Elke sleutel hoort bij u en bij één coöperatie. Beheert u meerdere coöperaties, maak dan in elke coöperatie een sleutel aan.
+
+## Uw client verbinden
+
+Nadat u een sleutel hebt aangemaakt, toont de kaart een fragment **Claude MCP-configuratie**. Klik op **Claude-configuratie kopiëren** en plak het in de MCP-configuratie van uw client. Het ziet er zo uit:
+
+```json
+{
+  "mcpServers": {
+    "opencoop": {
+      "type": "http",
+      "url": "https://mcp.opencoop.be/mcp",
+      "headers": {
+        "Authorization": "Bearer oc_..."
+      }
+    }
+  }
+}
+```
+
+Andere MCP-clients hebben dezelfde twee dingen nodig: de server-URL en de header `Authorization: Bearer <your key>`.
+
+Behandel de sleutel als een wachtwoord. Deel hem niet en zet hem niet in een openbare repository.
+
+## Wat de assistent kan doen
+
+De tools volgen dezelfde onderdelen als het dashboard:
+
+- **Coöperatie** — Info en statistieken van de coöperatie, aandelenklassen, projecten, instellingen
+- **Aandeelhouders** — Aandeelhouders zoeken, bekijken, aanmaken en bijwerken; gezinnen
+- **Transacties** — Registraties, goedkeuringen, aankopen en verkopen, betalingen, overdrachten van aandelen
+- **Bank** — Bankimports, ongekoppelde bankregels, handmatig koppelen
+- **Dividenden** — Dividendperiodes, berekeningen, exports
+- **Rapporten en analyses** — Kapitaaloverzicht, aandeelhoudersregister, groei, jaaroverzicht, certificaten
+- **Berichten** — Berichten opstellen, inplannen en versturen; gesprekken
+- **Algemene vergaderingen** — Vergaderingen, agenda, volmachten, oproepingen, aanwezigheden, stemmingen, notulen
+- **Vrijwilligers** — Alleen als vrijwilligers zijn ingeschakeld voor uw coöperatie. Vereist het recht **Vrijwilligers bekijken en contacteren**.
+- **Laadpassen** — Lijst, alleen lezen. Alleen nuttig als laadpassen zijn ingeschakeld.
+- **Feedback** — Meld een bug of een ontbrekende functie aan het OpenCoop-team.
+
+## Rechten en beperkingen
+
+- Elke tool-aanroep controleert uw huidige rechten in de coöperatie. Verandert uw rol, dan volgt de sleutel meteen.
+- Zonder het recht **Persoonlijke gegevens inzien**, worden namen en e-mailadressen gemaskeerd, net als in het dashboard.
+- Tools die gegevens wijzigen, vereisen een sleutel met **Lezen & schrijven**. Een sleutel met alleen leesrechten krijgt een foutmelding.
+- Is uw coöperatie alleen-lezen omdat het abonnement is afgelopen, dan worden schrijftools geweigerd. Zie [Abonnementen en facturatie](/nl/docs/billing).
+- Sommige acties kunt u niet ongedaan maken, zoals een overdracht van aandelen. Controleer wat de assistent voorstelt voordat u bevestigt.
+
+## Een sleutel intrekken
+
+Klik in de kaart **AI API-sleutels** op **Intrekken** naast de sleutel. Tools die de sleutel gebruiken, werken meteen niet meer. U kunt uw eigen sleutels intrekken.

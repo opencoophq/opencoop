@@ -1,0 +1,51 @@
+---
+title: Bankzahlungen
+description: Wie OpenCoop eingehende Bankzahlungen den Anteilskäufen zuordnet — mit Ponto, per CSV-Import oder von Hand.
+---
+
+Jeder Anteilskauf erhält einen einzigartigen OGM-Code (strukturierte Mitteilung, `+++XXX/XXXX/XXXXX+++`). Der Anteilseigner gibt diesen Code bei der Überweisung an. OpenCoop liest den Code aus der eingehenden Zahlung und verknüpft die Zahlung mit dem richtigen Kauf. Sobald ein Kauf vollständig bezahlt ist, werden die Anteile aktiv und der Anteilseigner erhält eine Zahlungsbestätigung per E-Mail mit seinem Anteilszertifikat.
+
+Wenn Ihre Genossenschaft Ladekarten nutzt, erhalten die Kartengebühren einen OGM-Code aus derselben Reihe und werden auf dieselbe Weise zugeordnet.
+
+Es gibt drei Wege, Bankzahlungen in OpenCoop zu übernehmen. Sie können sie kombinieren.
+
+## Ponto-Bankverbindung
+
+Ponto (Open Banking) verbindet das Bankkonto Ihrer Genossenschaft mit OpenCoop. Neue eingehende Zahlungen kommen ohne Datei-Upload an.
+
+### Aktivieren
+
+1. Ein Systemadministrator von OpenCoop aktiviert Ponto für Ihre Genossenschaft. Wenden Sie sich dafür an OpenCoop.
+2. Gehen Sie zu **Einstellungen**. Die Karte **Bankverbindung** erscheint.
+3. Klicken Sie auf **Bankkonto verbinden** und autorisieren Sie das Konto über Ponto bei Ihrer Bank.
+
+Die Karte zeigt dann das verbundene Konto (maskierte IBAN), den Namen der Bank und unter **Letzte Synchronisation** den Zeitpunkt des letzten Abgleichs.
+
+### So funktioniert die Zuordnung
+
+- Wenn die Bank neue Buchungen meldet, verarbeitet OpenCoop sie.
+- OpenCoop ordnet nur eingehende Zahlungen zu. Ausgehende Zahlungen werden ignoriert.
+- Bei einem Anteilskauf muss der Betrag auf den Cent genau dem offenen Betrag entsprechen.
+- Ist **Übereinstimmende Zahlungen automatisch registrieren** eingeschaltet (Standard), registriert OpenCoop eine passende Zahlung ohne Rückfrage. Ist die Option ausgeschaltet, bleibt eine Bankbuchung, die eine neue Zahlung erfordert, unzugeordnet, bis Sie sie selbst auf der Seite **Bankimport** zuordnen.
+
+### Die Verbindung aufrechterhalten
+
+Eine Bankautorisierung läuft nach einiger Zeit ab. OpenCoop prüft die Verbindung täglich und benachrichtigt die Administratoren per E-Mail, wenn sie innerhalb von 7 Tagen abläuft. Ist sie abgelaufen, zeigt die Karte **Bankverbindung** die Schaltfläche **Erneut autorisieren**. Dort können Sie das Konto auch trennen (**Bankkonto trennen**).
+
+## CSV-Import
+
+Gehen Sie zu **Bankimport**:
+
+1. **Bank auswählen** — Belfius, KBC, BNP Paribas Fortis, ING oder Generic CSV.
+2. **CSV hochladen** — Laden Sie den Kontoauszug-Export Ihrer Bank hoch.
+
+OpenCoop liest jede Buchung, ordnet eingehende Zahlungen über den OGM-Code zu und listet die Buchungen auf, die es nicht zuordnen konnte. **Automatisch erneut zuordnen** führt die Zuordnung noch einmal aus, zum Beispiel nachdem Sie einen fehlenden Kauf hinzugefügt haben.
+
+## Von Hand zuordnen
+
+Öffnen Sie auf der Seite **Bankimport** eine nicht zugeordnete Buchung und klicken Sie auf **Zuordnen**, um sie selbst mit einem Kauf zu verknüpfen, zum Beispiel wenn ein Anteilseigner den OGM-Code vergessen hat. Klicken Sie auf **Ignorieren** bei Buchungen, die keine Zahlungen für Anteile sind.
+
+## Wer darf das
+
+- Für das Verbinden von Ponto und das Ändern der Optionen brauchen Sie die Berechtigung **Einstellungen verwalten**.
+- Für die Seite **Bankimport** brauchen Sie die Berechtigung **Transaktionen verwalten**.

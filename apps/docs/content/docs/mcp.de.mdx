@@ -1,0 +1,76 @@
+---
+title: KI-Assistenten (MCP)
+description: Verbinden Sie Claude oder einen anderen MCP-Client mit einem persönlichen API-Schlüssel mit Ihrer Genossenschaft.
+---
+
+OpenCoop hat einen MCP-Server (Model Context Protocol). Damit kann ein KI-Assistent wie Claude die Daten Ihrer Genossenschaft lesen und, wenn Sie es erlauben, Änderungen für Sie vornehmen. Der Assistent arbeitet mit Ihren eigenen Berechtigungen. Er kann nicht mehr sehen oder tun als Sie im Dashboard.
+
+## Server-URL
+
+```
+https://mcp.opencoop.be/mcp
+```
+
+Der Server verwendet den MCP-Transport Streamable HTTP. Jede Anfrage braucht einen API-Schlüssel.
+
+## API-Schlüssel erstellen
+
+1. Gehen Sie in der Admin-Seitenleiste zu **Einstellungen**.
+2. Klicken Sie in der Karte **KI-API-Schlüssel** auf **API-Schlüssel erstellen**.
+3. Geben Sie dem Schlüssel einen Namen, zum Beispiel `Claude Code - laptop`.
+4. Wählen Sie die **Zugriffsebene**:
+   - **Nur lesen** (Standard) — Der Assistent kann Daten lesen, aber nicht ändern.
+   - **Lesen & schreiben** — Der Assistent kann auch Daten ändern, mit Ihren Berechtigungen.
+5. Kopieren Sie den Schlüssel. Er beginnt mit `oc_`. OpenCoop zeigt ihn nur einmal an.
+
+Jeder Schlüssel gehört zu Ihnen und zu einer Genossenschaft. Wenn Sie mehrere Genossenschaften verwalten, erstellen Sie in jeder einen Schlüssel.
+
+## Client verbinden
+
+Nachdem Sie einen Schlüssel erstellt haben, zeigt die Karte einen Ausschnitt **Claude MCP-Konfiguration**. Klicken Sie auf **Claude-Konfiguration kopieren** und fügen Sie ihn in die MCP-Konfiguration Ihres Clients ein. Er sieht so aus:
+
+```json
+{
+  "mcpServers": {
+    "opencoop": {
+      "type": "http",
+      "url": "https://mcp.opencoop.be/mcp",
+      "headers": {
+        "Authorization": "Bearer oc_..."
+      }
+    }
+  }
+}
+```
+
+Andere MCP-Clients brauchen dieselben zwei Angaben: die Server-URL und den Header `Authorization: Bearer <your key>`.
+
+Behandeln Sie den Schlüssel wie ein Passwort. Geben Sie ihn nicht weiter und legen Sie ihn nicht in einem öffentlichen Repository ab.
+
+## Was der Assistent kann
+
+Die Tools folgen denselben Bereichen wie das Dashboard:
+
+- **Genossenschaft** — Informationen und Statistiken, Anteilsklassen, Projekte, Einstellungen
+- **Anteilseigner** — Anteilseigner suchen, ansehen, anlegen und bearbeiten; Haushalte
+- **Transaktionen** — Registrierungen, Genehmigungen, Käufe und Verkäufe, Zahlungen, Anteilsübertragungen
+- **Bank** — Bankimporte, nicht zugeordnete Bankbuchungen, manuelle Zuordnung
+- **Dividenden** — Dividendenrunden, Berechnungen, Exporte
+- **Berichte und Analysen** — Kapitalübersicht, Anteilseignerregister, Wachstum, Jahresübersicht, Zertifikate
+- **Nachrichten** — Nachrichten entwerfen, planen und senden; Unterhaltungen
+- **Generalversammlungen** — Versammlungen, Tagesordnung, Vollmachten, Einberufungen, Anwesenheit, Abstimmungen, Protokolle
+- **Freiwillige** — Nur wenn Freiwillige für Ihre Genossenschaft aktiviert sind. Erfordert die Berechtigung **Freiwillige ansehen und kontaktieren**.
+- **Ladekarten** — Liste, nur lesend. Nur sinnvoll, wenn Ladekarten aktiviert sind.
+- **Feedback** — Melden Sie dem OpenCoop-Team einen Fehler oder eine fehlende Funktion.
+
+## Berechtigungen und Grenzen
+
+- Jeder Tool-Aufruf prüft Ihre aktuellen Berechtigungen in der Genossenschaft. Ändert sich Ihre Rolle, folgt der Schlüssel sofort.
+- Ohne die Berechtigung **Persönliche Daten einsehen** werden Namen und E-Mail-Adressen maskiert, genau wie im Dashboard.
+- Tools, die Daten ändern, brauchen einen Schlüssel mit **Lesen & schreiben**. Ein Schlüssel mit Nur-Lese-Zugriff erhält einen Fehler.
+- Ist Ihre Genossenschaft schreibgeschützt, weil ihr Abonnement abgelaufen ist, werden schreibende Tools abgelehnt. Siehe [Pläne & Abrechnung](/de/docs/billing).
+- Manche Aktionen lassen sich nicht rückgängig machen, zum Beispiel eine Anteilsübertragung. Prüfen Sie den Vorschlag des Assistenten, bevor Sie bestätigen.
+
+## Schlüssel widerrufen
+
+Klicken Sie in der Karte **KI-API-Schlüssel** neben dem Schlüssel auf **Widerrufen**. Tools, die ihn verwenden, funktionieren sofort nicht mehr. Sie können Ihre eigenen Schlüssel widerrufen.

@@ -3,6 +3,10 @@
   "pages": [
     "getting-started",
     "shareholder-registration",
-    "coop-admin"
+    "coop-admin",
+    "bank-payments",
+    "billing",
+    "mcp",
+    "ecopower-api"
   ]
 }

@@ -76,8 +76,8 @@ Nachdem ein Anteilseigner die Registrierung abgeschlossen hat:
 1. Ein neuer **Anteilseigner-Datensatz** wird erstellt
 2. Eine neue **Kauftransaktion** wird mit einem einzigartigen OGM-Code erstellt (Status: Zahlung ausstehend)
 3. Der Anteilseigner erhält sofort die Zahlungsinformationen (OGM-Code + EPC-QR-Code)
-4. Wenn der Anteilseigner die Überweisung tätigt, können Sie den Bankauszug über **Bankimport** importieren — OpenCoop ordnet die Zahlung automatisch über den OGM-Code der Transaktion zu
-5. Sobald die Zahlung bestätigt ist, werden die Anteile aktiviert
+4. Wenn der Anteilseigner die Überweisung tätigt, ordnet OpenCoop die Zahlung über den OGM-Code der Transaktion zu: automatisch über eine Ponto-Bankverbindung oder nachdem Sie einen CSV-Kontoauszug auf der Seite **Bankimport** hochgeladen haben. Sie können eine Zahlung auch von Hand zuordnen. Siehe [Bankzahlungen](/de/docs/bank-payments).
+5. Sobald die Zahlung bestätigt ist, werden die Anteile aktiviert. Der Anteilseigner erhält eine Zahlungsbestätigung per E-Mail mit seinem Anteilszertifikat als PDF im Anhang.
 
 Wenn Ihre Genossenschaft **Genehmigung erforderlich** aktiviert hat, startet die Transaktion als **ausstehend** und muss von einem Administrator genehmigt werden, bevor der Anteilseigner Zahlungsinformationen erhält.
 

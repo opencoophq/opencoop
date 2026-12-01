@@ -1,0 +1,51 @@
+---
+title: Bankbetalingen
+description: Hoe OpenCoop inkomende bankbetalingen aan aandelenaankopen koppelt — via Ponto, een CSV-import of handmatig.
+---
+
+Elke aandelenaankoop krijgt een unieke OGM-code (gestructureerde mededeling, `+++XXX/XXXX/XXXXX+++`). De aandeelhouder vermeldt die code bij de overschrijving. OpenCoop leest de code op de inkomende betaling en koppelt de betaling aan de juiste aankoop. Is een aankoop volledig betaald, dan worden de aandelen actief en ontvangt de aandeelhouder een betalingsbevestiging per e-mail met het aandelencertificaat.
+
+Gebruikt uw coöperatie laadpassen, dan krijgen de kosten voor laadpassen een OGM-code uit dezelfde reeks. Ze worden op dezelfde manier gekoppeld.
+
+Er zijn drie manieren om bankbetalingen in OpenCoop te krijgen. U kunt ze combineren.
+
+## Ponto-bankverbinding
+
+Ponto (Open Banking) verbindt de bankrekening van uw coöperatie met OpenCoop. Nieuwe inkomende betalingen komen binnen zonder dat u een bestand moet uploaden.
+
+### Inschakelen
+
+1. Een systeembeheerder van OpenCoop schakelt Ponto in voor uw coöperatie. Neem contact op met OpenCoop om dit te vragen.
+2. Ga naar **Instellingen**. De kaart **Bankverbinding** verschijnt.
+3. Klik op **Bankrekening verbinden** en geef via Ponto toestemming voor de rekening bij uw bank.
+
+De kaart toont daarna de verbonden rekening (gemaskeerd IBAN), de naam van de bank en het tijdstip van de **Laatste synchronisatie**.
+
+### Hoe het koppelen werkt
+
+- Wanneer de bank nieuwe transacties meldt, verwerkt OpenCoop ze.
+- OpenCoop koppelt alleen inkomende betalingen. Uitgaande betalingen worden genegeerd.
+- Bij een aandelenaankoop moet het bedrag tot op de cent gelijk zijn aan het openstaande bedrag.
+- Staat **Overeenkomende betalingen automatisch registreren** aan (de standaard), dan registreert OpenCoop een overeenkomende betaling zonder het u te vragen. Staat het uit, dan blijft een bankregel die een nieuwe betaling nodig heeft ongekoppeld tot u die zelf koppelt op de pagina **Bank import**.
+
+### De verbinding actief houden
+
+Een toestemming bij de bank vervalt na een tijd. OpenCoop controleert de verbinding elke dag en mailt de beheerders wanneer ze binnen 7 dagen vervalt. Is ze vervallen, dan toont de kaart **Bankverbinding** een knop **Opnieuw autoriseren**. Daar kunt u de rekening ook loskoppelen met **Bankrekening ontkoppelen**.
+
+## CSV-import
+
+Ga naar **Bank import**:
+
+1. **Selecteer bank** — Belfius, KBC, BNP Paribas Fortis, ING of Generic CSV.
+2. **CSV uploaden** — Upload de export van het afschrift uit uw bank.
+
+OpenCoop leest elke transactie, koppelt inkomende betalingen via de OGM-code en toont de regels die het niet kon koppelen. **Opnieuw automatisch koppelen** voert het koppelen opnieuw uit, bijvoorbeeld nadat u een ontbrekende aankoop hebt toegevoegd.
+
+## Handmatig koppelen
+
+Open op de pagina **Bank import** een ongekoppelde regel en klik op **Koppelen** om die zelf aan een aankoop te koppelen, bijvoorbeeld als een aandeelhouder de OGM-code vergat. Klik op **Negeren** voor regels die geen betaling voor aandelen zijn.
+
+## Wie kan dit doen
+
+- Ponto verbinden en de opties ervan wijzigen vereist het recht **Instellingen beheren**.
+- De pagina **Bank import** vereist het recht **Transacties beheren**.

@@ -1,0 +1,51 @@
+---
+title: Paiements bancaires
+description: Comment OpenCoop rapproche les paiements bancaires entrants des achats de parts — via Ponto, par import CSV ou manuellement.
+---
+
+Chaque achat de parts reçoit un code OGM unique (communication structurée, `+++XXX/XXXX/XXXXX+++`). L'actionnaire indique ce code sur son virement. OpenCoop lit le code sur le paiement entrant et relie le paiement au bon achat. Lorsqu'un achat est entièrement payé, les parts deviennent actives et l'actionnaire reçoit un e-mail de confirmation de paiement avec son certificat de parts.
+
+Si votre coopérative utilise des cartes de recharge, les frais de carte reçoivent un code OGM de la même série et sont rapprochés de la même manière.
+
+Il existe trois façons d'intégrer les paiements bancaires dans OpenCoop. Vous pouvez les combiner.
+
+## Connexion bancaire Ponto
+
+Ponto (Open Banking) relie le compte bancaire de votre coopérative à OpenCoop. Les nouveaux paiements entrants arrivent sans téléversement de fichier.
+
+### Activation
+
+1. Un administrateur système d'OpenCoop active Ponto pour votre coopérative. Contactez OpenCoop pour en faire la demande.
+2. Allez dans **Paramètres**. La carte **Connexion bancaire** apparaît.
+3. Cliquez sur **Connecter le compte bancaire** et autorisez le compte auprès de votre banque via Ponto.
+
+La carte affiche ensuite le compte connecté (IBAN masqué), le nom de la banque et l'heure de la **Dernière synchronisation**.
+
+### Fonctionnement du rapprochement
+
+- Lorsque la banque signale de nouvelles transactions, OpenCoop les traite.
+- OpenCoop rapproche uniquement les paiements entrants. Les paiements sortants sont ignorés.
+- Pour un achat de parts, le montant doit correspondre au centime près au montant restant dû.
+- Avec **Enregistrer automatiquement les paiements correspondants** activé (par défaut), OpenCoop enregistre un paiement correspondant sans vous le demander. Si l'option est désactivée, une ligne bancaire qui nécessite un nouveau paiement reste non rapprochée jusqu'à ce que vous la rapprochiez vous-même sur la page **Import bancaire**.
+
+### Maintenir la connexion active
+
+Une autorisation bancaire expire après un certain temps. OpenCoop vérifie la connexion chaque jour et envoie un e-mail aux administrateurs lorsqu'elle expire dans les 7 jours. Une fois l'autorisation expirée, la carte **Connexion bancaire** affiche un bouton **Ré-autoriser**. Vous pouvez aussi y cliquer sur **Déconnecter le compte bancaire**.
+
+## Import CSV
+
+Allez dans **Import bancaire** :
+
+1. **Sélectionner la banque** — Belfius, KBC, BNP Paribas Fortis, ING ou Generic CSV.
+2. **Téléverser un CSV** — Téléversez l'export de relevé de votre banque.
+
+OpenCoop lit chaque transaction, rapproche les paiements entrants par code OGM et liste les lignes qu'il n'a pas pu rapprocher. **Rapprocher automatiquement à nouveau** relance le rapprochement, par exemple après l'ajout d'un achat manquant.
+
+## Rapprochement manuel
+
+Sur la page **Import bancaire**, ouvrez une ligne non rapprochée et cliquez sur **Rapprocher** pour la relier vous-même à un achat, par exemple lorsqu'un actionnaire a oublié le code OGM. Cliquez sur **Ignorer** pour les lignes qui ne sont pas des paiements de parts.
+
+## Qui peut le faire
+
+- Connecter Ponto et modifier ses options nécessite la permission **Gérer les paramètres**.
+- La page **Import bancaire** nécessite la permission **Gérer les transactions**.

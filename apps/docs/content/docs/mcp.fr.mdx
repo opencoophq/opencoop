@@ -1,0 +1,76 @@
+---
+title: Assistants IA (MCP)
+description: Connectez Claude ou un autre client MCP à votre coopérative avec une clé API personnelle.
+---
+
+OpenCoop dispose d'un serveur MCP (Model Context Protocol). Grâce à lui, un assistant IA comme Claude peut lire les données de votre coopérative et, si vous l'y autorisez, effectuer des modifications pour vous. L'assistant travaille avec vos propres permissions. Il ne peut pas voir ni faire plus que vous dans le tableau de bord.
+
+## URL du serveur
+
+```
+https://mcp.opencoop.be/mcp
+```
+
+Le serveur utilise le transport MCP Streamable HTTP. Chaque requête nécessite une clé API.
+
+## Créer une clé API
+
+1. Allez dans **Paramètres** dans la barre latérale d'administration.
+2. Dans la carte **Clés API IA**, cliquez sur **Créer une clé API**.
+3. Donnez un nom à la clé, par exemple `Claude Code - laptop`.
+4. Choisissez le **Niveau d'accès** :
+   - **Lecture seule** (par défaut) — L'assistant peut lire les données, mais pas les modifier.
+   - **Lecture et écriture** — L'assistant peut aussi modifier les données, avec vos permissions.
+5. Copiez la clé. Elle commence par `oc_`. OpenCoop ne l'affiche qu'une seule fois.
+
+Chaque clé vous appartient et est liée à une seule coopérative. Si vous gérez plusieurs coopératives, créez une clé dans chacune.
+
+## Connecter votre client
+
+Après la création d'une clé, la carte affiche un extrait **Configuration MCP Claude**. Cliquez sur **Copier la config Claude** et collez-le dans la configuration MCP de votre client. Il ressemble à ceci :
+
+```json
+{
+  "mcpServers": {
+    "opencoop": {
+      "type": "http",
+      "url": "https://mcp.opencoop.be/mcp",
+      "headers": {
+        "Authorization": "Bearer oc_..."
+      }
+    }
+  }
+}
+```
+
+Les autres clients MCP ont besoin des deux mêmes éléments : l'URL du serveur et l'en-tête `Authorization: Bearer <your key>`.
+
+Traitez la clé comme un mot de passe. Ne la partagez pas et ne la placez pas dans un dépôt public.
+
+## Ce que l'assistant peut faire
+
+Les outils suivent les mêmes domaines que le tableau de bord :
+
+- **Coopérative** — Informations et statistiques de la coopérative, classes de parts, projets, paramètres
+- **Actionnaires** — Rechercher, consulter, créer et modifier des actionnaires ; ménages
+- **Transactions** — Inscriptions, approbations, achats et ventes, paiements, transferts de parts
+- **Banque** — Imports bancaires, lignes bancaires non rapprochées, rapprochement manuel
+- **Dividendes** — Périodes de dividendes, calculs, exports
+- **Rapports et analyses** — État du capital, registre des actionnaires, croissance, aperçu annuel, certificats
+- **Messages** — Rédiger, planifier et envoyer des messages ; conversations
+- **Assemblées générales** — Assemblées, ordre du jour, procurations, convocations, présences, votes, procès-verbaux
+- **Bénévoles** — Uniquement si les bénévoles sont activés pour votre coopérative. Nécessite la permission **Voir et contacter les bénévoles**.
+- **Cartes de recharge** — Liste en lecture seule. Utile uniquement si les cartes de recharge sont activées.
+- **Feedback** — Signaler un bug ou une fonctionnalité manquante à l'équipe OpenCoop.
+
+## Permissions et limites
+
+- Chaque appel d'outil vérifie vos permissions actuelles dans la coopérative. Si votre rôle change, la clé suit immédiatement.
+- Sans la permission **Voir les informations personnelles**, les noms et adresses e-mail sont masqués, comme dans le tableau de bord.
+- Les outils qui modifient des données nécessitent une clé **Lecture et écriture**. Une clé en lecture seule reçoit une erreur.
+- Si votre coopérative est en lecture seule parce que son abonnement a pris fin, les outils d'écriture sont refusés. Voir [Abonnements et facturation](/fr/docs/billing).
+- Certaines actions sont irréversibles, comme un transfert de parts. Vérifiez ce que l'assistant propose avant de confirmer.
+
+## Révoquer une clé
+
+Dans la carte **Clés API IA**, cliquez sur **Révoquer** à côté de la clé. Les outils qui l'utilisent cessent immédiatement de fonctionner. Vous pouvez révoquer vos propres clés.

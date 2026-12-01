@@ -55,15 +55,13 @@ Als uw coöperatie **Goedkeuring vereist** heeft ingeschakeld (in Instellingen),
 
 ### Betalingsopvolging
 
-Elke aankooptransactie krijgt een unieke OGM-code (+++XXX/XXXX/XXXXX+++). Wanneer u bankafschriften importeert, koppelt OpenCoop betalingen automatisch aan transacties via deze codes.
+Elke aankooptransactie krijgt een unieke OGM-code (+++XXX/XXXX/XXXXX+++). OpenCoop gebruikt die code om de inkomende bankbetaling aan de transactie te koppelen. U kunt betalingen op drie manieren koppelen:
 
-### Bankimport
+- **Ponto-bankverbinding** — Betalingen komen binnen en worden automatisch gekoppeld. Een systeembeheerder moet Ponto eerst inschakelen voor uw coöperatie.
+- **CSV-import** — Upload een afschrift van uw bank op de pagina **Bank import**.
+- **Handmatig** — U koppelt zelf een bankregel aan een transactie.
 
-Ga naar **Bankimport** om CSV-bestanden van uw bank te uploaden. OpenCoop zal:
-
-1. Alle inkomende transacties verwerken
-2. Ze koppelen aan lopende betalingen via OGM-codes
-3. Niet-gekoppelde transacties tonen voor handmatige beoordeling
+Meer details vindt u in [Bankbetalingen](/nl/docs/bank-payments).
 
 ## Dividenden
 
@@ -72,6 +70,10 @@ Navigeer naar **Dividenden** om dividenduitkeringen te beheren:
 1. **Dividendronde aanmaken** — Stel het boekjaar en het dividendpercentage in
 2. **Berekenen** — OpenCoop berekent het dividend van elke aandeelhouder, inclusief Belgische roerende voorheffing (30%)
 3. **Goedkeuren en uitkeren** — Genereer dividendoverzichten en belastingdocumenten
+
+## Documenten
+
+Wanneer een betaling volledig is, ontvangt de aandeelhouder een betalingsbevestiging per e-mail met het aandelencertificaat als PDF in bijlage. Aandeelhouders kunnen ook op elk moment een nieuw certificaat aanmaken: op hun pagina **Documenten** klikken ze op **Certificaat genereren**. Het certificaat gebruikt de naam en de handtekening van de ondertekenaar die u instelt in **Instellingen**.
 
 ## Rapporten
 
@@ -90,3 +92,32 @@ In **Instellingen** kunt u beheren:
 - **Huisstijl** — Logo, primaire kleur, aangepaste e-mailsjablonen
 - **E-mail** — SMTP-configuratie en meldingsvoorkeuren
 - **Bankrekening** — IBAN en BIC voor betalingsopvolging
+- **AI API-sleutels** — Maak persoonlijke API-sleutels aan voor AI-assistenten. Zie [AI-assistenten (MCP)](/nl/docs/mcp).
+
+Uw abonnement beheert u op een aparte pagina **Facturatie**. Zie [Abonnementen en facturatie](/nl/docs/billing).
+
+## Team en rollen
+
+Op de pagina **Team** nodigt u andere beheerders uit en geeft u hen een of meer rollen. Elke coöperatie start met vijf standaardrollen: Admin, Viewer, Meeting Admin, GDPR Viewer en GDPR Admin. Onder **Team → Rollen** maakt u eigen rollen aan, en u kunt voor één beheerder afzonderlijke rechten aanpassen. Sommige rechten, zoals vrijwilligers of laadpassen bekijken, zitten in geen enkele standaardrol. Die moet u zelf toekennen.
+
+## Optionele functies
+
+Deze functies staan voor elke coöperatie uit tot ze worden ingeschakeld. Coöperaties die ze niet gebruiken, merken geen verschil.
+
+### Vrijwilligers
+
+Schakel dit in via **Instellingen → Vrijwilligers** met **Vrijwilligersregistratie inschakelen**. U kiest de interesses die mensen kunnen aanduiden (bijvoorbeeld flyers, workshops of raad van bestuur).
+
+- **Leden** zien een kaart **Ik wil helpen** op hun dashboard. Hun aanmelding is meteen actief.
+- **Iedereen anders**, lid of niet, kan zich aanmelden op de openbare pagina `https://opencoop.be/{locale}/{your-coop-slug}/vrijwilligers`. Zij moeten eerst hun e-mailadres bevestigen. Een aanmelding die niet binnen 30 dagen is bevestigd, wordt verwijderd.
+- Elke vrijwilliger ontvangt een welkomstmail met een link om zich af te melden.
+
+Beheerders zien de aanmeldingen op de pagina **Vrijwilligers**: naam, gemeente, postcode en interesses. Van daaruit kunnen ze een CSV-bestand exporteren of een groep mailen. De lijst toont alleen mensen die zich als vrijwilliger hebben aangemeld. Het aandelenregister staat er nooit in. Om deze pagina te zien, heeft een beheerder het recht **Vrijwilligers bekijken en contacteren** nodig. Geen enkele standaardrol heeft dat recht, dus ken het toe onder **Team → Rollen**.
+
+### Laadpassen
+
+Schakel dit in via **Instellingen → Laadpassen**. U stelt de kostprijs van een pas en de vervangingskost in, allebei inclusief btw. Aandeelhouders zien dan een pagina **Laadpassen**, en beheerders beheren de passen op de beheerpagina **Laadpassen**. Kosten voor laadpassen krijgen een OGM-code en worden gekoppeld zoals aandelenaankopen.
+
+### Formeel aandelenregister
+
+**Instellingen → Formeel aandelenregister** voegt de pagina **Aandelenregister** toe: het register op een gekozen datum en ondertekende PDF-uittreksels per lid of voor het volledige register. Een operator van OpenCoop moet uw register eerst voorbereiden voordat u dit kunt inschakelen. Neem contact op met OpenCoop als u dit wilt gebruiken.
