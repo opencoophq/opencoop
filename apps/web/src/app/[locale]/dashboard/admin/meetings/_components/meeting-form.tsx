@@ -18,53 +18,21 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-
-// DD/MM/YYYY
-const DATE_RE = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/;
-// HH:MM (24h)
-const TIME_RE = /^(\d{1,2}):(\d{2})$/;
-
-function parseDateTime(dateStr: string, timeStr: string): Date | null {
-  const dMatch = dateStr.trim().match(DATE_RE);
-  const tMatch = timeStr.trim().match(TIME_RE);
-  if (!dMatch || !tMatch) return null;
-  const [, dd, mm, yyyy] = dMatch;
-  const [, hh, min] = tMatch;
-  const day = Number(dd),
-    month = Number(mm),
-    year = Number(yyyy),
-    hour = Number(hh),
-    minute = Number(min);
-  if (month < 1 || month > 12 || day < 1 || day > 31) return null;
-  if (hour > 23 || minute > 59) return null;
-  const dt = new Date(year, month - 1, day, hour, minute, 0);
-  if (Number.isNaN(dt.getTime())) return null;
-  // Round-trip sanity: reject e.g. 31/02/2026 which overflows into March
-  if (dt.getFullYear() !== year || dt.getMonth() !== month - 1 || dt.getDate() !== day) {
-    return null;
-  }
-  return dt;
-}
-
-function formatDateParts(iso: string | undefined): { dateStr: string; timeStr: string } {
-  if (!iso) return { dateStr: '', timeStr: '' };
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return { dateStr: '', timeStr: '' };
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return {
-    dateStr: `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`,
-    timeStr: `${pad(d.getHours())}:${pad(d.getMinutes())}`,
-  };
-}
+import {
+  DATE_RE,
+  DEFAULT_MEETING_TIME,
+  TIME_RE,
+  buildTimeOptions,
+  formatDateParts,
+  parseDateTime,
+} from '@/lib/meeting-time';
 
 function parseReminderDays(input: string): number[] {
   const parts = input
     .split(/[,\s]+/)
     .map((s) => s.trim())
     .filter(Boolean);
-  const nums = parts
-    .map((p) => Number(p))
-    .filter((n) => Number.isInteger(n) && n >= 0 && n <= 365);
+  const nums = parts.map((p) => Number(p)).filter((n) => Number.isInteger(n) && n >= 0 && n <= 365);
   return [...new Set(nums)].sort((a, b) => b - a);
 }
 
@@ -73,7 +41,11 @@ const meetingFormSchema = z.object({
   title: z.string().min(1),
   dateStr: z.string().regex(DATE_RE),
   timeStr: z.string().regex(TIME_RE),
-  durationMinutes: z.coerce.number().int().min(1).max(24 * 60),
+  durationMinutes: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(24 * 60),
   location: z.string().optional(),
   format: z.enum(['PHYSICAL', 'HYBRID', 'DIGITAL']),
   votingWeight: z.enum(['PER_SHAREHOLDER', 'PER_SHARE']),
@@ -129,6 +101,9 @@ export function MeetingForm({
   const [error, setError] = useState<string | null>(null);
 
   const { dateStr, timeStr } = formatDateParts(initialValues?.scheduledAt);
+  // A new meeting starts at 19:00; an off-grid saved time stays selectable.
+  const initialTime = timeStr || DEFAULT_MEETING_TIME;
+  const timeOptions = buildTimeOptions(initialTime);
 
   const form = useForm<z.input<typeof meetingFormSchema>, unknown, MeetingFormValues>({
     resolver: zodResolver(meetingFormSchema),
@@ -136,7 +111,7 @@ export function MeetingForm({
       type: initialValues?.type ?? 'ANNUAL',
       title: initialValues?.title ?? '',
       dateStr,
-      timeStr,
+      timeStr: initialTime,
       durationMinutes: initialValues?.durationMinutes ?? 120,
       location: initialValues?.location ?? '',
       format: initialValues?.format ?? 'PHYSICAL',
@@ -236,14 +211,9 @@ export function MeetingForm({
 
           <div className="space-y-2">
             <Label>{t('meetings.new.titleLabel')}</Label>
-            <Input
-              {...form.register('title')}
-              placeholder={t('meetings.new.titlePlaceholder')}
-            />
+            <Input {...form.register('title')} placeholder={t('meetings.new.titlePlaceholder')} />
             {form.formState.errors.title && (
-              <p className="text-sm text-destructive">
-                {form.formState.errors.title.message}
-              </p>
+              <p className="text-sm text-destructive">{form.formState.errors.title.message}</p>
             )}
           </div>
 
@@ -252,28 +222,45 @@ export function MeetingForm({
               <Label>{t('meetings.new.dateInputLabel')}</Label>
               <Input {...form.register('dateStr')} placeholder="09/05/2026" />
               {form.formState.errors.dateStr && (
-                <p className="text-sm text-destructive">
-                  {form.formState.errors.dateStr.message}
-                </p>
+                <p className="text-sm text-destructive">{form.formState.errors.dateStr.message}</p>
               )}
             </div>
             <div className="space-y-2">
-              <Label>{t('meetings.new.timeInputLabel')}</Label>
-              <Input {...form.register('timeStr')} placeholder="10:00" />
+              <Label htmlFor="meeting-time">{t('meetings.new.timeInputLabel')}</Label>
+              <Controller
+                control={form.control}
+                name="timeStr"
+                render={({ field }) => (
+                  <Select value={field.value} onValueChange={field.onChange}>
+                    <SelectTrigger
+                      id="meeting-time"
+                      ref={field.ref}
+                      onBlur={field.onBlur}
+                      className="h-11 text-base tabular-nums md:h-10 md:text-sm"
+                    >
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent className="max-h-72">
+                      {timeOptions.map((time) => (
+                        <SelectItem
+                          key={time}
+                          value={time}
+                          className="min-h-11 text-base tabular-nums md:min-h-0 md:text-sm"
+                        >
+                          {time}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+              />
               {form.formState.errors.timeStr && (
-                <p className="text-sm text-destructive">
-                  {form.formState.errors.timeStr.message}
-                </p>
+                <p className="text-sm text-destructive">{form.formState.errors.timeStr.message}</p>
               )}
             </div>
             <div className="space-y-2">
               <Label>{t('meetings.new.durationLabel')}</Label>
-              <Input
-                type="number"
-                min={15}
-                step={15}
-                {...form.register('durationMinutes')}
-              />
+              <Input type="number" min={15} step={15} {...form.register('durationMinutes')} />
             </div>
           </div>
 
@@ -310,12 +297,7 @@ export function MeetingForm({
             </div>
             <div className="space-y-2">
               <Label>{t('meetings.new.maxProxiesLabel')}</Label>
-              <Input
-                type="number"
-                min={0}
-                max={50}
-                {...form.register('maxProxiesPerPerson')}
-              />
+              <Input type="number" min={0} max={50} {...form.register('maxProxiesPerPerson')} />
             </div>
           </div>
 
