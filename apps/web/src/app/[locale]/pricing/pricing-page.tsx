@@ -2,6 +2,7 @@
 
 import { useTranslations, useLocale } from 'next-intl';
 import { Link } from '@/i18n/routing';
+import { PLAN_PRICES } from '@/lib/plan-pricing';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
@@ -223,14 +224,14 @@ export function PricingPage({ isWaitlistMode }: { isWaitlistMode: boolean }) {
                 <div className="flex flex-wrap items-baseline gap-x-1">
                   <span className="text-5xl font-extrabold tracking-tight tabular-nums">
                     &euro;
-                    {yearly ? t('essentials.priceYearlyPerMonth') : t('essentials.priceMonthly')}
+                    {yearly ? PLAN_PRICES.ESSENTIALS.yearlyPerMonth : PLAN_PRICES.ESSENTIALS.monthly}
                   </span>
                   <span className="text-muted-foreground text-lg">{t('billing.perMonth')}</span>
                   <span className="text-muted-foreground text-sm">{tCommon('exclVat')}</span>
                 </div>
                 <p className="text-sm text-muted-foreground mt-1 tabular-nums">
                   {yearly
-                    ? `${t('billing.billedYearlyAt', { total: t('essentials.priceYearly') })} (${tCommon('exclVat')})`
+                    ? `${t('billing.billedYearlyAt', { total: PLAN_PRICES.ESSENTIALS.yearly })} (${tCommon('exclVat')})`
                     : t('billing.billedMonthly')}
                 </p>
                 <p className="text-sm text-primary font-medium mt-1">{t('billing.freeTrial')}</p>
@@ -285,15 +286,15 @@ export function PricingPage({ isWaitlistMode }: { isWaitlistMode: boolean }) {
                   <span className="text-5xl font-extrabold tracking-tight tabular-nums">
                     &euro;
                     {yearly
-                      ? t('professional.priceYearlyPerMonth')
-                      : t('professional.priceMonthly')}
+                      ? PLAN_PRICES.PROFESSIONAL.yearlyPerMonth
+                      : PLAN_PRICES.PROFESSIONAL.monthly}
                   </span>
                   <span className="text-muted-foreground text-lg">{t('billing.perMonth')}</span>
                   <span className="text-muted-foreground text-sm">{tCommon('exclVat')}</span>
                 </div>
                 <p className="text-sm text-muted-foreground mt-1 tabular-nums">
                   {yearly
-                    ? `${t('billing.billedYearlyAt', { total: t('professional.priceYearly') })} (${tCommon('exclVat')})`
+                    ? `${t('billing.billedYearlyAt', { total: PLAN_PRICES.PROFESSIONAL.yearly })} (${tCommon('exclVat')})`
                     : t('billing.billedMonthly')}
                 </p>
                 <p className="text-sm text-primary font-medium mt-1">{t('billing.freeTrial')}</p>

@@ -255,6 +255,39 @@ Risk:
   `mcp-feedback` label. A fine-grained PAT with Issues: Read and write meets this when its owner
   is an `opencoophq` member with write access to the repository.
 
+## Newsletter signup (Brevo, Armlab account)
+
+The newsletter form in the site footer and under each guide posts to `POST /newsletter/subscriptions`.
+The API calls only Brevo's double opt-in endpoint (`POST /v3/contacts/doubleOptinConfirmation`).
+Brevo sends the confirmation mail and adds the contact to the list only after the click. The API
+never creates a contact directly, so a direct API call cannot skip the confirmation.
+
+Use the **Armlab** Brevo account. Never the Bronsgroen account, never a coop's `brevoApiKey`, and
+not `BREVO_API_KEY` (transactional mail). Without `NEWSLETTER_BREVO_API_KEY` the endpoint returns
+`503 {"status":"disabled"}` and calls nothing.
+
+| Variable | Value |
+| --- | --- |
+| `NEWSLETTER_BREVO_API_KEY` | Armlab Brevo API key. Server only. |
+| `NEWSLETTER_BREVO_LIST_ID` | Prod: `8` ("OpenCoop - Nieuwsbrief", also the default). Acc: a **test list** id. |
+| `NEWSLETTER_BREVO_DOI_TEMPLATE_ID_NL` / `_EN` / `_FR` / `_DE` | Brevo double opt-in template per language, with the confirmation text from the newsletter copy, sender `OpenCoop <nieuws@opencoop.be>`, Reply-To `support@opencoop.be`. |
+| `FRONTEND_URL` | Already set. The confirmation link returns to `<FRONTEND_URL>/<locale>/nieuwsbrief/bevestigd`. |
+
+Guard: list `8` works only when `FRONTEND_URL` is `https://opencoop.be`. On acc, or anywhere else,
+list 8 disables the signup, so acc tests cannot reach the production list.
+
+Brevo setup (Olaf or Wouter, not the code):
+
+1. Contact attributes `LANGUAGE` and `SOURCE` (text). `FIRSTNAME` is the standard attribute.
+2. Four DOI templates (NL/EN/FR/DE) with the `{{ doubleoptin }}` link, sender and Reply-To above.
+3. A test list for acc.
+
+Set the variables in `~/opencoop/acc/.env` and `~/opencoop/prod/.env` on fsn1, then recreate the API
+only: `docker compose up -d --force-recreate api`. Never `docker compose down`.
+
+Attributes sent: email, `FIRSTNAME` (when given), `LANGUAGE` (page language), `SOURCE`
+(`website-gids` or `website-footer`). Logs hold HTTP status codes only.
+
 ---
 
 ## Quick reference

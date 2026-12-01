@@ -12,12 +12,17 @@ import { computeIsReadOnly } from '../auth/compute-readonly';
 import { nextLapsedAt } from './signup-grace';
 import { STRIPE_CLIENT } from './stripe.provider';
 
-const PRICE_MAP: Record<string, string | undefined> = {
-  ESSENTIALS_MONTHLY: process.env.STRIPE_ESSENTIALS_MONTHLY_PRICE_ID,
-  ESSENTIALS_YEARLY: process.env.STRIPE_ESSENTIALS_YEARLY_PRICE_ID,
-  PROFESSIONAL_MONTHLY: process.env.STRIPE_PROFESSIONAL_MONTHLY_PRICE_ID,
-  PROFESSIONAL_YEARLY: process.env.STRIPE_PROFESSIONAL_YEARLY_PRICE_ID,
-};
+/** Stripe price ID for a plan and period, read from the environment at call time. */
+function priceIdFor(key: string): string | undefined {
+  const envByKey: Record<string, string> = {
+    ESSENTIALS_MONTHLY: 'STRIPE_ESSENTIALS_MONTHLY_PRICE_ID',
+    ESSENTIALS_YEARLY: 'STRIPE_ESSENTIALS_YEARLY_PRICE_ID',
+    PROFESSIONAL_MONTHLY: 'STRIPE_PROFESSIONAL_MONTHLY_PRICE_ID',
+    PROFESSIONAL_YEARLY: 'STRIPE_PROFESSIONAL_YEARLY_PRICE_ID',
+  };
+  const envName = envByKey[key];
+  return envName ? process.env[envName] || undefined : undefined;
+}
 
 /** Extract subscription ID from an invoice's parent (Stripe clover API). */
 function getSubscriptionIdFromInvoice(invoice: Stripe.Invoice): string | null {
@@ -91,9 +96,16 @@ export class BillingService {
     if (!coop) throw new NotFoundException('Cooperative not found');
 
     const priceKey = `${plan}_${billingPeriod}`;
-    const priceId = PRICE_MAP[priceKey];
+    const priceId = priceIdFor(priceKey);
     if (!priceId) {
       throw new BadRequestException(`Price not configured for ${priceKey}`);
+    }
+
+    // Prices are VAT-exclusive. Without the 21% BTW rate the checkout would
+    // charge the net amount, so refuse before any Stripe call.
+    const taxRateId = process.env.STRIPE_TAX_RATE_ID?.trim();
+    if (!taxRateId) {
+      throw new BadRequestException('VAT tax rate not configured (STRIPE_TAX_RATE_ID)');
     }
 
     // Get or create Stripe customer
@@ -126,12 +138,13 @@ export class BillingService {
     const session = await this.requireStripe().checkout.sessions.create({
       customer: stripeCustomerId,
       mode: 'subscription',
-      line_items: [{ price: priceId, quantity: 1 }],
+      line_items: [{ price: priceId, quantity: 1, tax_rates: [taxRateId] }],
       success_url: `${frontendUrl}/dashboard/admin/billing?success=true`,
       cancel_url: `${frontendUrl}/dashboard/admin/billing?canceled=true`,
       metadata: { coopId, plan, billingPeriod },
       subscription_data: {
         metadata: { coopId, plan, billingPeriod },
+        default_tax_rates: [taxRateId],
       },
     });
 

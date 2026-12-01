@@ -1,3 +1,4 @@
+import { BadRequestException } from '@nestjs/common';
 import { BillingService } from './billing.service';
 
 function subscriptionEvent(status: string) {
@@ -132,4 +133,92 @@ describe('BillingService Stripe subscription state', () => {
       data: expect.objectContaining({ status: expected }),
     });
   });
+});
+
+describe('BillingService.createCheckoutSession VAT', () => {
+  const ENV_KEYS = [
+    'STRIPE_TAX_RATE_ID',
+    'STRIPE_ESSENTIALS_YEARLY_PRICE_ID',
+    'STRIPE_PROFESSIONAL_MONTHLY_PRICE_ID',
+  ] as const;
+  const savedEnv: Record<string, string | undefined> = {};
+
+  const prisma = {
+    coop: { findUnique: jest.fn() },
+    subscription: { upsert: jest.fn() },
+  };
+  const stripe = {
+    customers: { create: jest.fn() },
+    checkout: { sessions: { create: jest.fn() } },
+  };
+  const service = new BillingService(prisma as any, stripe as any);
+
+  beforeAll(() => {
+    for (const key of ENV_KEYS) savedEnv[key] = process.env[key];
+  });
+
+  afterAll(() => {
+    for (const key of ENV_KEYS) {
+      if (savedEnv[key] === undefined) delete process.env[key];
+      else process.env[key] = savedEnv[key];
+    }
+  });
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    process.env.STRIPE_TAX_RATE_ID = 'txr_test_btw21';
+    process.env.STRIPE_ESSENTIALS_YEARLY_PRICE_ID = 'price_ess_yearly';
+    process.env.STRIPE_PROFESSIONAL_MONTHLY_PRICE_ID = 'price_pro_monthly';
+    prisma.coop.findUnique.mockResolvedValue({
+      id: 'coop_1',
+      name: 'Coop',
+      subscription: { stripeCustomerId: 'cus_1' },
+    });
+    stripe.checkout.sessions.create.mockResolvedValue({ url: 'https://checkout.test/s' });
+  });
+
+  it('puts the configured tax rate on the line item and on the subscription', async () => {
+    await expect(service.createCheckoutSession('coop_1', 'ESSENTIALS', 'YEARLY')).resolves.toEqual({
+      url: 'https://checkout.test/s',
+    });
+
+    expect(stripe.checkout.sessions.create).toHaveBeenCalledTimes(1);
+    const payload = stripe.checkout.sessions.create.mock.calls[0][0];
+    expect(payload.line_items).toEqual([
+      { price: 'price_ess_yearly', quantity: 1, tax_rates: ['txr_test_btw21'] },
+    ]);
+    expect(payload.subscription_data.default_tax_rates).toEqual(['txr_test_btw21']);
+    expect(payload.automatic_tax).toBeUndefined();
+  });
+
+  it('uses whichever tax rate is configured', async () => {
+    process.env.STRIPE_TAX_RATE_ID = 'txr_other';
+
+    await service.createCheckoutSession('coop_1', 'PROFESSIONAL', 'MONTHLY');
+
+    const payload = stripe.checkout.sessions.create.mock.calls[0][0];
+    expect(payload.line_items[0]).toEqual({
+      price: 'price_pro_monthly',
+      quantity: 1,
+      tax_rates: ['txr_other'],
+    });
+    expect(payload.subscription_data.default_tax_rates).toEqual(['txr_other']);
+  });
+
+  it.each([undefined, '', '   '])(
+    'refuses checkout without calling Stripe when STRIPE_TAX_RATE_ID is %p',
+    async (value) => {
+      if (value === undefined) delete process.env.STRIPE_TAX_RATE_ID;
+      else process.env.STRIPE_TAX_RATE_ID = value;
+      prisma.coop.findUnique.mockResolvedValue({ id: 'coop_1', name: 'Coop', subscription: null });
+
+      await expect(
+        service.createCheckoutSession('coop_1', 'ESSENTIALS', 'YEARLY'),
+      ).rejects.toBeInstanceOf(BadRequestException);
+
+      expect(stripe.customers.create).not.toHaveBeenCalled();
+      expect(stripe.checkout.sessions.create).not.toHaveBeenCalled();
+      expect(prisma.subscription.upsert).not.toHaveBeenCalled();
+    },
+  );
 });

@@ -26,6 +26,7 @@ import { SystemModule } from './modules/system/system.module';
 import { FeatureRequestsModule } from './modules/feature-requests/feature-requests.module';
 import { UploadsModule } from './modules/uploads/uploads.module';
 import { MigrationRequestsModule } from './modules/migration-requests/migration-requests.module';
+import { NewsletterModule } from './modules/newsletter/newsletter.module';
 import { BillingModule } from './modules/billing/billing.module';
 import { HealthModule } from './modules/health/health.module';
 import { AuditModule } from './modules/audit/audit.module';
@@ -99,6 +100,7 @@ import { MCP_SERVER_NAME, MCP_SERVER_VERSION } from './modules/mcp/feedback/feed
     FeatureRequestsModule,
     UploadsModule,
     MigrationRequestsModule,
+    NewsletterModule,
     BillingModule,
     HealthModule,
     McpModule.forRoot({
