@@ -2977,25 +2977,25 @@
   "newsletter": {
     "form": {
       "title": "Restez informé",
-      "text": "Inscrivez-vous à la lettre d'information d'OpenCoop. Vous recevrez de temps en temps un e-mail avec des guides et des actualités sur la gestion d'une coopérative. Vous pouvez vous désinscrire à tout moment.",
+      "text": "Inscrivez-vous à la lettre d'information d'OpenCoop. Vous recevrez de temps en temps un e‑mail avec des guides et des actualités sur la gestion d'une coopérative. Vous pouvez vous désinscrire à tout moment.",
       "emailLabel": "Adresse e-mail",
       "firstNameLabel": "Prénom (facultatif)",
       "emailPlaceholder": "vous@adresse.be",
       "firstNamePlaceholder": "Votre prénom",
-      "consent": "Je souhaite recevoir la lettre d'information d'OpenCoop. OpenCoop peut utiliser mon adresse e-mail à cette fin, comme décrit dans la <privacy>politique de confidentialité</privacy>.",
+      "consent": "Je souhaite recevoir la lettre d'information d'OpenCoop. OpenCoop peut utiliser mon adresse e‑mail à cette fin, comme décrit dans la <privacy>politique de confidentialité</privacy>.",
       "submit": "S'inscrire",
-      "errorEmailEmpty": "Veuillez saisir une adresse e-mail.",
-      "errorEmailInvalid": "Cette adresse e-mail ne semble pas correcte.",
+      "errorEmailEmpty": "Veuillez saisir une adresse e‑mail.",
+      "errorEmailInvalid": "Cette adresse e‑mail ne semble pas correcte.",
       "errorConsent": "Veuillez confirmer que vous souhaitez recevoir la lettre d'information.",
-      "errorSend": "Votre inscription n'a pas été envoyée. Veuillez réessayer plus tard."
+      "errorSend": "Votre inscription n'a pas pu être envoyée. Veuillez réessayer plus tard."
     },
     "pending": {
       "title": "Consultez votre boîte de réception",
-      "text": "Merci. Nous vous avons envoyé un e-mail. Cliquez sur le lien dans cet e-mail pour confirmer votre inscription. Le lien n'est valable que pendant une durée limitée. Si vous ne trouvez pas l'e-mail, vérifiez aussi vos courriers indésirables."
+      "text": "Merci. Nous vous avons envoyé un e‑mail. Cliquez sur le lien dans cet e‑mail pour confirmer votre inscription. Le lien n'est valable que pendant une durée limitée. Si vous ne trouvez pas l'e‑mail, vérifiez aussi vos courriers indésirables."
     },
     "confirmed": {
       "title": "Vous êtes inscrit(e)",
-      "text": "Merci, votre inscription est confirmée. Vous recevrez la prochaine lettre d'information d'OpenCoop dans votre boîte de réception. Vous souhaitez déjà lire quelque chose? Découvrez nos <guides>guides</guides>."
+      "text": "Merci, votre inscription est confirmée. Vous recevrez la prochaine lettre d'information d'OpenCoop dans votre boîte de réception. Vous souhaitez déjà lire quelque chose ? Découvrez nos <guides>guides</guides>."
     }
   }
 }

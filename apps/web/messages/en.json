@@ -2990,7 +2990,7 @@
       "errorEmailEmpty": "Please enter an email address.",
       "errorEmailInvalid": "This email address does not look correct.",
       "errorConsent": "Please confirm that you want to receive the newsletter.",
-      "errorSend": "Your subscription was not sent. Please try again later."
+      "errorSend": "Your subscription could not be sent. Please try again later."
     },
     "pending": {
       "title": "Check your inbox",

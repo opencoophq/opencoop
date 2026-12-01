@@ -90,6 +90,10 @@ test.describe('Newsletter signup', () => {
     test('the confirmed page is noindex and uses the approved copy', async ({ page }) => {
       await page.goto('/en/nieuwsbrief/bevestigd');
       await expect(page.getByRole('heading', { level: 1 })).toHaveText('You are subscribed');
+      await expect(page.getByRole('link', { name: 'guides', exact: true })).toHaveAttribute(
+        'href',
+        '/en/blog',
+      );
       await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
     });
   });

@@ -25,9 +25,9 @@ export async function NewsletterStatusPage({
             {step === 'pending'
               ? t('pending.text')
               : t.rich('confirmed.text', {
-                  // The approved copy links "gidsen" to the home page of the locale.
+                  // Links "gidsen" to the guides hub of the locale (/[locale]/blog, added in #306).
                   guides: (chunks) => (
-                    <Link href="/" className="text-foreground underline underline-offset-4">
+                    <Link href="/blog" className="text-foreground underline underline-offset-4">
                       {chunks}
                     </Link>
                   ),

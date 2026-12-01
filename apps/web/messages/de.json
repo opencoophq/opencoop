@@ -2987,7 +2987,7 @@
       "errorEmailEmpty": "Bitte geben Sie eine E-Mail-Adresse ein.",
       "errorEmailInvalid": "Diese E-Mail-Adresse scheint nicht zu stimmen.",
       "errorConsent": "Bitte bestätigen Sie, dass Sie den Newsletter erhalten möchten.",
-      "errorSend": "Ihre Anmeldung wurde nicht gesendet. Bitte versuchen Sie es später erneut."
+      "errorSend": "Ihre Anmeldung konnte nicht gesendet werden. Bitte versuchen Sie es später erneut."
     },
     "pending": {
       "title": "Schauen Sie in Ihr Postfach",
