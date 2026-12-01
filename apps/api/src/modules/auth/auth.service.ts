@@ -17,6 +17,7 @@ import {
   computeTotalPaid,
   computeVestedShares,
   TERMS_VERSION,
+  DPA_VERSION,
   DEFAULT_ROLES,
 } from '@opencoop/shared';
 import { RegisterDto } from './dto/register.dto';
@@ -219,9 +220,12 @@ export class AuthService {
   }
 
   async onboard(onboardingDto: OnboardingDto, ip?: string, userAgent?: string) {
-    if (!onboardingDto.termsAccepted) {
-      throw new BadRequestException('You must accept the terms and conditions');
+    if (onboardingDto.termsAccepted !== true || onboardingDto.dpaAccepted !== true) {
+      throw new BadRequestException(
+        'You must accept the terms and conditions and the data processing agreement',
+      );
     }
+    const acceptedAt = new Date();
 
     const email = onboardingDto.email.toLowerCase();
 
@@ -262,8 +266,10 @@ export class AuthService {
             passwordHash,
             role: 'COOP_ADMIN',
             preferredLanguage: onboardingDto.preferredLanguage || 'nl',
-            termsAcceptedAt: new Date(),
+            termsAcceptedAt: acceptedAt,
             termsVersion: TERMS_VERSION,
+            dpaAcceptedAt: acceptedAt,
+            dpaVersion: DPA_VERSION,
             emailVerifyToken: hashToken(emailVerifyToken),
             emailVerifyExpires: new Date(Date.now() + 24 * 60 * 60 * 1000),
           },
@@ -335,6 +341,9 @@ export class AuthService {
         { field: 'plan', oldValue: null, newValue: result.coop.plan },
         { field: 'adminEmail', oldValue: null, newValue: result.user.email },
         { field: 'source', oldValue: null, newValue: 'self-signup' },
+        { field: 'termsVersion', oldValue: null, newValue: TERMS_VERSION },
+        { field: 'dpaVersion', oldValue: null, newValue: DPA_VERSION },
+        { field: 'acceptedAt', oldValue: null, newValue: acceptedAt.toISOString() },
       ],
       actorId: result.user.id,
       ipAddress: ip,

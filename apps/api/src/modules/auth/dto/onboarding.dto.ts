@@ -53,4 +53,12 @@ export class OnboardingDto {
   @ApiProperty({ example: true, description: 'Must accept platform terms and conditions' })
   @IsBoolean()
   termsAccepted: boolean;
+
+  @ApiProperty({
+    example: true,
+    description:
+      'Must accept the data processing agreement (DPA) and declare authority to bind the cooperative',
+  })
+  @IsBoolean()
+  dpaAccepted: boolean;
 }

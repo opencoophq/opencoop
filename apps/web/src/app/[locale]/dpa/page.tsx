@@ -1,7 +1,9 @@
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { routing } from '@/i18n/routing';
-import { DPA_VERSION } from '@opencoop/shared';
+import { LegalDocument } from '@/components/legal/legal-document';
+import { getLegalMarkdown } from '@/content/legal';
+import { dpaPdfPath, LEGAL_LOCALES, type LegalLocale } from '@opencoop/shared';
 
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));
@@ -40,16 +42,22 @@ export default async function DpaPage({
 }) {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: 'legal' });
+  const pdfLocale: LegalLocale = (LEGAL_LOCALES as readonly string[]).includes(locale)
+    ? (locale as LegalLocale)
+    : 'nl';
 
   return (
-    <div className="container mx-auto max-w-3xl px-4 py-16">
-      <h1 className="text-3xl font-bold mb-2">{t('dpaTitle')}</h1>
-      <p className="text-muted-foreground mb-8">
-        {t('lastUpdated', { date: DPA_VERSION })}
-      </p>
-      <div className="prose dark:prose-invert max-w-none whitespace-pre-line">
-        {t('dpaContent')}
-      </div>
-    </div>
+    <LegalDocument
+      markdown={getLegalMarkdown('dpa', locale)}
+      afterLastUpdated={
+        <a
+          href={dpaPdfPath(pdfLocale)}
+          download
+          className="mb-8 inline-flex min-h-11 items-center rounded-md border border-border px-4 text-sm font-medium hover:bg-muted"
+        >
+          {t('dpaDownloadPdf')}
+        </a>
+      }
+    />
   );
 }
