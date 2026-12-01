@@ -6,7 +6,7 @@ import { Link } from '@/i18n/routing';
 import { MarketingNav } from '@/components/marketing/marketing-nav';
 import { MarketingFooter } from '@/components/marketing/marketing-footer';
 import { FadeIn } from '@/components/marketing/fade-in';
-import { AnimatedGridBg } from '@/components/marketing/animated-grid-bg';
+import { AnimatedGridBg, CtaGlow } from '@/components/marketing/animated-grid-bg';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -292,13 +292,8 @@ export default function MigrationPage() {
       </section>
 
       {/* CTA */}
-      <section className="relative py-24 md:py-32 overflow-hidden">
-        <div className="absolute inset-0 pointer-events-none" aria-hidden>
-          <div
-            className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[400px] rounded-full opacity-10 blur-[120px]"
-            style={{ background: 'hsl(221.2, 83.2%, 53.3%)' }}
-          />
-        </div>
+      <section className="relative py-24 md:py-32">
+        <CtaGlow />
 
         <FadeIn className="relative max-w-3xl mx-auto px-6 text-center">
           <h2 className="text-3xl md:text-4xl font-bold tracking-tight">
