@@ -3,11 +3,14 @@
 import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/routing';
 import { Button } from '@/components/ui/button';
+import Image from 'next/image';
 import { Badge } from '@/components/ui/badge';
 import { MarketingNav } from '@/components/marketing/marketing-nav';
 import { MarketingFooter } from '@/components/marketing/marketing-footer';
 import { FadeIn } from '@/components/marketing/fade-in';
 import { AnimatedGridBg } from '@/components/marketing/animated-grid-bg';
+import { HeroTitle } from '@/components/marketing/hero-title';
+import { BRONSGROEN_SHAREHOLDER_COUNT } from '@/config/marketing';
 import {
   Users,
   Layers,
@@ -18,7 +21,6 @@ import {
   Github,
   ArrowRight,
   ArrowRightLeft,
-  Shield,
   ChevronDown,
   Cloud,
   Server,
@@ -51,65 +53,79 @@ export default function HomePage() {
       <section className="relative pt-32 pb-24 md:pt-44 md:pb-36">
         <AnimatedGridBg />
 
-        <div className="relative max-w-4xl mx-auto px-6 text-center">
+        <div className="relative max-w-4xl mx-auto px-4 sm:px-6 text-center">
           <FadeIn>
-            <Badge
-              variant="secondary"
-              className="mb-6 px-4 py-1.5 text-sm font-medium gap-1.5"
-            >
-              <Shield className="w-3.5 h-3.5" />
-              {t('hero.openSourceBadge')}
-            </Badge>
+            <HeroTitle>{t('hero.title')}</HeroTitle>
           </FadeIn>
 
           <FadeIn delay={80}>
-            <h1 className="text-4xl sm:text-5xl md:text-6xl font-extrabold tracking-tight leading-[1.1] text-balance break-words">
-              {t('hero.title')}
-            </h1>
-          </FadeIn>
-
-          <FadeIn delay={160}>
-            <p className="mt-6 text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto leading-relaxed text-balance">
+            <p className="mt-6 text-lg md:text-xl text-muted-foreground max-w-[62ch] mx-auto leading-normal text-balance">
               {t('hero.subtitle')}
             </p>
           </FadeIn>
 
-          <FadeIn delay={240}>
+          <FadeIn delay={160}>
             <div className="mt-10 flex flex-col sm:flex-row gap-4 justify-center">
               <Link href="/pricing">
                 <Button size="lg" className="w-full sm:w-auto text-base px-8 h-12">
                   {t('hero.cta')}
-                  <ArrowRight className="w-4 h-4 ml-1" />
                 </Button>
               </Link>
-              <a href="#demo">
+              <Link href="/demo">
                 <Button
                   size="lg"
                   variant="outline"
                   className="w-full sm:w-auto text-base px-8 h-12"
                 >
-                  <Play className="w-4 h-4" />
                   {t('hero.demoCta')}
                 </Button>
-              </a>
-              <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer">
-                <Button
-                  size="lg"
-                  variant="outline"
-                  className="w-full sm:w-auto text-base px-8 h-12"
-                >
-                  <Github className="w-4 h-4" />
-                  {t('hero.secondaryCta')}
-                </Button>
-              </a>
+              </Link>
             </div>
+            <p className="mt-6 text-base text-muted-foreground">
+              {t.rich('hero.talk', {
+                link: (chunks) => (
+                  <Link
+                    href="/contact"
+                    className="inline-flex min-h-11 items-center font-medium text-foreground underline underline-offset-4 decoration-primary/40 hover:decoration-primary transition-colors duration-150 ease-out"
+                  >
+                    {chunks}
+                  </Link>
+                ),
+              })}
+            </p>
+            <p className="mt-2 text-sm text-muted-foreground">{t('hero.license')}</p>
           </FadeIn>
         </div>
 
         {/* Scroll indicator */}
-        <div className="absolute bottom-8 left-1/2 -translate-x-1/2 animate-bounce text-muted-foreground/40">
+        <div className="absolute bottom-8 left-1/2 -translate-x-1/2 motion-safe:animate-bounce text-muted-foreground/40">
           <ChevronDown className="w-5 h-5" />
         </div>
+      </section>
+
+      {/* ─── Proof: Bronsgroen ─── */}
+      <section aria-labelledby="proof-title" className="py-16 md:py-20 border-y">
+        <FadeIn className="max-w-3xl mx-auto px-6">
+          <div className="flex flex-col sm:flex-row items-center gap-6 sm:gap-8 text-center sm:text-left">
+            <div className="shrink-0 rounded-xl bg-white p-3 ring-1 ring-border">
+              <Image
+                src="/marketing/logo-bronsgroen.png"
+                alt={t('proof.logoAlt')}
+                width={221}
+                height={275}
+                className="h-24 w-auto"
+              />
+            </div>
+            <div>
+              <h2 id="proof-title" className="text-2xl md:text-3xl font-bold tracking-tight leading-tight">
+                {t('proof.title')}
+              </h2>
+              <p className="mt-3 text-lg text-muted-foreground leading-normal max-w-[62ch]">
+                {t('proof.text', { count: BRONSGROEN_SHAREHOLDER_COUNT })}
+              </p>
+            </div>
+          </div>
+        </FadeIn>
       </section>
 
       {/* ─── Features ─── */}
@@ -119,7 +135,7 @@ export default function HomePage() {
             <h2 className="text-3xl md:text-4xl font-bold tracking-tight">
               {t('features.title')}
             </h2>
-            <p className="mt-4 text-lg text-muted-foreground max-w-2xl mx-auto">
+            <p className="mt-4 text-lg text-muted-foreground max-w-[62ch] mx-auto">
               {t('features.subtitle')}
             </p>
           </FadeIn>
@@ -127,14 +143,14 @@ export default function HomePage() {
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {FEATURES.map(({ key, icon: Icon }, i) => (
               <FadeIn key={key} delay={i * 80}>
-                <div className="group relative rounded-xl border bg-card p-6 hover:shadow-lg hover:border-primary/20 transition-all duration-300">
-                  <div className="mb-4 inline-flex items-center justify-center w-11 h-11 rounded-lg bg-primary/10 text-primary group-hover:bg-primary group-hover:text-primary-foreground transition-colors duration-300">
+                <div className="group relative rounded-xl border bg-card p-6 hover:shadow-lg hover:border-primary/20 transition-[box-shadow,border-color] duration-200 ease-out">
+                  <div className="mb-4 inline-flex items-center justify-center w-11 h-11 rounded-lg bg-primary/10 text-primary group-hover:bg-primary group-hover:text-primary-foreground transition-colors duration-200 ease-out">
                     <Icon className="w-5 h-5" />
                   </div>
                   <h3 className="text-lg font-semibold mb-2">
                     {t(`features.${key}.title`)}
                   </h3>
-                  <p className="text-sm text-muted-foreground leading-relaxed">
+                  <p className="text-sm text-muted-foreground leading-normal">
                     {t(`features.${key}.description`)}
                   </p>
                 </div>
@@ -166,7 +182,7 @@ export default function HomePage() {
                   <h3 className="text-xl font-semibold mb-3">
                     {t(`howItWorks.${step}.title`)}
                   </h3>
-                  <p className="text-muted-foreground text-sm leading-relaxed">
+                  <p className="text-muted-foreground text-sm leading-normal">
                     {t(`howItWorks.${step}.description`)}
                   </p>
                 </div>
@@ -222,7 +238,7 @@ export default function HomePage() {
                   <Cloud className="w-5 h-5" />
                 </div>
                 <h3 className="text-xl font-bold mb-2">{t('openSource.saas.title')}</h3>
-                <p className="text-sm text-muted-foreground mb-6 leading-relaxed">
+                <p className="text-sm text-muted-foreground mb-6 leading-normal">
                   {t('openSource.saas.description')}
                 </p>
                 <ul className="space-y-3 mb-8 flex-1">
@@ -255,7 +271,7 @@ export default function HomePage() {
                   <Server className="w-5 h-5" />
                 </div>
                 <h3 className="text-xl font-bold mb-2">{t('openSource.selfHostedCard.title')}</h3>
-                <p className="text-sm text-muted-foreground mb-6 leading-relaxed">
+                <p className="text-sm text-muted-foreground mb-6 leading-normal">
                   {t('openSource.selfHostedCard.description')}
                 </p>
                 <ul className="space-y-3 mb-8 flex-1">
@@ -301,23 +317,13 @@ export default function HomePage() {
             {t('cta.subtitle')}
           </p>
 
-          <div className="mt-10 flex flex-col sm:flex-row gap-4 justify-center">
+          <div className="mt-10 flex justify-center">
             <Link href="/pricing">
               <Button size="lg" className="w-full sm:w-auto text-base px-8 h-12">
                 {t('cta.primary')}
                 <ArrowRight className="w-4 h-4 ml-1" />
               </Button>
             </Link>
-            <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer">
-              <Button
-                size="lg"
-                variant="outline"
-                className="w-full sm:w-auto text-base px-8 h-12"
-              >
-                <Github className="w-4 h-4" />
-                {t('cta.secondary')}
-              </Button>
-            </a>
           </div>
         </FadeIn>
       </section>

@@ -1,11 +1,11 @@
 {
   "metadata": {
     "home": {
-      "title": "OpenCoop — Anteilseignerverwaltung für Genossenschaften",
-      "description": "Die Open-Source-Plattform, die Genossenschaften bei der Verwaltung von Anteilseignern, Anteilen, Dividenden und Dokumenten unterstützt — alles an einem Ort."
+      "title": "Anteilseignerverwaltung für Genossenschaften",
+      "description": "Die Open-Source-Plattform, mit der Genossenschaften ihre Anteilseigner, Anteile, Dividenden und Dokumente an einem Ort verwalten."
     },
     "pricing": {
-      "title": "Preise",
+      "title": "Preise für Genossenschaften",
       "description": "Einfache, transparente Preise für genossenschaftliche Anteilseignerverwaltung. Starten Sie kostenlos oder wählen Sie einen passenden Plan."
     },
     "demo": {
@@ -13,8 +13,8 @@
       "description": "Entdecken Sie OpenCoop mit einer Live-Demo. Melden Sie sich als Administrator oder Anteilseigner an und erleben Sie Genossenschaftsverwaltung in Aktion."
     },
     "migration": {
-      "title": "Zu OpenCoop migrieren",
-      "description": "Wechseln Sie von Tabellenkalkulationen oder bestehenden Tools zu OpenCoop. Wir übernehmen die Datenmigration — kostenlos."
+      "title": "Migration Ihrer Anteilseignerdaten",
+      "description": "Wechseln Sie von Tabellenkalkulationen oder bestehenden Tools zu OpenCoop. Wir übernehmen die Datenmigration, kostenlos."
     },
     "featureRequest": {
       "title": "Feature anfragen",
@@ -27,6 +27,22 @@
     "chargeCards": {
       "title": "Ladekarte beantragen",
       "description": "Beantragen Sie eine Ladekarte als Mitglied. Noch kein Mitglied? Werden Sie zuerst Anteilseigner dieser Genossenschaft."
+    },
+    "contact": {
+      "title": "Gespräch vereinbaren",
+      "description": "Sprechen Sie 30 Minuten mit dem OpenCoop-Team über Ihr Anteilsregister oder eine Migration."
+    },
+    "blog": {
+      "title": "Leitfäden für Genossenschaften",
+      "description": "Praktische Leitfäden zu Anteilseignerverwaltung, Anteilsregister und Dividenden für Genossenschaften in Belgien."
+    },
+    "onboarding": {
+      "title": "Starten Sie Ihre Genossenschaft",
+      "description": "Erstellen Sie ein OpenCoop-Konto für Ihre Genossenschaft."
+    },
+    "register": {
+      "title": "Konto erstellen",
+      "description": "Erstellen Sie ein OpenCoop-Konto."
     }
   },
   "common": {
@@ -98,7 +114,8 @@
     "savedSuccessfully": "Erfolgreich gespeichert",
     "language": "Sprache",
     "done": "Fertig",
-    "copied": "Kopiert"
+    "copied": "Kopiert",
+    "exclVat": "zzgl. MwSt."
   },
   "auth": {
     "login": "Anmelden",
@@ -1145,8 +1162,8 @@
       "subscribeDescription": "Wählen Sie ein Abonnement, um nach Ihrer Testphase alle Funktionen weiterhin nutzen zu können.",
       "essentialsDescription": "Alles, was Sie zur Verwaltung einer Genossenschaft benötigen.",
       "professionalDescription": "Erweiterte Funktionen für größere Genossenschaften.",
-      "subscribeYearly": "Abonnieren — €{price}/Jahr",
-      "subscribeMonthly": "€{price}/Monat",
+      "subscribeYearly": "Jährlich abonnieren: €{price} pro Jahr",
+      "subscribeMonthly": "€{price} pro Monat",
       "manageBilling": "Abrechnung verwalten",
       "manageBillingDescription": "Zahlungsmethode ändern, Rechnungen anzeigen oder Abonnement kündigen.",
       "openBillingPortal": "Abrechnungsportal öffnen",
@@ -1294,6 +1311,8 @@
   "errors": {
     "generic": "Etwas ist schiefgelaufen",
     "notFound": "Seite nicht gefunden",
+    "notFoundDescription": "Diese Seite existiert nicht oder wurde verschoben.",
+    "backToHome": "Zur Startseite",
     "unauthorized": "Nicht autorisiert",
     "forbidden": "Zugriff verweigert",
     "validation": "Validierungsfehler",
@@ -1309,15 +1328,16 @@
       "pricing": "Preise",
       "demo": "Demo",
       "migration": "Migration",
-      "docs": "Dokumentation"
+      "docs": "Dokumentation",
+      "contact": "Gespräch vereinbaren"
     },
     "hero": {
       "title": "Anteilseignerverwaltung für Genossenschaften",
-      "subtitle": "Die Open-Source-Plattform, die Genossenschaften bei der Verwaltung von Anteilseignern, Anteilen, Dividenden und Dokumenten unterstützt — alles an einem Ort.",
+      "subtitle": "Die Open-Source-Plattform, mit der Genossenschaften ihre Anteilseigner, Anteile, Dividenden und Dokumente an einem Ort verwalten.",
       "cta": "Jetzt starten",
-      "secondaryCta": "Auf GitHub ansehen",
       "demoCta": "Demo ausprobieren",
-      "openSourceBadge": "Open Source — AGPL-3.0"
+      "talk": "Lieber zuerst sprechen? <link>Gespräch vereinbaren</link>",
+      "license": "Open Source unter AGPL-3.0."
     },
     "features": {
       "title": "Alles, was Ihre Genossenschaft braucht",
@@ -1387,9 +1407,8 @@
     },
     "cta": {
       "title": "Bereit, Ihre Genossenschaft zu modernisieren?",
-      "subtitle": "Schließen Sie sich den Genossenschaften an, die OpenCoop bereits zur Verwaltung ihrer Anteilseigner nutzen.",
-      "primary": "Jetzt starten",
-      "secondary": "Quellcode auf GitHub ansehen"
+      "subtitle": "Machen Sie es wie Bronsgroen und verwalten Sie Ihre Anteilseigner an einem Ort.",
+      "primary": "Jetzt starten"
     },
     "demoCta": {
       "title": "Sehen Sie es in Aktion",
@@ -1409,7 +1428,14 @@
     "footer": {
       "copyright": "OpenCoop",
       "license": "Lizenziert unter AGPL-3.0",
-      "language": "Sprache"
+      "language": "Sprache",
+      "contact": "Kontakt",
+      "company": "OpenCoop ist ein Produkt der Armlab BV (BE0899.277.201), Bilzen-Hoeselt."
+    },
+    "proof": {
+      "title": "Im Einsatz bei Bronsgroen",
+      "text": "Bronsgroen, eine Bürgerenergiegenossenschaft, verwaltet {count, number} Anteilseigner mit OpenCoop.",
+      "logoAlt": "Logo von Bronsgroen"
     }
   },
   "demo": {
@@ -2915,5 +2941,61 @@
     "timeFormat": "Geben Sie die Uhrzeit als HH:MM ein",
     "slugFormat": "Verwenden Sie nur Kleinbuchstaben, Zahlen und Bindestriche",
     "invalid": "Dieses Feld ist ungültig"
+  },
+  "contact": {
+    "title": "Gespräch vereinbaren",
+    "intro": "Eine halbe Stunde online, mit einem Menschen. Wir sehen uns Ihr Anteilsregister und Ihre Fragen an und sagen Ihnen ehrlich, ob OpenCoop zu Ihrer Genossenschaft passt.",
+    "form": {
+      "name": "Name",
+      "email": "E-Mail",
+      "organisation": "Genossenschaft oder Organisation",
+      "shareholders": "Anzahl der Anteilseigner (optional)",
+      "topic": "Worüber möchten Sie sprechen?",
+      "topicDemo": "Demo",
+      "topicMigration": "Migration",
+      "topicOther": "Etwas anderes",
+      "message": "Nachricht",
+      "required": "Pflichtfeld",
+      "submit": "Anfrage senden",
+      "success": "Danke. Wir melden uns innerhalb von 2 Werktagen, um einen Termin zu vereinbaren.",
+      "error": "Ihre Anfrage wurde nicht gesendet. Bitte versuchen Sie es erneut oder schreiben Sie an support@opencoop.be."
+    },
+    "company": {
+      "title": "Wer steht hinter OpenCoop?",
+      "text": "OpenCoop ist ein Produkt der Armlab BV, Sint-Hubertusstraat 67, 3730 Bilzen-Hoeselt, Belgien. Unternehmensnummer BE0899.277.201. E-Mail: <email>support@opencoop.be</email>."
+    }
+  },
+  "guides": {
+    "title": "Leitfäden für Genossenschaften",
+    "intro": "Praktische Leitfäden zu Anteilseignerverwaltung, Anteilsregister und Dividenden für Genossenschaften in Belgien.",
+    "empty": "Die ersten Leitfäden erscheinen hier in Kürze.",
+    "home": "Startseite",
+    "readMore": "Zum Leitfaden",
+    "updated": "Aktualisiert am {date}",
+    "back": "Alle Leitfäden"
+  },
+  "newsletter": {
+    "form": {
+      "title": "Bleiben Sie auf dem Laufenden",
+      "text": "Melden Sie sich für den Newsletter von OpenCoop an. Von Zeit zu Zeit erhalten Sie eine E-Mail mit Leitfäden und Neuigkeiten zur Verwaltung einer Genossenschaft. Sie können sich jederzeit abmelden.",
+      "emailLabel": "E-Mail-Adresse",
+      "firstNameLabel": "Vorname (optional)",
+      "emailPlaceholder": "sie@adresse.be",
+      "firstNamePlaceholder": "Ihr Vorname",
+      "consent": "Ich möchte den Newsletter von OpenCoop erhalten. OpenCoop darf meine E-Mail-Adresse dafür verwenden, wie in der <privacy>Datenschutzerklärung</privacy> beschrieben.",
+      "submit": "Anmelden",
+      "errorEmailEmpty": "Bitte geben Sie eine E-Mail-Adresse ein.",
+      "errorEmailInvalid": "Diese E-Mail-Adresse scheint nicht zu stimmen.",
+      "errorConsent": "Bitte bestätigen Sie, dass Sie den Newsletter erhalten möchten.",
+      "errorSend": "Ihre Anmeldung konnte nicht gesendet werden. Bitte versuchen Sie es später erneut."
+    },
+    "pending": {
+      "title": "Schauen Sie in Ihr Postfach",
+      "text": "Danke. Wir haben Ihnen eine E-Mail geschickt. Klicken Sie auf den Link in dieser E-Mail, um Ihre Anmeldung zu bestätigen. Der Link ist nur begrenzte Zeit gültig. Wenn die E-Mail nicht ankommt, prüfen Sie bitte auch den Spam-Ordner."
+    },
+    "confirmed": {
+      "title": "Sie sind angemeldet",
+      "text": "Danke, Ihre Anmeldung ist bestätigt. Sie erhalten den nächsten OpenCoop-Newsletter in Ihrem Postfach. Möchten Sie jetzt schon etwas lesen? Schauen Sie sich unsere <guides>Leitfäden</guides> an."
+    }
   }
 }

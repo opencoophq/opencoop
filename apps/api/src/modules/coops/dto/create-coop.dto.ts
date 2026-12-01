@@ -1,5 +1,6 @@
 import { IsString, IsBoolean, IsOptional, Matches, MaxLength, MinLength } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
+import { IsNotReservedCoopSlug } from '../../../common/decorators/is-not-reserved-coop-slug.decorator';
 
 export class CreateCoopDto {
   @ApiProperty({ example: 'my-coop' })
@@ -7,6 +8,7 @@ export class CreateCoopDto {
   @MinLength(3)
   @MaxLength(50)
   @Matches(/^[a-z0-9-]+$/, { message: 'Slug must be lowercase alphanumeric with dashes' })
+  @IsNotReservedCoopSlug()
   slug: string;
 
   @ApiProperty({ example: 'My Cooperative' })

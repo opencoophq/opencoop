@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { routing } from '@/i18n/routing';
+import { pageMetadata, SITE_NAME, SITE_URL } from '@/lib/seo';
 import HomePage from './home-page';
 
 export function generateStaticParams() {
@@ -8,8 +9,6 @@ export function generateStaticParams() {
 }
 
 export const revalidate = 3600;
-
-const BASE_URL = 'https://opencoop.be';
 
 export async function generateMetadata({
   params,
@@ -19,23 +18,15 @@ export async function generateMetadata({
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: 'metadata' });
 
-  const languages: Record<string, string> = {};
-  for (const loc of routing.locales) {
-    languages[loc] = `${BASE_URL}/${loc}`;
-  }
-
+  // The home page is the only page with canonical /<locale>.
   return {
-    title: t('home.title'),
-    description: t('home.description'),
-    alternates: {
-      canonical: `${BASE_URL}/${locale}`,
-      languages,
-    },
-    openGraph: {
+    ...pageMetadata({
+      locale,
+      path: '',
       title: t('home.title'),
       description: t('home.description'),
-      url: `${BASE_URL}/${locale}`,
-    },
+    }),
+    title: { absolute: `${t('home.title')} | ${SITE_NAME}` },
   };
 }
 
@@ -47,7 +38,7 @@ export default function Page() {
     applicationCategory: 'BusinessApplication',
     operatingSystem: 'Web',
     description: 'Open-source cooperative shareholder management platform',
-    url: BASE_URL,
+    url: SITE_URL,
     offers: {
       '@type': 'Offer',
       price: '0',
@@ -56,7 +47,7 @@ export default function Page() {
     creator: {
       '@type': 'Organization',
       name: 'OpenCoop',
-      url: BASE_URL,
+      url: SITE_URL,
     },
   };
 

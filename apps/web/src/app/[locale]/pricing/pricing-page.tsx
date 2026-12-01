@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { HeroTitle } from '@/components/marketing/hero-title';
 import {
   Dialog,
   DialogContent,
@@ -67,6 +68,7 @@ const FAQ_KEYS = ['q1', 'q2', 'q3', 'q4'] as const;
 
 export function PricingPage({ isWaitlistMode }: { isWaitlistMode: boolean }) {
   const t = useTranslations('pricing');
+  const tCommon = useTranslations('common');
   const locale = useLocale();
   const [yearly, setYearly] = useState(false);
   const [openFaq, setOpenFaq] = useState<string | null>(null);
@@ -124,12 +126,12 @@ export function PricingPage({ isWaitlistMode }: { isWaitlistMode: boolean }) {
             </Badge>
           </FadeIn>
           <FadeIn delay={80}>
-            <h1 className="text-4xl sm:text-5xl md:text-6xl font-extrabold tracking-tight leading-[1.1] text-balance break-words">
+            <HeroTitle>
               {t('hero.title')}
-            </h1>
+            </HeroTitle>
           </FadeIn>
           <FadeIn delay={160}>
-            <p className="mt-6 text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto leading-relaxed text-balance">
+            <p className="mt-6 text-lg md:text-xl text-muted-foreground max-w-[62ch] mx-auto leading-normal text-balance">
               {t('hero.subtitle')}
             </p>
           </FadeIn>
@@ -141,7 +143,7 @@ export function PricingPage({ isWaitlistMode }: { isWaitlistMode: boolean }) {
         <div className="inline-flex items-center gap-3 rounded-full bg-muted p-1">
           <button
             onClick={() => setYearly(false)}
-            className={`px-5 py-2 rounded-full text-sm font-medium transition-all ${
+            className={`px-5 py-2 rounded-full text-sm font-medium transition-[color,background-color,box-shadow] duration-150 ease-out ${
               !yearly
                 ? 'bg-background shadow-sm text-foreground'
                 : 'text-muted-foreground hover:text-foreground'
@@ -151,7 +153,7 @@ export function PricingPage({ isWaitlistMode }: { isWaitlistMode: boolean }) {
           </button>
           <button
             onClick={() => setYearly(true)}
-            className={`px-5 py-2 rounded-full text-sm font-medium transition-all ${
+            className={`px-5 py-2 rounded-full text-sm font-medium transition-[color,background-color,box-shadow] duration-150 ease-out ${
               yearly
                 ? 'bg-background shadow-sm text-foreground'
                 : 'text-muted-foreground hover:text-foreground'
@@ -184,7 +186,7 @@ export function PricingPage({ isWaitlistMode }: { isWaitlistMode: boolean }) {
 
               <div className="mb-8">
                 <div className="flex items-baseline gap-1">
-                  <span className="text-5xl font-extrabold tracking-tight">&euro;0</span>
+                  <span className="text-5xl font-extrabold tracking-tight tabular-nums">&euro;0</span>
                 </div>
                 <p className="text-sm text-muted-foreground mt-1">{t('free.earlyAccessNote')}</p>
               </div>
@@ -216,17 +218,18 @@ export function PricingPage({ isWaitlistMode }: { isWaitlistMode: boolean }) {
               </div>
 
               <div className="mb-8">
-                <div className="flex items-baseline gap-1">
-                  <span className="text-5xl font-extrabold tracking-tight">
+                <div className="flex flex-wrap items-baseline gap-x-1">
+                  <span className="text-5xl font-extrabold tracking-tight tabular-nums">
                     &euro;{yearly ? PLAN_PRICES.ESSENTIALS.yearlyPerMonth : PLAN_PRICES.ESSENTIALS.monthly}
                   </span>
                   <span className="text-muted-foreground text-lg">
                     {t('billing.perMonth')}
                   </span>
+                  <span className="text-muted-foreground text-sm">{tCommon('exclVat')}</span>
                 </div>
-                <p className="text-sm text-muted-foreground mt-1">
+                <p className="text-sm text-muted-foreground mt-1 tabular-nums">
                   {yearly
-                    ? t('billing.billedYearlyAt', { total: PLAN_PRICES.ESSENTIALS.yearly })
+                    ? `${t('billing.billedYearlyAt', { total: PLAN_PRICES.ESSENTIALS.yearly })} (${tCommon('exclVat')})`
                     : t('billing.billedMonthly')}
                 </p>
                 <p className="text-sm text-primary font-medium mt-1">{t('billing.freeTrial')}</p>
@@ -275,17 +278,18 @@ export function PricingPage({ isWaitlistMode }: { isWaitlistMode: boolean }) {
               </div>
 
               <div className="mb-8">
-                <div className="flex items-baseline gap-1">
-                  <span className="text-5xl font-extrabold tracking-tight">
+                <div className="flex flex-wrap items-baseline gap-x-1">
+                  <span className="text-5xl font-extrabold tracking-tight tabular-nums">
                     &euro;{yearly ? PLAN_PRICES.PROFESSIONAL.yearlyPerMonth : PLAN_PRICES.PROFESSIONAL.monthly}
                   </span>
                   <span className="text-muted-foreground text-lg">
                     {t('billing.perMonth')}
                   </span>
+                  <span className="text-muted-foreground text-sm">{tCommon('exclVat')}</span>
                 </div>
-                <p className="text-sm text-muted-foreground mt-1">
+                <p className="text-sm text-muted-foreground mt-1 tabular-nums">
                   {yearly
-                    ? t('billing.billedYearlyAt', { total: PLAN_PRICES.PROFESSIONAL.yearly })
+                    ? `${t('billing.billedYearlyAt', { total: PLAN_PRICES.PROFESSIONAL.yearly })} (${tCommon('exclVat')})`
                     : t('billing.billedMonthly')}
                 </p>
                 <p className="text-sm text-primary font-medium mt-1">{t('billing.freeTrial')}</p>
@@ -332,7 +336,7 @@ export function PricingPage({ isWaitlistMode }: { isWaitlistMode: boolean }) {
             <h2 className="text-2xl md:text-3xl font-bold tracking-tight mb-3">
               {t('selfHosted.title')}
             </h2>
-            <p className="text-muted-foreground max-w-xl mx-auto mb-8 leading-relaxed">
+            <p className="text-muted-foreground max-w-xl mx-auto mb-8 leading-normal">
               {t('selfHosted.description')}
             </p>
             <div className="flex flex-wrap justify-center gap-6 mb-8 text-sm">
@@ -383,19 +387,21 @@ export function PricingPage({ isWaitlistMode }: { isWaitlistMode: boolean }) {
                     />
                   </button>
                   <div
-                    className={`overflow-hidden transition-all duration-200 ${
-                      openFaq === key ? 'max-h-40' : 'max-h-0'
+                    className={`grid transition-[grid-template-rows] duration-200 ease-out ${
+                      openFaq === key ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'
                     }`}
                   >
-                    <p className="px-5 pb-5 text-sm text-muted-foreground leading-relaxed">
-                      {t(
-                        `faq.${key.replace('q', 'a')}` as
-                          | 'faq.a1'
-                          | 'faq.a2'
-                          | 'faq.a3'
-                          | 'faq.a4',
-                      )}
-                    </p>
+                    <div className="overflow-hidden">
+                      <p className="px-5 pb-5 text-sm text-muted-foreground leading-normal">
+                        {t(
+                          `faq.${key.replace('q', 'a')}` as
+                            | 'faq.a1'
+                            | 'faq.a2'
+                            | 'faq.a3'
+                            | 'faq.a4',
+                        )}
+                      </p>
+                    </div>
                   </div>
                 </div>
               </FadeIn>

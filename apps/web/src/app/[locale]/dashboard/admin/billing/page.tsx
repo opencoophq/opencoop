@@ -31,6 +31,7 @@ interface BillingInfo {
 
 export default function BillingPage() {
   const t = useTranslations('admin.billing');
+  const tCommon = useTranslations('common');
   const { locale } = useLocale();
   const { selectedCoop } = useAdmin();
   const searchParams = useSearchParams();
@@ -204,7 +205,7 @@ export default function BillingPage() {
                       onClick={() => handleCheckout('ESSENTIALS', 'YEARLY')}
                     >
                       {checkoutLoading && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-                      {t('subscribeYearly', { price: PLAN_PRICES.ESSENTIALS.yearly })}
+                      {`${t('subscribeYearly', { price: PLAN_PRICES.ESSENTIALS.yearly })} ${tCommon('exclVat')}`}
                     </Button>
                     <Button
                       variant="outline"
@@ -212,7 +213,7 @@ export default function BillingPage() {
                       disabled={checkoutLoading}
                       onClick={() => handleCheckout('ESSENTIALS', 'MONTHLY')}
                     >
-                      {t('subscribeMonthly', { price: PLAN_PRICES.ESSENTIALS.monthly })}
+                      {`${t('subscribeMonthly', { price: PLAN_PRICES.ESSENTIALS.monthly })} ${tCommon('exclVat')}`}
                     </Button>
                   </div>
                 </CardContent>
@@ -228,7 +229,7 @@ export default function BillingPage() {
                       onClick={() => handleCheckout('PROFESSIONAL', 'YEARLY')}
                     >
                       {checkoutLoading && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-                      {t('subscribeYearly', { price: PLAN_PRICES.PROFESSIONAL.yearly })}
+                      {`${t('subscribeYearly', { price: PLAN_PRICES.PROFESSIONAL.yearly })} ${tCommon('exclVat')}`}
                     </Button>
                     <Button
                       variant="outline"
@@ -236,7 +237,7 @@ export default function BillingPage() {
                       disabled={checkoutLoading}
                       onClick={() => handleCheckout('PROFESSIONAL', 'MONTHLY')}
                     >
-                      {t('subscribeMonthly', { price: PLAN_PRICES.PROFESSIONAL.monthly })}
+                      {`${t('subscribeMonthly', { price: PLAN_PRICES.PROFESSIONAL.monthly })} ${tCommon('exclVat')}`}
                     </Button>
                   </div>
                 </CardContent>

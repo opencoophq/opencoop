@@ -1,11 +1,11 @@
 {
   "metadata": {
     "home": {
-      "title": "OpenCoop — Aandeelhoudersbeheer voor coöperaties",
-      "description": "Het open-source platform waarmee coöperaties hun aandeelhouders, aandelen, dividenden en documenten beheren — alles op één plek."
+      "title": "Aandeelhoudersbeheer voor coöperaties",
+      "description": "Het open-source platform waarmee coöperaties hun aandeelhouders, aandelen, dividenden en documenten op één plek beheren."
     },
     "pricing": {
-      "title": "Prijzen",
+      "title": "Prijzen voor coöperaties",
       "description": "Eenvoudige, transparante prijzen voor coöperatief aandeelhoudersbeheer. Start gratis of kies een plan dat bij uw coöperatie past."
     },
     "demo": {
@@ -13,8 +13,8 @@
       "description": "Ontdek OpenCoop met een live demo. Log in als beheerder of aandeelhouder en ervaar coöperatiebeheer in de praktijk."
     },
     "migration": {
-      "title": "Migreer naar OpenCoop",
-      "description": "Stap over van spreadsheets of verouderde tools naar OpenCoop. Wij verzorgen de datamigratie voor uw coöperatie — gratis."
+      "title": "Migratie van uw aandeelhoudersgegevens",
+      "description": "Stap over van spreadsheets of verouderde tools naar OpenCoop. Wij verzorgen de datamigratie voor uw coöperatie, gratis."
     },
     "featureRequest": {
       "title": "Feature aanvragen",
@@ -27,6 +27,22 @@
     "chargeCards": {
       "title": "Laadpas aanvragen",
       "description": "Vraag een laadpas aan als coöperant. Nog geen lid? Word eerst coöperant van deze coöperatie."
+    },
+    "contact": {
+      "title": "Plan een gesprek",
+      "description": "Praat 30 minuten met het OpenCoop-team over uw aandelenregister of een migratie."
+    },
+    "blog": {
+      "title": "Gidsen voor coöperaties",
+      "description": "Praktische gidsen over aandeelhoudersbeheer, aandelenregisters en dividenden voor coöperaties in België."
+    },
+    "onboarding": {
+      "title": "Start uw coöperatie",
+      "description": "Maak een OpenCoop-account aan voor uw coöperatie."
+    },
+    "register": {
+      "title": "Account aanmaken",
+      "description": "Maak een OpenCoop-account aan."
     }
   },
   "common": {
@@ -98,7 +114,8 @@
     "savedSuccessfully": "Succesvol opgeslagen",
     "language": "Taal",
     "done": "Klaar",
-    "copied": "Gekopieerd"
+    "copied": "Gekopieerd",
+    "exclVat": "excl. btw"
   },
   "auth": {
     "login": "Inloggen",
@@ -1147,8 +1164,8 @@
       "subscribeDescription": "Kies een abonnement om alle functies te blijven gebruiken na je proefperiode.",
       "essentialsDescription": "Alles wat je nodig hebt om een coöperatie te beheren.",
       "professionalDescription": "Geavanceerde functies voor grotere coöperaties.",
-      "subscribeYearly": "Abonneren — €{price}/jaar",
-      "subscribeMonthly": "€{price}/maand",
+      "subscribeYearly": "Jaarlijks abonneren: €{price} per jaar",
+      "subscribeMonthly": "€{price} per maand",
       "manageBilling": "Facturatie beheren",
       "manageBillingDescription": "Wijzig je betaalmethode, bekijk facturen of annuleer je abonnement.",
       "openBillingPortal": "Facturatieportaal openen",
@@ -1297,6 +1314,8 @@
   "errors": {
     "generic": "Er is iets misgegaan",
     "notFound": "Pagina niet gevonden",
+    "notFoundDescription": "Deze pagina bestaat niet of is verplaatst.",
+    "backToHome": "Naar de startpagina",
     "unauthorized": "Niet geautoriseerd",
     "forbidden": "Toegang geweigerd",
     "validation": "Validatiefout",
@@ -1312,15 +1331,16 @@
       "pricing": "Prijzen",
       "demo": "Demo",
       "migration": "Migratie",
-      "docs": "Documentatie"
+      "docs": "Documentatie",
+      "contact": "Plan een gesprek"
     },
     "hero": {
       "title": "Aandeelhoudersbeheer voor coöperaties",
-      "subtitle": "Het open-source platform waarmee coöperaties hun aandeelhouders, aandelen, dividenden en documenten beheren — alles op één plek.",
+      "subtitle": "Het open-source platform waarmee coöperaties hun aandeelhouders, aandelen, dividenden en documenten op één plek beheren.",
       "cta": "Aan de slag",
-      "secondaryCta": "Bekijk op GitHub",
       "demoCta": "Probeer de demo",
-      "openSourceBadge": "Open source — AGPL-3.0"
+      "talk": "Liever eerst praten? <link>Plan een gesprek</link>",
+      "license": "Open source onder AGPL-3.0."
     },
     "features": {
       "title": "Alles wat uw coöperatie nodig heeft",
@@ -1390,9 +1410,8 @@
     },
     "cta": {
       "title": "Klaar om uw coöperatie te moderniseren?",
-      "subtitle": "Sluit u aan bij de coöperaties die OpenCoop al gebruiken om hun aandeelhouders te beheren.",
-      "primary": "Aan de slag",
-      "secondary": "Bekijk broncode op GitHub"
+      "subtitle": "Doe zoals Bronsgroen en beheer uw aandeelhouders op één plek.",
+      "primary": "Aan de slag"
     },
     "demoCta": {
       "title": "Bekijk het in actie",
@@ -1412,7 +1431,14 @@
     "footer": {
       "copyright": "OpenCoop",
       "license": "Gelicentieerd onder AGPL-3.0",
-      "language": "Taal"
+      "language": "Taal",
+      "contact": "Contact",
+      "company": "OpenCoop is een product van Armlab BV (BE0899.277.201), Bilzen-Hoeselt."
+    },
+    "proof": {
+      "title": "Live bij Bronsgroen",
+      "text": "Bronsgroen, een burgerenergiecoöperatie, beheert {count, number} aandeelhouders met OpenCoop.",
+      "logoAlt": "Logo van Bronsgroen"
     }
   },
   "demo": {
@@ -2918,5 +2944,61 @@
     "timeFormat": "Vul het uur in als UU:MM",
     "slugFormat": "Gebruik alleen kleine letters, cijfers en streepjes",
     "invalid": "Dit veld is ongeldig"
+  },
+  "contact": {
+    "title": "Plan een gesprek",
+    "intro": "Een halfuur online, met een mens. We bekijken uw aandelenregister en uw vragen, en zeggen eerlijk of OpenCoop bij uw coöperatie past.",
+    "form": {
+      "name": "Naam",
+      "email": "E-mail",
+      "organisation": "Coöperatie of organisatie",
+      "shareholders": "Aantal aandeelhouders (optioneel)",
+      "topic": "Waarover wilt u praten?",
+      "topicDemo": "Demo",
+      "topicMigration": "Migratie",
+      "topicOther": "Iets anders",
+      "message": "Bericht",
+      "required": "verplicht",
+      "submit": "Verstuur aanvraag",
+      "success": "Bedankt. We nemen binnen 2 werkdagen contact op om een moment te kiezen.",
+      "error": "Uw aanvraag is niet verstuurd. Probeer het opnieuw of mail naar support@opencoop.be."
+    },
+    "company": {
+      "title": "Wie zit er achter OpenCoop?",
+      "text": "OpenCoop is een product van Armlab BV, Sint-Hubertusstraat 67, 3730 Bilzen-Hoeselt, België. Ondernemingsnummer BE0899.277.201. E-mail: <email>support@opencoop.be</email>."
+    }
+  },
+  "guides": {
+    "title": "Gidsen voor coöperaties",
+    "intro": "Praktische gidsen over aandeelhoudersbeheer, aandelenregisters en dividenden voor coöperaties in België.",
+    "empty": "Binnenkort verschijnen hier de eerste gidsen.",
+    "home": "Startpagina",
+    "readMore": "Lees de gids",
+    "updated": "Bijgewerkt op {date}",
+    "back": "Alle gidsen"
+  },
+  "newsletter": {
+    "form": {
+      "title": "Blijf op de hoogte",
+      "text": "Schrijf u in voor de nieuwsbrief van OpenCoop. U krijgt af en toe een mail met gidsen en nieuws over het beheer van een coöperatie. U kunt zich altijd uitschrijven.",
+      "emailLabel": "E-mailadres",
+      "firstNameLabel": "Voornaam (niet verplicht)",
+      "emailPlaceholder": "uw@adres.be",
+      "firstNamePlaceholder": "Uw voornaam",
+      "consent": "Ik wil de nieuwsbrief van OpenCoop ontvangen. OpenCoop mag mijn e-mailadres daarvoor gebruiken, zoals beschreven in het <privacy>privacybeleid</privacy>.",
+      "submit": "Inschrijven",
+      "errorEmailEmpty": "Vul een e-mailadres in.",
+      "errorEmailInvalid": "Dit e-mailadres lijkt niet te kloppen.",
+      "errorConsent": "Bevestig dat u de nieuwsbrief wilt ontvangen.",
+      "errorSend": "De inschrijving is niet verstuurd. Probeer het later opnieuw."
+    },
+    "pending": {
+      "title": "Kijk in uw mailbox",
+      "text": "Bedankt. We hebben u een mail gestuurd. Klik op de link in die mail om uw inschrijving te bevestigen. De link blijft een beperkte tijd geldig. Komt de mail niet aan? Kijk dan ook bij ongewenste mail."
+    },
+    "confirmed": {
+      "title": "U bent ingeschreven",
+      "text": "Bedankt, uw inschrijving is bevestigd. U ontvangt de volgende nieuwsbrief van OpenCoop in uw mailbox. Wilt u nu al iets lezen? Bekijk dan onze <guides>gidsen</guides>."
+    }
   }
 }

@@ -1,20 +1,20 @@
 {
   "metadata": {
     "home": {
-      "title": "OpenCoop — Shareholder Management for Cooperatives",
-      "description": "The open-source platform that helps cooperatives manage shareholders, shares, dividends, and documents — all in one place."
+      "title": "Shareholder management for cooperatives",
+      "description": "The open-source platform where cooperatives manage their shareholders, shares, dividends and documents in one place."
     },
     "pricing": {
-      "title": "Pricing",
+      "title": "Pricing for cooperatives",
       "description": "Simple, transparent pricing for cooperative shareholder management. Start free or choose a plan that fits your cooperative."
     },
     "demo": {
-      "title": "Try the Demo",
+      "title": "Try the demo",
       "description": "Explore OpenCoop with a live demo. Log in as an admin or shareholder to see cooperative management in action."
     },
     "migration": {
-      "title": "Migrate to OpenCoop",
-      "description": "Switch from spreadsheets or legacy tools to OpenCoop. We handle the data migration for your cooperative — free of charge."
+      "title": "Migrate your shareholder data",
+      "description": "Switch from spreadsheets or legacy tools to OpenCoop. We handle the data migration for your cooperative, free of charge."
     },
     "featureRequest": {
       "title": "Request a Feature",
@@ -27,6 +27,22 @@
     "chargeCards": {
       "title": "Request a charge card",
       "description": "Request a charge card as a member. Not a member yet? Become a shareholder of this cooperative first."
+    },
+    "contact": {
+      "title": "Book a call",
+      "description": "Talk to the OpenCoop team for 30 minutes about your share register or a migration."
+    },
+    "blog": {
+      "title": "Guides for cooperatives",
+      "description": "Practical guides on shareholder management, share registers and dividends for cooperatives in Belgium."
+    },
+    "onboarding": {
+      "title": "Start your cooperative",
+      "description": "Create an OpenCoop account for your cooperative."
+    },
+    "register": {
+      "title": "Create account",
+      "description": "Create an OpenCoop account."
     }
   },
   "common": {
@@ -98,7 +114,8 @@
     "savedSuccessfully": "Saved successfully",
     "language": "Language",
     "done": "Done",
-    "copied": "Copied"
+    "copied": "Copied",
+    "exclVat": "excl. VAT"
   },
   "auth": {
     "login": "Log in",
@@ -1147,8 +1164,8 @@
       "subscribeDescription": "Choose a plan to continue using all features after your trial ends.",
       "essentialsDescription": "Everything you need to manage a cooperative.",
       "professionalDescription": "Advanced features for larger cooperatives.",
-      "subscribeYearly": "Subscribe — €{price}/year",
-      "subscribeMonthly": "€{price}/month",
+      "subscribeYearly": "Subscribe yearly: €{price} per year",
+      "subscribeMonthly": "€{price} per month",
       "manageBilling": "Manage Billing",
       "manageBillingDescription": "Update your payment method, view invoices, or cancel your subscription.",
       "openBillingPortal": "Open Billing Portal",
@@ -1297,6 +1314,8 @@
   "errors": {
     "generic": "Something went wrong",
     "notFound": "Page not found",
+    "notFoundDescription": "This page does not exist or has moved.",
+    "backToHome": "Go to the home page",
     "unauthorized": "Unauthorized",
     "forbidden": "Access denied",
     "validation": "Validation error",
@@ -1312,15 +1331,16 @@
       "pricing": "Pricing",
       "demo": "Demo",
       "migration": "Migration",
-      "docs": "Documentation"
+      "docs": "Documentation",
+      "contact": "Book a call"
     },
     "hero": {
       "title": "Shareholder management for cooperatives",
-      "subtitle": "The open-source platform that helps cooperatives manage shareholders, shares, dividends, and documents — all in one place.",
+      "subtitle": "The open-source platform where cooperatives manage their shareholders, shares, dividends and documents in one place.",
       "cta": "Get started",
-      "secondaryCta": "View on GitHub",
       "demoCta": "Try the demo",
-      "openSourceBadge": "Open source — AGPL-3.0"
+      "talk": "Prefer to talk first? <link>Book a call</link>",
+      "license": "Open source under AGPL-3.0."
     },
     "features": {
       "title": "Everything your cooperative needs",
@@ -1390,9 +1410,8 @@
     },
     "cta": {
       "title": "Ready to modernize your cooperative?",
-      "subtitle": "Join the cooperatives already using OpenCoop to manage their shareholders.",
-      "primary": "Get started",
-      "secondary": "View source on GitHub"
+      "subtitle": "Do as Bronsgroen does and manage your shareholders in one place.",
+      "primary": "Get started"
     },
     "demoCta": {
       "title": "See it in action",
@@ -1412,7 +1431,14 @@
     "footer": {
       "copyright": "OpenCoop",
       "license": "Licensed under AGPL-3.0",
-      "language": "Language"
+      "language": "Language",
+      "contact": "Contact",
+      "company": "OpenCoop is a product of Armlab BV (BE0899.277.201), Bilzen-Hoeselt."
+    },
+    "proof": {
+      "title": "In use at Bronsgroen",
+      "text": "Bronsgroen, a citizen energy cooperative, manages {count, number} shareholders with OpenCoop.",
+      "logoAlt": "Bronsgroen logo"
     }
   },
   "demo": {
@@ -2918,5 +2944,61 @@
     "timeFormat": "Enter the time as HH:MM",
     "slugFormat": "Use only lowercase letters, numbers and hyphens",
     "invalid": "This field is not valid"
+  },
+  "contact": {
+    "title": "Book a call",
+    "intro": "Half an hour online, with a person. We look at your share register and your questions, and tell you honestly whether OpenCoop fits your cooperative.",
+    "form": {
+      "name": "Name",
+      "email": "Email",
+      "organisation": "Cooperative or organisation",
+      "shareholders": "Number of shareholders (optional)",
+      "topic": "What would you like to talk about?",
+      "topicDemo": "Demo",
+      "topicMigration": "Migration",
+      "topicOther": "Something else",
+      "message": "Message",
+      "required": "required",
+      "submit": "Send request",
+      "success": "Thank you. We will contact you within 2 working days to pick a time.",
+      "error": "Your request was not sent. Please try again or email support@opencoop.be."
+    },
+    "company": {
+      "title": "Who is behind OpenCoop?",
+      "text": "OpenCoop is a product of Armlab BV, Sint-Hubertusstraat 67, 3730 Bilzen-Hoeselt, Belgium. Enterprise number BE0899.277.201. Email: <email>support@opencoop.be</email>."
+    }
+  },
+  "guides": {
+    "title": "Guides for cooperatives",
+    "intro": "Practical guides on shareholder management, share registers and dividends for cooperatives in Belgium.",
+    "empty": "The first guides will appear here soon.",
+    "home": "Home",
+    "readMore": "Read the guide",
+    "updated": "Updated on {date}",
+    "back": "All guides"
+  },
+  "newsletter": {
+    "form": {
+      "title": "Stay up to date",
+      "text": "Subscribe to the OpenCoop newsletter. From time to time you will receive an email with guides and news about running a cooperative. You can unsubscribe at any time.",
+      "emailLabel": "Email address",
+      "firstNameLabel": "First name (optional)",
+      "emailPlaceholder": "you@example.com",
+      "firstNamePlaceholder": "Your first name",
+      "consent": "I want to receive the OpenCoop newsletter. OpenCoop may use my email address for that purpose, as described in the <privacy>privacy policy</privacy>.",
+      "submit": "Subscribe",
+      "errorEmailEmpty": "Please enter an email address.",
+      "errorEmailInvalid": "This email address does not look correct.",
+      "errorConsent": "Please confirm that you want to receive the newsletter.",
+      "errorSend": "Your subscription could not be sent. Please try again later."
+    },
+    "pending": {
+      "title": "Check your inbox",
+      "text": "Thank you. We have sent you an email. Please click the link in that email to confirm your subscription. The link is only valid for a limited time. If you cannot find the email, please also check your junk folder."
+    },
+    "confirmed": {
+      "title": "You are subscribed",
+      "text": "Thank you, your subscription is confirmed. You will receive the next OpenCoop newsletter in your inbox. Would you like to read something now? Have a look at our <guides>guides</guides>."
+    }
   }
 }
