@@ -60,17 +60,37 @@ test.describe('Login keeps the charge-cards deep link', () => {
 });
 
 test.describe('[coopSlug] login redirect carries the query string', () => {
+  // The [coopSlug] layout 404s unknown slugs, and the seeded coop "demo" is shadowed
+  // by the static /demo/login page. So this spec signs up its own coop (free plan)
+  // through the public onboarding API of the CI test database.
+  const slug = `e2e-redirect-${Date.now().toString(36)}`;
+
+  test.beforeAll(async ({ request }) => {
+    const res = await request.post(`${process.env.API_URL || 'http://localhost:3001'}/auth/onboarding`, {
+      data: {
+        email: `${slug}@example.com`,
+        password: 'E2eRedirect1',
+        name: 'E2E Redirect',
+        coopName: 'E2E Redirect Coop',
+        coopSlug: slug,
+        plan: 'free',
+        termsAccepted: true,
+        dpaAccepted: true,
+        preferredLanguage: 'nl',
+      },
+    });
+    expect(res.ok(), `onboarding failed: ${res.status()} ${await res.text()}`).toBe(true);
+  });
+
   test('redirects 307 to the default channel and keeps ?redirect= in the Location header', async ({ page }) => {
-    // The seeded coop (slug "demo"). An unknown slug is a 404 since the
-    // [coopSlug] layout checks that the coop exists (see seo.spec.ts).
     const response = await page.request.get(
-      '/nl/demo/login?redirect=%2Fnl%2Fdashboard%2Fcharge-cards',
+      `/nl/${slug}/login?redirect=%2Fnl%2Fdashboard%2Fcharge-cards`,
       { maxRedirects: 0 },
     );
 
     expect(response.status()).toBe(307);
     const location = response.headers()['location'];
-    expect(location).toMatch(/\/nl\/demo\/default\/login\?redirect=/);
+    expect(location).toContain(`/nl/${slug}/default/login?redirect=`);
     expect(location).toContain('redirect=%2Fnl%2Fdashboard%2Fcharge-cards');
   });
 });
