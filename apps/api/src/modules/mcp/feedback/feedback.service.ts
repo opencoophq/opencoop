@@ -1,6 +1,7 @@
 import { Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
 import { createHash } from 'crypto';
 import { sentryEnvironment } from '../../../sentry-environment';
+import { frontendUrlFromEnv } from '../../../common/urls/frontend-url';
 import { feedbackFingerprint, feedbackFingerprintMarker } from './feedback-fingerprint';
 import { FeedbackRateLimiter } from './feedback-rate-limiter';
 import { scrubFeedbackText } from './feedback-scrubber';
@@ -157,7 +158,7 @@ export class FeedbackService {
   private details(feedback: ScrubbedFeedback, userId: string): string {
     const commit = process.env.APP_VERSION?.trim() || 'unknown';
     const environment = sentryEnvironment(
-      process.env.FRONTEND_URL,
+      frontendUrlFromEnv(),
       process.env.SENTRY_ENVIRONMENT,
       process.env.NODE_ENV,
     );
