@@ -45,4 +45,12 @@ describe('hideBrandingToggleState', () => {
     expect(state.canToggle).toBe(true);
     expect(state.showInactiveNotice).toBe(true);
   });
+
+  it('keeps the switch usable after a non-entitled coop unticks a stored true', () => {
+    // Loaded true, form now false: the admin must be able to tick it back before saving.
+    const state = hideBrandingToggleState(false, false, true);
+    expect(state.checked).toBe(false);
+    expect(state.canToggle).toBe(true);
+    expect(state.showInactiveNotice).toBe(true);
+  });
 });

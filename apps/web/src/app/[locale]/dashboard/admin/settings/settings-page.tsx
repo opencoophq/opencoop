@@ -811,7 +811,11 @@ export default function AdminSettingsPage({ mcpUrl }: AdminSettingsPageProps) {
 
   if (!selectedCoop) return <p className="text-muted-foreground">{t('admin.selectCoop')}</p>;
 
-  const brandingToggle = hideBrandingToggleState(hideBrandingAllowed, form.hideBranding);
+  const brandingToggle = hideBrandingToggleState(
+    hideBrandingAllowed,
+    form.hideBranding,
+    loadedHideBranding,
+  );
 
   if (loading) {
     return (

@@ -17,23 +17,27 @@ export interface HideBrandingToggleState {
   checked: boolean;
   /** Show the upgrade hint. */
   showUpgradeHint: boolean;
-  /** Stored true, but the coop is no longer entitled: branding shows again. */
+  /** Saved true, but the coop is no longer entitled: branding shows again. */
   showInactiveNotice: boolean;
 }
 
 /**
  * `entitled` is the API's `hideBrandingAllowed`: Professional plan in good
  * billing standing. Anything but `true` counts as not entitled.
+ * `formValue` is what the switch shows now; `saved` is the value as loaded
+ * (defaults to `formValue`). Unticking a saved true must not lock the switch
+ * before the form is saved.
  */
 export function hideBrandingToggleState(
   entitled: boolean | null | undefined,
-  stored: boolean,
+  formValue: boolean,
+  saved: boolean = formValue,
 ): HideBrandingToggleState {
   const isPro = entitled === true;
   return {
-    canToggle: isPro || stored,
-    checked: stored,
+    canToggle: isPro || saved,
+    checked: formValue,
     showUpgradeHint: !isPro,
-    showInactiveNotice: !isPro && stored,
+    showInactiveNotice: !isPro && saved,
   };
 }
