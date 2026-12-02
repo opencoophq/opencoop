@@ -12,12 +12,20 @@ const HELPER = 'apps/api/src/common/urls/frontend-url.ts';
 const ALLOWLIST = {};
 
 // process.env.FRONTEND_URL, env.FRONTEND_URL, env['FRONTEND_URL'], config.get('FRONTEND_URL'),
-// config.get<string>("FRONTEND_URL", ...).
-const READ =
-  /\.FRONTEND_URL\b|\[\s*['"`]FRONTEND_URL['"`]\s*\]|\bget\s*(<[^>]*>)?\(\s*['"`]FRONTEND_URL['"`]/;
+// config.getOrThrow<string>("FRONTEND_URL"), and `const { FRONTEND_URL } = process.env`.
+// Matched on the whole file with comments removed, so a call split over lines still counts.
+const READ = new RegExp(
+  [
+    String.raw`\.FRONTEND_URL\b`,
+    String.raw`\[\s*['"${'`'}]FRONTEND_URL['"${'`'}]\s*\]`,
+    String.raw`\bget(?:OrThrow)?\s*(?:<[^>]*>)?\(\s*['"${'`'}]FRONTEND_URL['"${'`'}]`,
+    String.raw`\{[^{}]*\bFRONTEND_URL\b[^{}]*\}\s*=`,
+  ].join('|'),
+  'g',
+);
 
-const violations = (src) =>
-  src.split('\n').filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l) && READ.test(l)).length;
+const stripComments = (src) => src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+const violations = (src) => [...stripComments(src).matchAll(READ)].length;
 
 test('the scanner recognises each way of reading FRONTEND_URL', () => {
   for (const line of [
@@ -26,12 +34,17 @@ test('the scanner recognises each way of reading FRONTEND_URL', () => {
     "const c = process.env['FRONTEND_URL'];",
     "const d = this.config.get<string>('FRONTEND_URL') || 'x';",
     "const e = this.configService.get('FRONTEND_URL', 'http://localhost:3002');",
+    "const f = this.config.getOrThrow<string>('FRONTEND_URL');",
+    'const { FRONTEND_URL } = process.env;',
+    "const g = this.config.get(\n  'FRONTEND_URL',\n);",
   ])
     assert.equal(violations(line), 1, line);
   for (const line of [
     '// prepend FRONTEND_URL when relative',
     ' * from FRONTEND_URL',
     "throw new Error('FRONTEND_URL must be an absolute URL');",
+    '/* reads FRONTEND_URL\n * via config.get("FRONTEND_URL") */',
+    "const msg = { reason: 'FRONTEND_URL is not set' };",
   ])
     assert.equal(violations(line), 0, line);
 });
@@ -43,7 +56,10 @@ test('apps/api reads FRONTEND_URL only in common/urls/frontend-url.ts', () => {
     const n = violations(read(file));
     if (n) found.set(file, n);
   }
-  assert.ok(violations(read(HELPER)) > 0, `${HELPER} no longer reads FRONTEND_URL; fix the scanner.`);
+  assert.ok(
+    violations(read(HELPER)) > 0,
+    `${HELPER} no longer reads FRONTEND_URL; fix the scanner.`,
+  );
   assertRatchet({
     found,
     allowlist: ALLOWLIST,
