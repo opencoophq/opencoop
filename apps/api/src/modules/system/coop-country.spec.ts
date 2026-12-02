@@ -78,6 +78,17 @@ describe('Coop country: who may set it', () => {
     });
   });
 
+  describe('country: null (the column is NOT NULL)', () => {
+    it.each([
+      ['CreateCoopDto', CreateCoopDto, { slug: 'zonnecoop', name: 'Zonnecoop', country: null }],
+      ['SystemUpdateCoopDto', SystemUpdateCoopDto, { country: null }],
+    ])('is refused with a 400 by %s', async (_name, metatype, value) => {
+      await expect(pipe.transform(value, body(metatype))).rejects.toBeInstanceOf(
+        BadRequestException,
+      );
+    });
+  });
+
   describe('coop admin (PUT /admin/coops/:coopId/settings, UpdateCoopDto)', () => {
     it('refuses country with a 400 (forbidNonWhitelisted)', async () => {
       await expect(

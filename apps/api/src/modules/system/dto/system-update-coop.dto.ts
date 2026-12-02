@@ -1,4 +1,3 @@
-import { IsOptional } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 import { UpdateCoopDto } from '../../coops/dto/update-coop.dto';
 import { IsCountryCode } from '../../../common/decorators/is-country-code.decorator';
@@ -14,7 +13,6 @@ export class SystemUpdateCoopDto extends UpdateCoopDto {
     required: false,
     description: 'ISO 3166-1 alpha-2 country code. Picks the alias zone (BE: .be, other: .eu).',
   })
-  @IsOptional()
   @IsCountryCode()
   country?: string;
 }

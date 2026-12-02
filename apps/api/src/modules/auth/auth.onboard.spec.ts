@@ -287,7 +287,7 @@ describe('AuthService.onboard', () => {
       expect(await errorsFor({ country })).toEqual([]);
     });
 
-    it.each(['Belgium', 'XX', 'B', 'BEL', '', 32])('refuses country %p', async (country) => {
+    it.each(['Belgium', 'XX', 'B', 'BEL', '', 32, null])('refuses country %p', async (country) => {
       expect(await errorsFor({ country })).toContain('country');
     });
   });

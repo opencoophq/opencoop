@@ -58,7 +58,6 @@ export class OnboardingDto {
     required: false,
     description: 'ISO 3166-1 alpha-2 country code of the cooperative. Defaults to BE.',
   })
-  @IsOptional()
   @IsCountryCode()
   country?: string;
 

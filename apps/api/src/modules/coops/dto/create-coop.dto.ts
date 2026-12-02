@@ -51,7 +51,6 @@ export class CreateCoopDto {
     required: false,
     description: 'ISO 3166-1 alpha-2 country code. Defaults to BE.',
   })
-  @IsOptional()
   @IsCountryCode()
   country?: string;
 }
