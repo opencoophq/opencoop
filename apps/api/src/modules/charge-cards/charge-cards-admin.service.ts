@@ -9,6 +9,7 @@ import { ChargeCard, ChargeCardStatus, Prisma, ShareholderStatus } from '@openco
 import { computeTotalPaid } from '@opencoop/shared';
 import { brusselsDay, parseDay } from '../../common/utils/brussels-day';
 import { PrismaService } from '../../prisma/prisma.service';
+import { AppUrlService } from '../../common/urls/app-url.service';
 import { AuditService } from '../audit/audit.service';
 import { EmailService } from '../email/email.service';
 import { toCents } from '../ogm/payment-target';
@@ -48,6 +49,7 @@ export class ChargeCardsAdminService {
     private readonly prisma: PrismaService,
     private readonly email: EmailService,
     private readonly audit: AuditService,
+    private readonly urls: AppUrlService,
   ) {}
 
   async list(
@@ -157,7 +159,7 @@ export class ChargeCardsAdminService {
 
     const to = resolveShareholderEmail(card.shareholder);
     if (to) {
-      const baseUrl = process.env.FRONTEND_URL || 'http://localhost:3002';
+      const baseUrl = this.urls.forCoop({ id: coopId });
       try {
         await this.email.sendChargeCardIssued(coopId, to, {
           shareholderName: shareholderDisplayName(card.shareholder),

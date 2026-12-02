@@ -78,6 +78,7 @@ import { MeetingsService } from '../meetings/meetings.service';
 import { MinutesService } from '../meetings/minutes.service';
 import { ProxiesService } from '../meetings/proxies.service';
 import { VotesService } from '../meetings/votes.service';
+import { AppUrlService } from '../../common/urls/app-url.service';
 
 jest.mock('../admin/reports.service', () => ({
   ReportsService: class ReportsService {},
@@ -372,6 +373,7 @@ const toolProviders = [
   providers: [
     McpAuthStore,
     McpToolkit,
+    AppUrlService,
     ...toolProviders,
     { provide: PrismaService, useValue: prismaService },
     { provide: CoopPermissionsService, useValue: coopPermissionsService },

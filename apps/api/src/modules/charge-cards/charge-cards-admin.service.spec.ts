@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@opencoop/database';
 import { ChargeCardsAdminService } from './charge-cards-admin.service';
+import { AppUrlService } from '../../common/urls/app-url.service';
 
 const OGM = '+++090/9337/55493+++';
 
@@ -58,7 +59,7 @@ describe('ChargeCardsAdminService', () => {
     };
     email = { sendChargeCardIssued: jest.fn().mockResolvedValue(undefined) };
     audit = { log: jest.fn().mockResolvedValue(undefined) };
-    service = new ChargeCardsAdminService(prisma, email as any, audit as any);
+    service = new ChargeCardsAdminService(prisma, email as any, audit as any, new AppUrlService());
   });
 
   afterAll(() => {

@@ -1,6 +1,7 @@
 import { Test } from '@nestjs/testing';
 import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
 import { MessagesService } from './messages.service';
+import { AppUrlService } from '../../common/urls/app-url.service';
 import { AudienceService } from './audience.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
@@ -42,6 +43,7 @@ describe('MessagesService drafts and sending', () => {
     const module = await Test.createTestingModule({
       providers: [
         MessagesService,
+        AppUrlService,
         { provide: PrismaService, useValue: prisma },
         { provide: AudienceService, useValue: audience },
         { provide: AuditService, useValue: audit },
@@ -696,6 +698,62 @@ describe('MessagesService drafts and sending', () => {
         status: 'SENT',
       });
       await expect(service.cancelSchedule('c1', 'coop1', 'u1')).rejects.toThrow(ConflictException);
+    });
+  });
+
+  describe('notification links', () => {
+    const ORIGINAL_FRONTEND_URL = process.env.FRONTEND_URL;
+    afterEach(() => {
+      if (ORIGINAL_FRONTEND_URL === undefined) delete process.env.FRONTEND_URL;
+      else process.env.FRONTEND_URL = ORIGINAL_FRONTEND_URL;
+    });
+
+    it('links shareholders to their inbox under FRONTEND_URL, untrimmed', async () => {
+      process.env.FRONTEND_URL = 'https://opencoop.test/';
+      prisma.conversation.findUnique.mockResolvedValue({
+        id: 'conv1',
+        subject: 'S',
+        participants: [
+          {
+            shareholder: {
+              email: 'b@x.be',
+              firstName: 'B',
+              user: { preferredLanguage: 'fr', email: 'b@x.be' },
+            },
+          },
+        ],
+        messages: [{ body: '<p>hi</p>', format: 'HTML', attachments: [] }],
+      });
+
+      await (service as any).notifyParticipants('conv1', 'coop1');
+
+      expect(email.send.mock.calls[0][0].templateData.inboxUrl).toBe(
+        'https://opencoop.test//fr/dashboard/inbox/conv1',
+      );
+    });
+
+    it('links volunteers to the withdraw page under FRONTEND_URL, trimmed', async () => {
+      process.env.FRONTEND_URL = 'https://opencoop.test/';
+      prisma.conversation.findUnique.mockResolvedValue({
+        id: 'conv1',
+        subject: 'S',
+        messages: [{ body: 'hi', format: 'TEXT' }],
+      });
+
+      await (service as any).notifyVolunteerRecipients('conv1', 'coop1', [
+        {
+          volunteerId: 'v1',
+          name: 'V',
+          email: 'v@x.be',
+          language: 'de',
+          shareholderId: null,
+          withdrawToken: 'wd-1',
+        },
+      ]);
+
+      expect(email.send.mock.calls[0][0].templateData.withdrawUrl).toBe(
+        'https://opencoop.test/de/vrijwilligers/afmelden/wd-1',
+      );
     });
   });
 

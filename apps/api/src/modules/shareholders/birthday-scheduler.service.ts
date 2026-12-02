@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import * as Sentry from '@sentry/nestjs';
 import { PrismaService } from '../../prisma/prisma.service';
+import { AppUrlService } from '../../common/urls/app-url.service';
 import { EmailService } from '../email/email.service';
 import { EmancipationService } from '../auth/emancipation.service';
 
@@ -13,6 +14,7 @@ export class BirthdaySchedulerService {
     private prisma: PrismaService,
     private emailService: EmailService,
     private emancipationService: EmancipationService,
+    private readonly urls: AppUrlService,
   ) {}
 
   // Run every day at 8:00 AM
@@ -104,7 +106,7 @@ export class BirthdaySchedulerService {
         firstName: minor.firstName || '',
         lastName: minor.lastName || '',
         coopName: minor.coop.name,
-        loginUrl: `${process.env.FRONTEND_URL || 'http://localhost:3002'}/login`,
+        loginUrl: this.urls.link({ id: minor.coopId }, '/login'),
       },
     );
 
@@ -212,7 +214,7 @@ export class BirthdaySchedulerService {
             minorFirstName: minor.firstName || '',
             minorLastName: minor.lastName || '',
             coopName: minor.coop.name,
-            dashboardUrl: `${process.env.FRONTEND_URL || 'http://localhost:3002'}/dashboard`,
+            dashboardUrl: this.urls.link({ id: minor.coopId, slug: minor.coop.slug }, '/dashboard'),
             yearsUntil18: 2,
           },
         );
@@ -290,7 +292,7 @@ export class BirthdaySchedulerService {
             minorFirstName: minor.firstName || '',
             minorLastName: minor.lastName || '',
             coopName: minor.coop.name,
-            dashboardUrl: `${process.env.FRONTEND_URL || 'http://localhost:3002'}/dashboard`,
+            dashboardUrl: this.urls.link({ id: minor.coopId, slug: minor.coop.slug }, '/dashboard'),
             yearsUntil18: yearsUntil18 > 0 ? yearsUntil18 : 1,
           },
         );
@@ -350,7 +352,10 @@ export class BirthdaySchedulerService {
           if (!parentEmail) continue;
 
           const daysRemaining = Math.ceil((tokenRecord.expiresAt.getTime() - Date.now()) / (1000 * 60 * 60 * 24));
-          const upgradeUrl = `${process.env.FRONTEND_URL || 'http://localhost:3002'}/emancipate/${tokenRecord.token}`;
+          const upgradeUrl = this.urls.link(
+            { id: tokenRecord.shareholder.coopId, slug: tokenRecord.shareholder.coop.slug },
+            `/emancipate/${tokenRecord.token}`,
+          );
 
           await this.emailService.sendMinorUpgradeReminder(
             tokenRecord.shareholder.coopId,

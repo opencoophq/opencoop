@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { randomBytes } from 'crypto';
 import { PrismaService } from '../../prisma/prisma.service';
+import { AppUrlService } from '../../common/urls/app-url.service';
 import { AuditService } from '../audit/audit.service';
 import { CoopsService } from '../coops/coops.service';
 import { EmailService } from '../email/email.service';
@@ -49,6 +50,7 @@ export class VolunteersService {
     private readonly email: EmailService,
     private readonly messages: MessagesService,
     private readonly coops: CoopsService,
+    private readonly urls: AppUrlService,
   ) {}
 
   async publicInfo(slug: string) {
@@ -150,7 +152,7 @@ export class VolunteersService {
     await this.sendTemplate(coop.id, email, 'volunteer-confirm', locale, {
       volunteerName: name,
       coopName: coop.name,
-      confirmUrl: this.pageUrl(locale, 'bevestig', rawConfirm),
+      confirmUrl: this.pageUrl(coop.id, locale, 'bevestig', rawConfirm),
     });
     return { ok: true as const };
   }
@@ -184,7 +186,7 @@ export class VolunteersService {
       await this.sendTemplate(row.coop.id, row.email, 'volunteer-welcome', row.locale, {
         volunteerName: row.name,
         coopName: row.coop.name,
-        withdrawUrl: this.pageUrl(row.locale, 'afmelden', withdrawToken),
+        withdrawUrl: this.pageUrl(row.coop.id, row.locale, 'afmelden', withdrawToken),
       }).catch((err) => {
         this.logger.warn(`Welcome email failed for volunteer ${row.id}: ${(err as Error).message}`);
       });
@@ -297,7 +299,7 @@ export class VolunteersService {
       await this.sendTemplate(shareholder.coopId, email, 'volunteer-welcome', locale, {
         volunteerName: name,
         coopName: shareholder.coop.name,
-        withdrawUrl: this.pageUrl(locale, 'afmelden', withdrawToken),
+        withdrawUrl: this.pageUrl(shareholder.coopId, locale, 'afmelden', withdrawToken),
       }).catch((err) => {
         this.logger.warn(
           `Welcome email failed for shareholder ${shareholder.id}: ${(err as Error).message}`,
@@ -712,8 +714,13 @@ export class VolunteersService {
     return coop;
   }
 
-  private pageUrl(locale: string, action: 'bevestig' | 'afmelden', token: string) {
-    const base = (process.env.FRONTEND_URL || 'http://localhost:3002').replace(/\/$/, '');
+  private pageUrl(
+    coopId: string,
+    locale: string,
+    action: 'bevestig' | 'afmelden',
+    token: string,
+  ) {
+    const base = this.urls.forCoop({ id: coopId }, { trimTrailingSlash: true });
     const safeLocale = LOCALES.has(locale) ? locale : 'nl';
     return `${base}/${safeLocale}/vrijwilligers/${action}/${token}`;
   }

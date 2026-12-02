@@ -24,6 +24,7 @@ import * as fs from 'fs';
 import { Test } from '@nestjs/testing';
 import { DocumentsService } from './documents.service';
 import { PrismaService } from '../../prisma/prisma.service';
+import { AppUrlService } from '../../common/urls/app-url.service';
 
 type PrismaMock = {
   shareholder: {
@@ -35,6 +36,7 @@ type PrismaMock = {
   };
   registration: {
     update: jest.Mock;
+    findUnique: jest.Mock;
   };
   dividendPayout: {
     findUnique: jest.Mock;
@@ -114,12 +116,16 @@ describe('DocumentsService', () => {
     prisma = {
       shareholder: { findFirst: jest.fn() },
       shareholderDocument: { findMany: jest.fn(), create: jest.fn() },
-      registration: { update: jest.fn() },
+      registration: { update: jest.fn(), findUnique: jest.fn() },
       dividendPayout: { findUnique: jest.fn(), update: jest.fn() },
     };
 
     const moduleRef = await Test.createTestingModule({
-      providers: [DocumentsService, { provide: PrismaService, useValue: prisma }],
+      providers: [
+        DocumentsService,
+        AppUrlService,
+        { provide: PrismaService, useValue: prisma },
+      ],
     }).compile();
 
     service = moduleRef.get(DocumentsService);
@@ -135,6 +141,35 @@ describe('DocumentsService', () => {
 
   afterEach(() => {
     jest.restoreAllMocks();
+  });
+
+  describe('generateGiftCertificatePdf', () => {
+    const ORIGINAL_FRONTEND_URL = process.env.FRONTEND_URL;
+    afterEach(() => {
+      if (ORIGINAL_FRONTEND_URL === undefined) delete process.env.FRONTEND_URL;
+      else process.env.FRONTEND_URL = ORIGINAL_FRONTEND_URL;
+    });
+
+    it('puts the claim link under FRONTEND_URL on the certificate', async () => {
+      process.env.FRONTEND_URL = 'https://opencoop.test';
+      prisma.registration.findUnique.mockResolvedValue({
+        id: 'registration-1',
+        giftCode: 'GIFT-123',
+        quantity: 2,
+        totalAmount: 20,
+        coop: makeCoop('coop-1'),
+        shareClass: { name: 'Class A' },
+        shareholder: null,
+        channel: { slug: 'zon', logoUrl: null, primaryColor: null },
+      });
+
+      await service.generateGiftCertificatePdf('registration-1');
+
+      const element = mockedRenderToBuffer.mock.calls[0][0] as unknown as {
+        props: { claimUrl: string };
+      };
+      expect(element.props.claimUrl).toBe('https://opencoop.test/coop-1/zon/claim?code=GIFT-123');
+    });
   });
 
   describe('getDocuments', () => {
