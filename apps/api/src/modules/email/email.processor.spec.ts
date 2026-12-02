@@ -1,4 +1,5 @@
 import { EmailProcessor } from './email.processor';
+import { ENTITLEMENT, withPlan } from '../../test-utils/pro-entitlement';
 
 describe('EmailProcessor', () => {
   const meetingDate = '2026-05-09T08:00:00.000Z';
@@ -281,17 +282,22 @@ describe('EmailProcessor', () => {
     }
 
     it('hides the mention in a sent email for a Professional coop with hideBranding', async () => {
-      const html = await sendWith({ plan: 'PROFESSIONAL', hideBranding: true });
+      const html = await sendWith({ ...withPlan('PROFESSIONAL'), hideBranding: true });
       expect(html).not.toMatch(/via OpenCoop/);
     });
 
     it.each([
-      ['PROFESSIONAL', false],
-      ['ESSENTIALS', true],
-      ['FREE', true],
-    ])('keeps the mention in a sent email for plan %s with stored %s', async (plan, stored) => {
-      const html = await sendWith({ plan, hideBranding: stored });
-      expect(html).toContain('This email was sent by Coop via OpenCoop.');
-    });
+      ['PROFESSIONAL', false, withPlan('PROFESSIONAL')],
+      ['ESSENTIALS', true, withPlan('ESSENTIALS')],
+      ['FREE', true, withPlan('FREE')],
+      ['lapsed PROFESSIONAL', true, ENTITLEMENT.proLapsed],
+      ['PROFESSIONAL with expired trial', true, ENTITLEMENT.proTrialExpired],
+    ])(
+      'keeps the mention in a sent email for plan %s with stored %s',
+      async (_label, stored, entitlement) => {
+        const html = await sendWith({ ...entitlement, hideBranding: stored });
+        expect(html).toContain('This email was sent by Coop via OpenCoop.');
+      },
+    );
   });
 });

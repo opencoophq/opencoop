@@ -1,20 +1,19 @@
-import type { CoopPlan } from '@opencoop/database';
 import { cnameTargetFor } from '@opencoop/shared';
-import { isProEntitled } from './pro-entitlement';
+import { isProEntitled, type ProEntitlementCoop } from './pro-entitlement';
 
-export interface CoopAliasSource {
+export interface CoopAliasSource extends ProEntitlementCoop {
   slug: string;
   country?: string | null;
-  plan?: CoopPlan | string | null;
   aliasEnabled?: boolean | null;
 }
 
 /**
- * The alias works only while the coop is Pro. The stored flag survives a
- * downgrade, so every reader uses this value, not `aliasEnabled`.
+ * The alias works only while the coop is Pro-entitled (`isProEntitled`). The
+ * stored flag survives a downgrade or a lapsed subscription, so every reader
+ * uses this value, not `aliasEnabled`.
  */
 export function effectiveAliasEnabled(
-  coop: Pick<CoopAliasSource, 'plan' | 'aliasEnabled'> | null | undefined,
+  coop: (ProEntitlementCoop & Pick<CoopAliasSource, 'aliasEnabled'>) | null | undefined,
 ): boolean {
   if (!coop) return false;
   return coop.aliasEnabled === true && isProEntitled(coop);

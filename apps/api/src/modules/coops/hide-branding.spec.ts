@@ -1,28 +1,29 @@
-import { canSetHideBranding, effectiveHideBranding } from './hide-branding';
+import {
+  ENTITLED_STATES,
+  ENTITLEMENT,
+  NOT_ENTITLED_STATES,
+} from '../../test-utils/pro-entitlement';
+import { effectiveHideBranding } from './hide-branding';
 
-describe('hide-branding', () => {
-  it('only Professional may set it', () => {
-    expect(canSetHideBranding('PROFESSIONAL')).toBe(true);
-    expect(canSetHideBranding('ESSENTIALS')).toBe(false);
-    expect(canSetHideBranding('FREE')).toBe(false);
-    expect(canSetHideBranding(null)).toBe(false);
-    expect(canSetHideBranding(undefined)).toBe(false);
+describe('effectiveHideBranding', () => {
+  it.each(ENTITLED_STATES)('hides branding for a stored true on %s', (state) => {
+    expect(effectiveHideBranding({ ...ENTITLEMENT[state], hideBranding: true })).toBe(true);
   });
 
-  it('is effective only when stored true and the plan is Professional', () => {
-    expect(effectiveHideBranding({ hideBranding: true, plan: 'PROFESSIONAL' })).toBe(true);
-    expect(effectiveHideBranding({ hideBranding: false, plan: 'PROFESSIONAL' })).toBe(false);
+  it('is false when the stored value is false', () => {
+    expect(effectiveHideBranding({ ...ENTITLEMENT.pro, hideBranding: false })).toBe(false);
+    expect(effectiveHideBranding({ ...ENTITLEMENT.pro, hideBranding: null })).toBe(false);
   });
 
-  it('turns off after a downgrade while the stored value stays true', () => {
-    expect(effectiveHideBranding({ hideBranding: true, plan: 'ESSENTIALS' })).toBe(false);
-    expect(effectiveHideBranding({ hideBranding: true, plan: 'FREE' })).toBe(false);
-  });
+  it.each(NOT_ENTITLED_STATES)(
+    'shows branding again on %s while the stored value stays true',
+    (state) => {
+      expect(effectiveHideBranding({ ...ENTITLEMENT[state], hideBranding: true })).toBe(false);
+    },
+  );
 
   it('is false for missing input', () => {
     expect(effectiveHideBranding(null)).toBe(false);
     expect(effectiveHideBranding(undefined)).toBe(false);
-    expect(effectiveHideBranding({ plan: 'PROFESSIONAL' })).toBe(false);
-    expect(effectiveHideBranding({ hideBranding: true })).toBe(false);
   });
 });

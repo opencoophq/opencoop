@@ -18,20 +18,20 @@ describe('isBrandingHidden', () => {
 });
 
 describe('hideBrandingToggleState', () => {
-  it('lets a Professional coop toggle', () => {
-    expect(hideBrandingToggleState('PROFESSIONAL', true)).toEqual({
+  it('lets an entitled coop toggle', () => {
+    expect(hideBrandingToggleState(true, true)).toEqual({
       canToggle: true,
       checked: true,
       showUpgradeHint: false,
       showInactiveNotice: false,
     });
-    expect(hideBrandingToggleState('PROFESSIONAL', false).checked).toBe(false);
+    expect(hideBrandingToggleState(true, false).checked).toBe(false);
   });
 
-  it.each(['FREE', 'ESSENTIALS', undefined, null] as const)(
-    'disables the switch and hints an upgrade on plan %p',
-    (plan) => {
-      const state = hideBrandingToggleState(plan, false);
+  it.each([false, undefined, null] as const)(
+    'disables the switch and hints an upgrade when entitled is %p (Essentials, lapsed Pro, expired trial)',
+    (entitled) => {
+      const state = hideBrandingToggleState(entitled, false);
       expect(state.canToggle).toBe(false);
       expect(state.checked).toBe(false);
       expect(state.showUpgradeHint).toBe(true);
@@ -39,8 +39,8 @@ describe('hideBrandingToggleState', () => {
     },
   );
 
-  it('lets a non-Pro coop clear a stored true, with a notice', () => {
-    const state = hideBrandingToggleState('ESSENTIALS', true);
+  it('lets a coop that lost the entitlement clear a stored true, with a notice', () => {
+    const state = hideBrandingToggleState(false, true);
     expect(state.checked).toBe(true);
     expect(state.canToggle).toBe(true);
     expect(state.showInactiveNotice).toBe(true);

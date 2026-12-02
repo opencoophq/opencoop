@@ -1,5 +1,3 @@
-export type CoopPlan = 'FREE' | 'ESSENTIALS' | 'PROFESSIONAL';
-
 /**
  * Public pages: hide optional OpenCoop mentions only when the API says so.
  * The API sends the effective value (Professional coop that enabled it).
@@ -11,7 +9,7 @@ export function isBrandingHidden(source: { hideBranding?: unknown } | null | und
 
 export interface HideBrandingToggleState {
   /**
-   * The admin can change the switch. A Professional coop can. A non-Pro coop
+   * The admin can change the switch. A Pro-entitled coop can. Any other coop
    * can only clear a stored true (the API allows switching off on any plan).
    */
   canToggle: boolean;
@@ -19,15 +17,19 @@ export interface HideBrandingToggleState {
   checked: boolean;
   /** Show the upgrade hint. */
   showUpgradeHint: boolean;
-  /** Stored true, but the plan no longer allows it: branding shows again. */
+  /** Stored true, but the coop is no longer entitled: branding shows again. */
   showInactiveNotice: boolean;
 }
 
+/**
+ * `entitled` is the API's `hideBrandingAllowed`: Professional plan in good
+ * billing standing. Anything but `true` counts as not entitled.
+ */
 export function hideBrandingToggleState(
-  plan: CoopPlan | null | undefined,
+  entitled: boolean | null | undefined,
   stored: boolean,
 ): HideBrandingToggleState {
-  const isPro = plan === 'PROFESSIONAL';
+  const isPro = entitled === true;
   return {
     canToggle: isPro || stored,
     checked: stored,

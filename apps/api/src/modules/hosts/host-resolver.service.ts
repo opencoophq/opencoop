@@ -11,18 +11,21 @@ import {
 import { isUnderPlatformZone } from '../../common/urls/custom-domains-flag';
 // The file, not the module index: the index re-exports Nest modules.
 import { effectiveAliasEnabled } from '../custom-domains/coop-alias';
-import { isProEntitled } from '../custom-domains/pro-entitlement';
+import {
+  isProEntitled,
+  PRO_ENTITLEMENT_SELECT,
+  type ProEntitlementCoop,
+} from '../custom-domains/pro-entitlement';
 import { PrismaService } from '../../prisma/prisma.service';
 import { HostResolverCache } from './host-resolver.cache';
 import type { HostResolution } from './host-resolver.types';
 
 export type { HostResolution } from './host-resolver.types';
 
-type CoopGate = {
+type CoopGate = ProEntitlementCoop & {
   slug: string;
   active: boolean;
   aliasEnabled: boolean;
-  plan: string;
   country: string | null;
 };
 
@@ -118,7 +121,7 @@ export class HostResolverService {
       slug: true,
       active: true,
       aliasEnabled: true,
-      plan: true,
+      ...PRO_ENTITLEMENT_SELECT,
       country: true,
     } as const;
     let coop: CoopGate | null = await this.prisma.coop.findUnique({
@@ -140,7 +143,7 @@ export class HostResolverService {
   private async resolveCustom(host: string): Promise<HostResolution | null> {
     const coop = await this.prisma.coop.findUnique({
       where: { customDomain: host },
-      select: { slug: true, active: true, customDomainStatus: true, plan: true },
+      select: { slug: true, active: true, customDomainStatus: true, ...PRO_ENTITLEMENT_SELECT },
     });
     if (!coop || coop.active !== true || coop.customDomainStatus !== 'ACTIVE') return null;
     if (!isProEntitled(coop)) return null;

@@ -9,6 +9,8 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { EmailService } from '../email/email.service';
 import { EmailProcessor } from '../email/email.processor';
 import { AppUrlService } from '../../common/urls/app-url.service';
+import { PRO_ENTITLEMENT_SELECT } from '../custom-domains/pro-entitlement';
+import { withPlan } from '../../test-utils/pro-entitlement';
 
 describe('MeetingDocumentsService', () => {
   let service: MeetingDocumentsService;
@@ -521,7 +523,7 @@ describe('MeetingDocumentsService', () => {
         documentsSubject: null,
         documentsIntro: null,
         scheduledAt: new Date('2026-05-09T10:00:00Z'),
-        coop: { name: 'TestCoop', plan: 'PROFESSIONAL', hideBranding: true },
+        coop: { name: 'TestCoop', ...withPlan('PROFESSIONAL'), hideBranding: true },
       });
       prisma.shareholder.findUnique = jest.fn().mockResolvedValue({
         id: 's1',
@@ -536,7 +538,7 @@ describe('MeetingDocumentsService', () => {
 
       expect(emailProcessor.renderTemplate.mock.calls[0][3]).toEqual({ hideBranding: true });
       const select = prisma.meeting.findUnique.mock.calls[0][0].include.coop.select;
-      expect(select).toEqual({ name: true, plan: true, hideBranding: true });
+      expect(select).toEqual({ name: true, ...PRO_ENTITLEMENT_SELECT, hideBranding: true });
     });
 
     it('returns rendered html, subject, and recipient', async () => {

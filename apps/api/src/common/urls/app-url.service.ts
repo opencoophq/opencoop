@@ -50,8 +50,9 @@ export class AppUrlService {
    * all of these hold:
    * - `CUSTOM_DOMAINS_ENABLED` is exactly `true`;
    * - `coop.customDomainStatus` is `ACTIVE`;
-   * - `coop.active` is true and the coop is Pro (`isProEntitled`), the same gates as the
-   *   host resolver, so a link never points at a host that answers 404;
+   * - `coop.active` is true and the coop is Pro-entitled (`isProEntitled`: Professional
+   *   plan in good billing standing), the same gates as the host resolver, so a link
+   *   never points at a host that answers 404;
    * - `coop.customDomain` is already a normalised host (lower-case, no port, no
    *   trailing dot) and is not a platform host or a name under the platform zones.
    *

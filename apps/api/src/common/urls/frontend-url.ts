@@ -7,18 +7,29 @@
 export const DEFAULT_PLATFORM_URL = 'http://localhost:3002';
 
 /**
- * A coop as far as URL building cares. `customDomain` and `customDomainStatus` are the
- * Coop columns of the same name; pass them to get the coop's own host (AppUrlService.forCoop).
+ * A coop as far as URL building cares. Either only `id`/`slug` (always the platform
+ * URL), or the custom-domain columns together with every gate the host resolver checks:
+ * `active` and the `isProEntitled` columns (`PRO_ENTITLEMENT_SELECT`: plan, billingMode,
+ * trialEndsAt, subscription status). The union makes a caller that selects the
+ * custom-domain columns select the gates too (AppUrlService.forCoop).
  */
 export type CoopUrlRef =
   | {
       id?: string | null;
       slug?: string | null;
-      customDomain?: string | null;
-      customDomainStatus?: string | null;
-      /** Gates for the custom host, same as the host resolver: active coop, Pro plan. */
-      active?: boolean | null;
-      plan?: string | null;
+      customDomain?: undefined;
+      customDomainStatus?: undefined;
+    }
+  | {
+      id?: string | null;
+      slug?: string | null;
+      customDomain: string | null;
+      customDomainStatus: string | null;
+      active: boolean | null;
+      plan: string | null;
+      billingMode: string | null;
+      trialEndsAt: Date | null;
+      subscription: { status: string } | null;
     }
   | null
   | undefined;

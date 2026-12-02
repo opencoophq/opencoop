@@ -35,7 +35,7 @@ import {
   type CustomDomainStatusValue,
 } from './custom-domain-status';
 import { checkCustomDomainShape } from './custom-domain-validation';
-import { isProEntitled } from './pro-entitlement';
+import { isProEntitled, PRO_ENTITLEMENT_SELECT } from './pro-entitlement';
 
 /** A claim that is not ACTIVE this long after it went pending is released. */
 export const CUSTOM_DOMAIN_RELEASE_AFTER_MS = 7 * 24 * 60 * 60 * 1000;
@@ -52,7 +52,7 @@ const SELECT = {
   id: true,
   slug: true,
   country: true,
-  plan: true,
+  ...PRO_ENTITLEMENT_SELECT,
   aliasEnabled: true,
   customDomain: true,
   customDomainStatus: true,

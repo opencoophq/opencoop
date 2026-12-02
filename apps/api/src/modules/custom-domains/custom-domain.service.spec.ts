@@ -15,6 +15,8 @@ import {
 } from './cloudflare-saas.errors';
 import type { CustomHostname } from './cloudflare-saas.types';
 import { CUSTOM_DOMAIN_RELEASE_AFTER_MS, CustomDomainService } from './custom-domain.service';
+import type { ProEntitlementCoop } from './pro-entitlement';
+import { ENTITLEMENT } from '../../test-utils/pro-entitlement';
 
 // No test here reaches Cloudflare or DNS: the client and the proof checker are mocks.
 
@@ -22,12 +24,11 @@ const DAY = 24 * 60 * 60 * 1000;
 const T0 = new Date('2026-12-02T10:00:00.000Z');
 const HOST = 'leden.bronsgroen.be';
 
-interface Row {
+interface Row extends ProEntitlementCoop {
   id: string;
   slug: string;
   name: string;
   country: string;
-  plan: string;
   aliasEnabled: boolean;
   customDomain: string | null;
   customDomainStatus: string;
@@ -45,7 +46,7 @@ function coopRow(overrides: Partial<Row> = {}): Row {
     slug: 'bronsgroen',
     name: 'Bronsgroen',
     country: 'BE',
-    plan: 'PROFESSIONAL',
+    ...ENTITLEMENT.pro,
     aliasEnabled: true,
     customDomain: null,
     customDomainStatus: 'NONE',
@@ -229,6 +230,11 @@ const FORBIDDEN_VIEW_KEYS = [
   'customDomainPendingSince',
   'pendingSince',
   'customDomainProofToken',
+  // Read only to decide the entitlement.
+  'plan',
+  'billingMode',
+  'trialEndsAt',
+  'subscription',
 ];
 
 function expectCleanView(view: object) {
@@ -313,6 +319,16 @@ describe('CustomDomainService', () => {
       expectCleanView(view);
     });
 
+    it.each(['proLapsed', 'proTrialExpired'] as const)(
+      'reports a coop on %s as not eligible, with the alias off',
+      async (state) => {
+        const { service } = setup([claimed({ ...ENTITLEMENT[state] })]);
+        const view = await service.get('coop-1');
+        expect(view).toEqual(expect.objectContaining({ eligible: false, aliasEnabled: false }));
+        expectCleanView(view);
+      },
+    );
+
     it('shows no host, no proof and no release date before a claim', async () => {
       const { service } = setup([coopRow({ country: 'NL' })]);
       const view = await service.get('coop-1');
@@ -396,6 +412,20 @@ describe('CustomDomainService', () => {
       expect(prisma.coop.updateMany).not.toHaveBeenCalled();
       expect(cf.createCustomHostname).not.toHaveBeenCalled();
     });
+
+    it.each(['proLapsed', 'proCanceled', 'proTrialExpired', 'essentialsTrial'] as const)(
+      'refuses a coop on %s with 403 PRO_REQUIRED',
+      async (state) => {
+        const { service, prisma, cf } = setup([coopRow({ ...ENTITLEMENT[state] })]);
+        const err = await service.register('coop-1', HOST, actor).catch((e) => e);
+        expect(err).toBeInstanceOf(ForbiddenException);
+        expect(bodyOf(err)).toEqual(
+          expect.objectContaining({ statusCode: 403, code: 'PRO_REQUIRED' }),
+        );
+        expect(prisma.coop.updateMany).not.toHaveBeenCalled();
+        expect(cf.createCustomHostname).not.toHaveBeenCalled();
+      },
+    );
 
     it('refuses with 409 ALIAS_REQUIRED while the alias is off', async () => {
       const { service, prisma } = setup([coopRow({ aliasEnabled: false })]);

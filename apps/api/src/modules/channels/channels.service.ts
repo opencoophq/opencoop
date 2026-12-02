@@ -17,6 +17,7 @@ import { PRIVACY_VERSION } from '@opencoop/shared';
 import { resolveShareholderEmail } from '../shareholders/shareholder-email.resolver';
 import { refusePublicSignupIfLapsed } from '../billing/signup-grace';
 import { effectiveHideBranding } from '../coops/hide-branding';
+import { PRO_ENTITLEMENT_SELECT } from '../custom-domains/pro-entitlement';
 import { PlanLimitsService } from '../billing/plan-limits.service';
 import { changesBrandColors, DEFAULT_BRAND_COLORS } from '../billing/brand-colors';
 import sharp from 'sharp';
@@ -100,7 +101,7 @@ export class ChannelsService {
         bankIban: true,
         bankBic: true,
         // Read only to compute the effective hideBranding; never returned.
-        plan: true,
+        ...PRO_ENTITLEMENT_SELECT,
         hideBranding: true,
       },
     });
