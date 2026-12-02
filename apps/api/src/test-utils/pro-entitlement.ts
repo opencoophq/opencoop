@@ -12,7 +12,7 @@ export const ENTITLEMENT = {
     plan: 'PROFESSIONAL',
     billingMode: 'STRIPE',
     trialEndsAt: null,
-    subscription: { status: 'ACTIVE' },
+    subscription: { status: 'ACTIVE', lapsedAt: null },
   },
   /** Professional billed by invoice: no Stripe subscription needed. */
   proInvoiced: {
@@ -28,33 +28,33 @@ export const ENTITLEMENT = {
     trialEndsAt: new Date(Date.now() + 10 * DAY_MS),
     subscription: null,
   },
-  /** Professional whose subscription lapsed (PAST_DUE). */
+  /** Professional whose subscription lapsed (PAST_DUE) past the 14-day grace (#354). */
   proLapsed: {
     plan: 'PROFESSIONAL',
     billingMode: 'STRIPE',
     trialEndsAt: null,
-    subscription: { status: 'PAST_DUE' },
+    subscription: { status: 'PAST_DUE', lapsedAt: new Date(Date.now() - 15 * DAY_MS) },
   },
   /** Professional whose subscription was cancelled. */
   proCanceled: {
     plan: 'PROFESSIONAL',
     billingMode: 'STRIPE',
     trialEndsAt: null,
-    subscription: { status: 'CANCELED' },
+    subscription: { status: 'CANCELED', lapsedAt: null },
   },
   /** Professional whose trial ended unpaid (only the TRIALING checkout placeholder). */
   proTrialExpired: {
     plan: 'PROFESSIONAL',
     billingMode: 'STRIPE',
     trialEndsAt: new Date(Date.now() - DAY_MS),
-    subscription: { status: 'TRIALING' },
+    subscription: { status: 'TRIALING', lapsedAt: null },
   },
   /** Essentials with an ACTIVE subscription. */
   essentials: {
     plan: 'ESSENTIALS',
     billingMode: 'STRIPE',
     trialEndsAt: null,
-    subscription: { status: 'ACTIVE' },
+    subscription: { status: 'ACTIVE', lapsedAt: null },
   },
   /** Essentials inside the 30-day trial (EE-75 signup default). */
   essentialsTrial: {
@@ -89,5 +89,10 @@ export const NOT_ENTITLED_STATES: EntitlementState[] = [
  * For specs that vary only the plan. Spread it where a fixture used `plan`.
  */
 export function withPlan(plan: string | null): ProEntitlementCoop {
-  return { plan, billingMode: 'STRIPE', trialEndsAt: null, subscription: { status: 'ACTIVE' } };
+  return {
+    plan,
+    billingMode: 'STRIPE',
+    trialEndsAt: null,
+    subscription: { status: 'ACTIVE', lapsedAt: null },
+  };
 }

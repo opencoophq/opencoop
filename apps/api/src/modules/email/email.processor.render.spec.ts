@@ -206,6 +206,11 @@ describe('EmailProcessor render snapshots (byte-exact baseline)', () => {
       messageBody: '<p>Kan je helpen op zaterdag?</p>',
       withdrawUrl: 'https://opencoop.test/nl/vrijwilligers/afmelden/token',
     },
+    'trial-reminder': {
+      kind: 'DAYS_7',
+      billingUrl: 'https://opencoop.test/nl/dashboard/admin/billing',
+      trialEndsAt: '2026-12-09T08:00:00.000Z',
+    },
     'agenda-documents': {
       introHtml: '<p>Beste aandeelhouder, hier zijn de documenten.</p>',
       documents: [
@@ -261,6 +266,24 @@ describe('EmailProcessor render snapshots (byte-exact baseline)', () => {
         meetingDate,
         rsvpStatus: 'ATTENDING',
         coopName: 'Coöp & Co',
+      },
+    },
+    {
+      name: 'trial-reminder (1 day left)',
+      key: 'trial-reminder',
+      data: {
+        kind: 'DAYS_1',
+        billingUrl: 'https://opencoop.test/nl/dashboard/admin/billing',
+        trialEndsAt: '2026-12-09T08:00:00.000Z',
+      },
+    },
+    {
+      name: 'trial-reminder (trial ended)',
+      key: 'trial-reminder',
+      data: {
+        kind: 'ENDED',
+        billingUrl: 'https://opencoop.test/nl/dashboard/admin/billing',
+        trialEndsAt: '2026-12-09T08:00:00.000Z',
       },
     },
     {
@@ -389,6 +412,18 @@ describe('EmailProcessor render snapshots (byte-exact baseline)', () => {
     expect(html).toContain('expires in 3 days');
     expect(html).not.toContain('null');
     expect(html).not.toContain('undefined');
+  });
+
+  it('escapes the coop name in the trial reminder and shows the Belgian date', () => {
+    const html = createProcessor().renderTemplate(
+      'trial-reminder',
+      { ...sampleData['trial-reminder'], language: 'en' },
+      'Zon <b>& Co',
+    );
+    expect(html).toContain('Zon &lt;b&gt;&amp; Co');
+    expect(html).not.toContain('<b>');
+    expect(html).toContain('December 9, 2026');
+    expect(html).toContain('href="https://opencoop.test/nl/dashboard/admin/billing"');
   });
 
   it('escapes the card label in the charge-card coop notice', () => {

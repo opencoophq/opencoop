@@ -576,6 +576,286 @@ exports[`EmailProcessor render snapshots (byte-exact baseline) additional branch
     "
 `;
 
+exports[`EmailProcessor render snapshots (byte-exact baseline) additional branch cases trial-reminder (1 day left) in de 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+          <h1>Ihre Testphase endet bald.</h1>
+          <p>Guten Tag,</p>
+          <p>Die Testphase von Coöp &amp; Co endet am 9. Dezember 2026. Wenn Sie jetzt einen Tarif wählen, beginnt die Zahlung sofort. Alle Ihre Daten bleiben erhalten.</p>
+          
+          <p style="text-align: center; margin: 30px 0;">
+            <a href="https://opencoop.test/nl/dashboard/admin/billing"
+               style="background-color: #1e40af; color: white; padding: 12px 24px;
+                      text-decoration: none; border-radius: 6px; display: inline-block;">
+              Tarif wählen
+            </a>
+          </p>
+          
+        
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) additional branch cases trial-reminder (1 day left) in en 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+          <h1>Your trial is almost over.</h1>
+          <p>Hello,</p>
+          <p>The trial of Coöp &amp; Co ends on December 9, 2026. If you choose a plan now, payment starts immediately. All your data is kept.</p>
+          
+          <p style="text-align: center; margin: 30px 0;">
+            <a href="https://opencoop.test/nl/dashboard/admin/billing"
+               style="background-color: #1e40af; color: white; padding: 12px 24px;
+                      text-decoration: none; border-radius: 6px; display: inline-block;">
+              Choose a plan
+            </a>
+          </p>
+          
+        
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) additional branch cases trial-reminder (1 day left) in fr 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+          <h1>Votre période d'essai est presque terminée.</h1>
+          <p>Bonjour,</p>
+          <p>La période d'essai de Coöp &amp; Co se termine le 9 décembre 2026. Si vous choisissez une formule maintenant, le paiement commence immédiatement. Toutes vos données sont conservées.</p>
+          
+          <p style="text-align: center; margin: 30px 0;">
+            <a href="https://opencoop.test/nl/dashboard/admin/billing"
+               style="background-color: #1e40af; color: white; padding: 12px 24px;
+                      text-decoration: none; border-radius: 6px; display: inline-block;">
+              Choisir une formule
+            </a>
+          </p>
+          
+        
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) additional branch cases trial-reminder (1 day left) in nl 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+          <h1>Uw proefperiode is bijna afgelopen.</h1>
+          <p>Beste beheerder,</p>
+          <p>De proefperiode van Coöp &amp; Co eindigt op 9 december 2026. Als u nu een plan kiest, start de betaling meteen. Al uw gegevens blijven bewaard.</p>
+          
+          <p style="text-align: center; margin: 30px 0;">
+            <a href="https://opencoop.test/nl/dashboard/admin/billing"
+               style="background-color: #1e40af; color: white; padding: 12px 24px;
+                      text-decoration: none; border-radius: 6px; display: inline-block;">
+              Plan kiezen
+            </a>
+          </p>
+          
+        
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) additional branch cases trial-reminder (trial ended) in de 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+          <h1>Ihre Testphase ist abgelaufen.</h1>
+          <p>Guten Tag,</p>
+          <p>Die Testphase von Coöp &amp; Co ist am 9. Dezember 2026 abgelaufen. Alle Ihre Daten bleiben sichtbar und nichts geht verloren, aber Sie können nichts ändern, bis Sie einen Tarif wählen.</p>
+          
+          <p style="text-align: center; margin: 30px 0;">
+            <a href="https://opencoop.test/nl/dashboard/admin/billing"
+               style="background-color: #1e40af; color: white; padding: 12px 24px;
+                      text-decoration: none; border-radius: 6px; display: inline-block;">
+              Tarif wählen
+            </a>
+          </p>
+          
+        
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) additional branch cases trial-reminder (trial ended) in en 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+          <h1>Your trial has ended.</h1>
+          <p>Hello,</p>
+          <p>The trial of Coöp &amp; Co ended on December 9, 2026. All your data stays visible and nothing is lost, but you cannot change anything until you choose a plan.</p>
+          
+          <p style="text-align: center; margin: 30px 0;">
+            <a href="https://opencoop.test/nl/dashboard/admin/billing"
+               style="background-color: #1e40af; color: white; padding: 12px 24px;
+                      text-decoration: none; border-radius: 6px; display: inline-block;">
+              Choose a plan
+            </a>
+          </p>
+          
+        
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) additional branch cases trial-reminder (trial ended) in fr 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+          <h1>Votre période d'essai est terminée.</h1>
+          <p>Bonjour,</p>
+          <p>La période d'essai de Coöp &amp; Co s'est terminée le 9 décembre 2026. Toutes vos données restent visibles et rien n'est perdu, mais vous ne pouvez rien modifier tant que vous n'avez pas choisi de formule.</p>
+          
+          <p style="text-align: center; margin: 30px 0;">
+            <a href="https://opencoop.test/nl/dashboard/admin/billing"
+               style="background-color: #1e40af; color: white; padding: 12px 24px;
+                      text-decoration: none; border-radius: 6px; display: inline-block;">
+              Choisir une formule
+            </a>
+          </p>
+          
+        
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) additional branch cases trial-reminder (trial ended) in nl 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+          <h1>Uw proefperiode is afgelopen.</h1>
+          <p>Beste beheerder,</p>
+          <p>De proefperiode van Coöp &amp; Co is afgelopen op 9 december 2026. Al uw gegevens blijven zichtbaar en er gaat niets verloren, maar u kunt niets wijzigen tot u een plan kiest.</p>
+          
+          <p style="text-align: center; margin: 30px 0;">
+            <a href="https://opencoop.test/nl/dashboard/admin/billing"
+               style="background-color: #1e40af; color: white; padding: 12px 24px;
+                      text-decoration: none; border-radius: 6px; display: inline-block;">
+              Plan kiezen
+            </a>
+          </p>
+          
+        
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
 exports[`EmailProcessor render snapshots (byte-exact baseline) renders message-notification with the full body 1`] = `
 "
       <!DOCTYPE html>
@@ -3935,6 +4215,146 @@ exports[`EmailProcessor render snapshots (byte-exact baseline) template "share-p
 
     <p>Bedankt om te investeren in Coöp &amp; Co!</p>
   
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "trial-reminder" renders in de 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+          <h1>Ihre Testphase endet in 7 Tagen.</h1>
+          <p>Guten Tag,</p>
+          <p>Die Testphase von Coöp &amp; Co endet am 9. Dezember 2026. Wenn Sie jetzt einen Tarif wählen, speichern wir Ihre Zahlungsdaten und der Betrag wird erst an diesem Tag eingezogen. Alle Ihre Daten bleiben erhalten.</p>
+          
+          <p style="text-align: center; margin: 30px 0;">
+            <a href="https://opencoop.test/nl/dashboard/admin/billing"
+               style="background-color: #1e40af; color: white; padding: 12px 24px;
+                      text-decoration: none; border-radius: 6px; display: inline-block;">
+              Tarif wählen
+            </a>
+          </p>
+          
+        
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "trial-reminder" renders in en 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+          <h1>Your trial ends in 7 days.</h1>
+          <p>Hello,</p>
+          <p>The trial of Coöp &amp; Co ends on December 9, 2026. If you choose a plan now, we store your payment details and charge you only on that day. All your data is kept.</p>
+          
+          <p style="text-align: center; margin: 30px 0;">
+            <a href="https://opencoop.test/nl/dashboard/admin/billing"
+               style="background-color: #1e40af; color: white; padding: 12px 24px;
+                      text-decoration: none; border-radius: 6px; display: inline-block;">
+              Choose a plan
+            </a>
+          </p>
+          
+        
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "trial-reminder" renders in fr 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+          <h1>Votre période d'essai se termine dans 7 jours.</h1>
+          <p>Bonjour,</p>
+          <p>La période d'essai de Coöp &amp; Co se termine le 9 décembre 2026. Si vous choisissez une formule maintenant, nous enregistrons vos données de paiement et le paiement ne commence que ce jour-là. Toutes vos données sont conservées.</p>
+          
+          <p style="text-align: center; margin: 30px 0;">
+            <a href="https://opencoop.test/nl/dashboard/admin/billing"
+               style="background-color: #1e40af; color: white; padding: 12px 24px;
+                      text-decoration: none; border-radius: 6px; display: inline-block;">
+              Choisir une formule
+            </a>
+          </p>
+          
+        
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "trial-reminder" renders in nl 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+          <h1>Uw proefperiode eindigt over 7 dagen.</h1>
+          <p>Beste beheerder,</p>
+          <p>De proefperiode van Coöp &amp; Co eindigt op 9 december 2026. Als u nu een plan kiest, bewaren we uw betaalgegevens en start de betaling pas op die dag. Al uw gegevens blijven bewaard.</p>
+          
+          <p style="text-align: center; margin: 30px 0;">
+            <a href="https://opencoop.test/nl/dashboard/admin/billing"
+               style="background-color: #1e40af; color: white; padding: 12px 24px;
+                      text-decoration: none; border-radius: 6px; display: inline-block;">
+              Plan kiezen
+            </a>
+          </p>
+          
+        
         <hr>
         <p style="color: #666; font-size: 12px;">
           This email was sent by Coöp &amp; Co via OpenCoop.

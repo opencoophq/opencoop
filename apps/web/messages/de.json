@@ -1234,7 +1234,7 @@
       "nextBilling": "Nächstes Abrechnungsdatum: {date}",
       "cancelingAtPeriodEnd": "Ihr Abonnement wird am Ende des aktuellen Abrechnungszeitraums gekündigt.",
       "subscribe": "Abonnieren",
-      "subscribeDescription": "Wählen Sie ein Abonnement, um nach Ihrer Testphase alle Funktionen weiterhin nutzen zu können.",
+      "subscribeDescription": "Wählen Sie Essentials oder Professional, monatlich oder jährlich. Bleiben mehr als 48 Stunden der Testphase, speichern wir Ihre Zahlungsdaten und der Betrag wird erst am Ende der Testphase eingezogen. Bleiben 48 Stunden oder weniger, beginnt die Zahlung sofort.",
       "essentialsDescription": "Alles, was Sie zur Verwaltung einer Genossenschaft benötigen.",
       "professionalDescription": "Erweiterte Funktionen für größere Genossenschaften.",
       "subscribeYearly": "Jährlich abonnieren: €{price} pro Jahr",
@@ -1242,7 +1242,7 @@
       "manageBilling": "Abrechnung verwalten",
       "manageBillingDescription": "Zahlungsmethode ändern, Rechnungen anzeigen oder Abonnement kündigen.",
       "openBillingPortal": "Abrechnungsportal öffnen",
-      "checkoutSuccess": "Zahlung erfolgreich! Ihr Abonnement ist jetzt aktiv.",
+      "checkoutSuccess": "Danke. Ihr Abonnement ist eingerichtet.",
       "checkoutCanceled": "Bezahlung abgebrochen. Sie können es jederzeit erneut versuchen.",
       "readOnlyBanner": "Ihre Testphase ist abgelaufen. Abonnieren Sie, um Ihre Genossenschaft weiterhin zu verwalten.",
       "trialBanner": "Ihre Testphase endet in {days} Tagen. Wählen Sie einen Tarif, um Unterbrechungen zu vermeiden.",
@@ -1270,7 +1270,17 @@
         "upgrade": "Auf Professional upgraden",
         "close": "Schließen"
       },
-      "statusInvoiced": "Per Rechnung"
+      "statusInvoiced": "Per Rechnung",
+      "fixPayment": "Zahlung korrigieren",
+      "fixPaymentDescription": "Ihre letzte Zahlung ist fehlgeschlagen. Ändern Sie Ihre Zahlungsmethode, damit Sie Ihre Genossenschaft weiter verwalten können.",
+      "pastDueBanner": "Ihre letzte Zahlung ist fehlgeschlagen. Ändern Sie Ihre Zahlungsmethode, um Ihre Genossenschaft weiter verwalten zu können.",
+      "pastDueBannerButton": "Zahlung korrigieren",
+      "upgradeTitle": "Auf Professional wechseln",
+      "upgradeDescription": "Wechseln Sie zu Professional. Die Differenz für den laufenden Zeitraum wird heute berechnet, zzgl. MwSt.",
+      "upgradeButton": "Auf Professional wechseln",
+      "upgradeConfirm": "Möchten Sie jetzt auf Professional wechseln? Die Differenz für den laufenden Zeitraum wird heute berechnet.",
+      "upgradeRequested": "Ihr Upgrade wurde angefordert. Professional wird in einem Moment aktiv.",
+      "checkoutConflict": "Sie haben bereits ein Abonnement. Sie müssen kein neues starten. Eine Zahlung können Sie über das Abrechnungsportal anpassen."
     }
   },
   "system": {
@@ -1772,7 +1782,7 @@
       "q4": "Kann ich von selbst gehostet zur SaaS-Plattform migrieren?",
       "a4": "Ja. Kontaktieren Sie uns und wir helfen Ihnen bei der Migration Ihrer Daten von Ihrer selbst gehosteten Instanz zur verwalteten Plattform.",
       "q5": "Brauche ich für die Testphase eine Kreditkarte?",
-      "a5": "Nein. Sie legen Ihre Genossenschaft mit einer E-Mail-Adresse und einem Passwort an. Zahlungsdaten geben Sie erst ein, wenn Sie während oder nach der Testphase einen Tarif wählen. Die Zahlung beginnt dann sofort.",
+      "a5": "Nein. Sie legen Ihre Genossenschaft mit einer E-Mail-Adresse und einem Passwort an, ohne Kreditkarte. Zahlungsdaten geben Sie erst ein, wenn Sie einen Tarif wählen. Bleiben dann noch mehr als 48 Stunden der Testphase, speichern wir Ihre Zahlungsdaten und der Betrag wird erst am Ende der Testphase eingezogen. Bleiben 48 Stunden oder weniger, beginnt die Zahlung sofort.",
       "q6": "Was passiert nach 30 Tagen?",
       "a6": "Sie wählen Essentials oder Professional, monatlich oder jährlich. Das können Sie auch schon während der Testphase. Wenn Sie nicht wählen, wechselt Ihre Genossenschaft in den Lesemodus: Sie sehen Ihre Daten weiterhin, können aber nichts ändern. Sobald Sie einen Tarif wählen, funktioniert alles wieder wie zuvor."
     },

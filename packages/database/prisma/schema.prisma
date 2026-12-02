@@ -113,6 +113,14 @@ enum SubscriptionStatus {
   INCOMPLETE
 }
 
+// Trial reminder emails to coop admins (#353): 7 days before, 1 day before, and
+// on the day the trial ends.
+enum TrialReminderKind {
+  DAYS_7
+  DAYS_1
+  ENDED
+}
+
 enum PontoConnectionStatus {
   PENDING
   ACTIVE
@@ -300,6 +308,7 @@ model Coop {
   emailLogs        EmailLog[]
   conversations    Conversation[]
   subscription     Subscription?
+  trialReminders   TrialReminder[]
   pontoConnection  PontoConnection?
   auditLogs        AuditLog[]
   apiKeys          ApiKey[]
@@ -1318,6 +1327,20 @@ model Subscription {
   coop Coop @relation(fields: [coopId], references: [id], onDelete: Cascade)
 
   @@map("subscriptions")
+}
+
+// One row per trial reminder sent. The unique key makes each reminder go out at
+// most once per coop, even when the cron runs twice.
+model TrialReminder {
+  id     String            @id @default(cuid())
+  coopId String
+  kind   TrialReminderKind
+  sentAt DateTime          @default(now())
+
+  coop Coop @relation(fields: [coopId], references: [id], onDelete: Cascade)
+
+  @@unique([coopId, kind])
+  @@map("trial_reminders")
 }
 
 // ============================================================================

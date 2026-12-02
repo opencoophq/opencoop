@@ -1,4 +1,4 @@
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
 import { BillingService } from './billing.service';
 import { AppUrlService } from '../../common/urls/app-url.service';
 import { computeIsReadOnly } from '../auth/compute-readonly';
@@ -259,7 +259,7 @@ describe('BillingService Stripe subscription state', () => {
     ['unpaid', 'UNPAID'],
     ['incomplete', 'INCOMPLETE'],
     ['incomplete_expired', 'INCOMPLETE'],
-    ['trialing', 'TRIALING'],
+    ['trialing', 'ACTIVE'],
     ['paused', 'PAST_DUE'],
     ['no_such_status', 'UNPAID'],
   ])('stores Stripe status %s as %s', async (stripeStatus, expected) => {
@@ -271,6 +271,319 @@ describe('BillingService Stripe subscription state', () => {
       where: { id: 'row-1' },
       data: expect.objectContaining({ status: expected }),
     });
+  });
+});
+
+describe('BillingService Stripe trial after paying during the OpenCoop trial (#352)', () => {
+  const prisma = {
+    subscription: { update: jest.fn(), findUnique: jest.fn() },
+    coop: { update: jest.fn(), findUnique: jest.fn() },
+    $transaction: jest.fn(async (ops: unknown[]) => Promise.all(ops)),
+  };
+  const service = new BillingService(prisma as any, {} as any, new AppUrlService(), {
+    check: jest.fn(),
+  } as any);
+
+  afterEach(() => jest.useRealTimers());
+
+  it('keeps the coop writable after trialEndsAt when Stripe reports trialing', async () => {
+    const trialEndsAt = new Date('2026-12-31T09:00:00.000Z');
+    prisma.coop.findUnique.mockResolvedValue({ plan: 'ESSENTIALS', billingMode: 'STRIPE' });
+    prisma.subscription.findUnique.mockResolvedValue({
+      id: 'row-1',
+      coopId: 'coop-1',
+      lapsedAt: null,
+    });
+
+    await service.handleSubscriptionUpdated(subscriptionEvent('trialing') as any);
+
+    const data = prisma.subscription.update.mock.calls[0][0].data;
+    expect(data).toEqual(expect.objectContaining({ status: 'ACTIVE', lapsedAt: null }));
+
+    jest.useFakeTimers({ now: new Date(trialEndsAt.getTime() + 60 * 60 * 1000) });
+    expect(
+      computeIsReadOnly({
+        plan: 'ESSENTIALS',
+        billingMode: 'STRIPE',
+        trialEndsAt,
+        subscription: { status: data.status, lapsedAt: data.lapsedAt },
+      }),
+    ).toBe(false);
+  });
+});
+
+describe('BillingService.createCheckoutSession trial_end and second subscription', () => {
+  const DAY = 24 * 60 * 60 * 1000;
+  const now = new Date('2026-12-02T09:00:00.000Z');
+  const ENV_KEYS = ['STRIPE_TAX_RATE_ID', 'STRIPE_ESSENTIALS_MONTHLY_PRICE_ID'] as const;
+  const savedEnv: Record<string, string | undefined> = {};
+  const prisma = {
+    coop: { findUnique: jest.fn() },
+    subscription: { upsert: jest.fn() },
+  };
+  const stripe = {
+    customers: {
+      create: jest.fn(),
+      update: jest.fn(),
+      listTaxIds: jest.fn(),
+      createTaxId: jest.fn(),
+      deleteTaxId: jest.fn(),
+    },
+    checkout: { sessions: { create: jest.fn() } },
+  };
+  const service = new BillingService(prisma as any, stripe as any, new AppUrlService(), {
+    check: jest.fn(),
+  } as any);
+  const coopWith = (extra: Record<string, unknown>) => ({
+    id: 'coop_1',
+    name: 'Coop',
+    plan: 'ESSENTIALS',
+    billingMode: 'STRIPE',
+    trialEndsAt: null,
+    subscription: { stripeCustomerId: 'cus_1', stripeSubscriptionId: null, status: 'TRIALING' },
+    ...extra,
+  });
+
+  beforeAll(() => {
+    for (const key of ENV_KEYS) savedEnv[key] = process.env[key];
+  });
+
+  afterAll(() => {
+    for (const key of ENV_KEYS) {
+      if (savedEnv[key] === undefined) delete process.env[key];
+      else process.env[key] = savedEnv[key];
+    }
+  });
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    jest.useFakeTimers({ now });
+    process.env.STRIPE_TAX_RATE_ID = 'txr_test_btw21';
+    process.env.STRIPE_ESSENTIALS_MONTHLY_PRICE_ID = 'price_ess_monthly';
+    stripe.checkout.sessions.create.mockResolvedValue({ url: 'https://checkout.test/s' });
+    stripe.customers.listTaxIds.mockResolvedValue({ data: [] });
+  });
+
+  afterEach(() => jest.useRealTimers());
+
+  it('passes the OpenCoop trial end to Stripe when more than 48 hours remain', async () => {
+    const trialEndsAt = new Date(now.getTime() + 20 * DAY);
+    prisma.coop.findUnique.mockResolvedValue(coopWith({ trialEndsAt }));
+
+    await service.createCheckoutSession('coop_1', 'ESSENTIALS', 'MONTHLY');
+
+    expect(stripe.checkout.sessions.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        customer: 'cus_1',
+        mode: 'subscription',
+        line_items: [{ price: 'price_ess_monthly', quantity: 1, tax_rates: ['txr_test_btw21'] }],
+        subscription_data: {
+          metadata: {
+            coopId: 'coop_1',
+            plan: 'ESSENTIALS',
+            billingPeriod: 'MONTHLY',
+            taxCountry: 'BE',
+            vatTreatment: 'DOMESTIC',
+          },
+          default_tax_rates: ['txr_test_btw21'],
+          trial_end: Math.floor(trialEndsAt.getTime() / 1000),
+        },
+      }),
+    );
+  });
+
+  it.each([
+    ['48 hours left', new Date(now.getTime() + 2 * DAY)],
+    ['trial over', new Date(now.getTime() - DAY)],
+    ['no trial date', null],
+  ])('charges at checkout without trial_end (%s)', async (_label, trialEndsAt) => {
+    prisma.coop.findUnique.mockResolvedValue(coopWith({ trialEndsAt }));
+
+    await service.createCheckoutSession('coop_1', 'ESSENTIALS', 'MONTHLY');
+
+    const payload = stripe.checkout.sessions.create.mock.calls[0][0];
+    expect(payload.subscription_data).toEqual({
+      metadata: {
+        coopId: 'coop_1',
+        plan: 'ESSENTIALS',
+        billingPeriod: 'MONTHLY',
+        taxCountry: 'BE',
+        vatTreatment: 'DOMESTIC',
+      },
+      default_tax_rates: ['txr_test_btw21'],
+    });
+    expect('trial_end' in payload.subscription_data).toBe(false);
+  });
+
+  it.each(['ACTIVE', 'PAST_DUE', 'UNPAID', 'INCOMPLETE'])(
+    'refuses a second checkout with 409 for a %s subscription, before any Stripe call',
+    async (status) => {
+      prisma.coop.findUnique.mockResolvedValue(
+        coopWith({
+          subscription: { stripeCustomerId: 'cus_1', stripeSubscriptionId: 'sub_1', status },
+        }),
+      );
+
+      const result = service.createCheckoutSession('coop_1', 'ESSENTIALS', 'MONTHLY');
+      await expect(result).rejects.toBeInstanceOf(ConflictException);
+      await expect(result).rejects.toThrow('billing portal');
+      expect(stripe.customers.create).not.toHaveBeenCalled();
+      expect(stripe.checkout.sessions.create).not.toHaveBeenCalled();
+      expect(prisma.subscription.upsert).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    [
+      'TRIALING placeholder',
+      { stripeCustomerId: 'cus_1', stripeSubscriptionId: null, status: 'TRIALING' },
+    ],
+    [
+      'CANCELED subscription',
+      { stripeCustomerId: 'cus_1', stripeSubscriptionId: 'sub_old', status: 'CANCELED' },
+    ],
+    ['no subscription row', null],
+  ])('allows checkout for a %s', async (_label, subscription) => {
+    prisma.coop.findUnique.mockResolvedValue(coopWith({ subscription }));
+    stripe.customers.create.mockResolvedValue({ id: 'cus_new' });
+
+    await expect(service.createCheckoutSession('coop_1', 'ESSENTIALS', 'MONTHLY')).resolves.toEqual(
+      { url: 'https://checkout.test/s' },
+    );
+    expect(stripe.checkout.sessions.create).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('BillingService.upgradeToProfessional (#356)', () => {
+  const PRICE_ENV = [
+    'STRIPE_ESSENTIALS_MONTHLY_PRICE_ID',
+    'STRIPE_ESSENTIALS_YEARLY_PRICE_ID',
+    'STRIPE_PROFESSIONAL_MONTHLY_PRICE_ID',
+    'STRIPE_PROFESSIONAL_YEARLY_PRICE_ID',
+  ] as const;
+  const savedEnv: Record<string, string | undefined> = {};
+  const prisma = { coop: { findUnique: jest.fn(), update: jest.fn() } };
+  const stripe = { subscriptions: { retrieve: jest.fn(), update: jest.fn() } };
+  const service = new BillingService(prisma as any, stripe as any, new AppUrlService(), {
+    check: jest.fn(),
+  } as any);
+  const essentialsCoop = (extra: Record<string, unknown> = {}) => ({
+    id: 'coop_1',
+    plan: 'ESSENTIALS',
+    billingMode: 'STRIPE',
+    subscription: { stripeSubscriptionId: 'sub_1', status: 'ACTIVE' },
+    ...extra,
+  });
+  const stripeSub = (priceId: string) => ({
+    id: 'sub_1',
+    metadata: { coopId: 'coop_1', plan: 'ESSENTIALS', billingPeriod: 'MONTHLY' },
+    items: { data: [{ id: 'si_1', price: { id: priceId } }] },
+  });
+
+  beforeAll(() => {
+    for (const key of PRICE_ENV) savedEnv[key] = process.env[key];
+  });
+
+  afterAll(() => {
+    for (const key of PRICE_ENV) {
+      if (savedEnv[key] === undefined) delete process.env[key];
+      else process.env[key] = savedEnv[key];
+    }
+  });
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    process.env.STRIPE_ESSENTIALS_MONTHLY_PRICE_ID = 'price_ess_monthly';
+    process.env.STRIPE_ESSENTIALS_YEARLY_PRICE_ID = 'price_ess_yearly';
+    process.env.STRIPE_PROFESSIONAL_MONTHLY_PRICE_ID = 'price_pro_monthly';
+    process.env.STRIPE_PROFESSIONAL_YEARLY_PRICE_ID = 'price_pro_yearly';
+    prisma.coop.findUnique.mockResolvedValue(essentialsCoop());
+    stripe.subscriptions.update.mockResolvedValue({});
+  });
+
+  it.each([
+    ['price_ess_monthly', 'price_pro_monthly'],
+    ['price_ess_yearly', 'price_pro_yearly'],
+  ])('moves %s to %s with an immediate prorated invoice', async (from, to) => {
+    stripe.subscriptions.retrieve.mockResolvedValue(stripeSub(from));
+
+    await expect(service.upgradeToProfessional('coop_1')).resolves.toEqual({ status: 'requested' });
+
+    expect(stripe.subscriptions.retrieve).toHaveBeenCalledWith('sub_1');
+    expect(stripe.subscriptions.update).toHaveBeenCalledTimes(1);
+    expect(stripe.subscriptions.update).toHaveBeenCalledWith('sub_1', {
+      items: [{ id: 'si_1', price: to }],
+      proration_behavior: 'always_invoice',
+      payment_behavior: 'error_if_incomplete',
+      metadata: { coopId: 'coop_1', plan: 'PROFESSIONAL', billingPeriod: 'MONTHLY' },
+    });
+    // The webhook (handleSubscriptionUpdated) moves coop.plan, not this call.
+    expect(prisma.coop.update).not.toHaveBeenCalled();
+  });
+
+  it('returns 400 and grants nothing when Stripe declines the prorated invoice', async () => {
+    stripe.subscriptions.retrieve.mockResolvedValue(stripeSub('price_ess_monthly'));
+    stripe.subscriptions.update.mockRejectedValue(
+      Object.assign(new Error('Your card was declined.'), { type: 'StripeCardError' }),
+    );
+    await expect(service.upgradeToProfessional('coop_1')).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
+    expect(prisma.coop.update).not.toHaveBeenCalled();
+  });
+
+  it('rethrows other Stripe errors', async () => {
+    stripe.subscriptions.retrieve.mockResolvedValue(stripeSub('price_ess_monthly'));
+    stripe.subscriptions.update.mockRejectedValue(
+      Object.assign(new Error('boom'), { type: 'StripeAPIError' }),
+    );
+    await expect(service.upgradeToProfessional('coop_1')).rejects.toThrow('boom');
+  });
+
+  it('returns 404 for an unknown coop', async () => {
+    prisma.coop.findUnique.mockResolvedValue(null);
+    await expect(service.upgradeToProfessional('nope')).rejects.toBeInstanceOf(NotFoundException);
+    expect(stripe.subscriptions.update).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['an invoiced coop', essentialsCoop({ billingMode: 'INVOICE' })],
+    ['a FREE coop', essentialsCoop({ plan: 'FREE' })],
+    ['a coop already on Professional', essentialsCoop({ plan: 'PROFESSIONAL' })],
+    [
+      'a PAST_DUE subscription',
+      essentialsCoop({ subscription: { stripeSubscriptionId: 'sub_1', status: 'PAST_DUE' } }),
+    ],
+    [
+      'the TRIALING checkout placeholder',
+      essentialsCoop({ subscription: { stripeSubscriptionId: null, status: 'TRIALING' } }),
+    ],
+    ['a coop without a subscription', essentialsCoop({ subscription: null })],
+  ])('refuses %s with 400 and does not call Stripe', async (_label, coop) => {
+    prisma.coop.findUnique.mockResolvedValue(coop);
+
+    await expect(service.upgradeToProfessional('coop_1')).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
+    expect(stripe.subscriptions.retrieve).not.toHaveBeenCalled();
+    expect(stripe.subscriptions.update).not.toHaveBeenCalled();
+  });
+
+  it('refuses an unknown current price with 400', async () => {
+    stripe.subscriptions.retrieve.mockResolvedValue(stripeSub('price_legacy'));
+
+    await expect(service.upgradeToProfessional('coop_1')).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
+    expect(stripe.subscriptions.update).not.toHaveBeenCalled();
+  });
+
+  it('refuses when the target Professional price is not configured', async () => {
+    delete process.env.STRIPE_PROFESSIONAL_YEARLY_PRICE_ID;
+    stripe.subscriptions.retrieve.mockResolvedValue(stripeSub('price_ess_yearly'));
+
+    await expect(service.upgradeToProfessional('coop_1')).rejects.toThrow('PROFESSIONAL_YEARLY');
+    expect(stripe.subscriptions.update).not.toHaveBeenCalled();
   });
 });
 
@@ -476,6 +789,7 @@ describe('BillingService system-admin billing override', () => {
       findUnique: jest.fn(),
       update: jest.fn(),
     },
+    trialReminder: { deleteMany: jest.fn() },
   };
   const service = new BillingService(prisma as any, null, new AppUrlService(), {
     check: jest.fn(),
@@ -553,6 +867,16 @@ describe('BillingService system-admin billing override', () => {
       'read-only',
     );
     expect(prisma.coop.update).not.toHaveBeenCalled();
+  });
+
+  it('clears the trial reminder markers when the trial end changes (#353)', async () => {
+    await service.adminUpdateBilling('coop-bg', { plan: 'ESSENTIALS', extendTrialDays: 30 });
+    expect(prisma.trialReminder.deleteMany).toHaveBeenCalledWith({ where: { coopId: 'coop-bg' } });
+  });
+
+  it('keeps the trial reminder markers when the trial end does not change', async () => {
+    await service.adminUpdateBilling('coop-bg', { billingMode: 'INVOICE' });
+    expect(prisma.trialReminder.deleteMany).not.toHaveBeenCalled();
   });
 
   it('moves a FREE coop to a paid plan with a running trial, without billingMode', async () => {

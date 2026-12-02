@@ -127,5 +127,18 @@
     "subject": "Subject",
     "withdrawHint": "You can withdraw your volunteer registration at any time.",
     "withdraw": "Withdraw my registration"
+  },
+  "trial-reminder": {
+    "subjectDays7": "{coopName}: your trial ends in 7 days",
+    "subjectDays1": "{coopName}: your trial is almost over",
+    "subjectEnded": "{coopName}: your trial has ended",
+    "dear": "Hello,",
+    "titleDays7": "Your trial ends in 7 days.",
+    "bodyDays7": "The trial of {coopName} ends on {date}. If you choose a plan now, we store your payment details and charge you only on that day. All your data is kept.",
+    "titleDays1": "Your trial is almost over.",
+    "bodyDays1": "The trial of {coopName} ends on {date}. If you choose a plan now, payment starts immediately. All your data is kept.",
+    "titleEnded": "Your trial has ended.",
+    "bodyEnded": "The trial of {coopName} ended on {date}. All your data stays visible and nothing is lost, but you cannot change anything until you choose a plan.",
+    "cta": "Choose a plan"
   }
 }

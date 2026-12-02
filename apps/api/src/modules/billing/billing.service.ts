@@ -4,6 +4,7 @@ import {
   Optional,
   NotFoundException,
   BadRequestException,
+  ConflictException,
   ServiceUnavailableException,
   UnprocessableEntityException,
   Logger,
@@ -12,6 +13,7 @@ import Stripe from 'stripe';
 import { PrismaService } from '../../prisma/prisma.service';
 import { computeIsReadOnly } from '../auth/compute-readonly';
 import { nextLapsedAt } from './signup-grace';
+import { checkoutTrialEnd, hasLiveStripeSubscription } from './billing-status';
 import { STRIPE_CLIENT } from './stripe.provider';
 import { AppUrlService } from '../../common/urls/app-url.service';
 import {
@@ -117,6 +119,12 @@ function getSubscriptionIdFromInvoice(invoice: Stripe.Invoice): string | null {
 
 /**
  * Map a Stripe subscription status onto our enum.
+ *
+ * Stripe `trialing` maps to ACTIVE: the customer has a card on file and the
+ * subscription is in good standing, the first charge falls at Stripe's
+ * `trial_end` (#352). Our TRIALING status only means the checkout placeholder
+ * row that `createCheckoutSession` writes before anything is paid.
+ *
  * Unknown values fail closed (UNPAID) so a new or paused status cannot be
  * stored as ACTIVE and keep a lapsed coop writable.
  */
@@ -135,7 +143,7 @@ export function mapStripeSubscriptionStatus(status: string): string {
     case 'incomplete_expired':
       return 'INCOMPLETE';
     case 'trialing':
-      return 'TRIALING';
+      return 'ACTIVE';
     default:
       return 'UNPAID';
   }
@@ -191,6 +199,13 @@ export class BillingService {
     if (coop.plan === 'FREE') {
       throw new BadRequestException(
         'This cooperative is on the Free plan. Contact OpenCoop to change plans.',
+      );
+    }
+    // A second checkout would start a second subscription and bill the coop
+    // twice. Plan and payment changes go through the billing portal (#355).
+    if (hasLiveStripeSubscription(coop.subscription)) {
+      throw new ConflictException(
+        'This cooperative already has a subscription. Use the billing portal to change it.',
       );
     }
 
@@ -270,6 +285,8 @@ export class BillingService {
       taxCountry: vat.country,
       vatTreatment: vat.treatment.kind,
     };
+    // Paying during the trial keeps the remaining trial days (#352).
+    const trialEnd = checkoutTrialEnd(coop.trialEndsAt ?? null, new Date());
 
     const session = await this.requireStripe().checkout.sessions.create({
       customer: stripeCustomerId,
@@ -284,6 +301,7 @@ export class BillingService {
       subscription_data: {
         metadata,
         default_tax_rates: [checkoutTaxRateId],
+        ...(trialEnd !== undefined ? { trial_end: trialEnd } : {}),
       },
     });
 
@@ -380,6 +398,80 @@ export class BillingService {
     });
 
     return { url: session.url };
+  }
+
+  /**
+   * Move a paying Essentials coop to Professional in the same billing period
+   * (#356). Stripe prorates and invoices the difference at once. The coop plan
+   * is not written here: `handleSubscriptionUpdated` follows the new price.
+   */
+  async upgradeToProfessional(coopId: string): Promise<{ status: 'requested' }> {
+    const coop = await this.prisma.coop.findUnique({
+      where: { id: coopId },
+      include: { subscription: true },
+    });
+    if (!coop) throw new NotFoundException('Cooperative not found');
+    if (coop.billingMode === 'INVOICE') {
+      throw new BadRequestException('This cooperative is billed by invoice, not through Stripe');
+    }
+    if (coop.plan === 'FREE') {
+      throw new BadRequestException(
+        'This cooperative is on the Free plan. Contact OpenCoop to change plans.',
+      );
+    }
+    if (coop.plan === 'PROFESSIONAL') {
+      throw new BadRequestException('This cooperative is already on Professional');
+    }
+    const subscriptionId = coop.subscription?.stripeSubscriptionId;
+    if (!subscriptionId || coop.subscription?.status !== 'ACTIVE') {
+      throw new BadRequestException(
+        'No active subscription to upgrade. Start a subscription or fix the payment first.',
+      );
+    }
+
+    const stripe = this.requireStripe();
+    const stripeSub = await stripe.subscriptions.retrieve(subscriptionId);
+    const item = stripeSub.items?.data?.[0];
+    if (!item) {
+      throw new BadRequestException('The subscription has no price. Contact OpenCoop.');
+    }
+    const currentPriceId = item.price?.id;
+    const essentialsMonthly = priceIdFor('ESSENTIALS_MONTHLY');
+    const essentialsYearly = priceIdFor('ESSENTIALS_YEARLY');
+    let targetKey: 'PROFESSIONAL_MONTHLY' | 'PROFESSIONAL_YEARLY';
+    if (currentPriceId && currentPriceId === essentialsMonthly) {
+      targetKey = 'PROFESSIONAL_MONTHLY';
+    } else if (currentPriceId && currentPriceId === essentialsYearly) {
+      targetKey = 'PROFESSIONAL_YEARLY';
+    } else {
+      throw new BadRequestException(
+        'The current subscription price is not an Essentials price. Contact OpenCoop.',
+      );
+    }
+    const targetPriceId = priceIdFor(targetKey);
+    if (!targetPriceId) {
+      throw new BadRequestException(`Price not configured for ${targetKey}`);
+    }
+
+    try {
+      await stripe.subscriptions.update(subscriptionId, {
+        items: [{ id: item.id, price: targetPriceId }],
+        proration_behavior: 'always_invoice',
+        // Without this Stripe swaps the price even when the prorated invoice
+        // fails, and the webhook would grant Professional unpaid.
+        payment_behavior: 'error_if_incomplete',
+        metadata: { ...(stripeSub.metadata ?? {}), plan: 'PROFESSIONAL' },
+      });
+    } catch (error) {
+      if ((error as { type?: string } | null)?.type === 'StripeCardError') {
+        throw new BadRequestException(
+          'The payment for the upgrade failed. Update your payment method in the billing portal and try again.',
+        );
+      }
+      throw error;
+    }
+
+    return { status: 'requested' };
   }
 
   async getBillingInfo(coopId: string) {
@@ -632,7 +724,7 @@ export class BillingService {
       );
     }
 
-    return this.prisma.coop.update({
+    const updated = await this.prisma.coop.update({
       where: { id: coopId },
       data: updateData,
       select: {
@@ -642,5 +734,13 @@ export class BillingService {
         trialEndsAt: true,
       },
     });
+
+    // A new trial end gets its own T-7, T-1 and T+0 reminders (#353).
+    const newTrialEnd = updateData.trialEndsAt as Date | undefined;
+    if (newTrialEnd && newTrialEnd.getTime() !== coop.trialEndsAt?.getTime()) {
+      await this.prisma.trialReminder.deleteMany({ where: { coopId } });
+    }
+
+    return updated;
   }
 }

@@ -1236,7 +1236,7 @@
       "nextBilling": "Volgende factuurdatum: {date}",
       "cancelingAtPeriodEnd": "Uw abonnement wordt geannuleerd aan het einde van de huidige factureringsperiode.",
       "subscribe": "Abonneren",
-      "subscribeDescription": "Kies een abonnement om alle functies te blijven gebruiken na uw proefperiode.",
+      "subscribeDescription": "Kies Essentials of Professional, maandelijks of jaarlijks. Als er nog meer dan 48 uur van de proef overblijft, bewaren we uw betaalgegevens en start de betaling pas aan het einde van de proef. Zijn er 48 uur of minder over, dan start de betaling meteen.",
       "essentialsDescription": "Alles wat u nodig hebt om een coöperatie te beheren.",
       "professionalDescription": "Geavanceerde functies voor grotere coöperaties.",
       "subscribeYearly": "Jaarlijks abonneren: €{price} per jaar",
@@ -1244,7 +1244,7 @@
       "manageBilling": "Facturatie beheren",
       "manageBillingDescription": "Wijzig uw betaalmethode, bekijk facturen of annuleer uw abonnement.",
       "openBillingPortal": "Facturatieportaal openen",
-      "checkoutSuccess": "Betaling gelukt! Uw abonnement is nu actief.",
+      "checkoutSuccess": "Bedankt. Uw abonnement is ingesteld.",
       "checkoutCanceled": "Afrekenen geannuleerd. U kunt het op elk moment opnieuw proberen.",
       "readOnlyBanner": "Uw proefperiode is verlopen. Neem een abonnement om uw coöperatie te blijven beheren.",
       "trialBanner": "Uw proefperiode eindigt over {days} dagen. Kies een plan om onderbreking te voorkomen.",
@@ -1272,7 +1272,17 @@
         "upgrade": "Upgrade naar Professional",
         "close": "Sluiten"
       },
-      "statusInvoiced": "Gefactureerd"
+      "statusInvoiced": "Gefactureerd",
+      "fixPayment": "Betaling herstellen",
+      "fixPaymentDescription": "Uw laatste betaling is mislukt. Wijzig uw betaalmethode, zodat u uw coöperatie kunt blijven beheren.",
+      "pastDueBanner": "Uw laatste betaling is mislukt. Wijzig uw betaalmethode om uw coöperatie te blijven beheren.",
+      "pastDueBannerButton": "Betaling herstellen",
+      "upgradeTitle": "Overstappen naar Professional",
+      "upgradeDescription": "Stap over naar Professional. Het verschil voor de lopende periode wordt vandaag aangerekend, excl. btw.",
+      "upgradeButton": "Overstappen naar Professional",
+      "upgradeConfirm": "Wilt u nu overstappen naar Professional? Het verschil voor de lopende periode wordt vandaag aangerekend.",
+      "upgradeRequested": "Uw upgrade is aangevraagd. Professional wordt zo actief.",
+      "checkoutConflict": "U hebt al een abonnement. U hoeft geen nieuw abonnement te starten. Een betaling aanpassen kan via het facturatieportaal."
     }
   },
   "system": {
@@ -1775,7 +1785,7 @@
       "q4": "Kan ik migreren van self-hosted naar het SaaS-platform?",
       "a4": "Ja. Neem contact met ons op en we helpen u met de migratie van uw self-hosted installatie naar het beheerde platform.",
       "q5": "Moet ik een creditcard opgeven voor de proefperiode?",
-      "a5": "Nee. U maakt uw coöperatie aan met een e-mailadres en een wachtwoord. Pas als u een plan kiest, tijdens of na de proef, vult u uw betaalgegevens in. De betaling start dan meteen.",
+      "a5": "Nee. U maakt uw coöperatie aan met een e-mailadres en een wachtwoord, zonder creditcard. Betaalgegevens vult u pas in wanneer u een plan kiest. Als er dan nog meer dan 48 uur van de proef overblijft, bewaren we uw betaalgegevens en start de betaling pas aan het einde van de proef. Zijn er 48 uur of minder over, dan start de betaling meteen.",
       "q6": "Wat gebeurt er na 30 dagen?",
       "a6": "U kiest Essentials of Professional, maandelijks of jaarlijks. Dat kunt u ook al tijdens de proef. Kiest u niet, dan gaat uw coöperatie in leesmodus: u ziet uw gegevens nog, maar u kunt niets wijzigen. Zodra u een plan kiest, werkt alles weer zoals voordien."
     },

@@ -1236,7 +1236,7 @@
       "nextBilling": "Next billing date: {date}",
       "cancelingAtPeriodEnd": "Your subscription will cancel at the end of the current billing period.",
       "subscribe": "Subscribe",
-      "subscribeDescription": "Choose a plan to continue using all features after your trial ends.",
+      "subscribeDescription": "Choose Essentials or Professional, monthly or yearly. If more than 48 hours of the trial remain, we store your payment details and charge you when the trial ends. If 48 hours or fewer remain, payment starts immediately.",
       "essentialsDescription": "Everything you need to manage a cooperative.",
       "professionalDescription": "Advanced features for larger cooperatives.",
       "subscribeYearly": "Subscribe yearly: €{price} per year",
@@ -1244,7 +1244,7 @@
       "manageBilling": "Manage Billing",
       "manageBillingDescription": "Update your payment method, view invoices, or cancel your subscription.",
       "openBillingPortal": "Open Billing Portal",
-      "checkoutSuccess": "Payment successful! Your subscription is now active.",
+      "checkoutSuccess": "Thank you. Your subscription is set up.",
       "checkoutCanceled": "Checkout was canceled. You can try again anytime.",
       "readOnlyBanner": "Your trial has expired. Subscribe to continue managing your cooperative.",
       "trialBanner": "Your trial ends in {days} days. Choose a plan to avoid interruption.",
@@ -1272,7 +1272,17 @@
         "upgrade": "Upgrade to Professional",
         "close": "Close"
       },
-      "statusInvoiced": "Invoiced"
+      "statusInvoiced": "Invoiced",
+      "fixPayment": "Fix payment",
+      "fixPaymentDescription": "Your last payment failed. Update your payment method so you can keep managing your cooperative.",
+      "pastDueBanner": "Your last payment failed. Update your payment method to keep managing your cooperative.",
+      "pastDueBannerButton": "Fix payment",
+      "upgradeTitle": "Upgrade to Professional",
+      "upgradeDescription": "Switch to Professional. The difference for the current period is charged today, excl. VAT.",
+      "upgradeButton": "Upgrade to Professional",
+      "upgradeConfirm": "Upgrade to Professional now? The difference for the current period will be charged today.",
+      "upgradeRequested": "Your upgrade has been requested. Professional will become active in a moment.",
+      "checkoutConflict": "You already have a subscription. You do not need to start a new one. You can update a payment in the billing portal."
     }
   },
   "system": {
@@ -1775,7 +1785,7 @@
       "q4": "Can I migrate from self-hosted to the SaaS platform?",
       "a4": "Yes. Contact us and we'll help you migrate your data from your self-hosted instance to the managed platform.",
       "q5": "Do I need a credit card for the trial?",
-      "a5": "No. You create your cooperative with an email address and a password. You only enter payment details when you choose a plan, during or after the trial. Payment then starts immediately.",
+      "a5": "No. You create your cooperative with an email address and a password, and no credit card. You only enter payment details when you choose a plan. If more than 48 hours of the trial then remain, we store your payment details and charge you when the trial ends. If 48 hours or fewer remain, payment starts immediately.",
       "q6": "What happens after 30 days?",
       "a6": "You choose Essentials or Professional, monthly or yearly. You can also do that during the trial. If you do not choose, your cooperative switches to read-only mode: you can still see your data, but you cannot change anything. As soon as you choose a plan, everything works as before."
     },

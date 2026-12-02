@@ -75,6 +75,21 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
   const { selectedCoop, adminCoops, setSelectedCoop, setAdminCoops } = useAdmin();
   const { hasPermission } = usePermissions();
   const trialNotice = selectedCoop ? getTrialNotice(selectedCoop) : null;
+  const [fixPaymentLoading, setFixPaymentLoading] = useState(false);
+  const handleFixPayment = async () => {
+    if (!selectedCoop) return;
+    setFixPaymentLoading(true);
+    try {
+      const result = await api<{ url: string }>(`/admin/coops/${selectedCoop.id}/billing/portal`, {
+        method: 'POST',
+      });
+      window.location.href = result.url;
+    } catch {
+      // Error handled by api helper
+    } finally {
+      setFixPaymentLoading(false);
+    }
+  };
   const [user, setUser] = useState<{
     email: string;
     name?: string;
@@ -661,39 +676,53 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
           <div className="px-4 pt-4 sm:px-6 sm:pt-6">
             <Alert
               className={
-                trialNotice.kind === 'readOnly'
+                trialNotice.kind !== 'trial'
                   ? 'border-red-300 bg-red-50 text-red-800 dark:border-red-700 dark:bg-red-900/20 dark:text-red-200'
                   : 'border-blue-300 bg-blue-50 text-blue-800 dark:border-blue-700 dark:bg-blue-900/20 dark:text-blue-200'
               }
             >
               <AlertTriangle
                 className={
-                  trialNotice.kind === 'readOnly'
+                  trialNotice.kind !== 'trial'
                     ? 'h-4 w-4 text-red-600 dark:text-red-400'
                     : 'h-4 w-4 text-blue-600 dark:text-blue-400'
                 }
               />
               <AlertDescription className="flex flex-wrap items-center justify-between gap-2">
                 <span>
-                  {trialNotice.kind === 'readOnly'
-                    ? t('admin.billing.readOnlyBanner')
-                    : trialNotice.daysLeft <= 1
-                      ? t('admin.billing.trialBannerLastDay')
-                      : t('admin.billing.trialBanner', { days: trialNotice.daysLeft })}
+                  {trialNotice.kind === 'pastDue'
+                    ? t('admin.billing.pastDueBanner')
+                    : trialNotice.kind === 'readOnly'
+                      ? t('admin.billing.readOnlyBanner')
+                      : trialNotice.daysLeft <= 1
+                        ? t('admin.billing.trialBannerLastDay')
+                        : t('admin.billing.trialBanner', { days: trialNotice.daysLeft })}
                 </span>
-                <Link href="/dashboard/admin/billing">
+                {trialNotice.kind === 'pastDue' ? (
                   <Button
                     size="sm"
                     variant="outline"
-                    className={
-                      trialNotice.kind === 'readOnly'
-                        ? 'text-red-800 border-red-300 hover:bg-red-100 dark:text-red-200 dark:border-red-700'
-                        : 'text-blue-800 border-blue-300 hover:bg-blue-100 dark:text-blue-200 dark:border-blue-700'
-                    }
+                    disabled={fixPaymentLoading}
+                    onClick={handleFixPayment}
+                    className="text-red-800 border-red-300 hover:bg-red-100 dark:text-red-200 dark:border-red-700"
                   >
-                    {t('admin.billing.choosePlan')}
+                    {t('admin.billing.pastDueBannerButton')}
                   </Button>
-                </Link>
+                ) : (
+                  <Link href="/dashboard/admin/billing">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className={
+                        trialNotice.kind !== 'trial'
+                          ? 'text-red-800 border-red-300 hover:bg-red-100 dark:text-red-200 dark:border-red-700'
+                          : 'text-blue-800 border-blue-300 hover:bg-blue-100 dark:text-blue-200 dark:border-blue-700'
+                      }
+                    >
+                      {t('admin.billing.choosePlan')}
+                    </Button>
+                  </Link>
+                )}
               </AlertDescription>
             </Alert>
           </div>

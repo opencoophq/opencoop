@@ -9,7 +9,7 @@ export const PRO_ENTITLEMENT_SELECT = {
   plan: true,
   billingMode: true,
   trialEndsAt: true,
-  subscription: { select: { status: true } },
+  subscription: { select: { status: true, lapsedAt: true } },
 } as const;
 
 /**
@@ -20,7 +20,7 @@ export interface ProEntitlementCoop {
   plan: string | null;
   billingMode: string | null;
   trialEndsAt: Date | null;
-  subscription: { status: string } | null;
+  subscription: { status: string; lapsedAt: Date | null } | null;
 }
 
 /**

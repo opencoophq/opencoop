@@ -127,5 +127,18 @@
     "subject": "Objet",
     "withdrawHint": "Vous pouvez retirer votre inscription de bénévole à tout moment.",
     "withdraw": "Retirer mon inscription"
+  },
+  "trial-reminder": {
+    "subjectDays7": "{coopName} : votre période d'essai se termine dans 7 jours",
+    "subjectDays1": "{coopName} : votre période d'essai est presque terminée",
+    "subjectEnded": "{coopName} : votre période d'essai est terminée",
+    "dear": "Bonjour,",
+    "titleDays7": "Votre période d'essai se termine dans 7 jours.",
+    "bodyDays7": "La période d'essai de {coopName} se termine le {date}. Si vous choisissez une formule maintenant, nous enregistrons vos données de paiement et le paiement ne commence que ce jour-là. Toutes vos données sont conservées.",
+    "titleDays1": "Votre période d'essai est presque terminée.",
+    "bodyDays1": "La période d'essai de {coopName} se termine le {date}. Si vous choisissez une formule maintenant, le paiement commence immédiatement. Toutes vos données sont conservées.",
+    "titleEnded": "Votre période d'essai est terminée.",
+    "bodyEnded": "La période d'essai de {coopName} s'est terminée le {date}. Toutes vos données restent visibles et rien n'est perdu, mais vous ne pouvez rien modifier tant que vous n'avez pas choisi de formule.",
+    "cta": "Choisir une formule"
   }
 }

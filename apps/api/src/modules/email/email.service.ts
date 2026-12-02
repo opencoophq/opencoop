@@ -21,6 +21,15 @@ import {
   type CoopSenderFields,
   type MailEnvelope,
 } from './sender-domain';
+import { applyTokens, getCopy } from './email-copy';
+
+export type TrialReminderKind = 'DAYS_7' | 'DAYS_1' | 'ENDED';
+
+const TRIAL_REMINDER_SUBJECT_KEY: Record<TrialReminderKind, string> = {
+  DAYS_7: 'subjectDays7',
+  DAYS_1: 'subjectDays1',
+  ENDED: 'subjectEnded',
+};
 
 export interface EmailOptions {
   coopId: string;
@@ -589,6 +598,36 @@ export class EmailService {
       subject: subjects[language] || subjects['nl'],
       templateKey: 'charge-card-issued',
       templateData: { ...data, language },
+    });
+  }
+
+  /** Trial reminder to one coop admin (#353). Copy lives in `i18n/*.json` under `trial-reminder`. */
+  async sendTrialReminder(
+    coopId: string,
+    to: string,
+    data: {
+      language: string;
+      kind: TrialReminderKind;
+      coopName: string;
+      billingUrl: string;
+      trialEndsAt: Date;
+    },
+  ) {
+    const copy = getCopy('trial-reminder', data.language);
+    const subject = applyTokens(copy[TRIAL_REMINDER_SUBJECT_KEY[data.kind]] ?? '', {
+      coopName: data.coopName,
+    });
+    return this.send({
+      coopId,
+      to,
+      subject,
+      templateKey: 'trial-reminder',
+      templateData: {
+        language: data.language,
+        kind: data.kind,
+        billingUrl: data.billingUrl,
+        trialEndsAt: data.trialEndsAt.toISOString(),
+      },
     });
   }
 

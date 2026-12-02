@@ -127,5 +127,18 @@
     "subject": "Betreff",
     "withdrawHint": "Sie können Ihre Freiwilligenregistrierung jederzeit zurückziehen.",
     "withdraw": "Registrierung zurückziehen"
+  },
+  "trial-reminder": {
+    "subjectDays7": "{coopName}: Ihre Testphase endet in 7 Tagen",
+    "subjectDays1": "{coopName}: Ihre Testphase endet bald",
+    "subjectEnded": "{coopName}: Ihre Testphase ist abgelaufen",
+    "dear": "Guten Tag,",
+    "titleDays7": "Ihre Testphase endet in 7 Tagen.",
+    "bodyDays7": "Die Testphase von {coopName} endet am {date}. Wenn Sie jetzt einen Tarif wählen, speichern wir Ihre Zahlungsdaten und der Betrag wird erst an diesem Tag eingezogen. Alle Ihre Daten bleiben erhalten.",
+    "titleDays1": "Ihre Testphase endet bald.",
+    "bodyDays1": "Die Testphase von {coopName} endet am {date}. Wenn Sie jetzt einen Tarif wählen, beginnt die Zahlung sofort. Alle Ihre Daten bleiben erhalten.",
+    "titleEnded": "Ihre Testphase ist abgelaufen.",
+    "bodyEnded": "Die Testphase von {coopName} ist am {date} abgelaufen. Alle Ihre Daten bleiben sichtbar und nichts geht verloren, aber Sie können nichts ändern, bis Sie einen Tarif wählen.",
+    "cta": "Tarif wählen"
   }
 }

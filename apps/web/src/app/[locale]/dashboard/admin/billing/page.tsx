@@ -8,6 +8,7 @@ import { api } from '@/lib/api';
 import { useLocale } from '@/contexts/locale-context';
 import { EU_COUNTRY_CODES, isEuCountry, normalizeVatNumber } from '@opencoop/shared';
 import { PLAN_PRICES } from '@/lib/plan-pricing';
+import { getBillingActions } from '@/lib/billing-actions';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -71,6 +72,8 @@ export default function BillingPage() {
       a.name.localeCompare(b.name, locale),
     );
   }, [locale]);
+  const [upgradeLoading, setUpgradeLoading] = useState(false);
+  const [notice, setNotice] = useState<{ kind: 'success' | 'error'; text: string } | null>(null);
 
   const success = searchParams.get('success');
   const canceled = searchParams.get('canceled');
@@ -114,8 +117,14 @@ export default function BillingPage() {
       );
       window.location.href = result.url;
     } catch (e) {
-      const code = e instanceof Error ? (e as Error & { code?: string }).code : undefined;
-      setCheckoutError(t((code && CHECKOUT_ERROR_KEYS[code]) || 'errorCheckoutFailed'));
+      if ((e as { status?: number }).status === 409) {
+        // A live subscription exists already: show the real state instead of a second checkout.
+        setNotice({ kind: 'error', text: t('checkoutConflict') });
+        loadBilling();
+      } else {
+        const code = e instanceof Error ? (e as Error & { code?: string }).code : undefined;
+        setCheckoutError(t((code && CHECKOUT_ERROR_KEYS[code]) || 'errorCheckoutFailed'));
+      }
     } finally {
       setCheckoutLoading(false);
     }
@@ -133,6 +142,22 @@ export default function BillingPage() {
       // Error handled by api helper
     } finally {
       setPortalLoading(false);
+    }
+  };
+
+  const handleUpgrade = async () => {
+    if (!selectedCoop || !window.confirm(t('upgradeConfirm'))) return;
+    setUpgradeLoading(true);
+    setNotice(null);
+    try {
+      await api(`/admin/coops/${selectedCoop.id}/billing/upgrade`, { method: 'POST' });
+      setNotice({ kind: 'success', text: t('upgradeRequested') });
+      loadBilling();
+    } catch (e) {
+      // The api helper only throws; show why the upgrade failed (e.g. a declined card).
+      setNotice({ kind: 'error', text: e instanceof Error ? e.message : String(e) });
+    } finally {
+      setUpgradeLoading(false);
     }
   };
 
@@ -163,6 +188,7 @@ export default function BillingPage() {
     : 0;
 
   const isInvoiced = billing.billingMode === 'INVOICE';
+  const actions = getBillingActions(billing);
 
   const isOutsideEu = country === OUTSIDE_EU;
   const trimmedVatNumber = vatNumber.trim();
@@ -188,15 +214,15 @@ export default function BillingPage() {
     if (billing.subscription?.status === 'ACTIVE') {
       return <Badge className="bg-green-100 text-green-700">{t('statusActive')}</Badge>;
     }
+    if (billing.subscription?.status === 'PAST_DUE') {
+      return <Badge variant="destructive">{t('statusPastDue')}</Badge>;
+    }
     if (trialDaysLeft > 0) {
       return (
         <Badge className="bg-blue-100 text-blue-700">
           {t('statusTrial', { days: trialDaysLeft })}
         </Badge>
       );
-    }
-    if (billing.subscription?.status === 'PAST_DUE') {
-      return <Badge variant="destructive">{t('statusPastDue')}</Badge>;
     }
     if (billing.isReadOnly) {
       return <Badge variant="destructive">{t('statusExpired')}</Badge>;
@@ -212,6 +238,17 @@ export default function BillingPage() {
         <Alert>
           <Check className="h-4 w-4" />
           <AlertDescription>{t('checkoutSuccess')}</AlertDescription>
+        </Alert>
+      )}
+
+      {notice && (
+        <Alert variant={notice.kind === 'error' ? 'destructive' : 'default'}>
+          {notice.kind === 'error' ? (
+            <AlertTriangle className="h-4 w-4" />
+          ) : (
+            <Check className="h-4 w-4" />
+          )}
+          <AlertDescription>{notice.text}</AlertDescription>
         </Alert>
       )}
 
@@ -268,7 +305,36 @@ export default function BillingPage() {
           </CardContent>
         </Card>
       )}
-      {!isInvoiced && billing.plan !== 'FREE' && billing.subscription?.status !== 'ACTIVE' && (
+      {/* #358 (PR c) adds the trial line, success polling and permission guard here; keep this block small for that rebase. */}
+      {actions.showFixPayment && (
+        <Card className="border-red-300">
+          <CardHeader>
+            <CardTitle>{t('fixPayment')}</CardTitle>
+            <CardDescription>{t('fixPaymentDescription')}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Button variant="destructive" onClick={handlePortal} disabled={portalLoading}>
+              {portalLoading && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+              {t('fixPayment')}
+            </Button>
+          </CardContent>
+        </Card>
+      )}
+      {actions.showUpgrade && (
+        <Card>
+          <CardHeader>
+            <CardTitle>{t('upgradeTitle')}</CardTitle>
+            <CardDescription>{t('upgradeDescription')}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Button onClick={handleUpgrade} disabled={upgradeLoading}>
+              {upgradeLoading && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+              {t('upgradeButton')}
+            </Button>
+          </CardContent>
+        </Card>
+      )}
+      {actions.showSubscribe && (
         <Card>
           <CardHeader>
             <CardTitle>{t('subscribe')}</CardTitle>
@@ -391,7 +457,7 @@ export default function BillingPage() {
       )}
 
       {/* Manage Billing (Stripe Portal) */}
-      {billing.subscription && (
+      {actions.showPortal && (
         <Card>
           <CardHeader>
             <CardTitle>{t('manageBilling')}</CardTitle>
