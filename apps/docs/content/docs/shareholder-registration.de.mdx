@@ -3,59 +3,78 @@ title: Anteilseignerregistrierung
 description: Wie Anteilseigner über die öffentliche Registrierungsseite Anteile erwerben.
 ---
 
-OpenCoop bietet für jede Genossenschaft eine öffentliche Registrierungsseite, auf der Anteilseigner online Anteile erwerben können. Dieser Leitfaden erklärt den vollständigen Ablauf.
+OpenCoop gibt jeder Genossenschaft eine öffentliche Registrierungsseite, auf der Personen online Anteile kaufen. Dieser Leitfaden erklärt den vollständigen Ablauf, für Käufer und für Administratoren.
+
+**Was Sie tun werden**
+
+- Ihren Registrierungslink finden und teilen.
+- Die drei Schritte verstehen, die ein Käufer durchläuft, einschließlich Geschenken.
+- Das Formular mit URL-Parametern vorausfüllen.
 
 ## Registrierungslink
 
 Jede Genossenschaft hat eine öffentliche Registrierungsseite unter:
 
 ```
-https://opencoop.be/{ihr-geno-slug}/register
+https://opencoop.be/{your-coop-slug}/register
 ```
 
-Als Administrator finden Sie diesen Link in Ihrem Dashboard unter **Einstellungen** in der Karte **Anteilseigner-Links**. Teilen Sie ihn mit potenziellen Anteilseignern per E-Mail, auf Ihrer Website oder in sozialen Medien.
+Als Administrator finden Sie diesen Link unter **Einstellungen** in der Karte **Anteilseigner-Links**. Teilen Sie ihn mit potenziellen Anteilseignern per E-Mail, auf Ihrer Website oder in sozialen Medien.
 
-## Der 3-Schritte-Ablauf
+## Der Registrierungsablauf
 
-### Schritt 1: Angaben
+<Screenshot
+  src="/screenshots/de/register-form.webp"
+  alt="Die öffentliche Registrierungsseite einer Beispielgenossenschaft im Schritt Willkommen, mit der Wahl zwischen Ich bin neu und Ich habe bereits ein Konto. Oben stehen die Schritte Willkommen, Angaben, Bestellung und Zahlung."
+/>
 
-Der Anteilseigner wählt, für wen die Anteile erworben werden:
+Die Seite beginnt mit dem Schritt **Willkommen**. Der Käufer wählt **Ich bin neu** oder **Ich habe bereits ein Konto** und durchläuft dann drei Schritte.
 
-- **Für mich selbst** — Der Käufer registriert sich als individueller Anteilseigner. Die Anmeldung über **Google** oder **Apple** füllt Name und E-Mail automatisch aus.
-- **Für ein Familienmitglied** — Registriert einen Minderjährigen (unter 18). Der Käufer gibt die Daten des Minderjährigen ein und handelt als gesetzlicher Vertreter.
-- **Für ein Unternehmen** — Registriert eine juristische Person. Erfordert Firmenname und KBO/BCE-Nummer.
-- **Als Geschenk** — Der Käufer gibt nur seine E-Mail-Adresse ein. Es wird ein Geschenkgutschein mit einem einzigartigen Code generiert, den der Empfänger später verwenden kann, um die Anteile zu beanspruchen.
+<Steps>
+<Step>
+
+**Angaben.** Der Käufer wählt, für wen er Anteile kauft:
+
+- **Für mich selbst**: Der Käufer registriert sich als individueller Anteilseigner. Er kann sich mit **Google** oder **Apple** anmelden, um Name und E-Mail auszufüllen.
+- **Für ein Familienmitglied**: Registriert einen Minderjährigen (unter 18). Der Käufer gibt die Daten des Minderjährigen ein und handelt als gesetzlicher Vertreter.
+- **Für mein Unternehmen**: Registriert eine juristische Person. Erfordert den Firmennamen und die KBO/BCE-Nummer.
+- **Als Geschenk**: Der Käufer gibt nur seine E-Mail-Adresse ein. OpenCoop erstellt einen Geschenkgutschein mit einem einzigartigen Code, mit dem der Empfänger die Anteile später beansprucht.
 
 Das Formular erfasst persönliche oder Unternehmensdaten, einschließlich Adresse, E-Mail und Telefonnummer.
 
-### Schritt 2: Bestellung
+</Step>
+<Step>
 
-Der Anteilseigner konfiguriert seinen Kauf:
+**Bestellung.** Der Käufer konfiguriert den Kauf:
 
-- **Anteilsklasse** — Auswahl aus den verfügbaren Anteilsklassen (z.B. „Anteil A" zu 250 EUR)
-- **Projekt** — Optional den Kauf mit einem bestimmten Projekt verknüpfen
-- **Menge** — Anzahl der zu kaufenden Anteile (unter Beachtung der Min/Max-Regeln pro Anteilsklasse)
-- **Bestellübersicht** — Zeigt den Gesamtbetrag an
-- **Allgemeine Geschäftsbedingungen** — Müssen vor dem Fortfahren akzeptiert werden
+- **Anteilsklasse**: Wählen Sie eine der verfügbaren Anteilsklassen, zum Beispiel „Anteil A“ zu 250 EUR.
+- **Projekt**: Verknüpfen Sie den Kauf optional mit einem bestimmten Projekt.
+- **Anzahl**: Die Anzahl der Anteile, innerhalb der Min/Max-Regeln der Anteilsklasse.
+- **Zusammenfassung**: Der zu zahlende Gesamtbetrag.
+- **Allgemeine Geschäftsbedingungen**: Der Käufer muss sie akzeptieren, bevor er fortfahren kann.
 
-### Schritt 3: Bestätigung
+</Step>
+<Step>
 
-Nach der Übermittlung sieht der Anteilseigner seine Zahlungsinformationen:
+**Zahlung.** Nach dem Absenden sieht der Käufer die Zahlungsinformationen:
 
-- **OGM-Code** — Ein einzigartiger strukturierter Mitteilungscode (+++XXX/XXXX/XXXXX+++) für die Banküberweisung
-- **Bankdaten** — IBAN und BIC der Genossenschaft
-- **EPC-QR-Code** — Ein scanbarer QR-Code, der die Zahlung in den meisten Banking-Apps vorausfüllt
-- **Geschenkgutschein** (falls zutreffend) — Ein einzigartiger Geschenkcode und QR-Code zum Teilen mit dem Empfänger
+- **OGM-Code**: Eine einzigartige strukturierte Mitteilung (`+++XXX/XXXX/XXXXX+++`) für die Banküberweisung.
+- **Bankdaten**: IBAN und BIC der Genossenschaft.
+- **EPC-QR-Code**: Ein QR-Code, der die Zahlung in den meisten Banking-Apps vorausfüllt.
+- **Geschenkgutschein** (falls zutreffend): Ein einzigartiger Geschenkcode und ein QR-Code für den Empfänger.
+
+</Step>
+</Steps>
 
 ## Geschenkgutscheine
 
-Wenn ein Anteilseigner „Als Geschenk" wählt, ändert sich der Ablauf:
+Wenn der Käufer „Als Geschenk“ wählt, ändert sich der Ablauf:
 
-1. Der Käufer gibt nur seine E-Mail-Adresse an
-2. Nach Abschluss des Kaufs erhält er einen **Geschenkgutschein** mit einem einzigartigen Code und QR-Code
-3. Der Käufer teilt diesen Code mit dem Empfänger
-4. Der Empfänger besucht die **Einlöseseite** der Genossenschaft unter `/{genoSlug}/claim`
-5. Der Empfänger gibt den Geschenkcode ein und füllt seine eigenen persönlichen Daten aus, um die Anteile zu beanspruchen
+1. Der Käufer gibt nur seine E-Mail-Adresse an.
+2. Nach dem Kauf erhält der Käufer einen **Geschenkgutschein** mit einem einzigartigen Code und einem QR-Code.
+3. Der Käufer gibt diesen Code an den Empfänger weiter.
+4. Der Empfänger öffnet die **Einlöseseite** der Genossenschaft unter `/{coopSlug}/claim`.
+5. Der Empfänger gibt den Geschenkcode ein und füllt seine eigenen persönlichen Daten aus, um die Anteile zu beanspruchen.
 
 ## URL-Parameter
 
@@ -63,26 +82,36 @@ Sie können das Registrierungsformular über URL-Parameter vorkonfigurieren:
 
 | Parameter | Beschreibung | Beispiel |
 |-----------|-------------|---------|
-| `class` | Eine Anteilsklasse nach Code vorauswählen | `?class=ANTEIL_A` |
+| `class` | Eine Anteilsklasse nach Code vorauswählen | `?class=PART_A` |
 | `project` | Ein Projekt nach ID vorauswählen | `?project=abc123` |
 | `shareholderId` | Einen bestehenden Anteilseigner vorauswählen | `?shareholderId=xyz789` |
 
-Dies ist nützlich für gezielte Registrierungslinks, beispielsweise in E-Mail-Kampagnen oder auf projektspezifischen Landingpages.
+<Tip>
+Verwenden Sie diese Parameter für gezielte Links, zum Beispiel in einer E-Mail-Kampagne oder auf einer Landingpage für ein einzelnes Projekt.
+</Tip>
 
 ## Für Administratoren
 
-Nachdem ein Anteilseigner die Registrierung abgeschlossen hat:
+Nachdem ein Käufer die Registrierung abgeschlossen hat:
 
-1. Ein neuer **Anteilseigner-Datensatz** wird erstellt
-2. Eine neue **Kauftransaktion** wird mit einem einzigartigen OGM-Code erstellt (Status: Zahlung ausstehend)
-3. Der Anteilseigner erhält sofort die Zahlungsinformationen (OGM-Code + EPC-QR-Code)
-4. Wenn der Anteilseigner die Überweisung tätigt, können Sie den Bankauszug über **Bankimport** importieren — OpenCoop ordnet die Zahlung automatisch über den OGM-Code der Transaktion zu
-5. Sobald die Zahlung bestätigt ist, werden die Anteile aktiviert
+1. OpenCoop erstellt einen neuen **Anteilseigner-Datensatz**.
+2. OpenCoop erstellt eine neue **Kauftransaktion** mit einem einzigartigen OGM-Code (Status: Zahlung ausstehend).
+3. Der Käufer erhält sofort die Zahlungsinformationen (OGM-Code und EPC-QR-Code).
+4. Wenn der Käufer die Überweisung tätigt, ordnet OpenCoop die Zahlung über den OGM-Code der Transaktion zu: automatisch über eine Ponto-Bankverbindung oder nachdem Sie einen CSV-Kontoauszug auf der Seite **Bankimport** hochgeladen haben. Sie können eine Zahlung auch von Hand zuordnen. Siehe [Bankzahlungen](/de/docs/bank-payments).
+5. Sobald die Zahlung bestätigt ist, werden die Anteile aktiv. Der Anteilseigner erhält eine Zahlungsbestätigung per E-Mail mit seinem Anteilszertifikat, normalerweise als PDF im Anhang.
 
-Wenn Ihre Genossenschaft **Genehmigung erforderlich** aktiviert hat, startet die Transaktion als **ausstehend** und muss von einem Administrator genehmigt werden, bevor der Anteilseigner Zahlungsinformationen erhält.
+<Note>
+Wenn Ihre Genossenschaft **Genehmigung erforderlich** aktiviert hat, startet die Transaktion als **ausstehend**. Ein Administrator muss sie genehmigen, bevor der Käufer die Zahlungsinformationen erhält.
+</Note>
 
-Sie können das Registrierungserlebnis unter **Einstellungen** anpassen:
+Sie können die Registrierung unter **Einstellungen** anpassen:
 
-- **Branding** — Laden Sie Ihr Logo hoch und legen Sie die Farben Ihrer Genossenschaft fest
-- **Anteilsklassen** — Konfigurieren Sie verfügbare Anteilsklassen, Preise und Min/Max-Regeln
-- **E-Mail** — Aktivieren Sie automatische E-Mail-Benachrichtigungen für Transaktionsbestätigungen
+- **Branding**: Laden Sie Ihr Logo hoch und legen Sie die Farben Ihrer Genossenschaft fest.
+- **Anteilsklassen**: Konfigurieren Sie die verfügbaren Anteilsklassen, Preise und Min/Max-Regeln.
+- **E-Mail**: Aktivieren Sie automatische E-Mail-Benachrichtigungen für Transaktionsbestätigungen.
+
+## Nächste Schritte
+
+- [Bankzahlungen](/de/docs/bank-payments): wie Zahlungen den Käufen zugeordnet werden.
+- [Genossenschaftsverwaltung](/de/docs/coop-admin): Transaktionen genehmigen und Anteilseigner verwalten.
+- [Ladekarten](/de/docs/charge-cards): Die Einstiegsseite für Ladekarten schickt Nichtmitglieder zuerst zur Registrierung.

@@ -1,0 +1,196 @@
+---
+title: Laadpassen
+description: Laat aandeelhouders een laadpas voor hun elektrische wagen aanvragen, betalen via overschrijving en de pas ontvangen van uw coöperatie.
+---
+
+Met laadpassen vragen uw aandeelhouders in OpenCoop een laadpas aan voor hun elektrische wagen. Ze betalen eenmalig de prijs van de pas via overschrijving met een OGM-code. Uw team geeft de pas uit, en OpenCoop houdt de betalingen, blokkeringen en de wijzigingen bij die u nog moet uitvoeren in het portaal van uw leverancier.
+
+<Note>
+Deze functie is optioneel. Ze staat uit tot uw coöperatie ze inschakelt.
+</Note>
+
+**Wat u gaat doen**
+
+- Laadpassen inschakelen en de prijzen instellen.
+- Uw team de juiste rechten geven.
+- Aanvragen afhandelen: betaling, uitgifte, blokkering en wijzigingen bij de leverancier.
+
+**Vereisten**
+
+- Het recht **Instellingen beheren**, om de functie in te schakelen en de prijzen in te stellen.
+- Een account bij uw leverancier van laadpassen. OpenCoop maakt geen verbinding met de leverancier: uw team voert elke wijziging handmatig uit in het portaal van de leverancier.
+
+## Laadpassen inschakelen
+
+<Steps>
+<Step>
+
+Ga naar **Instellingen** en zoek de kaart **Laadpassen**.
+
+<Screenshot
+  src="/screenshots/nl/settings-optional-features.webp"
+  alt="De pagina Instellingen met de kaarten Vrijwilligers en Formeel aandelenregister. De kaart Laadpassen begint onderaan. Het vakje en de velden voor de prijzen staan verderop op de pagina."
+/>
+
+</Step>
+<Step>
+
+Vink **Laadpassen inschakelen** aan.
+
+</Step>
+<Step>
+
+Vul **Prijs per pas (incl. btw)**, **Prijs vervangpas na verlies of diefstal (incl. btw)** en **Btw-tarief (%)** in. Bedragen hebben maximaal 2 decimalen.
+
+</Step>
+<Step>
+
+Sla de instellingen op.
+
+</Step>
+</Steps>
+
+Elke beheerder met **Instellingen beheren** kan de functie inschakelen. Een systeembeheerder van OpenCoop kan dat ook.
+
+## Rechten
+
+De beheerpagina **Laadpassen** verschijnt voor beheerders met minstens één van deze rechten: **Laadpassen bekijken (wie registreerde)**, **Laadpassen beheren (betaling markeren en uitreiken)** of **Aandeelhouders beheren**.
+
+| Actie | Vereist recht |
+|--------|-------------------|
+| De lijst zien, inclusief wie elke pas registreerde | Een van de drie rechten |
+| **Als betaald markeren**, **Uitgeven** | **Laadpassen beheren (betaling markeren en uitreiken)** of **Aandeelhouders beheren** |
+| **Blokkeren**, **Deblokkeren**, **Verloren**, **Annuleren**, **Gedaan in portaal** | **Aandeelhouders beheren** |
+
+<Important>
+**Laadpassen bekijken (wie registreerde)** en **Laadpassen beheren (betaling markeren en uitreiken)** zitten in geen enkele standaardrol. Ken ze zelf toe onder **Team → Rollen**. Zie [Team en rollen](/nl/docs/coop-admin#team-en-rollen).
+</Important>
+
+Voor elke pas toont de lijst wie hem registreerde: naam, e-mail en lidnummer. Zonder het recht **Persoonlijke gegevens inzien** worden de naam en het e-mailadres gemaskeerd.
+
+## Hoe een aandeelhouder een pas aanvraagt
+
+Alleen actieve aandeelhouders kunnen een pas aanvragen. Een aandeelhouder opent **Laadpassen** in de zijbalk van het dashboard.
+
+<Steps>
+<Step>
+
+De aandeelhouder klikt op **Pas aanvragen**, voegt eventueel een label toe (bijvoorbeeld de wagen) en klikt op **Aanvraag versturen**.
+
+</Step>
+<Step>
+
+OpenCoop toont de betaalgegevens: **Begunstigde**, **IBAN**, **Bedrag** en **Gestructureerde mededeling** (de OGM-code), met een EPC QR-code die de overschrijving vooraf invult in de meeste bankapps. De aandeelhouder kan ze later opnieuw openen met **Betaalgegevens**.
+
+<Screenshot
+  src="/screenshots/nl/charge-card-request.webp"
+  alt="Het betaalvenster voor de laadpas met een QR-code, de begunstigde, het IBAN, het bedrag en de gestructureerde mededeling."
+/>
+
+</Step>
+<Step>
+
+De aandeelhouder betaalt via overschrijving met die gestructureerde mededeling.
+
+</Step>
+</Steps>
+
+De aandeelhouder kan ook:
+
+- **Aanvraag annuleren**: zolang de pas aangevraagd is en er geen betaling geregistreerd is.
+- **Verlies melden**: de pas wordt definitief geblokkeerd. De volgende aanvraag kan dan een vervangpas zijn, aan de prijs van een vervangpas.
+- **Mijn pas werkt niet**: vraagt de coöperatie om een actieve pas opnieuw te activeren.
+
+Heeft uw coöperatie een contact-e-mailadres, dan mailt OpenCoop naar dat adres wanneer een aandeelhouder een pas aanvraagt of om heractivering vraagt.
+
+### Instappagina voor uw website
+
+Link vanaf uw website naar de instappagina voor laadpassen:
+
+```
+https://opencoop.be/{locale}/{your-coop-slug}/laadpas
+```
+
+U vindt deze link in **Instellingen**, in de kaart **Aandeelhouderslinks**, als **Laadpas aanvragen**. De link staat daar alleen zolang laadpassen aan staan.
+
+<Screenshot
+  src="/screenshots/nl/laadpas-entry.webp"
+  alt="De openbare laadpaspagina van een voorbeeldcoöperatie, met de prijs per pas en de vraag Bent u al coöperant?"
+/>
+
+De pagina toont de prijs per pas en de prijs van een vervangpas, en vraagt **Bent u al coöperant?**
+
+- **Ja, ik ben coöperant**: de bezoeker logt in en komt op het aanvraagformulier.
+- **Nee, ik wil coöperant worden**: de bezoeker koopt eerst een aandeel. Na de registratie legt de pagina de volgende stappen uit: betaal de aandelen, wacht tot de betaling gekoppeld is (meestal 1 tot 2 werkdagen), en kom dan terug om de pas aan te vragen. De pas wordt apart betaald.
+
+## Een aanvraag afhandelen
+
+Ga naar **Laadpassen** in de beheerderszijbalk. Gebruik **Toon** om te filteren op **Alle**, **Aangevraagd**, **Betaald**, **Actief**, **Geblokkeerd**, **Geannuleerd** of **Te doen in leveranciersportaal**.
+
+<Screenshot
+  src="/screenshots/nl/charge-cards-admin.webp"
+  alt="De beheerpagina Laadpassen met de filter Toon en één aangevraagde pas, met aandeelhouder, label, status, gestructureerde mededeling, prijs, betaald bedrag, kaartnummer en wachttijd."
+  caption="Bij deze vensterbreedte valt de kolom Acties rechts weg."
+/>
+
+<Steps>
+<Step>
+
+**Wacht op de betaling.** De prijs van een laadpas krijgt een OGM-code uit dezelfde teller als aandelenregistraties, zodat codes nooit botsen. Een CSV-import, Ponto, **Opnieuw automatisch koppelen** of een handmatige koppeling op de pagina **Bank import** koppelt de betaling, en de pas wordt **Betaald**. Zie [Bankbetalingen](/nl/docs/bank-payments).
+
+<Important>
+Een CSV-import, Ponto en **Opnieuw automatisch koppelen** koppelen een betaling voor een laadpas alleen als ze de volledige prijs dekt. Een lager bedrag laten ze ongekoppeld. Een handmatige koppeling op de pagina **Bank import** aanvaardt elk bedrag en boekt het als gedeeltelijke betaling. De pas wordt **Betaald** zodra de betalingen samen de volledige prijs bereiken.
+</Important>
+
+</Step>
+<Step>
+
+**Bestel de pas** bij uw leverancier.
+
+</Step>
+<Step>
+
+**Geef de pas uit.** Klik op **Uitgeven**, vul het nummer in dat op de pas gedrukt staat of de RFID UID ervan, en klik op **Pas uitgeven**. De pas wordt **Actief** en de aandeelhouder ontvangt een e-mail.
+
+</Step>
+</Steps>
+
+De kolom **Wachttijd** toont hoeveel werkdagen elke openstaande pas al wacht. Een pas die meer dan 5 werkdagen wacht, wordt gemarkeerd als **Te laat**. Feestdagen tellen als werkdagen.
+
+### Een pas handmatig als betaald markeren
+
+Gebruik **Als betaald markeren** voor een betaling die niet via de bankimport binnenkomt, bijvoorbeeld contant, een betaling vanaf een andere rekening of een overschrijving zonder de gestructureerde mededeling.
+
+1. Klik op **Als betaald markeren** bij een aangevraagde pas.
+2. Vul de **Betaaldatum**, de **Betaalwijze** (Contant, Overschrijving of Andere) en eventueel een notitie in.
+3. Klik op **Als betaald markeren**.
+
+OpenCoop boekt één betaling voor het openstaande deel van de prijs, en de pas wordt **Betaald**. De betaalwijze en de notitie gaan naar het auditlogboek.
+
+<Warning>
+Nadat u een pas als betaald hebt gemarkeerd, blijft een latere overschrijving met de gestructureerde mededeling van de pas ongekoppeld. Zo boekt OpenCoop geen tweede betaling. Betaal die overschrijving zelf terug.
+</Warning>
+
+## Blokkeringen en het leveranciersportaal
+
+OpenCoop blokkeert en deblokkeert passen zelf:
+
+- Heeft een aandeelhouder geen aandelen meer, dan worden zijn actieve passen **Geblokkeerd** (geen actieve aandelen).
+- Heeft de aandeelhouder opnieuw aandelen, dan worden die passen weer **Actief**.
+- Aangevraagde passen zonder betaling worden geannuleerd wanneer de aandeelhouder niet meer actief is.
+
+Elke blokkering of deblokkering, door OpenCoop of door een beheerder, verschijnt onder **Te doen in leveranciersportaal**. Voer dezelfde wijziging uit in het portaal van uw leverancier en klik dan op **Gedaan in portaal**.
+
+<Note>
+**Annuleren** bij een pas die al een betaling heeft, betaalt die niet terug. Betaal de aandeelhouder handmatig terug.
+</Note>
+
+## AI-assistenten
+
+De [MCP-server](/nl/docs/mcp) heeft de tool `list_charge_cards`, die alleen leest. Die vereist dezelfde rechten als de lijst en maskeert namen en e-mailadressen op dezelfde manier. Filter op status, of op passen die nog te doen zijn in het leveranciersportaal. Alle wijzigingen aan passen gebeuren in het dashboard.
+
+## Volgende stappen
+
+- [Bankbetalingen](/nl/docs/bank-payments): hoe betalingen voor laadpassen worden gekoppeld.
+- [Coöperatiebeheer](/nl/docs/coop-admin#team-en-rollen): ken de rechten voor laadpassen toe.
+- [Vrijwilligers](/nl/docs/volunteers): de andere optionele functie.

@@ -1,0 +1,152 @@
+---
+title: Volunteers
+description: Let members and non-members sign up as volunteers, and see who wants to help without opening the share register.
+---
+
+With volunteer registration, people tell your cooperative that they want to help, for example with flyers, events, or workshops. Members sign up from their dashboard. Anyone else signs up on a public page. The board sees only the people who signed up, never the share register.
+
+<Note>
+This feature is optional. It is off until your cooperative enables it.
+</Note>
+
+**What you'll do**
+
+- Turn on volunteer registration and choose the interest tags.
+- Give the right administrators access to the volunteer list.
+- Share the sign-up page, and filter, export, and message volunteers.
+
+**Prerequisites**
+
+- The **Manage settings** permission, to turn the feature on and change the interest tags.
+- The **Manage team** permission, to assign the **View and contact volunteers** permission under **Team → Roles**.
+
+## Turn on volunteer registration
+
+<Steps>
+<Step>
+
+Go to **Settings** and find the **Volunteers** card.
+
+<Screenshot
+  src="/screenshots/en/settings-optional-features.webp"
+  alt="The Volunteers card in Settings with the Enable volunteer registration checkbox and the Interest tags field."
+/>
+
+</Step>
+<Step>
+
+Select **Enable volunteer registration**.
+
+</Step>
+<Step>
+
+In **Interest tags**, enter the tags that people can pick, separated by commas. Leave the field empty to use the defaults: flyers, events and stands, workshops, technical, and administration. Your own tags replace that list.
+
+<Tip>
+Add the tag `board` to let people show interest in the board of directors. OpenCoop translates it in every language. It is not in the default list.
+</Tip>
+
+</Step>
+<Step>
+
+Save the settings.
+
+</Step>
+</Steps>
+
+Any administrator with **Manage settings** can turn the feature on or off. An OpenCoop system administrator can do it too. Changing the tag list does not change the tags already stored on a sign-up.
+
+## Give access to the volunteer list
+
+The volunteer list, the CSV export, and messages to volunteers need the **View and contact volunteers** permission.
+
+<Important>
+No default role has this permission, also not the Admin role. Assign it yourself under **Team → Roles**, to a custom role or as a permission for one administrator. See [Team and roles](/en/docs/coop-admin#team-and-roles).
+</Important>
+
+<Screenshot
+  src="/screenshots/en/team-roles.webp"
+  alt="The edit dialog of a role under Team, Roles, with View and contact volunteers in its permission list."
+  caption="In this demo cooperative, the permission was added to the Admin role by hand."
+/>
+
+## How people sign up
+
+### Members
+
+A member sees an **I want to help** card on their dashboard. OpenCoop fills in the postcode and municipality from the member record, and the member can change them. The member selects **I want to help**, picks the interests, and clicks **Save**. The sign-up is active at once, and the member receives a welcome email with a link to withdraw. The member can also withdraw from the same card.
+
+### Anyone else
+
+Anyone, member or not, can sign up on the public page:
+
+```
+https://opencoop.be/{locale}/{your-coop-slug}/vrijwilligers
+```
+
+You find this link in **Settings**, in the **Shareholder Links** card, as **Volunteer signup**. The link appears there only while volunteer registration is on.
+
+<Screenshot
+  src="/screenshots/en/volunteers-signup.webp"
+  alt="The public I want to help page of a sample cooperative, with fields for name, email, phone, postcode, municipality, interests, and a consent checkbox."
+/>
+
+<Steps>
+<Step>
+
+The visitor fills in name, email, phone (optional), postcode, municipality, and the interests, gives consent, and clicks **Sign up**.
+
+</Step>
+<Step>
+
+OpenCoop sends a confirmation email. The sign-up stays inactive until the visitor clicks the link. The link is valid for 14 days.
+
+</Step>
+<Step>
+
+After the confirmation, the visitor receives a welcome email with a link to withdraw. That link opens a page with **Withdraw my registration**.
+
+</Step>
+</Steps>
+
+<Note>
+A public sign-up is linked to a shareholder only when the visitor is logged in and the email address matches the logged-in user. A sign-up that is not confirmed is deleted after 30 days.
+</Note>
+
+## Work with the volunteer list
+
+The **Volunteers** page in the admin sidebar is the board's view of the volunteers. It appears when volunteer registration is on and you have the **View and contact volunteers** permission.
+
+<Screenshot
+  src="/screenshots/en/volunteers-admin.webp"
+  alt="The admin Volunteers page with filters for municipality, postcode, interest, and status, and a list of volunteers with their interests."
+/>
+
+The list shows name, email, municipality, postcode, interests, status, whether the person is a member, and the consent. It never shows the share register.
+
+- **Filter**: by **Municipality**, **Postcode**, **Interest**, and **Status**. The status filter starts at **Active**. You can also show **Awaiting confirmation** and **Withdrawn**.
+- **Export CSV**: downloads the volunteers that match the current filters.
+- **Message this group**: emails the active volunteers that match the current municipality, postcode, and interest. The button works only while the status filter is **Active**.
+- **Withdraw**: the cooperative stops contacting the person. The record stays until you delete it.
+- **Delete**: removes the record permanently.
+
+<Important>
+Every CSV export, withdrawal, and deletion is written to the audit log.
+</Important>
+
+## AI assistants
+
+The [MCP server](/en/docs/mcp) has volunteer tools for the cooperative of the API key:
+
+- `list_volunteers` and `get_volunteer`: list and view volunteers and unconfirmed sign-ups. Filter by status, interest, municipality, or postcode.
+- `list_volunteer_interests`: the tags of the sign-up form, with their labels in every language.
+- `update_volunteer`: replace a volunteer's tags, or withdraw a volunteer. A withdrawal is not undone. Needs a **Read & write** key.
+- `update_volunteer_interests`: add, rename, reorder, deactivate, or replace the tags of the form. Needs a **Read & write** key and also **Manage settings**.
+
+All volunteer tools need the **View and contact volunteers** permission. They do not check whether volunteer registration is on, so they also show existing sign-ups after you turn the feature off.
+
+## Next steps
+
+- [Coop Administration](/en/docs/coop-admin#team-and-roles): assign the **View and contact volunteers** permission.
+- [Charge Cards](/en/docs/charge-cards): the other optional feature.
+- [AI Assistants (MCP)](/en/docs/mcp): connect an assistant that can read the volunteer list.

@@ -1,0 +1,110 @@
+{
+  "source": "Local seeded stack (seed.ts + seed-demo.ts) on loopback, not acc. acc has no demo coop.",
+  "commit": "20f3d82980e4b5c32ab8da8b2729e2e1a0320218",
+  "captured": "2026-12-02",
+  "capture": {
+    "viewport": "1280x720",
+    "deviceScaleFactor": 1,
+    "theme": "light",
+    "format": "webp",
+    "path": "public/screenshots/<locale>/<name>.webp"
+  },
+  "shots": {
+    "signup-account": {
+      "route": "/{locale}/onboarding",
+      "shows": "Onboarding step 1 (Account): empty email and password fields, the terms and DPA checkbox, and the next button.",
+      "locales": ["en", "nl", "fr", "de"],
+      "notes": "Empty form."
+    },
+    "signup-cooperative": {
+      "route": "/{locale}/onboarding",
+      "shows": "Onboarding step 2 (Cooperative): name and URL filled with fake sample values, plan and billing chips.",
+      "locales": ["en", "nl", "fr", "de"],
+      "notes": "Sample values Voorbeeld Energiecoöperatie / voorbeeld-coop; step 1 used jane.doe@example.org. Not submitted (the /auth/onboarding request was blocked in the browser)."
+    },
+    "dashboard-overview": {
+      "route": "/{locale}/dashboard/admin",
+      "shows": "Coop admin overview: shareholder and capital tiles, charts.",
+      "locales": ["en", "nl", "fr", "de"],
+      "notes": "Demo admin."
+    },
+    "shareholders-list": {
+      "route": "/{locale}/dashboard/admin/shareholders",
+      "shows": "Admin shareholder list with the seeded demo shareholders.",
+      "locales": ["en", "nl", "fr", "de"],
+      "notes": "Seed data only."
+    },
+    "register-form": {
+      "route": "/{locale}/demo/register",
+      "shows": "Public share registration form of the demo coop.",
+      "locales": ["en", "nl", "fr", "de"],
+      "notes": ""
+    },
+    "bank-import": {
+      "route": "/{locale}/dashboard/admin/bank-import",
+      "shows": "Bank import page (CSV upload).",
+      "locales": ["en", "nl", "fr", "de"],
+      "notes": ""
+    },
+    "billing-page": {
+      "route": "/{locale}/dashboard/admin/billing",
+      "shows": "Billing page.",
+      "locales": ["en", "nl", "fr", "de"],
+      "notes": "The demo coop is on the FREE plan and the local stack has no Stripe, so only the current-plan card shows."
+    },
+    "team-roles": {
+      "route": "/{locale}/dashboard/admin/team/roles",
+      "shows": "Roles page with the Admin role edit dialog open, scrolled to the volunteer and charge-card permissions.",
+      "locales": ["en", "nl", "fr", "de"],
+      "notes": "Those three permissions were granted to the Admin role in the local demo coop. Dialog closed without saving."
+    },
+    "api-keys": {
+      "route": "/{locale}/dashboard/admin/settings",
+      "shows": "Settings, AI API keys card.",
+      "locales": ["en", "nl", "fr", "de"],
+      "notes": "Scrolled to the card. Key prefixes masked as oc_••••."
+    },
+    "api-key-created": {
+      "route": "/{locale}/dashboard/admin/settings",
+      "shows": "Dialog after creating an API key, with the Claude MCP configuration snippet.",
+      "locales": ["en", "nl", "fr", "de"],
+      "notes": "Key text masked as oc_•••• in the DOM before capture. Every key created for the shot was revoked."
+    },
+    "settings-optional-features": {
+      "route": "/{locale}/dashboard/admin/settings",
+      "shows": "Settings, Volunteers card (and the start of the formal register and charge-card cards).",
+      "locales": ["en", "nl", "fr", "de"],
+      "notes": "volunteersEnabled and chargeCardsEnabled switched on in the local demo coop."
+    },
+    "volunteers-admin": {
+      "route": "/{locale}/dashboard/admin/volunteers",
+      "shows": "Board-facing volunteer list, filtered on active volunteers.",
+      "locales": ["en", "nl", "fr", "de"],
+      "notes": "Fake volunteers with example.org addresses. Needs canViewVolunteers."
+    },
+    "volunteers-signup": {
+      "route": "/{locale}/demo/vrijwilligers",
+      "shows": "Public volunteer sign-up form.",
+      "locales": ["en", "nl", "fr", "de"],
+      "notes": "volunteersEnabled on."
+    },
+    "charge-cards-admin": {
+      "route": "/{locale}/dashboard/admin/charge-cards",
+      "shows": "Admin charge-card list with one requested card.",
+      "locales": ["en", "nl", "fr", "de"],
+      "notes": "Card requested by demo shareholder Jan Peeters. In FR the action column is clipped at 1280 px."
+    },
+    "charge-card-request": {
+      "route": "/{locale}/dashboard/charge-cards",
+      "shows": "Shareholder charge-card page with the payment dialog open: QR code, demo IBAN, amount, structured communication.",
+      "locales": ["en", "nl", "fr", "de"],
+      "notes": "Demo shareholder Jan Peeters; IBAN is the seeded demo coop IBAN."
+    },
+    "laadpas-entry": {
+      "route": "/{locale}/demo/laadpas",
+      "shows": "Public charge-card entry page: member or not yet a member.",
+      "locales": ["en", "nl", "fr", "de"],
+      "notes": "chargeCardsEnabled on."
+    }
+  }
+}

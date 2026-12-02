@@ -3,9 +3,15 @@ title: Shareholder Registration
 description: How shareholders purchase shares through the public registration page.
 ---
 
-OpenCoop provides a public registration page for each cooperative where shareholders can purchase shares online. This guide explains the complete flow.
+OpenCoop gives each cooperative a public registration page where people buy shares online. This guide explains the complete flow, for buyers and for coop admins.
 
-## Registration Link
+**What you'll do**
+
+- Find and share your registration link.
+- Understand the three steps a buyer goes through, including gifts.
+- Pre-fill the form with URL parameters.
+
+## Registration link
 
 Every cooperative has a public registration page at:
 
@@ -13,53 +19,66 @@ Every cooperative has a public registration page at:
 https://opencoop.be/{your-coop-slug}/register
 ```
 
-As a coop admin, you can find this link in your dashboard under **Settings** in the **Shareholder Links** card. Share it with potential shareholders via email, your website, or social media.
+As a coop admin, you find this link under **Settings** in the **Shareholder Links** card. Share it with potential shareholders by email, on your website, or on social media.
 
-## The 3-Step Flow
+## The registration flow
 
-### Step 1: Details
+<Screenshot
+  src="/screenshots/en/register-form.webp"
+  alt="The public registration page of a sample cooperative at the Welcome step, with the choice between I'm new and I already have an account. The steps Welcome, Details, Order, and Payment are shown at the top."
+/>
 
-The shareholder chooses who they are purchasing shares for:
+The page opens on a **Welcome** step. The buyer chooses **I'm new** or **I already have an account**, and then goes through three steps.
 
-- **For myself** — The buyer registers as an individual shareholder. They can sign in with **Google** or **Apple** to auto-fill their name and email.
-- **For a family member** — Registers a minor (under 18). The buyer enters the minor's details and acts as legal representative.
-- **For a company** — Registers a legal entity. Requires company name and KBO/BCE number.
-- **As a gift** — The buyer only enters their email. A gift certificate with a unique code is generated that the recipient can use to claim the shares later.
+<Steps>
+<Step>
+
+**Details.** The buyer chooses who they are purchasing shares for:
+
+- **For myself**: The buyer registers as an individual shareholder. They can sign in with **Google** or **Apple** to fill in their name and email.
+- **For a family member**: Registers a minor (under 18). The buyer enters the minor's details and acts as legal representative.
+- **For my company**: Registers a legal entity. Requires the company name and KBO/BCE number.
+- **As a gift**: The buyer only enters their email. OpenCoop generates a gift certificate with a unique code that the recipient uses to claim the shares later.
 
 The form collects personal or company details, including address, email, and phone number.
 
-### Step 2: Order
+</Step>
+<Step>
 
-The shareholder configures their purchase:
+**Order.** The buyer configures the purchase:
 
-- **Share class** — Select from the available share classes (e.g. "Part A" at 250 EUR)
-- **Project** — Optionally link the purchase to a specific project
-- **Quantity** — Number of shares to purchase (respecting min/max rules per share class)
-- **Order summary** — Shows the total amount to pay
-- **Terms & conditions** — Must be accepted before proceeding
+- **Share class**: Select one of the available share classes, for example "Part A" at 250 EUR.
+- **Project**: Optionally link the purchase to a specific project.
+- **Quantity**: The number of shares, within the min/max rules of the share class.
+- **Order summary**: The total amount to pay.
+- **Terms & conditions**: The buyer must accept them before continuing.
 
-### Step 3: Confirmation
+</Step>
+<Step>
 
-After submitting, the shareholder sees their payment details:
+**Payment.** After submitting, the buyer sees the payment details:
 
-- **OGM code** — A unique structured communication code (+++XXX/XXXX/XXXXX+++) to use for the bank transfer
-- **Bank details** — The cooperative's IBAN and BIC
-- **EPC QR code** — A scannable QR code that pre-fills the payment in most banking apps
-- **Gift certificate** (if applicable) — A unique gift code and QR code to share with the recipient
+- **OGM code**: A unique structured communication (`+++XXX/XXXX/XXXXX+++`) for the bank transfer.
+- **Bank details**: The cooperative's IBAN and BIC.
+- **EPC QR code**: A QR code that pre-fills the payment in most banking apps.
+- **Gift certificate** (if applicable): A unique gift code and QR code for the recipient.
 
-## Gift Certificates
+</Step>
+</Steps>
 
-When a shareholder selects "As a gift", the flow changes:
+## Gift certificates
 
-1. The buyer only provides their email address
-2. After completing the purchase, they receive a **gift certificate** with a unique code and a QR code
-3. The buyer shares this code with the recipient
-4. The recipient visits the cooperative's **claim page** at `/{coopSlug}/claim`
-5. The recipient enters the gift code and fills in their own personal details to claim the shares
+When the buyer selects "As a gift", the flow changes:
 
-## URL Parameters
+1. The buyer only provides their email address.
+2. After the purchase, the buyer receives a **gift certificate** with a unique code and a QR code.
+3. The buyer gives this code to the recipient.
+4. The recipient opens the cooperative's **claim page** at `/{coopSlug}/claim`.
+5. The recipient enters the gift code and fills in their own personal details to claim the shares.
 
-You can pre-configure the registration form using URL parameters:
+## URL parameters
+
+You can pre-configure the registration form with URL parameters:
 
 | Parameter | Description | Example |
 |-----------|-------------|---------|
@@ -67,22 +86,32 @@ You can pre-configure the registration form using URL parameters:
 | `project` | Pre-select a project by ID | `?project=abc123` |
 | `shareholderId` | Pre-select an existing shareholder | `?shareholderId=xyz789` |
 
-This is useful for creating targeted registration links, for example in email campaigns or on project-specific landing pages.
+<Tip>
+Use these parameters for targeted links, for example in an email campaign or on a landing page for one project.
+</Tip>
 
-## For Coop Admins
+## For coop admins
 
-After a shareholder completes registration:
+After a buyer completes registration:
 
-1. A new **shareholder record** is created
-2. A new **purchase transaction** is created with a unique OGM code (status: awaiting payment)
-3. The shareholder receives payment details (OGM code + EPC QR code) immediately
-4. When the shareholder makes the bank transfer, you can import the bank statement via **Bank Import** — OpenCoop automatically matches the payment to the transaction using the OGM code
-5. Once payment is confirmed, the shares are activated
+1. OpenCoop creates a new **shareholder record**.
+2. OpenCoop creates a new **purchase transaction** with a unique OGM code (status: awaiting payment).
+3. The buyer receives the payment details (OGM code and EPC QR code) immediately.
+4. When the buyer makes the bank transfer, OpenCoop matches the payment to the transaction by its OGM code: automatically through a Ponto bank connection, or after you upload a CSV statement on the **Bank Import** page. You can also match a payment by hand. See [Bank Payments](/en/docs/bank-payments).
+5. Once the payment is confirmed, the shares become active. The shareholder receives a payment confirmation email with their share certificate normally attached as a PDF.
 
-If your cooperative has **Require approval** enabled, the transaction starts as **pending** and must be approved by an admin before the shareholder receives payment details.
+<Note>
+If your cooperative has **Require approval** enabled, the transaction starts as **pending**. An admin must approve it before the buyer receives the payment details.
+</Note>
 
 You can customize the registration experience in **Settings**:
 
-- **Branding** — Upload your logo and set your cooperative's colors
-- **Share classes** — Configure available share classes, prices, and min/max rules
-- **Email** — Enable automatic email notifications for transaction confirmations
+- **Branding**: Upload your logo and set your cooperative's colors.
+- **Share classes**: Configure the available share classes, prices, and min/max rules.
+- **Email**: Enable automatic email notifications for transaction confirmations.
+
+## Next steps
+
+- [Bank Payments](/en/docs/bank-payments): how payments are matched to purchases.
+- [Coop Administration](/en/docs/coop-admin): approve transactions and manage shareholders.
+- [Charge Cards](/en/docs/charge-cards): the charge-card entry page sends non-members to registration first.

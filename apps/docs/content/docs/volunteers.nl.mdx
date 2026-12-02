@@ -1,0 +1,152 @@
+---
+title: Vrijwilligers
+description: Laat leden en niet-leden zich aanmelden als vrijwilliger, en zie wie wil helpen zonder het aandelenregister te openen.
+---
+
+Met de registratie van vrijwilligers laten mensen uw coöperatie weten dat ze willen helpen, bijvoorbeeld met flyers, evenementen of workshops. Leden melden zich aan vanuit hun dashboard. Alle anderen melden zich aan op een openbare pagina. Het bestuur ziet alleen de mensen die zich hebben aangemeld, nooit het aandelenregister.
+
+<Note>
+Deze functie is optioneel. Ze staat uit tot uw coöperatie ze inschakelt.
+</Note>
+
+**Wat u gaat doen**
+
+- De registratie van vrijwilligers inschakelen en de interesse-labels kiezen.
+- De juiste beheerders toegang geven tot de lijst van vrijwilligers.
+- De aanmeldpagina delen, en vrijwilligers filteren, exporteren en berichten sturen.
+
+**Vereisten**
+
+- Het recht **Instellingen beheren**, om de functie in te schakelen en de interesse-labels te wijzigen.
+- Het recht **Team beheren**, om het recht **Vrijwilligers bekijken en contacteren** toe te kennen onder **Team → Rollen**.
+
+## De registratie van vrijwilligers inschakelen
+
+<Steps>
+<Step>
+
+Ga naar **Instellingen** en zoek de kaart **Vrijwilligers**.
+
+<Screenshot
+  src="/screenshots/nl/settings-optional-features.webp"
+  alt="De kaart Vrijwilligers in Instellingen met het vakje Vrijwilligersregistratie inschakelen en het veld Interesse-labels."
+/>
+
+</Step>
+<Step>
+
+Vink **Vrijwilligersregistratie inschakelen** aan.
+
+</Step>
+<Step>
+
+Vul in **Interesse-labels** de labels in die mensen kunnen kiezen, gescheiden door komma's. Laat het veld leeg om de standaardlabels te gebruiken: flyers, evenementen en standen, workshops, technisch en administratie. Uw eigen labels vervangen die lijst.
+
+<Tip>
+Voeg het label `board` toe om mensen interesse te laten tonen voor de raad van bestuur. OpenCoop vertaalt het in elke taal. Het staat niet in de standaardlijst.
+</Tip>
+
+</Step>
+<Step>
+
+Sla de instellingen op.
+
+</Step>
+</Steps>
+
+Elke beheerder met **Instellingen beheren** kan de functie in- of uitschakelen. Een systeembeheerder van OpenCoop kan dat ook. Wijzigt u de lijst van labels, dan veranderen de labels die al bij een aanmelding zijn opgeslagen niet.
+
+## Toegang geven tot de lijst van vrijwilligers
+
+De lijst van vrijwilligers, de CSV-export en berichten aan vrijwilligers vereisen het recht **Vrijwilligers bekijken en contacteren**.
+
+<Important>
+Geen enkele standaardrol heeft dit recht, ook de rol Admin niet. Ken het zelf toe onder **Team → Rollen**, aan een eigen rol of als recht voor één beheerder. Zie [Team en rollen](/nl/docs/coop-admin#team-en-rollen).
+</Important>
+
+<Screenshot
+  src="/screenshots/nl/team-roles.webp"
+  alt="Het bewerkvenster van een rol onder Team, Rollen, met Vrijwilligers bekijken en contacteren in de lijst van rechten."
+  caption="In deze democoöperatie is het recht handmatig aan de rol Admin toegevoegd."
+/>
+
+## Hoe mensen zich aanmelden
+
+### Leden
+
+Een lid ziet een kaart **Ik wil helpen** op zijn dashboard. OpenCoop vult de postcode en de gemeente in uit de gegevens van het lid, en het lid kan ze wijzigen. Het lid vinkt **Ik wil helpen** aan, kiest de interesses en klikt op **Opslaan**. De aanmelding is meteen actief, en het lid ontvangt een welkomstmail met een link om zich af te melden. Het lid kan zich ook afmelden vanuit dezelfde kaart.
+
+### Alle anderen
+
+Iedereen, lid of niet, kan zich aanmelden op de openbare pagina:
+
+```
+https://opencoop.be/{locale}/{your-coop-slug}/vrijwilligers
+```
+
+U vindt deze link in **Instellingen**, in de kaart **Aandeelhouderslinks**, als **Vrijwilligersaanmelding**. De link staat daar alleen zolang de registratie van vrijwilligers aan staat.
+
+<Screenshot
+  src="/screenshots/nl/volunteers-signup.webp"
+  alt="De openbare pagina Ik wil helpen van een voorbeeldcoöperatie, met velden voor naam, e-mail, telefoon, postcode, gemeente, interesses en een vakje voor toestemming."
+/>
+
+<Steps>
+<Step>
+
+De bezoeker vult naam, e-mail, telefoon (optioneel), postcode, gemeente en de interesses in, geeft toestemming en klikt op **Aanmelden**.
+
+</Step>
+<Step>
+
+OpenCoop stuurt een bevestigingsmail. De aanmelding blijft inactief tot de bezoeker op de link klikt. De link is 14 dagen geldig.
+
+</Step>
+<Step>
+
+Na de bevestiging ontvangt de bezoeker een welkomstmail met een link om zich af te melden. Die link opent een pagina met **Trek mijn registratie in**.
+
+</Step>
+</Steps>
+
+<Note>
+Een openbare aanmelding wordt alleen aan een aandeelhouder gekoppeld als de bezoeker ingelogd is en het e-mailadres overeenkomt met dat van de ingelogde gebruiker. Een aanmelding die niet bevestigd is, wordt na 30 dagen verwijderd.
+</Note>
+
+## Werken met de lijst van vrijwilligers
+
+De pagina **Vrijwilligers** in de beheerderszijbalk is het overzicht van de vrijwilligers voor het bestuur. Ze verschijnt wanneer de registratie van vrijwilligers aan staat en u het recht **Vrijwilligers bekijken en contacteren** hebt.
+
+<Screenshot
+  src="/screenshots/nl/volunteers-admin.webp"
+  alt="De beheerpagina Vrijwilligers met filters voor gemeente, postcode, interesse en status, en een lijst van vrijwilligers met hun interesses."
+/>
+
+De lijst toont naam, e-mail, gemeente, postcode, interesses, status, of de persoon lid is, en de toestemming. Ze toont nooit het aandelenregister.
+
+- **Filteren**: op **Gemeente**, **Postcode**, **Interesse** en **Status**. De statusfilter start op **Actief**. U kunt ook **Wacht op bevestiging** en **Ingetrokken** tonen.
+- **CSV exporteren**: downloadt de vrijwilligers die aan de huidige filters voldoen.
+- **Bericht naar deze groep**: mailt de actieve vrijwilligers die voldoen aan de huidige gemeente, postcode en interesse. De knop werkt alleen zolang de statusfilter op **Actief** staat.
+- **Intrekken**: de coöperatie contacteert de persoon niet meer. Het record blijft bestaan tot u het verwijdert.
+- **Verwijderen**: verwijdert het record definitief.
+
+<Important>
+Elke CSV-export, intrekking en verwijdering wordt in het auditlogboek geschreven.
+</Important>
+
+## AI-assistenten
+
+De [MCP-server](/nl/docs/mcp) heeft vrijwilligerstools voor de coöperatie van de API-sleutel:
+
+- `list_volunteers` en `get_volunteer`: vrijwilligers en onbevestigde aanmeldingen oplijsten en bekijken. Filter op status, interesse, gemeente of postcode.
+- `list_volunteer_interests`: de labels van het aanmeldformulier, met hun benaming in elke taal.
+- `update_volunteer`: de labels van een vrijwilliger vervangen, of een vrijwilliger intrekken. Een intrekking wordt niet ongedaan gemaakt. Vereist een sleutel met **Lezen & schrijven**.
+- `update_volunteer_interests`: labels van het formulier toevoegen, hernoemen, herordenen, deactiveren of vervangen. Vereist een sleutel met **Lezen & schrijven** en ook **Instellingen beheren**.
+
+Alle vrijwilligerstools vereisen het recht **Vrijwilligers bekijken en contacteren**. Ze controleren niet of de registratie van vrijwilligers aan staat. Ze tonen dus ook bestaande aanmeldingen nadat u de functie hebt uitgeschakeld.
+
+## Volgende stappen
+
+- [Coöperatiebeheer](/nl/docs/coop-admin#team-en-rollen): ken het recht **Vrijwilligers bekijken en contacteren** toe.
+- [Laadpassen](/nl/docs/charge-cards): de andere optionele functie.
+- [AI-assistenten (MCP)](/nl/docs/mcp): verbind een assistent die de lijst van vrijwilligers kan lezen.

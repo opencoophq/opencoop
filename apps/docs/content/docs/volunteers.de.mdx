@@ -1,0 +1,152 @@
+---
+title: Freiwillige
+description: Lassen Sie Mitglieder und Nichtmitglieder sich als Freiwillige anmelden und sehen Sie, wer helfen möchte, ohne das Anteilsregister zu öffnen.
+---
+
+Mit der Freiwilligenregistrierung teilen Personen Ihrer Genossenschaft mit, dass sie helfen möchten, zum Beispiel mit Flyern, bei Veranstaltungen oder in Workshops. Mitglieder melden sich über ihr Dashboard an. Alle anderen melden sich auf einer öffentlichen Seite an. Der Vorstand sieht nur die Personen, die sich angemeldet haben, nie das Anteilsregister.
+
+<Note>
+Diese Funktion ist optional. Sie ist ausgeschaltet, bis Ihre Genossenschaft sie aktiviert.
+</Note>
+
+**Was Sie tun werden**
+
+- Die Freiwilligenregistrierung aktivieren und die Interessen-Tags wählen.
+- Den richtigen Administratoren Zugriff auf die Freiwilligenliste geben.
+- Die Anmeldeseite teilen und Freiwillige filtern, exportieren und anschreiben.
+
+**Voraussetzungen**
+
+- Die Berechtigung **Einstellungen verwalten**, um die Funktion zu aktivieren und die Interessen-Tags zu ändern.
+- Die Berechtigung **Team verwalten**, um die Berechtigung **Freiwillige ansehen und kontaktieren** unter **Team → Rollen** zuzuweisen.
+
+## Freiwilligenregistrierung aktivieren
+
+<Steps>
+<Step>
+
+Gehen Sie zu **Einstellungen** und suchen Sie die Karte **Freiwillige**.
+
+<Screenshot
+  src="/screenshots/de/settings-optional-features.webp"
+  alt="Die Karte Freiwillige unter Einstellungen mit dem Kontrollkästchen Freiwilligenregistrierung aktivieren und dem Feld Interessen-Tags."
+/>
+
+</Step>
+<Step>
+
+Wählen Sie **Freiwilligenregistrierung aktivieren**.
+
+</Step>
+<Step>
+
+Geben Sie unter **Interessen-Tags** die Tags ein, die Personen wählen können, getrennt durch Kommas. Lassen Sie das Feld leer, um die Standardwerte zu verwenden: Flyer, Veranstaltungen und Stände, Workshops, Technik und Verwaltung. Ihre eigenen Tags ersetzen diese Liste.
+
+<Tip>
+Fügen Sie den Tag `board` hinzu, damit Personen Interesse am Vorstand zeigen können. OpenCoop übersetzt ihn in jede Sprache. Er ist nicht in der Standardliste.
+</Tip>
+
+</Step>
+<Step>
+
+Speichern Sie die Einstellungen.
+
+</Step>
+</Steps>
+
+Jeder Administrator mit **Einstellungen verwalten** kann die Funktion ein- oder ausschalten. Ein Systemadministrator von OpenCoop kann das auch. Eine Änderung der Tag-Liste ändert nicht die Tags, die bereits bei einer Anmeldung gespeichert sind.
+
+## Zugriff auf die Freiwilligenliste geben
+
+Die Freiwilligenliste, der CSV-Export und Nachrichten an Freiwillige erfordern die Berechtigung **Freiwillige ansehen und kontaktieren**.
+
+<Important>
+Keine Standardrolle hat diese Berechtigung, auch nicht die Rolle Admin. Weisen Sie sie selbst unter **Team → Rollen** zu, einer eigenen Rolle oder als Berechtigung für einen einzelnen Administrator. Siehe [Team und Rollen](/de/docs/coop-admin#team-und-rollen).
+</Important>
+
+<Screenshot
+  src="/screenshots/de/team-roles.webp"
+  alt="Der Dialog zum Bearbeiten einer Rolle unter Team, Rollen, mit Freiwillige ansehen und kontaktieren in der Liste der Berechtigungen."
+  caption="In dieser Demo-Genossenschaft wurde die Berechtigung der Rolle Admin von Hand hinzugefügt."
+/>
+
+## So melden sich Personen an
+
+### Mitglieder
+
+Ein Mitglied sieht auf seinem Dashboard eine Karte **Ich möchte helfen**. OpenCoop füllt Postleitzahl und Gemeinde aus dem Mitgliedsdatensatz aus, und das Mitglied kann sie ändern. Das Mitglied wählt **Ich möchte helfen**, wählt die Interessen und klickt auf **Speichern**. Die Anmeldung ist sofort aktiv, und das Mitglied erhält eine Willkommens-E-Mail mit einem Link zum Zurückziehen. Das Mitglied kann sich auch über dieselbe Karte zurückziehen.
+
+### Alle anderen
+
+Jede Person, ob Mitglied oder nicht, kann sich auf der öffentlichen Seite anmelden:
+
+```
+https://opencoop.be/{locale}/{your-coop-slug}/vrijwilligers
+```
+
+Sie finden diesen Link unter **Einstellungen** in der Karte **Anteilseigner-Links** als **Freiwilligenanmeldung**. Der Link erscheint dort nur, solange die Freiwilligenregistrierung eingeschaltet ist.
+
+<Screenshot
+  src="/screenshots/de/volunteers-signup.webp"
+  alt="Die öffentliche Seite Ich möchte helfen einer Beispielgenossenschaft mit Feldern für Name, E-Mail, Telefon, Postleitzahl, Gemeinde, Interessen und einem Kontrollkästchen für die Einwilligung."
+/>
+
+<Steps>
+<Step>
+
+Der Besucher füllt Name, E-Mail, Telefon (optional), Postleitzahl, Gemeinde und die Interessen aus, gibt seine Einwilligung und klickt auf **Anmelden**.
+
+</Step>
+<Step>
+
+OpenCoop sendet eine Bestätigungs-E-Mail. Die Anmeldung bleibt inaktiv, bis der Besucher auf den Link klickt. Der Link ist 14 Tage gültig.
+
+</Step>
+<Step>
+
+Nach der Bestätigung erhält der Besucher eine Willkommens-E-Mail mit einem Link zum Zurückziehen. Dieser Link öffnet eine Seite mit **Registrierung zurückziehen**.
+
+</Step>
+</Steps>
+
+<Note>
+Eine öffentliche Anmeldung wird nur dann mit einem Anteilseigner verknüpft, wenn der Besucher angemeldet ist und die E-Mail-Adresse mit der des angemeldeten Benutzers übereinstimmt. Eine Anmeldung, die nicht bestätigt wird, wird nach 30 Tagen gelöscht.
+</Note>
+
+## Mit der Freiwilligenliste arbeiten
+
+Die Seite **Freiwillige** in der Admin-Seitenleiste ist die Sicht des Vorstands auf die Freiwilligen. Sie erscheint, wenn die Freiwilligenregistrierung eingeschaltet ist und Sie die Berechtigung **Freiwillige ansehen und kontaktieren** haben.
+
+<Screenshot
+  src="/screenshots/de/volunteers-admin.webp"
+  alt="Die Admin-Seite Freiwillige mit Filtern für Gemeinde, Postleitzahl, Interesse und Status und einer Liste der Freiwilligen mit ihren Interessen."
+/>
+
+Die Liste zeigt Name, E-Mail, Gemeinde, Postleitzahl, Interessen, Status, ob die Person Mitglied ist, und die Einwilligung. Sie zeigt nie das Anteilsregister.
+
+- **Filtern**: nach **Gemeinde**, **Postleitzahl**, **Interesse** und **Status**. Der Statusfilter steht zu Beginn auf **Aktiv**. Sie können auch **Wartet auf Bestätigung** und **Zurückgezogen** anzeigen.
+- **CSV exportieren**: lädt die Freiwilligen herunter, die den aktuellen Filtern entsprechen.
+- **Nachricht an diese Gruppe**: sendet eine E-Mail an die aktiven Freiwilligen, die der aktuellen Gemeinde, Postleitzahl und dem aktuellen Interesse entsprechen. Die Schaltfläche funktioniert nur, solange der Statusfilter auf **Aktiv** steht.
+- **Zurückziehen**: Die Genossenschaft kontaktiert die Person nicht mehr. Der Datensatz bleibt, bis Sie ihn löschen.
+- **Löschen**: entfernt den Datensatz endgültig.
+
+<Important>
+Jeder CSV-Export, jedes Zurückziehen und jedes Löschen wird im Audit-Log festgehalten.
+</Important>
+
+## KI-Assistenten
+
+Der [MCP-Server](/de/docs/mcp) hat Freiwilligen-Tools für die Genossenschaft des API-Schlüssels:
+
+- `list_volunteers` und `get_volunteer`: Freiwillige und unbestätigte Anmeldungen auflisten und ansehen. Filtern nach Status, Interesse, Gemeinde oder Postleitzahl.
+- `list_volunteer_interests`: die Tags des Anmeldeformulars, mit ihren Bezeichnungen in jeder Sprache.
+- `update_volunteer`: die Tags eines Freiwilligen ersetzen oder seine Anmeldung zurückziehen. Ein Zurückziehen wird nicht rückgängig gemacht. Erfordert einen Schlüssel mit **Lesen & schreiben**.
+- `update_volunteer_interests`: Tags des Formulars hinzufügen, umbenennen, neu ordnen, deaktivieren oder ersetzen. Erfordert einen Schlüssel mit **Lesen & schreiben** und zusätzlich **Einstellungen verwalten**.
+
+Alle Freiwilligen-Tools erfordern die Berechtigung **Freiwillige ansehen und kontaktieren**. Sie prüfen nicht, ob die Freiwilligenregistrierung eingeschaltet ist. Deshalb zeigen sie bestehende Anmeldungen auch, nachdem Sie die Funktion ausgeschaltet haben.
+
+## Nächste Schritte
+
+- [Genossenschaftsverwaltung](/de/docs/coop-admin#team-und-rollen): die Berechtigung **Freiwillige ansehen und kontaktieren** zuweisen.
+- [Ladekarten](/de/docs/charge-cards): die andere optionale Funktion.
+- [KI-Assistenten (MCP)](/de/docs/mcp): einen Assistenten verbinden, der die Freiwilligenliste lesen kann.

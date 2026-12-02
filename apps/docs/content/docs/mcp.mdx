@@ -1,0 +1,127 @@
+---
+title: AI Assistants (MCP)
+description: Connect Claude or another MCP client to your cooperative with a personal API key.
+---
+
+OpenCoop has an MCP server (Model Context Protocol). With it, an AI assistant such as Claude can read your cooperative's data and, if you allow it, make changes for you. The assistant works with your own permissions. It can't see or do more than you can in the dashboard.
+
+**What you'll do**
+
+- Create a personal API key.
+- Connect Claude or another MCP client with that key.
+
+**Prerequisites**
+
+- An administrator account in the cooperative. Each key belongs to you and to one cooperative.
+- An MCP client that supports the Streamable HTTP transport, such as Claude.
+
+## Server URL
+
+```
+https://mcp.opencoop.be/mcp
+```
+
+The server uses the MCP Streamable HTTP transport. Every request needs an API key.
+
+## Create an API key
+
+<Steps>
+<Step>
+
+Go to **Settings** in the admin sidebar. In the **AI API Keys** card, click **Create API Key**.
+
+<Screenshot
+  src="/screenshots/en/api-keys.webp"
+  alt="The AI API Keys card at the bottom of Settings, with the Create API Key button and no keys yet."
+/>
+
+</Step>
+<Step>
+
+Give the key a name, for example `Claude Code - laptop`.
+
+</Step>
+<Step>
+
+Choose the **Scope**:
+
+- **Read-only** (default): The assistant can read data, but not change it.
+- **Read & write**: The assistant can also change data, with your permissions.
+
+</Step>
+<Step>
+
+Copy the key. It starts with `oc_`.
+
+<Important>
+OpenCoop shows the key only once. Treat it like a password. Don't share it or put it in a public repository.
+</Important>
+
+</Step>
+</Steps>
+
+If you manage several cooperatives, create a key in each.
+
+## Connect your client
+
+After you create a key, a dialog opens with a **Claude MCP Configuration** snippet. Click the copy icon next to the snippet and paste it into your client's MCP configuration.
+
+<Screenshot
+  src="/screenshots/en/api-key-created.webp"
+  alt="The dialog shown after creating a key, with the masked key and the Claude MCP Configuration snippet with its copy icon."
+/>
+
+The snippet looks like this:
+
+```json
+{
+  "mcpServers": {
+    "opencoop": {
+      "type": "http",
+      "url": "https://mcp.opencoop.be/mcp",
+      "headers": {
+        "Authorization": "Bearer oc_..."
+      }
+    }
+  }
+}
+```
+
+Other MCP clients need the same two things: the server URL and the header `Authorization: Bearer <your key>`.
+
+## What the assistant can do
+
+The tools follow the same areas as the dashboard:
+
+- **Cooperative**: Coop info and statistics, share classes, projects, settings.
+- **Shareholders**: Search, view, create, and update shareholders; households.
+- **Transactions**: Registrations, approvals, purchases and sales, payments, share transfers.
+- **Bank**: Bank imports, unmatched bank lines, manual matching.
+- **Dividends**: Dividend periods, calculations, exports.
+- **Reports and analytics**: Capital statement, shareholder register, growth, annual overview, certificates.
+- **Messages**: Draft, schedule, and send messages; conversations.
+- **General meetings**: Meetings, agenda, proxies, convocations, attendance, votes, minutes.
+- **Volunteers**: List and view volunteers, list the interest tags, change a volunteer's tags or withdraw a volunteer, and change the tag list. Needs the **View and contact volunteers** permission. Changing the tag list also needs **Manage settings**. See [Volunteers](/en/docs/volunteers).
+- **Charge cards**: A read-only list of charge cards. See [Charge Cards](/en/docs/charge-cards).
+- **Feedback**: Report a bug or a missing feature to the OpenCoop team.
+
+## Permissions and limits
+
+- Every tool call checks your current permissions in the cooperative. If your role changes, the key follows at once.
+- Without the **View personal information** permission, names and email addresses are masked, the same as in the dashboard.
+- Tools that change data need a **Read & write** key. A read-only key gets an error.
+- If your cooperative is read-only because its subscription has ended, write tools are refused. See [Plans & Billing](/en/docs/billing).
+
+<Warning>
+Some actions can't be undone, such as a share transfer. Check what the assistant proposes before you confirm.
+</Warning>
+
+## Revoke a key
+
+In the **AI API Keys** card, click **Revoke** next to the key. Tools that use it stop working at once. You can revoke your own keys.
+
+## Next steps
+
+- [Coop Administration](/en/docs/coop-admin): roles and permissions decide what the assistant can do.
+- [Plans & Billing](/en/docs/billing): what happens to write tools on a read-only cooperative.
+- [Volunteers](/en/docs/volunteers): the volunteer list that the volunteer tools read.

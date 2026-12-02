@@ -1,0 +1,196 @@
+---
+title: Charge Cards
+description: Let shareholders request a charge card for their electric car, pay by bank transfer, and receive the card from your cooperative.
+---
+
+With charge cards (laadpassen), your shareholders request a charging card for their electric car in OpenCoop. They pay a one-time fee by bank transfer with an OGM code. Your team issues the card, and OpenCoop keeps track of payments, blocks, and changes you still need to make in your provider's portal.
+
+<Note>
+This feature is optional. It is off until your cooperative enables it.
+</Note>
+
+**What you'll do**
+
+- Turn on charge cards and set the fees.
+- Give your team the right permissions.
+- Handle requests: payment, issuing, blocking, and provider changes.
+
+**Prerequisites**
+
+- The **Manage settings** permission, to turn the feature on and set the fees.
+- An account with your charge card provider. OpenCoop does not connect to the provider: your team makes each change in the provider's portal by hand.
+
+## Turn on charge cards
+
+<Steps>
+<Step>
+
+Go to **Settings** and find the **Charge cards** card.
+
+<Screenshot
+  src="/screenshots/en/settings-optional-features.webp"
+  alt="The Settings page with the Volunteers and Formal share register cards. The Charge cards card starts at the bottom; its checkbox and fee fields are further down the page."
+/>
+
+</Step>
+<Step>
+
+Select **Enable charge cards**.
+
+</Step>
+<Step>
+
+Fill in **Card fee (incl. VAT)**, **Replacement fee after loss or theft (incl. VAT)**, and **VAT rate (%)**. Amounts have at most 2 decimals.
+
+</Step>
+<Step>
+
+Save the settings.
+
+</Step>
+</Steps>
+
+Any administrator with **Manage settings** can turn the feature on. An OpenCoop system administrator can do it too.
+
+## Permissions
+
+The admin **Charge cards** page appears for administrators with at least one of these permissions: **View charge cards (who registered)**, **Manage charge cards (mark paid and issue)**, or **Manage shareholders**.
+
+| Action | Permission needed |
+|--------|-------------------|
+| See the list, including who registered each card | Any of the three permissions |
+| **Mark as paid**, **Issue** | **Manage charge cards (mark paid and issue)** or **Manage shareholders** |
+| **Block**, **Unblock**, **Mark lost**, **Cancel**, **Done in portal** | **Manage shareholders** |
+
+<Important>
+**View charge cards (who registered)** and **Manage charge cards (mark paid and issue)** are not part of any default role. Assign them yourself under **Team → Roles**. See [Team and roles](/en/docs/coop-admin#team-and-roles).
+</Important>
+
+For each card, the list shows who registered it: name, email, and member number. Without the **View personal information** permission, the name and email are masked.
+
+## How a shareholder requests a card
+
+Only active shareholders can request a card. A shareholder opens **Charge cards** in the dashboard sidebar.
+
+<Steps>
+<Step>
+
+The shareholder clicks **Request a card**, adds a label if they want (for example the car), and clicks **Send request**.
+
+</Step>
+<Step>
+
+OpenCoop shows the payment details: **Beneficiary**, **IBAN**, **Amount**, and **Structured communication** (the OGM code), with an EPC QR code that pre-fills the transfer in most banking apps. The shareholder can open them again later with **Payment details**.
+
+<Screenshot
+  src="/screenshots/en/charge-card-request.webp"
+  alt="The Pay your charge card dialog with a QR code, the beneficiary, the IBAN, the amount, and the structured communication."
+/>
+
+</Step>
+<Step>
+
+The shareholder pays by bank transfer with that structured communication.
+
+</Step>
+</Steps>
+
+The shareholder can also:
+
+- **Cancel request**: while the card is requested and no payment is registered.
+- **Report lost**: the card is blocked for good. The next request can then be a replacement, at the replacement fee.
+- **My card does not work**: asks the cooperative to re-activate an active card.
+
+If your cooperative has a contact email address, OpenCoop emails it when a shareholder requests a card or asks for re-activation.
+
+### Entry page for your website
+
+Link your website to the charge card entry page:
+
+```
+https://opencoop.be/{locale}/{your-coop-slug}/laadpas
+```
+
+You find this link in **Settings**, in the **Shareholder Links** card, as **Request a charge card**. It appears there only while charge cards are on.
+
+<Screenshot
+  src="/screenshots/en/laadpas-entry.webp"
+  alt="The public charge card page of a sample cooperative, with the card fee and the question Are you already a member?"
+/>
+
+The page shows the card fee and the replacement fee, and asks **Are you already a member?**
+
+- **Yes, I am a member**: the visitor logs in and lands on the request form.
+- **No, I want to become a member**: the visitor buys a share first. After the registration, the page explains the next steps: pay for the shares, wait until the payment is matched (usually 1 to 2 working days), then come back and request the card. The card is paid separately.
+
+## Handle a request
+
+Go to **Charge cards** in the admin sidebar. Use **Show** to filter on **All**, **Requested**, **Paid**, **Active**, **Blocked**, **Cancelled**, or **To do in provider portal**.
+
+<Screenshot
+  src="/screenshots/en/charge-cards-admin.webp"
+  alt="The admin Charge cards page with the Show filter and one requested card, with its shareholder, label, status, structured communication, fee, amount paid, and waiting time."
+  caption="At this window width, the Actions column is cut off on the right."
+/>
+
+<Steps>
+<Step>
+
+**Wait for the payment.** Card fees get an OGM code from the same counter as share registrations, so codes never collide. A CSV import, Ponto, **Automatically rematch**, or a manual match on the **Bank Import** page matches the payment, and the card becomes **Paid**. See [Bank Payments](/en/docs/bank-payments).
+
+<Important>
+A CSV import, Ponto, and **Automatically rematch** match a card payment only when it covers the full fee. They leave a lower amount unmatched. A manual match on the **Bank Import** page accepts any amount and records it as a partial payment. The card becomes **Paid** when its payments reach the full fee.
+</Important>
+
+</Step>
+<Step>
+
+**Order the card** from your provider.
+
+</Step>
+<Step>
+
+**Issue the card.** Click **Issue**, enter the number printed on the card or its RFID UID, and click **Issue card**. The card becomes **Active** and the shareholder receives an email.
+
+</Step>
+</Steps>
+
+The **Waiting** column shows how many working days each open card has waited. A card that waits more than 5 working days is highlighted as **Overdue**. Public holidays are counted as working days.
+
+### Mark a card as paid by hand
+
+Use **Mark as paid** for a payment that does not come in through the bank import, for example cash, a payment from another account, or a transfer without the structured communication.
+
+1. Click **Mark as paid** on a requested card.
+2. Enter the **Payment date**, the **Payment method** (Cash, Bank transfer, or Other), and an optional note.
+3. Click **Mark as paid**.
+
+OpenCoop books one payment for the open part of the fee, and the card becomes **Paid**. The method and the note go to the audit log.
+
+<Warning>
+After you mark a card as paid, a later bank transfer with the card's structured communication stays unmatched, so OpenCoop does not book a second payment. Refund that transfer yourself.
+</Warning>
+
+## Blocks and the provider portal
+
+OpenCoop blocks and unblocks cards by itself:
+
+- When a shareholder no longer holds shares, their active cards become **Blocked** (no active shares).
+- When the shareholder holds shares again, those cards become **Active** again.
+- Requested cards without a payment are cancelled when the shareholder is no longer active.
+
+Every block or unblock, by OpenCoop or by an administrator, appears under **To do in provider portal**. Make the same change in your provider's portal, then click **Done in portal**.
+
+<Note>
+**Cancel** on a card that already has a payment does not refund it. Refund the shareholder by hand.
+</Note>
+
+## AI assistants
+
+The [MCP server](/en/docs/mcp) has the read-only tool `list_charge_cards`. It needs the same permissions as the list and masks names and emails the same way. Filter by status, or by cards that are still to do in the provider portal. All changes to cards happen in the dashboard.
+
+## Next steps
+
+- [Bank Payments](/en/docs/bank-payments): how card payments are matched.
+- [Coop Administration](/en/docs/coop-admin#team-and-roles): assign the charge card permissions.
+- [Volunteers](/en/docs/volunteers): the other optional feature.

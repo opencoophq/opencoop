@@ -186,6 +186,40 @@ If a shareholder is not found:
 
 **Household fan-out:** When multiple shareholders share the same email (household case), the status update is applied to **all** matching shareholders. A warning is logged server-side when a fan-out occurs.
 
+
+### 3. Search Shareholders by Name
+
+Find shareholders by name when you do not have their email address.
+
+```
+GET /shareholders/search?name=jan%20peeters
+```
+
+- `name` is required, 2 to 200 characters.
+- The search is case-insensitive. Every word in `name` must appear in the first name or the last name.
+- Totals count only paid shares, minus shares sold.
+
+**Response:**
+
+```json
+{
+  "results": [
+    {
+      "id": "clx...",
+      "email": "jan.peeters@example.com",
+      "firstName": "Jan",
+      "lastName": "Peeters",
+      "companyName": null,
+      "type": "INDIVIDUAL",
+      "totalShares": 4,
+      "totalShareValue": 1000,
+      "isEcoPowerClient": true,
+      "ecoPowerId": "ECO-12345"
+    }
+  ]
+}
+```
+
 ## Upgrade Path
 
 Replace the old pattern that checked `found`:

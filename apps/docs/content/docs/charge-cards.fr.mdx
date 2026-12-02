@@ -1,0 +1,196 @@
+---
+title: Cartes de recharge
+description: Permettez aux coopérateurs de demander une carte de recharge pour leur voiture électrique, de la payer par virement et de la recevoir de votre coopérative.
+---
+
+Avec les cartes de recharge (laadpassen), vos coopérateurs demandent dans OpenCoop une carte de recharge pour leur voiture électrique. Ils paient des frais uniques par virement bancaire avec un code OGM. Votre équipe délivre la carte, et OpenCoop suit les paiements, les blocages et les modifications que vous devez encore faire dans le portail de votre fournisseur.
+
+<Note>
+Cette fonctionnalité est optionnelle. Elle reste désactivée tant que votre coopérative ne l'active pas.
+</Note>
+
+**Ce que vous allez faire**
+
+- Activer les cartes de recharge et fixer les prix.
+- Donner les bonnes permissions à votre équipe.
+- Traiter les demandes : paiement, délivrance, blocage et modifications chez le fournisseur.
+
+**Prérequis**
+
+- La permission **Gérer les paramètres**, pour activer la fonctionnalité et fixer les prix.
+- Un compte chez votre fournisseur de cartes de recharge. OpenCoop ne se connecte pas au fournisseur : votre équipe fait chaque modification manuellement dans le portail du fournisseur.
+
+## Activer les cartes de recharge
+
+<Steps>
+<Step>
+
+Allez dans **Paramètres** et trouvez la carte **Cartes de recharge**.
+
+<Screenshot
+  src="/screenshots/fr/settings-optional-features.webp"
+  alt="La page Paramètres avec les cartes Bénévoles et Registre des parts formel. La carte Cartes de recharge commence en bas ; sa case à cocher et ses champs de prix se trouvent plus bas sur la page."
+/>
+
+</Step>
+<Step>
+
+Cochez **Activer les cartes de recharge**.
+
+</Step>
+<Step>
+
+Remplissez **Prix par carte (TVA incl.)**, **Prix d’une carte de remplacement après perte ou vol (TVA incl.)** et **Taux de TVA (%)**. Les montants ont au maximum 2 décimales.
+
+</Step>
+<Step>
+
+Enregistrez les paramètres.
+
+</Step>
+</Steps>
+
+Tout administrateur qui a **Gérer les paramètres** peut activer la fonctionnalité. Un administrateur système d'OpenCoop peut aussi le faire.
+
+## Permissions
+
+La page d'administration **Cartes de recharge** apparaît pour les administrateurs qui ont au moins une de ces permissions : **Voir les cartes de recharge (qui s'est inscrit)**, **Gérer les cartes de recharge (marquer comme payée et remettre)** ou **Gérer les coopérateurs**.
+
+| Action | Permission nécessaire |
+|--------|-------------------|
+| Voir la liste, y compris qui a inscrit chaque carte | L'une des trois permissions |
+| **Marquer comme payé**, **Délivrer** | **Gérer les cartes de recharge (marquer comme payée et remettre)** ou **Gérer les coopérateurs** |
+| **Bloquer**, **Débloquer**, **Perdue**, **Annuler**, **Fait dans le portail** | **Gérer les coopérateurs** |
+
+<Important>
+**Voir les cartes de recharge (qui s'est inscrit)** et **Gérer les cartes de recharge (marquer comme payée et remettre)** ne font partie d'aucun rôle par défaut. Attribuez-les vous-même sous **Équipe → Rôles**. Voir [Équipe et rôles](/fr/docs/coop-admin#équipe-et-rôles).
+</Important>
+
+Pour chaque carte, la liste indique qui l'a inscrite : nom, e-mail et numéro de membre. Sans la permission **Voir les informations personnelles**, le nom et l'e-mail sont masqués.
+
+## Comment un coopérateur demande une carte
+
+Seuls les coopérateurs actifs peuvent demander une carte. Le coopérateur ouvre **Cartes de recharge** dans la barre latérale du tableau de bord.
+
+<Steps>
+<Step>
+
+Le coopérateur clique sur **Demander une carte**, ajoute un libellé s'il le souhaite (par exemple la voiture) et clique sur **Envoyer la demande**.
+
+</Step>
+<Step>
+
+OpenCoop affiche les informations de paiement : **Bénéficiaire**, **IBAN**, **Montant** et **Communication structurée** (le code OGM), avec un QR code EPC qui préremplit le virement dans la plupart des applications bancaires. Le coopérateur peut les rouvrir plus tard avec **Données de paiement**.
+
+<Screenshot
+  src="/screenshots/fr/charge-card-request.webp"
+  alt="La boîte de dialogue Payez votre carte de recharge, avec un QR code, le bénéficiaire, l'IBAN, le montant et la communication structurée."
+/>
+
+</Step>
+<Step>
+
+Le coopérateur paie par virement bancaire avec cette communication structurée.
+
+</Step>
+</Steps>
+
+Le coopérateur peut aussi :
+
+- **Annuler la demande** : tant que la carte est demandée et qu'aucun paiement n'est enregistré.
+- **Signaler une perte** : la carte est bloquée définitivement. La demande suivante peut alors être un remplacement, au prix de remplacement.
+- **Ma carte ne fonctionne pas** : demande à la coopérative de réactiver une carte active.
+
+Si votre coopérative a une adresse e-mail de contact, OpenCoop y envoie un e-mail lorsqu'un coopérateur demande une carte ou une réactivation.
+
+### Page d'accès pour votre site web
+
+Faites un lien depuis votre site web vers la page d'accès aux cartes de recharge :
+
+```
+https://opencoop.be/{locale}/{your-coop-slug}/laadpas
+```
+
+Vous trouvez ce lien dans **Paramètres**, dans la carte **Liens coopérateurs**, sous le nom **Demander une carte de recharge**. Il n'y apparaît que tant que les cartes de recharge sont activées.
+
+<Screenshot
+  src="/screenshots/fr/laadpas-entry.webp"
+  alt="La page publique des cartes de recharge d'une coopérative d'exemple, avec le prix par carte et la question Êtes-vous déjà coopérateur ?"
+/>
+
+La page affiche le prix par carte et le prix de remplacement, et demande **Êtes-vous déjà coopérateur ?**
+
+- **Oui, je suis coopérateur** : le visiteur se connecte et arrive sur le formulaire de demande.
+- **Non, je souhaite devenir coopérateur** : le visiteur achète d'abord une part. Après l'inscription, la page explique les étapes suivantes : payer les parts, attendre que le paiement soit rapproché (en général 1 à 2 jours ouvrables), puis revenir pour demander la carte. La carte se paie séparément.
+
+## Traiter une demande
+
+Allez dans **Cartes de recharge** dans la barre latérale d'administration. Utilisez **Afficher** pour filtrer sur **Toutes**, **Demandées**, **Payées**, **Actives**, **Bloquées**, **Annulées** ou **À faire dans le portail du fournisseur**.
+
+<Screenshot
+  src="/screenshots/fr/charge-cards-admin.webp"
+  alt="La page d'administration Cartes de recharge, avec le filtre Afficher et une carte demandée, avec le coopérateur, le libellé, le statut, la communication structurée, le prix, le montant payé et le temps d'attente."
+  caption="À cette largeur de fenêtre, la colonne Actions est coupée à droite."
+/>
+
+<Steps>
+<Step>
+
+**Attendez le paiement.** Les frais de carte reçoivent un code OGM issu du même compteur que les inscriptions de parts, donc les codes n'entrent jamais en conflit. Un import CSV, Ponto, **Rapprocher automatiquement à nouveau** ou un rapprochement manuel sur la page **Import bancaire** rapproche le paiement, et la carte passe à **Payée**. Voir [Paiements bancaires](/fr/docs/bank-payments).
+
+<Important>
+Un import CSV, Ponto et **Rapprocher automatiquement à nouveau** ne rapprochent un paiement de carte que s'il couvre la totalité des frais. Ils laissent un montant inférieur non rapproché. Un rapprochement manuel sur la page **Import bancaire** accepte n'importe quel montant et l'enregistre comme paiement partiel. La carte passe à **Payée** quand ses paiements atteignent la totalité des frais.
+</Important>
+
+</Step>
+<Step>
+
+**Commandez la carte** chez votre fournisseur.
+
+</Step>
+<Step>
+
+**Délivrez la carte.** Cliquez sur **Délivrer**, saisissez le numéro imprimé sur la carte ou son UID RFID, et cliquez sur **Délivrer la carte**. La carte passe à **Active** et le coopérateur reçoit un e-mail.
+
+</Step>
+</Steps>
+
+La colonne **Attente** indique combien de jours ouvrables chaque carte ouverte a attendu. Une carte qui attend plus de 5 jours ouvrables est mise en évidence comme **En retard**. Les jours fériés comptent comme jours ouvrables.
+
+### Marquer une carte comme payée manuellement
+
+Utilisez **Marquer comme payé** pour un paiement qui n'arrive pas par l'import bancaire, par exemple en espèces, depuis un autre compte, ou par un virement sans la communication structurée.
+
+1. Cliquez sur **Marquer comme payé** sur une carte demandée.
+2. Saisissez la **Date de paiement**, le **Mode de paiement** (Espèces, Virement ou Autre) et une note facultative.
+3. Cliquez sur **Marquer comme payé**.
+
+OpenCoop enregistre un paiement pour la partie restante des frais, et la carte passe à **Payée**. Le mode de paiement et la note vont dans le journal d'audit.
+
+<Warning>
+Après que vous avez marqué une carte comme payée, un virement ultérieur avec la communication structurée de la carte reste non rapproché : OpenCoop n'enregistre donc pas de deuxième paiement. Remboursez ce virement vous-même.
+</Warning>
+
+## Blocages et portail du fournisseur
+
+OpenCoop bloque et débloque les cartes de lui-même :
+
+- Lorsqu'un coopérateur ne détient plus de parts, ses cartes actives passent à **Bloquée** (plus de parts actives).
+- Lorsque le coopérateur détient de nouveau des parts, ces cartes repassent à **Active**.
+- Les cartes demandées sans paiement sont annulées lorsque le coopérateur n'est plus actif.
+
+Chaque blocage ou déblocage, par OpenCoop ou par un administrateur, apparaît sous **À faire dans le portail du fournisseur**. Faites la même modification dans le portail de votre fournisseur, puis cliquez sur **Fait dans le portail**.
+
+<Note>
+**Annuler** sur une carte qui a déjà un paiement ne le rembourse pas. Remboursez le coopérateur manuellement.
+</Note>
+
+## Assistants IA
+
+Le [serveur MCP](/fr/docs/mcp) propose l'outil en lecture seule `list_charge_cards`. Il nécessite les mêmes permissions que la liste et masque les noms et les e-mails de la même manière. Filtrez par statut, ou sur les cartes encore à traiter dans le portail du fournisseur. Toutes les modifications de cartes se font dans le tableau de bord.
+
+## Étapes suivantes
+
+- [Paiements bancaires](/fr/docs/bank-payments) : comment les paiements de cartes sont rapprochés.
+- [Administration de la coopérative](/fr/docs/coop-admin#équipe-et-rôles) : attribuez les permissions des cartes de recharge.
+- [Bénévoles](/fr/docs/volunteers) : l'autre fonctionnalité optionnelle.

@@ -1,0 +1,104 @@
+---
+title: Bank Payments
+description: How OpenCoop matches incoming bank payments to share purchases, with Ponto, a CSV import, or by hand.
+---
+
+Every share purchase gets a unique OGM code (structured communication, `+++XXX/XXXX/XXXXX+++`). The shareholder puts this code on the bank transfer. OpenCoop reads the code on the incoming payment and links the payment to the right purchase. When a purchase is fully paid, the shares become active and the shareholder receives a payment confirmation email, normally with their share certificate attached.
+
+**What you'll do**
+
+- Connect your bank account through Ponto, or import a CSV statement.
+- Match the payments that OpenCoop could not match by itself.
+
+**Prerequisites**
+
+- The **Manage settings** permission to connect Ponto and change its options.
+- The **Manage transactions** permission to use the **Bank Import** page.
+
+There are three ways to get bank payments into OpenCoop. You can combine them.
+
+## Ponto bank connection
+
+Ponto (Open Banking) connects your cooperative's bank account to OpenCoop. New incoming payments arrive without a file upload.
+
+### Turn it on
+
+<Steps>
+<Step>
+
+Ask OpenCoop to enable Ponto for your cooperative. Only a system administrator of OpenCoop can do this.
+
+</Step>
+<Step>
+
+Go to **Settings**. The **Bank Connection** card appears.
+
+</Step>
+<Step>
+
+Click **Connect bank account** and authorize the account at your bank through Ponto.
+
+</Step>
+</Steps>
+
+The card then shows the connected account (masked IBAN), the bank name, and the time of the **Last sync**.
+
+### How matching works
+
+- When the bank reports new transactions, OpenCoop processes them.
+- OpenCoop matches only incoming payments. Outgoing payments are ignored.
+- OpenCoop matches on the OGM code. If the amount is lower than the open amount, OpenCoop registers it as a partial payment. The shares become active when the purchase is fully paid.
+- With **Automatically register matched payments** on (the default), OpenCoop registers a matching payment without asking you. With it off, a bank line that needs a new payment stays unmatched until you match it yourself on the **Bank Import** page.
+
+### Keep the connection alive
+
+A bank authorization expires after some time. OpenCoop checks the connection every day and emails the administrators when it expires within 7 days.
+
+<Important>
+When the authorization has expired, the **Bank Connection** card shows a **Re-authorize** button. Click it to renew the authorization. You can also remove the connection there with **Disconnect bank account**.
+</Important>
+
+## CSV import
+
+<Steps>
+<Step>
+
+Go to **Bank Import**.
+
+<Screenshot
+  src="/screenshots/en/bank-import.webp"
+  alt="The Bank Import page with the bank selector set to Belfius, the Upload CSV and Automatically rematch buttons, and an empty list of unmatched bank lines."
+/>
+
+</Step>
+<Step>
+
+**Select bank**: Belfius, KBC, BNP Paribas Fortis, ING, or Generic CSV.
+
+</Step>
+<Step>
+
+**Upload CSV**: Upload the statement export from your bank.
+
+</Step>
+</Steps>
+
+OpenCoop reads every transaction, matches incoming payments by OGM code, and lists the lines it could not match. **Automatically rematch** runs the matching again, for example after you added a missing purchase.
+
+## Match by hand
+
+On the **Bank Import** page, open an unmatched line and click **Match** to link it to a purchase yourself, for example when a shareholder forgot the OGM code. Click **Ignore** for lines that are not share payments.
+
+## Charge card payments
+
+If your cooperative uses [charge cards](/en/docs/charge-cards), the card fees get an OGM code from the same series as share purchases. They are matched the same way: Ponto, CSV import, **Automatically rematch**, or by hand.
+
+<Important>
+A card payment matches only when it covers the full fee. A lower amount stays unmatched. OpenCoop does not record it as a partial payment.
+</Important>
+
+## Next steps
+
+- [Charge Cards](/en/docs/charge-cards): how card payments and card issuing work.
+- [Shareholder Registration](/en/docs/shareholder-registration): what the buyer sees before paying.
+- [Coop Administration](/en/docs/coop-admin): roles and permissions for your team.

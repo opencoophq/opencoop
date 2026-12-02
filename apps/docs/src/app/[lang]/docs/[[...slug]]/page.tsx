@@ -1,19 +1,10 @@
 import { source } from '@/lib/source';
-import {
-  DocsPage,
-  DocsBody,
-  DocsDescription,
-  DocsTitle,
-} from 'fumadocs-ui/page';
+import { DocsPage, DocsBody, DocsDescription, DocsTitle } from 'fumadocs-ui/page';
 import { notFound } from 'next/navigation';
-import defaultMdxComponents from 'fumadocs-ui/mdx';
+import { getMDXComponents } from '../../../../../mdx-components';
 import type { Metadata } from 'next';
 
-export default async function Page({
-  params,
-}: {
-  params: { slug?: string[]; lang: string };
-}) {
+export default async function Page({ params }: { params: { slug?: string[]; lang: string } }) {
   const page = source.getPage(params.slug, params.lang);
   if (!page) notFound();
 
@@ -24,7 +15,7 @@ export default async function Page({
       <DocsTitle>{page.data.title}</DocsTitle>
       <DocsDescription>{page.data.description}</DocsDescription>
       <DocsBody>
-        <MDX components={{ ...defaultMdxComponents }} />
+        <MDX components={getMDXComponents(params.lang)} />
       </DocsBody>
     </DocsPage>
   );

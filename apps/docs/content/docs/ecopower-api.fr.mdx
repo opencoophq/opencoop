@@ -186,6 +186,40 @@ Si un actionnaire n'est pas trouvé :
 
 **Distribution dans le foyer :** lorsque plusieurs actionnaires partagent la même adresse e-mail (cas d'un foyer), la mise à jour du statut est appliquée à **tous** les actionnaires correspondants. Un avertissement est journalisé côté serveur lors d'une telle distribution.
 
+
+### 3. Rechercher des actionnaires par nom
+
+Recherchez des actionnaires par nom lorsque vous ne connaissez pas leur adresse e-mail.
+
+```
+GET /shareholders/search?name=jan%20peeters
+```
+
+- `name` est obligatoire, de 2 à 200 caractères.
+- La recherche ne tient pas compte de la casse. Chaque mot de `name` doit figurer dans le prénom ou le nom.
+- Les totaux ne comptent que les parts payées, moins les parts vendues.
+
+**Réponse :**
+
+```json
+{
+  "results": [
+    {
+      "id": "clx...",
+      "email": "jan.peeters@example.com",
+      "firstName": "Jan",
+      "lastName": "Peeters",
+      "companyName": null,
+      "type": "INDIVIDUAL",
+      "totalShares": 4,
+      "totalShareValue": 1000,
+      "isEcoPowerClient": true,
+      "ecoPowerId": "ECO-12345"
+    }
+  ]
+}
+```
+
 ## Chemin de migration
 
 Remplacez l'ancien modèle qui vérifiait `found` :
