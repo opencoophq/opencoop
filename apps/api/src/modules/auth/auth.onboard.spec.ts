@@ -292,5 +292,49 @@ describe('AuthService.onboard', () => {
     it.each(['Belgium', 'XX', 'B', 'BEL', '', 32, null])('refuses country %p', async (country) => {
       expect(await errorsFor({ country })).toContain('country');
     });
+
+    it.each(['free', 'FREE', 'enterprise', ''])('rejects plan %p', async (plan) => {
+      expect(await errorsFor({ plan })).toContain('plan');
+    });
+
+    it.each(['essentials', 'professional', undefined])('accepts plan %p', async (plan) => {
+      expect(await errorsFor({ plan })).toEqual([]);
+    });
+  });
+
+  describe('30-day Essentials trial (EE-75)', () => {
+    const now = new Date('2026-12-02T09:00:00.000Z');
+    const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
+
+    beforeEach(() => {
+      jest.useFakeTimers({ now, doNotFake: ['nextTick', 'setImmediate'] });
+    });
+
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
+    it.each([
+      ['essentials', 'essentials' as const],
+      ['professional (old pricing link)', 'professional' as const],
+      ['no plan', undefined],
+    ])('starts every coop on an Essentials trial with limits on: %s', async (_label, plan) => {
+      const { service, tx } = build();
+
+      await service.onboard({ ...dto, plan }, '203.0.113.10');
+
+      expect(tx.coop.create).toHaveBeenCalledTimes(1);
+      const data = tx.coop.create.mock.calls[0][0].data;
+      expect(data).toEqual(
+        expect.objectContaining({
+          name: dto.coopName,
+          slug: dto.coopSlug,
+          plan: 'ESSENTIALS',
+          trialEndsAt: new Date(now.getTime() + THIRTY_DAYS_MS),
+          planLimitsEnforced: true,
+        }),
+      );
+      expect(data).not.toHaveProperty('billingMode');
+    });
   });
 });

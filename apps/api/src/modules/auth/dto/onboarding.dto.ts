@@ -44,9 +44,16 @@ export class OnboardingDto {
   @IsNotReservedCoopSlug()
   coopSlug: string;
 
-  @ApiProperty({ example: 'essentials', enum: ['free', 'essentials', 'professional'] })
-  @IsIn(['free', 'essentials', 'professional'])
-  plan: 'free' | 'essentials' | 'professional';
+  @ApiProperty({
+    example: 'essentials',
+    enum: ['essentials', 'professional'],
+    required: false,
+    description:
+      'Plan named by the pricing link. Ignored for the plan itself: every new coop starts a 30-day Essentials trial. FREE is not available for self-signup.',
+  })
+  @IsOptional()
+  @IsIn(['essentials', 'professional'])
+  plan?: 'essentials' | 'professional';
 
   @ApiProperty({ example: 'yearly', enum: ['monthly', 'yearly'], required: false })
   @IsOptional()

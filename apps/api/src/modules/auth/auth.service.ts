@@ -41,6 +41,9 @@ import { countryFromAddress } from '../email/coop-signup-notice';
 import * as Sentry from '@sentry/nestjs';
 import { recordSlug } from '../custom-domains/slug-history';
 
+/** Length of the self-signup Essentials trial. */
+export const ONBOARDING_TRIAL_DAYS = 30;
+
 const VERIFY_TOKEN_INVALID = 'Invalid or expired verification token';
 
 /**
@@ -252,14 +255,11 @@ export class AuthService {
     const passwordHash = await bcrypt.hash(onboardingDto.password, 12);
     const ogmPrefix = await this.coopsService.generateUniqueOgmPrefix();
     const emailVerifyToken = randomBytes(32).toString('hex');
-    const isFree = onboardingDto.plan === 'free';
-    const planMap: Record<string, 'FREE' | 'ESSENTIALS' | 'PROFESSIONAL'> = {
-      free: 'FREE',
-      essentials: 'ESSENTIALS',
-      professional: 'PROFESSIONAL',
-    };
-    const coopPlan = planMap[onboardingDto.plan] || 'FREE';
-    const trialEndsAt = isFree ? null : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
+    // One trial for everyone (EE-75): every self-signup coop starts a 30-day
+    // Essentials trial with plan limits on, whatever plan the pricing link named.
+    // Upgrading to Professional happens later through Stripe checkout.
+    const coopPlan = 'ESSENTIALS' as const;
+    const trialEndsAt = new Date(Date.now() + ONBOARDING_TRIAL_DAYS * 24 * 60 * 60 * 1000);
 
     const result = await this.prisma
       .$transaction(async (tx) => {
@@ -287,6 +287,7 @@ export class AuthService {
             active: true,
             plan: coopPlan,
             trialEndsAt,
+            planLimitsEnforced: true,
             ogmPrefix,
             // No history yet, so the register is complete from the start: no backfill.
             registerInitialisedAt: new Date(),
@@ -788,6 +789,8 @@ export class AuthService {
           select: {
             plan: true,
             trialEndsAt: true,
+            // Without billingMode an invoiced coop would be judged as a Stripe coop.
+            billingMode: true,
             subscription: { select: { status: true } },
             // Excludes CANCELLED: a coop that tried the feature, cancelled every
             // card and switched it off should not keep the nav entry forever.
@@ -803,6 +806,7 @@ export class AuthService {
           logoUrl: channels?.[0]?.logoUrl ?? null,
           plan: full?.plan ?? 'FREE',
           trialEndsAt: full?.trialEndsAt?.toISOString() ?? undefined,
+          billingMode: full?.billingMode ?? 'STRIPE',
           isReadOnly,
           // The nav entry shows for a disabled coop that still holds cards: the
           // nightly sync keeps blocking them even after an admin switches the

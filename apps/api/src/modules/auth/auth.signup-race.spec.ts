@@ -58,7 +58,7 @@ function buildRacingService(racers = 2) {
       create: jest.fn(async ({ data }: { data: { slug: string; name: string } }) => {
         if (coopSlugs.has(data.slug)) throw uniqueViolation('coops_slug_key');
         coopSlugs.add(data.slug);
-        return { id: `coop-${data.slug}`, slug: data.slug, name: data.name, plan: 'FREE' };
+        return { id: `coop-${data.slug}`, slug: data.slug, name: data.name, plan: 'ESSENTIALS' };
       }),
     },
     coopRole: {
@@ -164,7 +164,7 @@ describe('AuthService — concurrent signups with the same email', () => {
     password: 'Secret123',
     coopName: 'Race Coop',
     coopSlug: slug,
-    plan: 'free' as const,
+    plan: 'essentials' as const,
     name: 'Ada',
     preferredLanguage: 'nl',
     termsAccepted: true,
