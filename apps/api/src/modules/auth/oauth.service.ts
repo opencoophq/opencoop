@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { TokenService } from './token.service';
@@ -17,13 +17,42 @@ export class OAuthService {
     private tokenService: TokenService,
   ) {}
 
-  async handleOAuthLogin(provider: 'google' | 'apple', data: { providerId: string; email: string; name?: string }, ip?: string, userAgent?: string) {
+  async handleOAuthLogin(
+    provider: 'google' | 'apple',
+    data: { providerId: string; email: string; name?: string },
+    ip?: string,
+    userAgent?: string,
+  ) {
+    return this.tokenService.issueJwtForUser(
+      await this.resolveOAuthUser(provider, data, ip, userAgent),
+    );
+  }
+
+  /**
+   * Finds, links or creates the user for a provider identity and audits the login, but
+   * issues no token. The OAuth relay (CD-7) issues the tokens later, when the coop host
+   * redeems its one-time code.
+   */
+  async resolveOAuthUser(
+    provider: 'google' | 'apple',
+    data: { providerId: string; email: string; name?: string },
+    ip?: string,
+    userAgent?: string,
+  ) {
     const providerIdField = provider === 'google' ? 'googleId' : 'appleId';
 
     // 1. Check if user already linked by provider ID
     let user = await this.prisma.user.findFirst({
       where: { [providerIdField]: data.providerId },
-      include: { coopAdminOf: { select: { coopId: true, permissionOverrides: true, roles: { select: { role: { select: { permissions: true } } } } } } },
+      include: {
+        coopAdminOf: {
+          select: {
+            coopId: true,
+            permissionOverrides: true,
+            roles: { select: { role: { select: { permissions: true } } } },
+          },
+        },
+      },
     });
 
     if (user) {
@@ -39,13 +68,21 @@ export class OAuthService {
         ipAddress: ip,
         userAgent,
       });
-      return this.tokenService.issueJwtForUser(user);
+      return user;
     }
 
     // 2. Check if user exists by email
     user = await this.prisma.user.findUnique({
       where: { email: data.email.toLowerCase() },
-      include: { coopAdminOf: { select: { coopId: true, permissionOverrides: true, roles: { select: { role: { select: { permissions: true } } } } } } },
+      include: {
+        coopAdminOf: {
+          select: {
+            coopId: true,
+            permissionOverrides: true,
+            roles: { select: { role: { select: { permissions: true } } } },
+          },
+        },
+      },
     });
 
     if (user) {
@@ -66,7 +103,7 @@ export class OAuthService {
         ipAddress: ip,
         userAgent,
       });
-      return this.tokenService.issueJwtForUser(user);
+      return user;
     }
 
     // 3. Create new user (no password, OAuth-only)
@@ -93,10 +130,25 @@ export class OAuthService {
       userAgent,
     });
 
-    return this.tokenService.issueJwtForUser({
-      ...newUser,
-      coopAdminOf: [],
+    return { ...newUser, coopAdminOf: [] };
+  }
+
+  /** Session tokens (or the MFA step) for a user that `resolveOAuthUser` returned earlier. */
+  async issueForUserId(userId: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      include: {
+        coopAdminOf: {
+          select: {
+            coopId: true,
+            permissionOverrides: true,
+            roles: { select: { role: { select: { permissions: true } } } },
+          },
+        },
+      },
     });
+    if (!user) throw new UnauthorizedException('User not found');
+    return this.tokenService.issueJwtForUser(user);
   }
 
   private async linkOrphanShareholders(userId: string, email: string): Promise<void> {

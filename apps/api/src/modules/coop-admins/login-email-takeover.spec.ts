@@ -45,6 +45,7 @@ import { CoopAdminsController } from './coop-admins.controller';
 import { CoopAdminsService } from './coop-admins.service';
 import { UpdateAdminUserDto } from './dto/update-admin-user.dto';
 import { AppUrlService } from '../../common/urls/app-url.service';
+import { OAuthRelayService } from '../auth/oauth-relay.service';
 
 /**
  * Account takeover through the team page: a coop admin rewrites another
@@ -407,6 +408,7 @@ describe('Team member login email over HTTP', () => {
       controllers: [CoopAdminsController, AuthController],
       providers: [
         AppUrlService,
+        { provide: OAuthRelayService, useValue: { isEnabled: () => false } },
         JwtStrategy,
         // Flag off here: unscoped tokens pass the host-scope check without a lookup (CD-6).
         HostSessionScopeService,

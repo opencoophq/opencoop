@@ -1,5 +1,9 @@
 import {
+  BadRequestException,
   Controller,
+  HttpCode,
+  HttpStatus,
+  NotFoundException,
   Post,
   Put,
   Body,
@@ -57,6 +61,14 @@ import {
 import { GoogleAuthGuard } from './guards/google-auth.guard';
 import { AppleAuthGuard } from './guards/apple-auth.guard';
 import { OAuthCallbackExceptionFilter } from './filters/oauth-callback.filter';
+import { verifiedRelayState } from './guards/oauth-relay.guard-helper';
+import {
+  OAuthProvider,
+  OAuthRelayError,
+  OAuthRelayService,
+  RelayState,
+} from './oauth-relay.service';
+import { OAuthRelayExchangeDto } from './dto/oauth-relay-exchange.dto';
 import { CoopAdminsService } from '../coop-admins/coop-admins.service';
 import { AuditService } from '../audit/audit.service';
 import { SESSION_ROTATION_REQUEST_HEADER } from './session-lifetime';
@@ -81,6 +93,7 @@ export class AuthController {
     private readonly auditService: AuditService,
     private readonly urls: AppUrlService,
     private readonly hostScope: HostSessionScopeService,
+    private readonly oauthRelay: OAuthRelayService,
   ) {}
 
   /** The request's host scope (CD-6): null on the platform and with the flag off. */
@@ -471,6 +484,7 @@ export class AuthController {
   @Public()
   @Get('google')
   @UseGuards(GoogleAuthGuard)
+  @UseFilters(OAuthCallbackExceptionFilter)
   @ApiOperation({ summary: 'Initiate Google OAuth login' })
   async googleLogin() {
     // Guard redirects to Google
@@ -482,6 +496,9 @@ export class AuthController {
   @UseFilters(OAuthCallbackExceptionFilter)
   @ApiOperation({ summary: 'Google OAuth callback' })
   async googleCallback(@Req() req: any, @Res() res: any) {
+    const relayed = verifiedRelayState(req);
+    if (relayed) return this.finishRelayedLogin('google', relayed, req, res);
+
     const frontendUrl = this.urls.platformBaseUrl();
 
     // Check for prefill mode via state parameter
@@ -544,6 +561,9 @@ export class AuthController {
   @UseFilters(OAuthCallbackExceptionFilter)
   @ApiOperation({ summary: 'Apple OAuth callback (POST)' })
   async appleCallback(@Req() req: any, @Res() res: any) {
+    const relayed = verifiedRelayState(req);
+    if (relayed) return this.finishRelayedLogin('apple', relayed, req, res);
+
     const frontendUrl = this.urls.platformBaseUrl();
 
     // Check for prefill mode via state parameter (Apple sends state in POST body)
@@ -584,6 +604,72 @@ export class AuthController {
 
     const tokenData = encodeURIComponent(JSON.stringify(result));
     return res.redirect(`${frontendUrl}/oauth-callback?data=${tokenData}`);
+  }
+
+  // ============================================================================
+  // OAUTH RELAY FOR COOP HOSTS (CD-7, #329)
+  // ============================================================================
+
+  /**
+   * Exchanges the one-time code from a relayed OAuth login for the session, on the coop
+   * host the login started on. 404 while CUSTOM_DOMAINS_ENABLED is off. Every refusal is
+   * the same 400, so the response does not say which check failed.
+   */
+  @Public()
+  @Post('oauth/relay/exchange')
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { ttl: 60000, limit: 10 } })
+  @ApiOperation({ summary: 'Redeem a one-time OAuth relay code on a coop host' })
+  async oauthRelayExchange(@Body() body: OAuthRelayExchangeDto, @Req() req: any) {
+    if (!this.oauthRelay.isEnabled()) throw new NotFoundException();
+    let userId: string;
+    try {
+      userId = await this.oauthRelay.redeemCode(body.code, body.verifier, req.headers?.host);
+    } catch (err) {
+      if (err instanceof OAuthRelayError) {
+        if (err.reason === 'disabled') throw new NotFoundException();
+        throw new BadRequestException('Invalid or expired login code');
+      }
+      throw err;
+    }
+    return this.oauthService.issueForUserId(userId);
+  }
+
+  /**
+   * Second half of a relayed login: the state passed every check in the guard. Sends the
+   * browser back to the coop host with a one-time code, never a token. A prefill login
+   * goes to its path on the coop host with the provider's name and email, as today.
+   */
+  private async finishRelayedLogin(provider: OAuthProvider, state: RelayState, req: any, res: any) {
+    if (state.prefill) {
+      const { email, name } = req.user;
+      let firstName: string | undefined = req.user.firstName;
+      let lastName: string | undefined = req.user.lastName;
+      if (!firstName && !lastName && name) {
+        const [first, ...rest] = String(name).split(' ');
+        firstName = first;
+        lastName = rest.join(' ');
+      }
+      const params = new URLSearchParams({
+        prefill: '1',
+        ...(email && { email }),
+        ...(firstName && { firstName }),
+        ...(lastName && { lastName }),
+      });
+      return res.redirect(this.oauthRelay.hostUrl(state, `${state.prefill}?${params.toString()}`));
+    }
+
+    const providerId = provider === 'google' ? req.user.googleId : req.user.appleId;
+    const user = await this.oauthService.resolveOAuthUser(
+      provider,
+      { providerId, email: req.user.email, name: req.user.name },
+      req.ip,
+      req.headers['user-agent'],
+    );
+    const code = await this.oauthRelay.mintCode(state, user.id);
+    return res.redirect(
+      this.oauthRelay.hostUrl(state, `/oauth-callback?relay=${encodeURIComponent(code)}`),
+    );
   }
 
   @Public()

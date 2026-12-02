@@ -3,6 +3,7 @@ const client = {
   get: jest.fn(),
   del: jest.fn(),
   getdel: jest.fn(),
+  set: jest.fn(),
   quit: jest.fn(),
 };
 
@@ -29,5 +30,25 @@ describe('RedisService.getChallenge', () => {
     client.getdel.mockResolvedValue(null);
 
     await expect(service.getChallenge('webauthn:auth:x')).resolves.toBeNull();
+  });
+});
+
+describe('RedisService.claimOnce', () => {
+  const service = new RedisService({ get: () => undefined } as any);
+
+  beforeEach(() => jest.clearAllMocks());
+
+  it('uses one atomic SET NX EX and is true for the first claim', async () => {
+    client.set.mockResolvedValue('OK');
+
+    await expect(service.claimOnce('oauth-relay:state:n', 30)).resolves.toBe(true);
+
+    expect(client.set).toHaveBeenCalledWith('oauth-relay:state:n', '1', 'EX', 30, 'NX');
+  });
+
+  it('is false when the key already exists', async () => {
+    client.set.mockResolvedValue(null);
+
+    await expect(service.claimOnce('oauth-relay:state:n', 30)).resolves.toBe(false);
   });
 });

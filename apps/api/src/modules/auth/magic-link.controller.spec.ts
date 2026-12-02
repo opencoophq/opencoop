@@ -20,6 +20,7 @@ import { AuditService } from '../audit/audit.service';
 import { MAGIC_LINK_SENT_MESSAGE } from './magic-link.constants';
 import { AppUrlService } from '../../common/urls/app-url.service';
 import { HostSessionScopeService } from './host-session-scope';
+import { OAuthRelayService } from './oauth-relay.service';
 
 /**
  * The sign-in link is a frontend URL. Scanners still GET or HEAD whatever
@@ -42,6 +43,7 @@ describe('magic-link HTTP consumption and IP rate limit', () => {
       providers: [
         { provide: HostSessionScopeService, useValue: { forRequestHost: async () => null } },
         AppUrlService,
+        { provide: OAuthRelayService, useValue: { isEnabled: () => false } },
         { provide: APP_GUARD, useClass: ThrottlerGuard },
         { provide: AuthService, useValue: {} },
         { provide: TokenService, useValue: {} },

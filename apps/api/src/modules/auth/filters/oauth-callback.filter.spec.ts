@@ -1,6 +1,6 @@
 jest.mock('@sentry/nestjs', () => ({ captureException: jest.fn() }));
 
-import { ArgumentsHost, Controller, Get, UseFilters } from '@nestjs/common';
+import { ArgumentsHost, Controller, Get, Logger, UseFilters } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import * as Sentry from '@sentry/nestjs';
 import { OAuthCallbackExceptionFilter } from './oauth-callback.filter';
@@ -8,10 +8,10 @@ import { AppleLoginDisabledError } from '../guards/apple-auth.guard';
 import { AppUrlService } from '../../../common/urls/app-url.service';
 import { AppUrlModule } from '../../../common/urls/app-url.module';
 
-function host(res: any): ArgumentsHost {
+function host(res: any, req: any = { method: 'POST', url: '/auth/apple/callback' }): ArgumentsHost {
   return {
     switchToHttp: () => ({
-      getRequest: () => ({ method: 'POST', url: '/auth/apple/callback' }),
+      getRequest: () => req,
       getResponse: () => res,
     }),
   } as unknown as ArgumentsHost;
@@ -37,6 +37,26 @@ describe('OAuthCallbackExceptionFilter', () => {
 
     expect(res.redirect).toHaveBeenCalledWith('https://opencoop.test/login?error=oauth');
     expect(Sentry.captureException).toHaveBeenCalledWith(err);
+  });
+
+  it('sends a relayed login (verified state on the request) back to its coop host', () => {
+    const res = { headersSent: false, redirect: jest.fn() };
+    const req = {
+      method: 'GET',
+      url: '/auth/google/callback?code=c&state=s',
+      oauthRelay: { host: 'leden.alpha.be' },
+    };
+    new OAuthCallbackExceptionFilter(new AppUrlService()).catch(new Error('x'), host(res, req));
+    expect(res.redirect).toHaveBeenCalledWith('https://leden.alpha.be/login?error=oauth');
+  });
+
+  it('logs the path only, never the provider code or the state', () => {
+    const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+    const res = { headersSent: false, redirect: jest.fn() };
+    const req = { method: 'GET', url: '/auth/google/callback?code=PROVIDERCODE&state=STATE' };
+    new OAuthCallbackExceptionFilter(new AppUrlService()).catch(new Error('x'), host(res, req));
+    expect(warn).toHaveBeenCalledWith('OAuth login failed on GET /auth/google/callback: x');
+    warn.mockRestore();
   });
 
   it('does not try to redirect when a response was already sent', () => {
