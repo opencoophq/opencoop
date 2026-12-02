@@ -36,7 +36,6 @@ const ENV: NodeJS.ProcessEnv = {
   CLOUDFLARE_SAAS_ENABLED: 'true',
   CLOUDFLARE_SAAS_ZONE_ID: 'zone123',
   CLOUDFLARE_SAAS_API_TOKEN: 'test-token',
-  CLOUDFLARE_SAAS_API_BASE: BASE,
 };
 const COLLECTION = `${BASE}/zones/zone123/custom_hostnames`;
 
@@ -55,6 +54,7 @@ function setup(fetchMock: FetchMock, opts: Partial<CloudflareSaasClientOptions> 
   const logger = { warn: jest.fn(), debug: jest.fn() };
   const client = new CloudflareSaasClient({
     env: ENV,
+    apiBase: BASE,
     fetch: fetchMock as unknown as typeof fetch,
     sleep,
     logger,
@@ -596,6 +596,16 @@ describe('CloudflareSaasClient secret handling', () => {
     assertNoSecret(err, logger);
   });
 
+  it('redacts a whole token even when the Bearer pattern would stop early', async () => {
+    const fetchMock: FetchMock = jest.fn<Promise<Response>, [string, RequestInit]>(async () => {
+      throw new TypeError('"Bearer test-token-SECRET123" is an invalid header value');
+    });
+    const { client, logger } = setup(fetchMock, { env: SECRET_ENV });
+    const err = await client.getCustomHostname('abc123').catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(CloudflareSaasNetworkError);
+    assertNoSecret(err, logger);
+  });
+
   it('never logs request bodies or headers', async () => {
     const fetchMock: FetchMock = jest.fn<Promise<Response>, [string, RequestInit]>(async () =>
       ok(CF_HOSTNAME),
@@ -607,6 +617,51 @@ describe('CloudflareSaasClient secret handling', () => {
     expect(logged).not.toContain('Authorization');
     expect(logged).not.toContain('meta-v');
     expect(logged).toContain('POST /zones/zone123/custom_hostnames -> 200 (attempt 1)');
+  });
+});
+
+describe('CloudflareSaasClient request safety', () => {
+  it('never follows redirects with the token', async () => {
+    const fetchMock: FetchMock = jest.fn<Promise<Response>, [string, RequestInit]>(async () =>
+      ok(CF_HOSTNAME),
+    );
+    const { client } = setup(fetchMock);
+    await client.getCustomHostname('abc123');
+    expect(fetchMock.mock.calls[0][1].redirect).toBe('error');
+  });
+
+  it('treats a 404 on a retried DELETE as deleted', async () => {
+    const fetchMock: FetchMock = jest
+      .fn<Promise<Response>, [string, RequestInit]>()
+      .mockRejectedValueOnce(new Error('socket hang up'))
+      .mockResolvedValueOnce(
+        json(404, { success: false, errors: [{ code: 1436, message: 'gone' }] }),
+      );
+    const { client } = setup(fetchMock);
+    await expect(client.deleteCustomHostname('abc123')).resolves.toEqual({ id: 'abc123' });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('still reports a 404 on the first DELETE attempt', async () => {
+    const fetchMock: FetchMock = jest.fn<Promise<Response>, [string, RequestInit]>(async () =>
+      json(404, { success: false, errors: [] }),
+    );
+    const { client } = setup(fetchMock);
+    await expect(client.deleteCustomHostname('abc123')).rejects.toBeInstanceOf(
+      CloudflareSaasNotFoundError,
+    );
+  });
+
+  it('does not retry a rate-limited create', async () => {
+    const fetchMock: FetchMock = jest.fn<Promise<Response>, [string, RequestInit]>(async () =>
+      json(429, { success: false, errors: [] }, { 'retry-after': '1' }),
+    );
+    const { client, sleep } = setup(fetchMock);
+    await expect(client.createCustomHostname('leden.example.be')).rejects.toBeInstanceOf(
+      CloudflareSaasRateLimitError,
+    );
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(sleep).not.toHaveBeenCalled();
   });
 });
 

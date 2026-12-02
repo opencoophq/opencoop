@@ -15,17 +15,16 @@ const ALLOWLIST = {
   API_URL: { reason: 'gift PDF logo falls back to localhost:3001, the API itself' },
   CLOUDFLARE_SAAS_ENABLED: {
     reason:
-      'inert client (#324), not wired into any module; flag defaults off. Wire into compose with CD-12 (#321) before enabling.',
+      'inert client (#324), not imported by any module yet. Delete these entries in the PR that imports CustomDomainsModule (#327) and wires the vars into compose.',
   },
   CLOUDFLARE_SAAS_ZONE_ID: {
     reason:
-      'inert client (#324), not wired into any module; flag defaults off. Wire into compose with CD-12 (#321) before enabling.',
+      'inert client (#324), not imported by any module yet. Delete these entries in the PR that imports CustomDomainsModule (#327) and wires the vars into compose.',
   },
   CLOUDFLARE_SAAS_API_TOKEN: {
     reason:
-      'inert client (#324), not wired into any module; flag defaults off. Wire into compose with CD-12 (#321) before enabling.',
+      'inert client (#324), not imported by any module yet. Delete these entries in the PR that imports CustomDomainsModule (#327) and wires the vars into compose.',
   },
-  CLOUDFLARE_SAAS_API_BASE: { reason: 'test-only override; defaults to api.cloudflare.com' },
   API_THROTTLE_LIMIT: { reason: 'Playwright-only override; default 100 in throttle-limit.ts' },
   EMAIL_LOG_RETENTION_DAYS: { reason: 'optional; retention.service.ts defaults to 180' },
   JWT_EXPIRES_IN: { reason: "optional; auth.module.ts defaults to '7d'" },

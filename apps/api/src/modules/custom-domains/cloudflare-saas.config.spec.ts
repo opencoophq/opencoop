@@ -1,4 +1,4 @@
-import { DEFAULT_CLOUDFLARE_API_BASE, readCloudflareSaasConfig } from './cloudflare-saas.config';
+import { readCloudflareSaasConfig } from './cloudflare-saas.config';
 
 const realFetch = globalThis.fetch;
 const fetchGuard = jest.fn(() => {
@@ -42,7 +42,6 @@ describe('readCloudflareSaasConfig', () => {
       ok: true,
       zoneId: 'zone123',
       apiToken: 'test-token',
-      apiBase: DEFAULT_CLOUDFLARE_API_BASE,
     });
   });
 
@@ -70,13 +69,25 @@ describe('readCloudflareSaasConfig', () => {
     expect(cfg).toEqual({ enabled: true, ok: false, missing: ['CLOUDFLARE_SAAS_ZONE_ID'] });
   });
 
-  it('accepts an apiBase override and strips trailing slashes', () => {
+  it.each(['test\ntoken', 'test token', 'test\u0000token'])(
+    'rejects a token with whitespace or control characters (%j)',
+    (apiToken) => {
+      const cfg = readCloudflareSaasConfig({
+        CLOUDFLARE_SAAS_ENABLED: 'true',
+        CLOUDFLARE_SAAS_ZONE_ID: 'zone123',
+        CLOUDFLARE_SAAS_API_TOKEN: apiToken,
+      });
+      expect(cfg).toEqual({ enabled: true, ok: false, missing: ['CLOUDFLARE_SAAS_API_TOKEN'] });
+    },
+  );
+
+  it('does not read an API base from the environment', () => {
     const cfg = readCloudflareSaasConfig({
       CLOUDFLARE_SAAS_ENABLED: 'true',
       CLOUDFLARE_SAAS_ZONE_ID: 'zone123',
       CLOUDFLARE_SAAS_API_TOKEN: 'test-token',
-      CLOUDFLARE_SAAS_API_BASE: ' http://fake.local/client/v4// ',
+      CLOUDFLARE_SAAS_API_BASE: 'http://elsewhere.test',
     });
-    expect(cfg).toMatchObject({ ok: true, apiBase: 'http://fake.local/client/v4' });
+    expect(cfg).not.toHaveProperty('apiBase');
   });
 });

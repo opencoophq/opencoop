@@ -3,9 +3,11 @@ export const DEFAULT_CLOUDFLARE_API_BASE = 'https://api.cloudflare.com/client/v4
 export type CloudflareSaasConfig =
   | { enabled: false }
   | { enabled: true; ok: false; missing: string[] }
-  | { enabled: true; ok: true; zoneId: string; apiToken: string; apiBase: string };
+  | { enabled: true; ok: true; zoneId: string; apiToken: string };
 
 const ZONE_ID = /^[A-Za-z0-9]+$/;
+// Printable ASCII, no spaces. A CR/LF inside the token would make fetch quote it in an error.
+const API_TOKEN = /^[\x21-\x7E]+$/;
 
 /**
  * Reads the Cloudflare for SaaS settings from the environment. Only the exact
@@ -21,11 +23,7 @@ export function readCloudflareSaasConfig(
   const apiToken = env.CLOUDFLARE_SAAS_API_TOKEN?.trim() ?? '';
   const missing: string[] = [];
   if (!ZONE_ID.test(zoneId)) missing.push('CLOUDFLARE_SAAS_ZONE_ID');
-  if (!apiToken) missing.push('CLOUDFLARE_SAAS_API_TOKEN');
+  if (!API_TOKEN.test(apiToken)) missing.push('CLOUDFLARE_SAAS_API_TOKEN');
   if (missing.length) return { enabled: true, ok: false, missing };
-
-  const apiBase =
-    (env.CLOUDFLARE_SAAS_API_BASE?.trim() || DEFAULT_CLOUDFLARE_API_BASE).replace(/\/+$/, '') ||
-    DEFAULT_CLOUDFLARE_API_BASE;
-  return { enabled: true, ok: true, zoneId, apiToken, apiBase };
+  return { enabled: true, ok: true, zoneId, apiToken };
 }

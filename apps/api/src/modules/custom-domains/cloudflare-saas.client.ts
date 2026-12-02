@@ -1,5 +1,5 @@
 import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
-import { readCloudflareSaasConfig } from './cloudflare-saas.config';
+import { DEFAULT_CLOUDFLARE_API_BASE, readCloudflareSaasConfig } from './cloudflare-saas.config';
 import {
   CloudflareApiErrorDetail,
   CloudflareSaasClientError,
@@ -28,6 +28,8 @@ export interface CloudflareSaasClientOptions {
   env?: NodeJS.ProcessEnv;
   /** Resolved per call; defaults to globalThis.fetch. */
   fetch?: typeof fetch;
+  /** Tests only. Not read from the environment, so config cannot send the token elsewhere. */
+  apiBase?: string;
   /** Per attempt. Default 10000. */
   timeoutMs?: number;
   /** Extra attempts for idempotent calls. Default 2. */
@@ -173,7 +175,10 @@ export class CloudflareSaasClient {
     const cfg = readCloudflareSaasConfig(this.options.env ?? process.env);
     if (!cfg.enabled) throw new CloudflareSaasDisabledError();
     if (!cfg.ok) throw new CloudflareSaasConfigError(cfg.missing);
-    return { zoneId: cfg.zoneId, apiToken: cfg.apiToken, apiBase: cfg.apiBase };
+    const apiBase =
+      (this.options.apiBase ?? DEFAULT_CLOUDFLARE_API_BASE).replace(/\/+$/, '') ||
+      DEFAULT_CLOUDFLARE_API_BASE;
+    return { zoneId: cfg.zoneId, apiToken: cfg.apiToken, apiBase };
   }
 
   private collectionPath(cfg: ReadyConfig): string {
@@ -197,6 +202,10 @@ export class CloudflareSaasClient {
       try {
         return await this.attempt(cfg, spec, attempt);
       } catch (err) {
+        // A DELETE that timed out may have been applied; a 404 on the retry means it is gone.
+        if (spec.method === 'DELETE' && attempt > 0 && err instanceof CloudflareSaasNotFoundError) {
+          return { success: true, result: null };
+        }
         const retryable =
           err instanceof CloudflareSaasRateLimitError ||
           err instanceof CloudflareSaasServerError ||
@@ -241,6 +250,7 @@ export class CloudflareSaasClient {
         headers,
         body: spec.body === undefined ? undefined : JSON.stringify(spec.body),
         signal: controller.signal,
+        redirect: 'error',
       });
       status = res.status;
       retryAfter = res.headers?.get?.('retry-after') ?? null;
@@ -335,9 +345,9 @@ function fail(err: Error): never {
 
 /** Replaces the token and any `Bearer <value>` with [REDACTED]. */
 function redact(text: string, token: string): string {
-  let out = text.replace(/Bearer\s+\S+/gi, REDACTED);
-  if (token.length >= 4) out = out.split(token).join(REDACTED);
-  return out;
+  // Token first: the Bearer pattern stops at whitespace and could leave part of a token behind.
+  const out = token.length >= 4 ? text.split(token).join(REDACTED) : text;
+  return out.replace(/Bearer\s+\S+/gi, REDACTED);
 }
 
 function errorSummary(err: unknown): string {
