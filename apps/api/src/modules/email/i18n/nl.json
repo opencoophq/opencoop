@@ -12,6 +12,8 @@
     "ogm": "Gestructureerde mededeling",
     "amount": "Bedrag",
     "beneficiary": "Begunstigde",
+    "qrCaption": "Scan deze QR-code met uw bank-app om te betalen.",
+    "qrAlt": "QR-code voor de betaling",
     "nextTitle": "Wat gebeurt er nu?",
     "step1": "Je bestelling is geregistreerd",
     "step2": "Schrijf het bedrag over via je bank-app met de bovenstaande gegevens",

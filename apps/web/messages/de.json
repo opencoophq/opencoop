@@ -363,6 +363,7 @@
       "failed": "Fehlgeschlagen"
     },
     "ogmCode": "Strukturierte Mitteilung",
+    "qrInEmailHint": "Den QR-Code zum Bezahlen finden Sie auch in Ihrer Bestätigungs-E-Mail.",
     "bankDetails": "Bankverbindung",
     "iban": "IBAN",
     "bic": "BIC",
@@ -521,7 +522,6 @@
     "nextStep1": "Ihre Bestellung ist erfasst",
     "nextStep2": "Überweisen Sie den Betrag über Ihre Banking-App",
     "nextStep3": "Sie erhalten eine E-Mail, sobald wir Ihre Zahlung zugeordnet haben (meist innerhalb von 1–2 Werktagen)",
-    "showQrCode": "QR-Code anzeigen",
     "paymentDetails": "Zahlungsdetails",
     "beneficiary": "Empfänger",
     "tapToCopy": "Zum Kopieren tippen",

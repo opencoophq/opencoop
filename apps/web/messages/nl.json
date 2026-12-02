@@ -363,6 +363,7 @@
       "failed": "Mislukt"
     },
     "ogmCode": "Gestructureerde mededeling",
+    "qrInEmailHint": "De QR-code om te betalen vindt u ook in de bevestigingsmail.",
     "bankDetails": "Bankgegevens",
     "iban": "IBAN",
     "bic": "BIC",
@@ -523,7 +524,6 @@
     "nextStep1": "Je bestelling is geregistreerd",
     "nextStep2": "Schrijf het bedrag over via je bank-app",
     "nextStep3": "Je ontvangt een e-mail zodra we je betaling matchen (meestal binnen 1 à 2 werkdagen)",
-    "showQrCode": "Toon QR-code",
     "paymentDetails": "Betaalgegevens",
     "beneficiary": "Begunstigde",
     "tapToCopy": "Tik om te kopiëren",

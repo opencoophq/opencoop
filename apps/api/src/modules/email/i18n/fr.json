@@ -12,6 +12,8 @@
     "ogm": "Communication structurée",
     "amount": "Montant",
     "beneficiary": "Bénéficiaire",
+    "qrCaption": "Scannez ce code QR avec votre application bancaire pour payer.",
+    "qrAlt": "Code QR de paiement",
     "nextTitle": "Et maintenant ?",
     "step1": "Votre commande est enregistrée",
     "step2": "Effectuez le virement via votre application bancaire avec les informations ci-dessus",

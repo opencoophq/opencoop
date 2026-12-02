@@ -22,10 +22,10 @@ import {
 } from '@/components/ui/dialog';
 import { api, apiFetch } from '@/lib/api';
 import { downloadGiftCertificate } from '@/lib/gift-certificate';
-import { EpcQrCode } from '@/components/epc-qr-code';
+import { PaymentDetails } from '@/components/payment-details';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { formatCurrency, formatIban } from '@opencoop/shared';
-import { TrendingDown, QrCode, Gift, Download, FileDown, Pencil, ArrowLeft, Copy, Check } from 'lucide-react';
+import { TrendingDown, QrCode, Gift, Download, FileDown, Pencil, ArrowLeft } from 'lucide-react';
 
 interface RegistrationData {
   id: string;
@@ -130,7 +130,6 @@ export default function SharesPage() {
   // Payment QR dialog for PENDING_PAYMENT registrations
   const [paymentQrOpen, setPaymentQrOpen] = useState(false);
   const [paymentQrDetails, setPaymentQrDetails] = useState<PaymentDetailsData | null>(null);
-  const [copiedOgm, setCopiedOgm] = useState(false);
 
   // Bank details dialog for when IBAN is missing
   const [bankOpen, setBankOpen] = useState(false);
@@ -811,53 +810,16 @@ export default function SharesPage() {
               <Alert>
                 <AlertDescription>{t('shares.purchaseSubmitted')}</AlertDescription>
               </Alert>
-              {buyPaymentDetails.iban && (
-                <div className="flex justify-center">
-                  <EpcQrCode
-                    bic={buyPaymentDetails.bic}
-                    beneficiaryName={buyPaymentDetails.beneficiaryName}
-                    iban={buyPaymentDetails.iban}
-                    amount={buyPaymentDetails.amount}
-                    reference={buyPaymentDetails.ogmCode}
-                    unstructured={t('payments.sharePurchase', { quantity: buyPaymentDetails.quantity ?? '' })}
-                    label={t('payments.sharePurchase', { quantity: buyPaymentDetails.quantity ?? '' })}
-                  />
-                </div>
-              )}
-              <div className="space-y-2 text-sm">
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">{t('payments.beneficiary')}</span>
-                  <span className="font-medium">{buyPaymentDetails.beneficiaryName}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">{t('payments.iban')}</span>
-                  <span className="font-mono text-xs">{formatIban(buyPaymentDetails.iban)}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">{t('common.amount')}</span>
-                  <span className="font-medium tabular-nums">{formatCurrency(buyPaymentDetails.amount, locale)}</span>
-                </div>
-                {buyPaymentDetails.ogmCode && (
-                  <div className="flex justify-between items-center">
-                    <span className="text-muted-foreground">{t('payments.ogmCode')}</span>
-                    <div className="flex items-center gap-1.5">
-                      <span className="font-mono text-xs">{buyPaymentDetails.ogmCode}</span>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          navigator.clipboard.writeText(buyPaymentDetails.ogmCode!);
-                          setCopiedOgm(true);
-                          setTimeout(() => setCopiedOgm(false), 2000);
-                        }}
-                        className="text-muted-foreground hover:text-foreground transition-colors"
-                        aria-label="Copy reference"
-                      >
-                        {copiedOgm ? <Check className="h-3.5 w-3.5 text-green-500" /> : <Copy className="h-3.5 w-3.5" />}
-                      </button>
-                    </div>
-                  </div>
-                )}
-              </div>
+              <PaymentDetails
+                beneficiaryName={buyPaymentDetails.beneficiaryName}
+                iban={buyPaymentDetails.iban}
+                bic={buyPaymentDetails.bic}
+                amount={buyPaymentDetails.amount}
+                ogmCode={buyPaymentDetails.ogmCode}
+                unstructured={t('payments.sharePurchase', { quantity: buyPaymentDetails.quantity ?? '' })}
+                locale={locale}
+                qrCaption={t('registration.scanDesktopHint')}
+              />
               <DialogFooter>
                 <Button onClick={() => setBuyOpen(false)}>{t('common.confirm')}</Button>
               </DialogFooter>
@@ -928,53 +890,16 @@ export default function SharesPage() {
           </DialogHeader>
           {paymentQrDetails && (
             <div className="space-y-4">
-              {paymentQrDetails.iban && (
-                <div className="flex justify-center">
-                  <EpcQrCode
-                    bic={paymentQrDetails.bic}
-                    beneficiaryName={paymentQrDetails.beneficiaryName}
-                    iban={paymentQrDetails.iban}
-                    amount={paymentQrDetails.amount}
-                    reference={paymentQrDetails.ogmCode}
-                    unstructured={t('payments.sharePurchase', { quantity: paymentQrDetails.quantity ?? '' })}
-                    label={t('payments.sharePurchase', { quantity: paymentQrDetails.quantity ?? '' })}
-                  />
-                </div>
-              )}
-              <div className="space-y-2 text-sm">
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">{t('payments.beneficiary')}</span>
-                  <span className="font-medium">{paymentQrDetails.beneficiaryName}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">{t('payments.iban')}</span>
-                  <span className="font-mono text-xs">{formatIban(paymentQrDetails.iban)}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">{t('common.amount')}</span>
-                  <span className="font-medium tabular-nums">{formatCurrency(paymentQrDetails.amount, locale)}</span>
-                </div>
-                {paymentQrDetails.ogmCode && (
-                  <div className="flex justify-between items-center">
-                    <span className="text-muted-foreground">{t('payments.ogmCode')}</span>
-                    <div className="flex items-center gap-1.5">
-                      <span className="font-mono text-xs">{paymentQrDetails.ogmCode}</span>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          navigator.clipboard.writeText(paymentQrDetails.ogmCode!);
-                          setCopiedOgm(true);
-                          setTimeout(() => setCopiedOgm(false), 2000);
-                        }}
-                        className="text-muted-foreground hover:text-foreground transition-colors"
-                        aria-label="Copy reference"
-                      >
-                        {copiedOgm ? <Check className="h-3.5 w-3.5 text-green-500" /> : <Copy className="h-3.5 w-3.5" />}
-                      </button>
-                    </div>
-                  </div>
-                )}
-              </div>
+              <PaymentDetails
+                beneficiaryName={paymentQrDetails.beneficiaryName}
+                iban={paymentQrDetails.iban}
+                bic={paymentQrDetails.bic}
+                amount={paymentQrDetails.amount}
+                ogmCode={paymentQrDetails.ogmCode}
+                unstructured={t('payments.sharePurchase', { quantity: paymentQrDetails.quantity ?? '' })}
+                locale={locale}
+                qrCaption={t('registration.scanDesktopHint')}
+              />
               <DialogFooter>
                 <Button onClick={() => setPaymentQrOpen(false)}>{t('common.confirm')}</Button>
               </DialogFooter>

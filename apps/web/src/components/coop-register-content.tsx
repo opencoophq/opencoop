@@ -24,8 +24,8 @@ import {
 } from '@/components/ui/dialog';
 import { formatCurrency } from '@opencoop/shared';
 import { DatePicker } from '@/components/ui/date-picker';
-import { EpcQrCode } from '@/components/epc-qr-code';
-import { Gift, UserPlus, LogIn, Check, Copy, Mail } from 'lucide-react';
+import { PaymentDetails } from '@/components/payment-details';
+import { Gift, UserPlus, LogIn, Check, Mail } from 'lucide-react';
 import { EmailFirstLogin } from '@/components/auth/email-first-login';
 import { OAuthButtons } from '@/components/auth/oauth-buttons';
 import { resolveLogoUrl } from '@/lib/api';
@@ -142,144 +142,6 @@ const registrationSchema = z.object({
 });
 
 type RegistrationForm = z.infer<typeof registrationSchema>;
-
-type CopyState = 'idle' | 'copied' | 'failed';
-
-function CopyRow({
-  label,
-  value,
-  copyValue,
-  copiedLabel,
-  tapLabel,
-  failedLabel,
-  emphasised,
-  accentColor,
-}: {
-  label: string;
-  value: string;
-  copyValue?: string;
-  copiedLabel: string;
-  tapLabel: string;
-  failedLabel: string;
-  emphasised?: boolean;
-  accentColor?: string;
-}) {
-  const [state, setState] = useState<CopyState>('idle');
-  const handleCopy = async () => {
-    try {
-      await navigator.clipboard.writeText(copyValue ?? value);
-      setState('copied');
-      setTimeout(() => setState('idle'), 2000);
-    } catch (err) {
-      // Clipboard API unavailable (old browsers, insecure context, iframe
-      // sandbox, or permissions-policy). We surface a visible fallback so
-      // users don't tap repeatedly, and log so we notice unexpected cases.
-      console.warn('Clipboard write failed', err);
-      setState('failed');
-      setTimeout(() => setState('idle'), 4000);
-    }
-  };
-  const feedback =
-    state === 'copied' ? copiedLabel : state === 'failed' ? failedLabel : tapLabel;
-  const icon =
-    state === 'copied' ? <Check size={14} /> : <Copy size={14} />;
-  return (
-    <button
-      type="button"
-      onClick={handleCopy}
-      className="w-full flex items-center justify-between gap-3 px-3 py-2.5 text-left hover:bg-muted/60 transition-colors"
-      aria-label={`${label}: ${value}. ${tapLabel}`}
-    >
-      <div className="flex flex-col min-w-0">
-        <span className="text-xs text-muted-foreground">{label}</span>
-        <span
-          className={`font-mono ${emphasised ? 'text-base font-bold' : 'text-sm'} truncate`}
-          style={emphasised && accentColor ? { color: accentColor } : undefined}
-        >
-          {value}
-        </span>
-      </div>
-      <span className="flex items-center gap-1.5 text-xs text-muted-foreground flex-shrink-0">
-        {icon} {feedback}
-      </span>
-      <span className="sr-only" aria-live="polite">
-        {state === 'copied' ? copiedLabel : state === 'failed' ? failedLabel : ''}
-      </span>
-    </button>
-  );
-}
-
-function QrPaymentBlock({
-  coop,
-  totalAmount,
-  ogmCode,
-  unstructuredLabel,
-  caption,
-}: {
-  coop: CoopPublicInfo;
-  totalAmount: number;
-  ogmCode?: string;
-  unstructuredLabel: string;
-  caption: string;
-}) {
-  return (
-    <div className="flex flex-col items-center">
-      <EpcQrCode
-        bic={coop.bankBic}
-        beneficiaryName={coop.name}
-        iban={coop.bankIban!}
-        amount={totalAmount}
-        reference={ogmCode}
-        unstructured={unstructuredLabel}
-        label={unstructuredLabel}
-        size={180}
-      />
-      <p className="text-xs text-muted-foreground mt-2 text-center max-w-[180px]">
-        {caption}
-      </p>
-    </div>
-  );
-}
-
-function CopyAllButton({
-  text,
-  label,
-  copiedLabel,
-  failedLabel,
-}: {
-  text: string;
-  label: string;
-  copiedLabel: string;
-  failedLabel: string;
-}) {
-  const [state, setState] = useState<CopyState>('idle');
-  const handleCopy = async () => {
-    try {
-      await navigator.clipboard.writeText(text);
-      setState('copied');
-      setTimeout(() => setState('idle'), 2000);
-    } catch (err) {
-      // See CopyRow for the full rationale; per-field rows also remain
-      // as a manual-selection fallback on top of this button.
-      console.warn('Clipboard write failed', err);
-      setState('failed');
-      setTimeout(() => setState('idle'), 4000);
-    }
-  };
-  const feedback =
-    state === 'copied' ? copiedLabel : state === 'failed' ? failedLabel : label;
-  const icon = state === 'copied' ? <Check size={16} className="mr-2" /> : <Copy size={16} className="mr-2" />;
-  return (
-    <>
-      <Button type="button" variant="outline" className="w-full" onClick={handleCopy}>
-        {icon} {feedback}
-      </Button>
-      <span className="sr-only" aria-live="polite">
-        {state === 'copied' ? copiedLabel : state === 'failed' ? failedLabel : ''}
-      </span>
-    </>
-  );
-}
 
 export function CoopRegisterContent({
   coopSlug,
@@ -1375,15 +1237,6 @@ export function CoopRegisterContent({
       shareClass: shareClassName,
       amount: formatCurrency(totalAmount),
     });
-    const copyAllText = [
-      `${t('registration.beneficiary')}: ${coop.name}`,
-      coop.bankIban ? `${t('payments.iban')}: ${coop.bankIban}` : null,
-      `${t('common.amount')}: ${formatCurrency(totalAmount)}`,
-      result?.ogmCode ? `${t('payments.ogmCode')}: ${result.ogmCode}` : null,
-    ]
-      .filter(Boolean)
-      .join('\n');
-
     return (
       <Card>
         <CardHeader className="text-center space-y-3">
@@ -1441,84 +1294,16 @@ export function CoopRegisterContent({
           )}
 
           {!result?.giftCode && coop.bankIban && (
-            <div className="grid gap-6 md:grid-cols-[auto,1fr] md:items-start">
-              {/* Self-scan is impossible on mobile (QR on the same device you'd
-                  scan with), so mobile hides the QR behind a toggle; desktop
-                  keeps it as the cross-device hero. */}
-              <div className="order-2 md:order-1">
-                <div className="hidden md:block">
-                  <QrPaymentBlock
-                    coop={coop}
-                    totalAmount={totalAmount}
-                    ogmCode={result?.ogmCode}
-                    unstructuredLabel={t('payments.sharePurchase', { quantity: watchQuantity })}
-                    caption={t('registration.scanDesktopHint')}
-                  />
-                </div>
-                <details className="md:hidden">
-                  <summary className="cursor-pointer text-sm text-center text-muted-foreground underline underline-offset-2 select-none">
-                    {t('registration.showQrCode')}
-                  </summary>
-                  <div className="pt-4">
-                    <QrPaymentBlock
-                      coop={coop}
-                      totalAmount={totalAmount}
-                      ogmCode={result?.ogmCode}
-                      unstructuredLabel={t('payments.sharePurchase', { quantity: watchQuantity })}
-                      caption={t('registration.scanDesktopHint')}
-                    />
-                  </div>
-                </details>
-              </div>
-
-              {/* Primary on mobile (order-1), secondary on desktop (order-2). */}
-              <div className="order-1 md:order-2 space-y-3">
-                <h4 className="font-medium">{t('registration.paymentDetails')}</h4>
-                <div className="rounded-lg border bg-background divide-y">
-                  <CopyRow
-                    label={t('registration.beneficiary')}
-                    value={coop.name}
-                    copiedLabel={t('registration.copied')}
-                    tapLabel={t('registration.tapToCopy')}
-                    failedLabel={t('registration.copyFailed')}
-                  />
-                  {coop.bankIban && (
-                    <CopyRow
-                      label={t('payments.iban')}
-                      value={coop.bankIban}
-                      copiedLabel={t('registration.copied')}
-                      tapLabel={t('registration.tapToCopy')}
-                      failedLabel={t('registration.copyFailed')}
-                    />
-                  )}
-                  <CopyRow
-                    label={t('common.amount')}
-                    value={formatCurrency(totalAmount)}
-                    copyValue={totalAmount.toFixed(2)}
-                    copiedLabel={t('registration.copied')}
-                    tapLabel={t('registration.tapToCopy')}
-                    failedLabel={t('registration.copyFailed')}
-                  />
-                  {result?.ogmCode && (
-                    <CopyRow
-                      label={t('payments.ogmCode')}
-                      value={result.ogmCode}
-                      accentColor={coop.primaryColor}
-                      emphasised
-                      copiedLabel={t('registration.copied')}
-                      tapLabel={t('registration.tapToCopy')}
-                      failedLabel={t('registration.copyFailed')}
-                    />
-                  )}
-                </div>
-                <CopyAllButton
-                  text={copyAllText}
-                  label={t('registration.copyAll')}
-                  copiedLabel={t('registration.copyAllCopied')}
-                  failedLabel={t('registration.copyFailed')}
-                />
-              </div>
-            </div>
+            <PaymentDetails
+              beneficiaryName={coop.name}
+              iban={coop.bankIban}
+              bic={coop.bankBic}
+              amount={totalAmount}
+              ogmCode={result?.ogmCode}
+              unstructured={t('payments.sharePurchase', { quantity: watchQuantity })}
+              accentColor={coop.primaryColor}
+              qrCaption={t('registration.scanDesktopHint')}
+            />
           )}
 
           <div className="rounded-lg border p-4 space-y-3">

@@ -16,6 +16,15 @@ const config: Config = {
   ],
   theme: {
     extend: {
+      screens: {
+        // `phone:` matches touch-only handsets (primary input is coarse and has no hover):
+        // portrait phones by width (< 768px), landscape phones by their short height (<= 500px).
+        // A touch laptop has a fine primary pointer and hover, so it does not match.
+        // Used to hide the payment QR you cannot scan from your own screen. CSS only, never UA sniffing.
+        phone: {
+          raw: '(hover: none) and (pointer: coarse) and (max-width: 767px), (hover: none) and (pointer: coarse) and (max-height: 500px)',
+        },
+      },
       colors: {
         border: 'hsl(var(--border))',
         input: 'hsl(var(--input))',

@@ -612,6 +612,218 @@ exports[`EmailProcessor render snapshots (byte-exact baseline) renders message-n
     "
 `;
 
+exports[`EmailProcessor render snapshots (byte-exact baseline) share-purchase EPC-QR inline image renders the QR above the payment details in de 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+    <h1>Ihre Bestellung ist bestätigt</h1>
+    <p>Liebe/r Jan Peeters,</p>
+    <p>Vielen Dank für Ihre Bestellung bei Coöp &amp; Co. Wir haben sie erhalten — auf unserer Website müssen Sie nichts weiter tun. Mit den untenstehenden Daten überweisen Sie den Betrag über Ihre Banking-App.</p>
+
+    <h2>Ihre Bestellung</h2>
+    <ul>
+      <li>Anteilsklasse: Aandeel A</li>
+      <li>Anzahl: 3</li>
+      <li>Gesamtbetrag: €75.00</li>
+    </ul>
+
+    
+    <h2>Zahlungsdetails</h2>
+    <img src="cid:epc-qr@opencoop" alt="QR-Code für die Zahlung" width="200" height="200" style="display:block;width:200px;height:200px;border:0;margin:8px 0 4px;">
+    <p style="margin:0 0 16px;font-size:13px;color:#555;">Scannen Sie diesen QR-Code mit Ihrer Banking-App, um zu bezahlen.</p>
+    <p>Empfänger: <strong>Coöp &amp; Co</strong></p>
+    <p>IBAN: <strong>BE68 5390 0754 7034</strong></p>
+    <p>Betrag: <strong>€75.00</strong></p>
+    <p>Strukturierte Mitteilung: <strong>+++123/4567/89012+++</strong></p>
+    
+
+    <h2>Wie geht es weiter?</h2>
+    <ol>
+      <li>Ihre Bestellung ist erfasst</li>
+      <li>Überweisen Sie den Betrag über Ihre Banking-App mit den obigen Angaben</li>
+      <li>Sobald wir Ihre Zahlung zugeordnet haben (in der Regel innerhalb von 1–2 Werktagen), erhalten Sie eine zweite E-Mail. Erst dann sind Ihre Anteile aktiv.</li>
+    </ol>
+    <p><em>Kein Stress — Sie können auch später zahlen, wann es Ihnen passt.</em></p>
+
+    <p>Vielen Dank für Ihre Investition in Coöp &amp; Co!</p>
+  
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) share-purchase EPC-QR inline image renders the QR above the payment details in en 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+    <h1>Your order is confirmed</h1>
+    <p>Dear Jan Peeters,</p>
+    <p>Thank you for your order with Coöp &amp; Co. We've received it — there's nothing more to do on our website. Use the details below to transfer the amount via your banking app.</p>
+
+    <h2>Your order</h2>
+    <ul>
+      <li>Share class: Aandeel A</li>
+      <li>Quantity: 3</li>
+      <li>Total amount: €75.00</li>
+    </ul>
+
+    
+    <h2>Payment details</h2>
+    <img src="cid:epc-qr@opencoop" alt="Payment QR code" width="200" height="200" style="display:block;width:200px;height:200px;border:0;margin:8px 0 4px;">
+    <p style="margin:0 0 16px;font-size:13px;color:#555;">Scan this QR code with your banking app to pay.</p>
+    <p>Beneficiary: <strong>Coöp &amp; Co</strong></p>
+    <p>IBAN: <strong>BE68 5390 0754 7034</strong></p>
+    <p>Amount: <strong>€75.00</strong></p>
+    <p>Structured communication: <strong>+++123/4567/89012+++</strong></p>
+    
+
+    <h2>What happens next?</h2>
+    <ol>
+      <li>Your order is recorded</li>
+      <li>Transfer the amount via your banking app using the details above</li>
+      <li>You'll get a second email once we've matched your payment (usually within 1–2 business days). Only then are your shares active.</li>
+    </ol>
+    <p><em>No rush — you can still pay whenever it suits you.</em></p>
+
+    <p>Thank you for investing in Coöp &amp; Co!</p>
+  
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) share-purchase EPC-QR inline image renders the QR above the payment details in fr 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+    <h1>Votre commande est confirmée</h1>
+    <p>Cher/Chère Jan Peeters,</p>
+    <p>Merci pour votre commande auprès de Coöp &amp; Co. Nous l'avons bien reçue — vous n'avez plus rien à faire sur notre site. Utilisez les informations ci-dessous pour effectuer le virement via votre application bancaire.</p>
+
+    <h2>Votre commande</h2>
+    <ul>
+      <li>Classe d'actions: Aandeel A</li>
+      <li>Quantité: 3</li>
+      <li>Montant total: €75.00</li>
+    </ul>
+
+    
+    <h2>Détails de paiement</h2>
+    <img src="cid:epc-qr@opencoop" alt="Code QR de paiement" width="200" height="200" style="display:block;width:200px;height:200px;border:0;margin:8px 0 4px;">
+    <p style="margin:0 0 16px;font-size:13px;color:#555;">Scannez ce code QR avec votre application bancaire pour payer.</p>
+    <p>Bénéficiaire: <strong>Coöp &amp; Co</strong></p>
+    <p>IBAN: <strong>BE68 5390 0754 7034</strong></p>
+    <p>Montant: <strong>€75.00</strong></p>
+    <p>Communication structurée: <strong>+++123/4567/89012+++</strong></p>
+    
+
+    <h2>Et maintenant ?</h2>
+    <ol>
+      <li>Votre commande est enregistrée</li>
+      <li>Effectuez le virement via votre application bancaire avec les informations ci-dessus</li>
+      <li>Vous recevrez un second e-mail dès que nous aurons réconcilié votre paiement (généralement sous 1 à 2 jours ouvrables). Vos actions seront alors actives.</li>
+    </ol>
+    <p><em>Pas de précipitation — vous pouvez encore payer quand cela vous convient.</em></p>
+
+    <p>Merci d'investir dans Coöp &amp; Co !</p>
+  
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) share-purchase EPC-QR inline image renders the QR above the payment details in nl 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+    <h1>Je bestelling is bevestigd</h1>
+    <p>Beste Jan Peeters,</p>
+    <p>Bedankt voor je bestelling bij Coöp &amp; Co. We hebben deze goed ontvangen — je hoeft niets meer te doen op onze website. Onderstaande gegevens heb je nodig om het bedrag over te schrijven via je bank-app.</p>
+
+    <h2>Je bestelling</h2>
+    <ul>
+      <li>Aandelenklasse: Aandeel A</li>
+      <li>Aantal: 3</li>
+      <li>Totaalbedrag: €75.00</li>
+    </ul>
+
+    
+    <h2>Betalingsgegevens</h2>
+    <img src="cid:epc-qr@opencoop" alt="QR-code voor de betaling" width="200" height="200" style="display:block;width:200px;height:200px;border:0;margin:8px 0 4px;">
+    <p style="margin:0 0 16px;font-size:13px;color:#555;">Scan deze QR-code met uw bank-app om te betalen.</p>
+    <p>Begunstigde: <strong>Coöp &amp; Co</strong></p>
+    <p>IBAN: <strong>BE68 5390 0754 7034</strong></p>
+    <p>Bedrag: <strong>€75.00</strong></p>
+    <p>Gestructureerde mededeling: <strong>+++123/4567/89012+++</strong></p>
+    
+
+    <h2>Wat gebeurt er nu?</h2>
+    <ol>
+      <li>Je bestelling is geregistreerd</li>
+      <li>Schrijf het bedrag over via je bank-app met de bovenstaande gegevens</li>
+      <li>Je ontvangt een tweede e-mail zodra we je betaling gematcht hebben (doorgaans binnen 1 à 2 werkdagen). Pas daarna zijn je aandelen actief.</li>
+    </ol>
+    <p><em>Er is geen haast bij — je kunt nog steeds betalen wanneer het jou uitkomt.</em></p>
+
+    <p>Bedankt om te investeren in Coöp &amp; Co!</p>
+  
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
 exports[`EmailProcessor render snapshots (byte-exact baseline) template "admin-digest" renders in de 1`] = `
 "
       <!DOCTYPE html>

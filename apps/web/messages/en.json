@@ -363,6 +363,7 @@
       "failed": "Failed"
     },
     "ogmCode": "Structured Communication",
+    "qrInEmailHint": "You can also find the QR code to pay in your confirmation email.",
     "bankDetails": "Bank Details",
     "iban": "IBAN",
     "bic": "BIC",
@@ -523,7 +524,6 @@
     "nextStep1": "Your order is recorded",
     "nextStep2": "Transfer the amount via your banking app",
     "nextStep3": "You'll receive an email once we match your payment (usually within 1–2 business days)",
-    "showQrCode": "Show QR code",
     "paymentDetails": "Payment details",
     "beneficiary": "Beneficiary",
     "tapToCopy": "Tap to copy",

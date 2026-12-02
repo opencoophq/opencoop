@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync, statSync } from 'fs';
 import { join, resolve } from 'path';
 import { EmailProcessor } from './email.processor';
+import { EPC_QR_CID } from './epc-qr-attachment';
 
 /**
  * Byte-exact render snapshots for EVERY transactional email template in ALL 4
@@ -297,6 +298,49 @@ describe('EmailProcessor render snapshots (byte-exact baseline)', () => {
         expect(html.length).toBeGreaterThan(0);
         expect(html).toMatchSnapshot();
       });
+    });
+  });
+
+  describe('share-purchase EPC-QR inline image', () => {
+    it.each(languages)('renders the QR above the payment details in %s', (lang) => {
+      const data = { ...sampleData['share-purchase'], language: lang };
+      const html = createProcessor().renderTemplate('share-purchase', data, coopName, {
+        epcQrCid: EPC_QR_CID,
+      });
+
+      const img = html.indexOf('<img src="cid:epc-qr@opencoop"');
+      expect(img).toBeGreaterThan(-1);
+      expect(html).toMatch(/<img src="cid:epc-qr@opencoop" alt="[^"]+" width="200" height="200"/);
+      // The QR sits under the payment heading and above the text details.
+      expect(img).toBeGreaterThan(html.indexOf('<h2>', html.indexOf('</ul>')));
+      expect(img).toBeLessThan(html.indexOf('BE68 5390 0754 7034'));
+      expect(img).toBeLessThan(html.indexOf('+++123/4567/89012+++'));
+      expect(html).toMatchSnapshot();
+    });
+
+    it('renders no img without the QR cid, even with an IBAN', () => {
+      const html = createProcessor().renderTemplate(
+        'share-purchase',
+        { ...sampleData['share-purchase'], language: 'nl' },
+        coopName,
+      );
+      expect(html).not.toContain('<img');
+      expect(html).not.toContain('cid:');
+    });
+
+    it('renders no img without an IBAN or OGM, even with the QR cid', () => {
+      const html = createProcessor().renderTemplate(
+        'share-purchase',
+        {
+          ...sampleData['share-purchase'],
+          bankIban: undefined,
+          ogmCode: undefined,
+          language: 'nl',
+        },
+        coopName,
+        { epcQrCid: EPC_QR_CID },
+      );
+      expect(html).not.toContain('<img');
     });
   });
 
