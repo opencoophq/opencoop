@@ -6,7 +6,6 @@
     "coop-admin",
     "bank-payments",
     "billing",
-    "mcp",
-    "ecopower-api"
+    "mcp"
   ]
 }
