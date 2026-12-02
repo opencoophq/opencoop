@@ -1,0 +1,160 @@
+# Custom domains and white label for OpenCoop Pro: design decision and implementation plan
+
+- Status: accepted direction, implementation starting (2 Dec 2026, Europe/Brussels)
+- Decision owner: the product owner. Written by the engineering agent from the architecture assessment of the same day.
+- Tracking: epic issue #316 (labels `custom-domains`, `epic`).
+- Related: `docs/sender-domain.md` (per-coop sender domain, already built), `docs/plans/2026-10-05-charge-cards-plan.md` (format reference).
+
+## 1. Decision
+
+1. **Pro coops get their own domain** for a full white-label portal. Example: `leden.example-coop.be`. It is **included in the Professional plan**, no extra price.
+2. **Model.** The coop adds a CNAME for its own subdomain to its own alias `<slug>.opencoop.be`. Example: `leden.bronsgroen.be` CNAME `bronsgroen.opencoop.be`. A proxied wildcard record `*.opencoop.be` covers every alias. OpenCoop registers the hostname through the **Cloudflare for SaaS custom hostnames API**. Certificate validation is HTTP DCV once the CNAME is live. TXT validation is only used for pre-validation (zero-downtime switch). Custom hostnames route to the Cloudflare for SaaS fallback origin, an exact proxied record such as `proxy-fallback.opencoop.be`. The app maps the request host (`leden.bronsgroen.be`) to a coop through the host table, never through the CNAME target.
+3. **`<coop>.opencoop.be` is the coop's alias** on the same plumbing. It is Pro only, gated by the same `customDomain` capability. Every Pro coop with a custom domain has one, because it is the CNAME target. It is not a replacement for path URLs and nobody is forced to move.
+4. **`opencoop.be/<locale>/<coopSlug>/...` keeps working forever.** Those URLs are in sent mail and on coop websites. They are the permanent fallback, and token links (magic link, RSVP, invites) are never redirected away.
+5. **Subdomains only.** Apex domains are not supported (Cloudflare for SaaS needs an add-on for them).
+6. **One custom domain per coop in v1.**
+7. **Not in scope:** MCP and API hosts (`mcp.`, `api.opencoop.be` stay platform hosts), per-coop API hosts, Caddy on-demand TLS (rejected: bypasses the Cloudflare proxy and exposes the origin).
+
+## Owner decisions (2 Dec 2026)
+
+- **CNAME target (11:03):** the coop's own alias `<slug>.opencoop.be`, covered by a proxied wildcard `*.opencoop.be`. Custom hostnames route to the fallback origin, an exact proxied record such as `proxy-fallback.opencoop.be`. Routing in the app stays on the custom hostname. This replaces the earlier single shared target.
+- **Slugs are permanent:** a slug is never released or reused. A rename keeps the old slug as a permanent redirect and alias, so existing CNAMEs keep working (section 3.8).
+- **Pilot coop:** Bronsgroen on `leden.bronsgroen.be`. That host has a proxied Cloudflare record today that returns HTTP 525, and nobody has identified its origin yet. Infra checks it before any cutover. No cutover happens until it is clear.
+- **Alias:** `<coop>.opencoop.be` is Pro only, gated by the same `customDomain` capability. Every Pro coop with a custom domain has its alias.
+- **Legal read:** the owner does it. The hide-branding toggle ("no OpenCoop mention") ships off and stays off until the owner has finished the legal read.
+- **Cloudflare for SaaS:** enabling it (payment details) needs the owner's explicit OK to infra. That OK has not been given.
+
+## 2. What exists today (facts, verified in the repo at 09f55f8)
+
+- Tenancy is an app-level `coopId` filter. The web app resolves the coop from the URL path (`GET /coops/<slug>/public-info`). `apps/web/src/middleware.ts` only does locale routing.
+- `FRONTEND_URL` is one global value read in about 45 non-test places (mail and magic links, password reset, invites, RSVP, convocations, dividend and registration mails, billing return URLs, Ponto callback, charge cards, volunteers, CORS in `main.ts`, WebAuthn RP ID and origin, OAuth failure redirects, Sentry allow-lists, signup notice).
+- Sessions are `localStorage` tokens, not cookies. The API sets no auth cookie. Each origin therefore has its own login state.
+- Passkeys: `webauthn.service.ts` derives RP ID and expected origin once, in the constructor, from `FRONTEND_URL`.
+- OAuth: Google and Apple, one fixed callback each (`GOOGLE_CALLBACK_URL`, `APPLE_CALLBACK_URL`).
+- CORS allows exactly one origin.
+- A per-coop sender domain with TXT proof, nightly re-check and compare-and-swap revision already exists (PR #265). We reuse that pattern.
+- Plan limits are cosmetic today. The pricing-switch / plan-limits PR (EE-75) moves them into code. Capability gating in this plan builds on it.
+
+## 3. Target design
+
+### 3.1 Host to coop resolution
+
+- New additive columns on `Coop`: `customDomain` (unique, nullable), `customDomainStatus`, `customDomainCheckedAt`, `customDomainProofToken`, `customDomainCfId`, `customDomainRevision`, plus `aliasEnabled` for `<slug>.opencoop.be` (Pro only, gated by the `customDomain` capability). A separate `CoopHost` table is the alternative if we later allow more than one host; v1 keeps it on `Coop`.
+- Only a host with status `ACTIVE` (hostname active, certificate active, DNS proof current) resolves. Everything else behaves as an unknown host.
+- Resolver: `GET /hosts/resolve?host=...` (internal, not public enumeration) used by the Next middleware, cached in Redis with a short TTL and explicit invalidation on status change. Unknown host returns 404 and never falls back to a default coop.
+- The platform hosts (`opencoop.be`, `acc.opencoop.be`, `docs.`, `api.`, `mcp.`, `www.`) are never resolvable as tenants.
+- Reserved slugs and prefixes are extended so a coop slug can never collide with a platform hostname (`acc`, `acc-*`, `api`, `api-*`, `mcp`, `mcp-*`, `docs`, `www`, `mail`, `app`, `proxy-fallback`, `nieuws`), plus every retired slug (section 3.8).
+- The wildcard `*.opencoop.be` sends every unknown `x.opencoop.be` to the origin. The app returns 404 for it, as for any unknown host. Explicit DNS records (`acc`, `api`, `docs`, `mcp`, `www`) keep priority over the wildcard.
+
+### 3.2 URL builder (the main refactor)
+
+One injectable service replaces every `process.env.FRONTEND_URL` read:
+
+- `platformBaseUrl()`: `FRONTEND_URL`, normalised. Used for platform-level mail and OAuth relay.
+- `forCoop(coop)` and `link(coop, path)`: the coop's active host when it has one, else the platform URL plus the existing `/<locale>/<slug>` path shape.
+- `allowedOrigins()`: platform origin plus all active coop hosts (CORS).
+- `relyingParty(host)`: RP ID and origin for WebAuthn, validated against the host table.
+  Background jobs have no request, so the builder reads the coop row, never the request host.
+  Step 1 ships this with no behaviour change: `forCoop` always returns the platform URL.
+
+### 3.3 Auth risks and mitigations
+
+| Risk                                              | Why                                                                                                                                                                      | Mitigation                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Passkey RP ID per host                            | A passkey is bound to the exact RP ID. Today RP ID is a constructor constant. On `leden.example-coop.be` a passkey made on `opencoop.be` does not work, and the reverse. | Per-request RP ID and expected origin from the resolved host, strict allowlist from the host table, never taken from a client header unchecked. Members register a new passkey on the custom host. Keep password and magic-link login working, and show a clear prompt. Existing passkeys on `opencoop.be` keep working there. Tests for registration and authentication on both hosts and for cross-host replay rejection. |
+| Cookies and sessions per host                     | Tokens are in `localStorage`, so hosts are isolated by the browser.                                                                                                      | No cross-host session sharing and none is introduced. Users log in once more on a new host. Do not add cookies with a parent-domain scope. If cookies are introduced later they are host-only.                                                                                                                                                                                                                              |
+| OAuth redirect allow-list                         | Google does not allow wildcard redirect URIs and Apple wants each domain registered.                                                                                     | Keep one central callback on `opencoop.be`. Flow: login starts on the custom host with a signed `state` carrying the return host (checked against the host table), bounce through `opencoop.be`, return to the custom host with a one-time code exchanged server-side for tokens. Tokens never appear in a redirect URL. Open-redirect tests. Until this ships, Google and Apple buttons are hidden on custom hosts.        |
+| Host to tenant mapping is a new security boundary | A wrong mapping shows one coop's portal on another host.                                                                                                                 | Cross-tenant test suite, an explicit allowlist, only `ACTIVE` hosts resolve, unknown hosts 404, audit log on every change.                                                                                                                                                                                                                                                                                                  |
+| Magic links, invites, RSVP already sent           | They carry the old host.                                                                                                                                                 | Old host keeps serving every token link. New links use the coop's active host. Short-lived magic links make the cut-over cost low.                                                                                                                                                                                                                                                                                          |
+| CORS                                              | Single origin today.                                                                                                                                                     | Allowlist from the host table, or same-origin through `/api` (the web app already does this).                                                                                                                                                                                                                                                                                                                               |
+| Phishing and domain squatting                     | White-label login on any domain is easy to clone, and a lapsed domain can be taken.                                                                                      | Subdomains only, DNS proof, nightly re-check, demote on lost proof, delete the Cloudflare hostname, rate limit and cap to one host per coop, audit log.                                                                                                                                                                                                                                                                     |
+
+### 3.4 Cloudflare for SaaS: DNS model and client
+
+DNS model:
+
+- Customer record: `CNAME <their host> -> <slug>.opencoop.be`.
+- `opencoop.be` zone: a proxied wildcard `*.opencoop.be` covers every alias. A separate exact proxied record (for example `proxy-fallback.opencoop.be`) is designated as the fallback origin.
+- Cloudflare sends custom hostname traffic to the fallback origin. The app picks the coop from the Host header through the host table.
+
+Check against Cloudflare's docs (developers.cloudflare.com/cloudflare-for-platforms/cloudflare-for-saas/start/getting-started). This was checked against the docs only, not against a live account. The supported pattern is customer CNAME -> a proxied CNAME target in the SaaS zone, which resolves to the fallback origin. The docs allow the CNAME target to be a wildcard (their example: `*.customers.saasprovider.com`). A proxied `*.opencoop.be` with `<slug>.opencoop.be` as target fits that pattern. Points to keep:
+
+1. The fallback origin must be an exact proxied hostname record. A wildcard cannot be the fallback origin itself.
+2. The wildcard makes every unknown `x.opencoop.be` resolve to the origin. Unknown hosts must 404 in the app (section 3.1), and explicit records (`acc`, `api`, `docs`, `mcp`, `www`) keep priority.
+3. Routing is by Host header, so a custom domain keeps working even if its alias slug were removed. Slug permanence (section 3.8) is a deliberate consistency and safety rule (no slug reuse, no confusion), not a technical must.
+4. Universal SSL covers one level only (`*.opencoop.be`). acc already uses flat names (`acc`, `api-acc`, `mcp-acc`), and acc aliases need flat names too.
+5. Hostname validation and DCV happen after the customer adds the CNAME. Use TXT pre-validation for a zero-downtime switch.
+6. Apex custom domains stay unsupported.
+7. Confirm all of this on acc with a test hostname before any prod coop (CD-12, #321).
+
+Client:
+
+- Typed client for the custom hostnames API (create, get, delete, list) with a hard feature flag (`CLOUDFLARE_SAAS_ENABLED`, default off) and an injectable HTTP layer.
+- With the flag off the client throws a typed `FeatureDisabled` error and makes **no network call**. Tests run against a recorded fake. No live call exists in CI.
+- Enabling it on the Cloudflare account (payment details, fallback origin) is an infra decision and is **not part of any code step**. Credentials are injected through the normal secret mechanism and never logged.
+
+### 3.5 Plan gating
+
+- Capability map by plan, enforced in the API and not only in the UI: `customDomain` and `hideBranding` are Professional only, with an explicit per-coop override column for pilots. The `<slug>.opencoop.be` alias uses the `customDomain` capability, so it is Pro only too.
+- `hideBranding` defaults to off. The toggle stays off for every coop until the owner's legal read (CD-15, #322) is done.
+- Builds on the pricing-switch / plan-limits PR. We do not start gating before it merges, to avoid conflicts. When a coop leaves Pro, the domain keeps serving for a grace period (aligned with the existing 14 day lapse behaviour), then is deactivated and the Cloudflare hostname deleted. The slug stays reserved, so the CNAME target stays valid if the coop returns to Pro.
+
+### 3.6 White-label scope
+
+Hide "Powered by OpenCoop" (public RSVP page, email and PDF footers), per-tenant favicon and page title, coop address instead of `noreply@opencoop.be` as calendar organizer when a sender domain is verified, logo and colours on login, register and dashboard. Legal pages keep naming Armlab BV as processor until the legal read says otherwise. The hide-branding toggle ships off and stays off until the legal read (CD-15) is done.
+
+### 3.7 Admin UI
+
+- Coop settings, "Domain" page (Pro only): enter the subdomain, see the CNAME record to add (always the current `<slug>.opencoop.be`) and the TXT record, status (not configured, waiting for DNS, waiting for certificate, active, failed with reason), re-check, remove.
+- Platform admin: list of all custom hosts with status and last check.
+
+### 3.8 Slug permanence
+
+- A slug is never released and never reused by another coop.
+- A rename keeps the old slug as a permanent redirect and alias, so a CNAME to the old `<slug>.opencoop.be` keeps working.
+- A slug history table stores every old slug. `oldSlug` is unique across all coops and is never reusable. Reserved-slug checks include retired slugs.
+- When a coop is renamed or loses Pro, its CNAME target stays valid. The admin UI always shows the current target.
+
+## 4. Migration and rollout
+
+- **Schema:** purely additive migrations, nullable columns, no backfill, reversible by dropping the columns. No data loss.
+- **Onboarding:** the coop sets `CNAME <their host> -> <slug>.opencoop.be` and adds the TXT record for pre-validation. The alias exists before the custom domain is registered.
+- **No coop moves by default.** Existing coops stay on path URLs. A coop switches only when it has Pro and its admin configures a domain.
+- **Order of exposure:** (1) refactor with no behaviour change, (2) schema and resolver dark, (3) per-host auth behind a flag, (4) pilot coop on acc with a test domain, (5) pilot on prod, (6) general availability for Pro.
+- **Rollback:** every user-facing step is behind a flag. Turning the flag off makes custom hosts stop resolving while path URLs keep working.
+- **Link policy:** after a host is active, only the login and register entry pages may redirect to it. Token links are never redirected.
+- **Deploy gates:** steps that touch auth, billing or security settings get the owner a heads-up before merge and deploy, with independent review and green CI as usual.
+
+## 5. Steps and dependencies
+
+Every step has a GitHub issue (labels `custom-domains`; auth steps also `auth-sensitive`; infra and legal also `needs-owner-ok` where an owner decision is needed).
+
+| Step  | Issue | What                                                                                                                                                                         | Depends on                             | Extra labels             |
+| ----- | ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- | ------------------------ |
+| CD-1  | #317  | URL service replacing global `FRONTEND_URL`, no behaviour change                                                                                                             | none                                   | auth-sensitive           |
+| CD-2  | #318  | Reserved slugs and prefixes, including retired slugs; clash check                                                                                                            | none                                   | -                        |
+| CD-3  | #319  | Schema for custom domain and alias, plus slug history table (`oldSlug` unique across all coops, never reusable) (additive)                                                   | none                                   | -                        |
+| CD-4  | #320  | Plan capabilities `customDomain` (also gates the alias), `hideBranding` (default off)                                                                                        | pricing-switch / plan-limits PR merged | auth-sensitive (billing) |
+| CD-5  | #323  | Host-to-coop resolver, Redis cache, Next middleware, cross-tenant tests                                                                                                      | #317 #318 #319                         | auth-sensitive           |
+| CD-6  | #326  | Per-host passkey RP ID and origin, CORS allowlist                                                                                                                            | #317 #323                              | auth-sensitive           |
+| CD-7  | #329  | Google and Apple OAuth relay via opencoop.be                                                                                                                                 | #323 #326                              | auth-sensitive           |
+| CD-8  | #324  | Cloudflare for SaaS client behind a flag, no live calls                                                                                                                      | #319                                   | -                        |
+| CD-9  | #327  | Custom domain lifecycle: register, DNS proof, poll, demote, delete, audit; CNAME target stays valid on rename or lost Pro                                                    | #319 #320 #324 #328 (live: #321)       | -                        |
+| CD-10 | #330  | Admin UI for domain status, shows the current CNAME target                                                                                                                   | #327 #323                              | -                        |
+| CD-11 | #325  | Hide branding, white-label details; toggle ships off                                                                                                                         | #320; toggle stays off until #322      | -                        |
+| CD-12 | #321  | Infra: proxied wildcard `*.opencoop.be`, exact fallback origin record (e.g. `proxy-fallback.opencoop.be`), any-Host, Cloudflare for SaaS enablement, acc test hostname first | none in code                           | infra, needs-owner-ok    |
+| CD-13 | #328  | `<coop>.opencoop.be` alias, Pro only; CNAME target for the custom domain                                                                                                     | #323 #326 #321                         | -                        |
+| CD-14 | #331  | Docs (onboarding: `CNAME <their host> -> <slug>.opencoop.be`), pricing page, FAQ copy                                                                                        | #327 #325 #322                         | needs-owner-ok           |
+| CD-15 | #322  | Legal read by the owner: DPA, privacy, AGPL notices                                                                                                                          | none                                   | needs-owner-ok           |
+| CD-16 | #332  | Pilot rollout, migration playbook, rollback                                                                                                                                  | all                                    | needs-owner-ok           |
+
+Critical path: #317 -> #323 -> #326 -> #329. Second chain: #319 + #320 + #324 + #328 -> #327 -> #330. #328 (alias) is a prerequisite of #327 because the alias is the CNAME target; #328 itself needs #323, #326 and #321. Independent starts: #317, #318, #319. Step CD-1 is implemented first because everything else builds on it and it changes no behaviour.
+
+## 6. Open questions
+
+1. Cloudflare plan of the `opencoop.be` zone, and approval to add payment details for Cloudflare for SaaS (the first 100 hostnames are included, then a per-hostname fee). Owner decision, infra executes.
+2. The origin behind `leden.bronsgroen.be`: its proxied Cloudflare record returns HTTP 525 and nobody has identified the origin. Infra checks it before the pilot cutover.
+
+Resolved:
+
+- Brevo sender-domain cap: Brevo's published quota table (help.brevo.com, 'What are the different quotas applied in Brevo') lists no maximum number of sender domains per account, and the API exposes create/list/delete/authenticate domain endpoints without a documented limit. Treated as no practical cap at our size; not confirmed by Brevo support. Re-check if a coop is refused when adding a domain.
