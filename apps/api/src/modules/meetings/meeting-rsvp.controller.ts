@@ -95,9 +95,7 @@ export class MeetingRsvpController {
       start: att.meeting.scheduledAt,
       durationMinutes: att.meeting.durationMinutes,
       location: att.meeting.location ?? '',
-      description: att.meeting.agendaItems
-        .map((a) => `${a.order}. ${a.title}`)
-        .join('\n'),
+      description: att.meeting.agendaItems.map((a) => `${a.order}. ${a.title}`).join('\n'),
       organizerName: att.meeting.coop.name,
       organizerEmail: att.meeting.coop.coopEmail ?? 'noreply@opencoop.be',
     });
@@ -117,10 +115,7 @@ export class MeetingRsvpController {
     },
   })
   @UseInterceptors(FileInterceptor('file', { limits: { fileSize: VOLMACHT_MAX_BYTES } }))
-  async uploadSigned(
-    @Param('token') token: string,
-    @UploadedFile() file: Express.Multer.File,
-  ) {
+  async uploadSigned(@Param('token') token: string, @UploadedFile() file: Express.Multer.File) {
     if (!file || !file.buffer) {
       throw new BadRequestException('No file provided');
     }
@@ -170,10 +165,7 @@ export class MeetingRsvpController {
   async pixel(@Param('token') token: string, @Res() res: Response) {
     await this.documents.pixelHit(token);
     // 1×1 transparent GIF
-    const gif = Buffer.from(
-      'R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7',
-      'base64',
-    );
+    const gif = Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', 'base64');
     res.setHeader('Content-Type', 'image/gif');
     res.setHeader('Cache-Control', 'no-store');
     res.send(gif);

@@ -195,7 +195,9 @@ export class ChannelsService {
         select: { id: true },
       });
       if (found.length !== shareClassIds.length) {
-        throw new BadRequestException('One or more share classes do not belong to this cooperative');
+        throw new BadRequestException(
+          'One or more share classes do not belong to this cooperative',
+        );
       }
     }
     if (projectIds?.length) {
@@ -210,7 +212,13 @@ export class ChannelsService {
     return { shareClassIds, projectIds };
   }
 
-  async create(coopId: string, dto: CreateChannelDto, actorId?: string, ip?: string, userAgent?: string) {
+  async create(
+    coopId: string,
+    dto: CreateChannelDto,
+    actorId?: string,
+    ip?: string,
+    userAgent?: string,
+  ) {
     // Validate slug uniqueness within coop
     const existing = await this.prisma.channel.findFirst({
       where: { coopId, slug: dto.slug },
@@ -220,8 +228,11 @@ export class ChannelsService {
       throw new ConflictException('A channel with this slug already exists in this cooperative');
     }
 
-    const { shareClassIds: requestedShareClassIds, projectIds: requestedProjectIds, ...channelData } =
-      dto;
+    const {
+      shareClassIds: requestedShareClassIds,
+      projectIds: requestedProjectIds,
+      ...channelData
+    } = dto;
     const { shareClassIds, projectIds } = await this.resolveOwnedLinks(coopId, {
       shareClassIds: requestedShareClassIds,
       projectIds: requestedProjectIds,
@@ -262,7 +273,14 @@ export class ChannelsService {
     return channel;
   }
 
-  async update(id: string, coopId: string, dto: UpdateChannelDto, actorId?: string, ip?: string, userAgent?: string) {
+  async update(
+    id: string,
+    coopId: string,
+    dto: UpdateChannelDto,
+    actorId?: string,
+    ip?: string,
+    userAgent?: string,
+  ) {
     const channel = await this.prisma.channel.findFirst({
       where: { id, coopId },
     });
@@ -271,8 +289,11 @@ export class ChannelsService {
       throw new NotFoundException('Channel not found');
     }
 
-    const { shareClassIds: requestedShareClassIds, projectIds: requestedProjectIds, ...channelData } =
-      dto;
+    const {
+      shareClassIds: requestedShareClassIds,
+      projectIds: requestedProjectIds,
+      ...channelData
+    } = dto;
     const { shareClassIds, projectIds } = await this.resolveOwnedLinks(coopId, {
       shareClassIds: requestedShareClassIds,
       projectIds: requestedProjectIds,
@@ -372,7 +393,13 @@ export class ChannelsService {
       throw new BadRequestException('No file provided');
     }
 
-    const allowedMimeTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/svg+xml'];
+    const allowedMimeTypes = [
+      'image/jpeg',
+      'image/png',
+      'image/webp',
+      'image/gif',
+      'image/svg+xml',
+    ];
     if (!allowedMimeTypes.includes(file.mimetype)) {
       throw new BadRequestException('Invalid file type. Allowed: JPEG, PNG, WebP, GIF, SVG');
     }
@@ -421,7 +448,12 @@ export class ChannelsService {
     });
   }
 
-  async publicRegister(coopSlug: string, channelSlug: string, dto: PublicRegisterDto, actorUserId?: string) {
+  async publicRegister(
+    coopSlug: string,
+    channelSlug: string,
+    dto: PublicRegisterDto,
+    actorUserId?: string,
+  ) {
     // 1. Find coop by slug
     const coop = await this.prisma.coop.findUnique({
       where: { slug: coopSlug },
@@ -485,7 +517,11 @@ export class ChannelsService {
     let referralShareholderId: string | null = null;
     if (dto.referralCode) {
       const referrer = await this.prisma.shareholder.findFirst({
-        where: { referralCode: { equals: dto.referralCode, mode: 'insensitive' }, coopId: coop.id, status: 'ACTIVE' },
+        where: {
+          referralCode: { equals: dto.referralCode, mode: 'insensitive' },
+          coopId: coop.id,
+          status: 'ACTIVE',
+        },
         select: { id: true },
       });
       if (referrer) {
@@ -579,10 +615,11 @@ export class ChannelsService {
       channelId: channel.id,
       referralShareholderId,
       isGift: dto.isGift,
-      ...(dto.coopTermsAccepted && channel.termsUrl && {
-        coopTermsAcceptedAt: now,
-        coopTermsVersion: channel.termsUrl,
-      }),
+      ...(dto.coopTermsAccepted &&
+        channel.termsUrl && {
+          coopTermsAcceptedAt: now,
+          coopTermsVersion: channel.termsUrl,
+        }),
       privacyAcceptedAt: now,
       privacyVersion: PRIVACY_VERSION,
     });

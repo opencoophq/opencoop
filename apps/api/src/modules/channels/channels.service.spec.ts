@@ -149,20 +149,25 @@ describe('ChannelsService.publicRegister — orphan-shareholder preflight', () =
       lapsedAt: new Date(Date.now() - LAPSED_SIGNUP_GRACE_MS),
     });
 
-    await expect(service.publicRegister('bronsgroen', 'default', dto as any)).rejects.toBeInstanceOf(
-      PublicSignupClosedException,
-    );
+    await expect(
+      service.publicRegister('bronsgroen', 'default', dto as any),
+    ).rejects.toBeInstanceOf(PublicSignupClosedException);
     expect(shareholdersService.create).not.toHaveBeenCalled();
     expect(registrationsService.createBuy).not.toHaveBeenCalled();
   });
 
   it('still accepts public signup during the lapse grace window', async () => {
     prisma.coop.findUnique.mockResolvedValue({ ...baseCoop, plan: 'PROFESSIONAL' });
-    prisma.subscription.findUnique.mockResolvedValue({ status: 'INCOMPLETE', lapsedAt: new Date() });
+    prisma.subscription.findUnique.mockResolvedValue({
+      status: 'INCOMPLETE',
+      lapsedAt: new Date(),
+    });
     prisma.shareholder.findFirst.mockResolvedValue(null);
     shareholdersService.create.mockResolvedValue({ id: 'sh-new' });
 
-    await expect(service.publicRegister('bronsgroen', 'default', dto as any)).resolves.toMatchObject({
+    await expect(
+      service.publicRegister('bronsgroen', 'default', dto as any),
+    ).resolves.toMatchObject({
       status: 'registered',
     });
   });
@@ -198,7 +203,10 @@ describe('ChannelsService admin share class and project ownership', () => {
       providers: [
         ChannelsService,
         { provide: PrismaService, useValue: prisma },
-        { provide: AuditService, useValue: { log: jest.fn(), diff: jest.fn().mockReturnValue([]) } },
+        {
+          provide: AuditService,
+          useValue: { log: jest.fn(), diff: jest.fn().mockReturnValue([]) },
+        },
         { provide: ShareholdersService, useValue: {} },
         { provide: RegistrationsService, useValue: {} },
       ],
