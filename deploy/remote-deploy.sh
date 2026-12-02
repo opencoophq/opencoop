@@ -169,14 +169,45 @@ require_local_images() {
   done
 }
 
+wait_data_service() {
+  local svc="$1"
+  local cid status=""
+  local attempt=1
+  cid=$(newest_container "$svc") || return 1
+  while [ "$attempt" -le "$DB_WAIT_ATTEMPTS" ]; do
+    status=$(docker inspect --format '{{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}' "$cid" </dev/null) || return 1
+    if [ "$status" = healthy ]; then
+      echo "${svc} is healthy"
+      return 0
+    fi
+    if [ "$attempt" -eq "$DB_WAIT_ATTEMPTS" ]; then
+      break
+    fi
+    sleep "$DB_WAIT_DELAY_SECONDS"
+    attempt=$((attempt + 1))
+  done
+  echo "::error::${svc} did not become healthy (last status ${status})"
+  return 1
+}
+
 compose_up() {
   local -a services=()
   read -r -a services <<< "$DEPLOY_UP_SERVICES"
-  # --no-deps: only the named services. Postgres, redis, and anything else
-  # in the compose file are not started and not recreated. --no-deps also
-  # drops depends_on, so an app deploy brings migrate to a successful exit
-  # before api and web are recreated.
+  # --no-deps: only the named services. --no-deps also drops depends_on, so
+  # an app deploy brings migrate to a successful exit before api and web are
+  # recreated.
+  #
+  # Because --no-deps drops depends_on, it also skips postgres and redis. When
+  # the stack was stopped (acc sleeps after every prod release), migrate would
+  # start against a stopped database and fail. So an app deploy starts the data
+  # services first and waits until their healthchecks pass. --no-recreate
+  # starts stopped containers and never recreates or restarts running ones, so
+  # on a running stack (prod) this call changes nothing. It never pulls or
+  # builds.
   if [ "$DEPLOY_UP_SERVICES" = "migrate api web" ]; then
+    compose_with_tag docker compose up -d --no-build --pull never --no-recreate postgres redis </dev/null || return 1
+    wait_data_service postgres || return 1
+    wait_data_service redis || return 1
     compose_with_tag docker compose up -d --no-deps migrate </dev/null || return 1
     verify_service migrate exited0 || return 1
     compose_with_tag docker compose up -d --no-deps api web </dev/null || return 1
@@ -314,6 +345,8 @@ HEALTH_ATTEMPTS="${HEALTH_ATTEMPTS:-30}"
 HEALTH_DELAY_SECONDS="${HEALTH_DELAY_SECONDS:-2}"
 MIGRATE_WAIT_ATTEMPTS="${MIGRATE_WAIT_ATTEMPTS:-300}"
 MIGRATE_WAIT_DELAY_SECONDS="${MIGRATE_WAIT_DELAY_SECONDS:-2}"
+DB_WAIT_ATTEMPTS="${DB_WAIT_ATTEMPTS:-30}"
+DB_WAIT_DELAY_SECONDS="${DB_WAIT_DELAY_SECONDS:-2}"
 
 require_shell_flags
 require_uint PULL_MAX_ATTEMPTS "$PULL_MAX_ATTEMPTS"
@@ -322,6 +355,8 @@ require_uint HEALTH_ATTEMPTS "$HEALTH_ATTEMPTS"
 require_nonneg_int HEALTH_DELAY_SECONDS "$HEALTH_DELAY_SECONDS"
 require_uint MIGRATE_WAIT_ATTEMPTS "$MIGRATE_WAIT_ATTEMPTS"
 require_nonneg_int MIGRATE_WAIT_DELAY_SECONDS "$MIGRATE_WAIT_DELAY_SECONDS"
+require_uint DB_WAIT_ATTEMPTS "$DB_WAIT_ATTEMPTS"
+require_nonneg_int DB_WAIT_DELAY_SECONDS "$DB_WAIT_DELAY_SECONDS"
 
 if [ -z "${DEPLOY_DIR:-}" ]; then
   die "DEPLOY_DIR is required"
