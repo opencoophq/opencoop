@@ -179,8 +179,16 @@ describe('cnameTargetFor', () => {
     expect(cnameTargetFor('x', '')).toBe('x.opencoop.be');
   });
 
+  it('uses opencoop.be for an invalid country, never guessing from free text', () => {
+    expect(cnameTargetFor('x', 'XX')).toBe('x.opencoop.be');
+    expect(cnameTargetFor('x', 'Belgium')).toBe('x.opencoop.be');
+    expect(cnameTargetFor('x', 'Nederland')).toBe('x.opencoop.be');
+    expect(cnameTargetFor('x', 'B')).toBe('x.opencoop.be');
+  });
+
   it('uses opencoop.eu for any other country', () => {
     expect(cnameTargetFor('zukunftdorf', 'DE')).toBe('zukunftdorf.opencoop.eu');
     expect(cnameTargetFor('x', 'nl')).toBe('x.opencoop.eu');
+    expect(cnameTargetFor('x', 'NL')).toBe('x.opencoop.eu');
   });
 });

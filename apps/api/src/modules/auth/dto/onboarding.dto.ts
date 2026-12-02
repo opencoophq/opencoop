@@ -11,6 +11,7 @@ import {
 import { ApiProperty } from '@nestjs/swagger';
 import { COOP_SLUG_PATTERN } from '@opencoop/shared';
 import { IsNotReservedCoopSlug } from '../../../common/decorators/is-not-reserved-coop-slug.decorator';
+import { IsCountryCode } from '../../../common/decorators/is-country-code.decorator';
 
 export class OnboardingDto {
   @ApiProperty({ example: 'admin@mycoop.be' })
@@ -51,6 +52,15 @@ export class OnboardingDto {
   @IsOptional()
   @IsIn(['monthly', 'yearly'])
   billingPeriod?: 'monthly' | 'yearly';
+
+  @ApiProperty({
+    example: 'BE',
+    required: false,
+    description: 'ISO 3166-1 alpha-2 country code of the cooperative. Defaults to BE.',
+  })
+  @IsOptional()
+  @IsCountryCode()
+  country?: string;
 
   @ApiProperty({ example: 'John Doe', required: false })
   @IsOptional()

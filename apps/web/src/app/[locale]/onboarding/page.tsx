@@ -13,8 +13,10 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import { CountrySelect } from '@/components/country-select';
 import {
   COOP_SLUG_PATTERN,
+  DEFAULT_COOP_COUNTRY,
   dpaPdfPath,
   isReservedCoopSlug,
   LEGAL_LOCALES,
@@ -37,6 +39,7 @@ function slugify(value: string): string {
 export default function OnboardingPage() {
   const t = useTranslations('onboarding');
   const tLegal = useTranslations('legal');
+  const tCommon = useTranslations('common');
   const locale = useLocale();
   const legalLocale: LegalLocale = (LEGAL_LOCALES as readonly string[]).includes(locale)
     ? (locale as LegalLocale)
@@ -52,6 +55,7 @@ export default function OnboardingPage() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [slugTouched, setSlugTouched] = useState(false);
+  const [country, setCountry] = useState<string>(DEFAULT_COOP_COUNTRY);
 
   const accountSchema = z
     .object({
@@ -114,6 +118,7 @@ export default function OnboardingPage() {
           password: accountValues.password,
           coopName: data.coopName,
           coopSlug: data.coopSlug,
+          country,
           plan,
           ...(!isFree && { billingPeriod: billing }),
           termsAccepted: accountValues.acceptTerms === true,
@@ -373,6 +378,18 @@ export default function OnboardingPage() {
                     {coopForm.formState.errors.coopSlug.message}
                   </p>
                 )}
+              </div>
+
+              <div>
+                <Label htmlFor="coopCountry">{tCommon('country')}</Label>
+                <div className="mt-1">
+                  <CountrySelect
+                    id="coopCountry"
+                    locale={locale}
+                    value={country}
+                    onValueChange={setCountry}
+                  />
+                </div>
               </div>
 
               <div className="flex gap-3 pt-2">

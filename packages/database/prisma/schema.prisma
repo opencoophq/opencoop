@@ -236,6 +236,11 @@ model Coop {
   // Hide optional "Powered by OpenCoop" mentions (CD-11, #325). Off by default.
   // Takes effect only while plan is PROFESSIONAL (see effectiveHideBranding).
   hideBranding              Boolean            @default(false)
+  // ISO 3166-1 alpha-2, upper-case (DB CHECK coops_country_iso_alpha2). Picks
+  // the alias zone: BE -> opencoop.be, any other -> opencoop.eu
+  // (cnameTargetFor). Only a system admin or onboarding sets it. Not derived
+  // from coopAddress.country, which is free text.
+  country                   String             @default("BE")
 
   // --- Email audience sync (Brevo) ---
   emailAudienceProvider String? // "brevo" | null (off). Drives cron + provider factory.
