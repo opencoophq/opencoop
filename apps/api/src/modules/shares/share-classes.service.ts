@@ -1,12 +1,17 @@
 import { Injectable, NotFoundException, ConflictException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
+import { PlanLimitsService } from '../billing/plan-limits.service';
 import { CreateShareClassDto } from './dto/create-share-class.dto';
 import { UpdateShareClassDto } from './dto/update-share-class.dto';
 
 @Injectable()
 export class ShareClassesService {
-  constructor(private prisma: PrismaService, private auditService: AuditService) {}
+  constructor(
+    private prisma: PrismaService,
+    private auditService: AuditService,
+    private planLimits: PlanLimitsService,
+  ) {}
 
   async findAll(coopId: string) {
     return this.prisma.shareClass.findMany({
@@ -35,6 +40,8 @@ export class ShareClassesService {
     if (existing) {
       throw new ConflictException('Share class code already exists');
     }
+
+    await this.planLimits.assertCanAddShareClasses(coopId, 1);
 
     const shareClass = await this.prisma.shareClass.create({
       data: {
@@ -76,11 +83,20 @@ export class ShareClassesService {
       throw new BadRequestException('CSV file is empty or has no data rows');
     }
 
-    const dataLines = lines.slice(1);
-    let imported = 0;
+    // Parse every row first: the plan limit is checked once, before any write.
+    type ParsedRow = {
+      name: string;
+      code: string;
+      pricePerShare: number;
+      minShares: number;
+      maxShares: number | null;
+      hasVotingRights: boolean;
+      dividendRateOverride: number | null;
+    };
+    const rows: ParsedRow[] = [];
     let skipped = 0;
 
-    for (const line of dataLines) {
+    for (const line of lines.slice(1)) {
       const fields = line.split(';').map((f) => f.trim().replace(/^"|"$/g, ''));
       const [name, code, pricePerShareStr, minSharesStr, maxSharesStr, hasVotingRightsStr, dividendRateStr] = fields;
 
@@ -95,44 +111,60 @@ export class ShareClassesService {
         continue;
       }
 
-      const existing = await this.prisma.shareClass.findFirst({
-        where: { coopId, code },
-      });
-
-      if (existing) {
-        skipped++;
-        continue;
-      }
-
-      const minShares = parseInt(minSharesStr) || 1;
-      const maxShares = maxSharesStr ? parseInt(maxSharesStr) || null : null;
-      const hasVotingRights = hasVotingRightsStr
-        ? !['false', '0', 'no', 'nee'].includes(hasVotingRightsStr.toLowerCase())
-        : true;
       const dividendRateOverride = dividendRateStr
         ? parseFloat(dividendRateStr.replace(',', '.')) / 100
         : null;
 
+      rows.push({
+        name,
+        code,
+        pricePerShare,
+        minShares: parseInt(minSharesStr) || 1,
+        maxShares: maxSharesStr ? parseInt(maxSharesStr) || null : null,
+        hasVotingRights: hasVotingRightsStr
+          ? !['false', '0', 'no', 'nee'].includes(hasVotingRightsStr.toLowerCase())
+          : true,
+        dividendRateOverride:
+          dividendRateOverride !== null && !isNaN(dividendRateOverride)
+            ? dividendRateOverride
+            : null,
+      });
+    }
+
+    // Rows whose code already exists are skipped, and a repeated code creates one class.
+    // Only codes that would create a new class count against the plan limit.
+    const existingCodes = new Set(
+      (
+        await this.prisma.shareClass.findMany({
+          where: { coopId, code: { in: rows.map((row) => row.code) } },
+          select: { code: true },
+        })
+      ).map((shareClass) => shareClass.code),
+    );
+    const newCodes = new Set(
+      rows.map((row) => row.code).filter((code) => !existingCodes.has(code)),
+    );
+    if (newCodes.size > 0) {
+      await this.planLimits.assertCanAddShareClasses(coopId, newCodes.size);
+    }
+
+    let imported = 0;
+    const defaultChannel = await this.prisma.channel.findFirst({
+      where: { coopId, isDefault: true },
+    });
+
+    for (const row of rows) {
+      if (!newCodes.has(row.code)) {
+        skipped++;
+        continue;
+      }
+      newCodes.delete(row.code);
+
       const shareClass = await this.prisma.shareClass.create({
-        data: {
-          coopId,
-          name,
-          code,
-          pricePerShare,
-          minShares,
-          maxShares,
-          hasVotingRights,
-          dividendRateOverride:
-            dividendRateOverride !== null && !isNaN(dividendRateOverride)
-              ? dividendRateOverride
-              : null,
-        },
+        data: { coopId, ...row },
       });
 
       // Auto-link to default channel
-      const defaultChannel = await this.prisma.channel.findFirst({
-        where: { coopId, isDefault: true },
-      });
       if (defaultChannel) {
         await this.prisma.channelShareClass.create({
           data: { channelId: defaultChannel.id, shareClassId: shareClass.id },

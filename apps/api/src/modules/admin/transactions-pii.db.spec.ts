@@ -9,6 +9,7 @@ import {
   maskRegistrationListPII,
   maskRegistrationPII,
 } from '../../common/utils/mask-pii';
+import { PlanLimitsService } from '../billing/plan-limits.service';
 import { BankImportService } from '../bank-import/bank-import.service';
 import { OgmService } from '../ogm/ogm.service';
 import { PaymentsService } from '../payments/payments.service';
@@ -207,6 +208,7 @@ describeDb('Member data in transactions and bank matching (database)', () => {
       {} as any,
       new OgmService(prisma as any),
       registerSync,
+      new PlanLimitsService(prisma as any),
     );
     a = await seedCoop(
       {

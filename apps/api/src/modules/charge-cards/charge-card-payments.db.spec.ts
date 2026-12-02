@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException } from '@nestjs/common';
 import { PrismaClient } from '@opencoop/database';
 import { generateOgmCode } from '@opencoop/shared';
+import { PlanLimitsService } from '../billing/plan-limits.service';
 import { BankImportService } from '../bank-import/bank-import.service';
 import { BankMatchingService } from '../bank-import/bank-matching.service';
 import { OgmService } from '../ogm/ogm.service';
@@ -43,6 +44,7 @@ describeDb('charge card payments under concurrency (database)', () => {
       matcher,
       ogm,
       {} as any,
+      new PlanLimitsService(prisma as any),
     );
     const email = { sendChargeCardCoopNotice: jest.fn().mockResolvedValue(undefined) };
     cards = new ChargeCardsService(prisma as any, ogm, email as any);

@@ -12,6 +12,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { ShareholdersService } from '../shareholders/shareholders.service';
 import { RegistrationsService } from '../registrations/registrations.service';
+import { PlanLimitsService } from '../billing/plan-limits.service';
 
 describe('ChannelsService.publicRegister — orphan-shareholder preflight', () => {
   let service: ChannelsService;
@@ -53,6 +54,10 @@ describe('ChannelsService.publicRegister — orphan-shareholder preflight', () =
 
     const moduleRef = await Test.createTestingModule({
       providers: [
+        {
+          provide: PlanLimitsService,
+          useValue: { assertFeature: jest.fn(), assertCanAddShareClasses: jest.fn() },
+        },
         ChannelsService,
         { provide: PrismaService, useValue: prisma },
         { provide: AuditService, useValue: {} },
@@ -201,6 +206,10 @@ describe('ChannelsService admin share class and project ownership', () => {
     };
     const moduleRef = await Test.createTestingModule({
       providers: [
+        {
+          provide: PlanLimitsService,
+          useValue: { assertFeature: jest.fn(), assertCanAddShareClasses: jest.fn() },
+        },
         ChannelsService,
         { provide: PrismaService, useValue: prisma },
         {

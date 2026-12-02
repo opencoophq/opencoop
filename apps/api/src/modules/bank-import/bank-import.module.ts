@@ -4,6 +4,7 @@ import { ShareholderStatusModule } from '../shareholder-status/shareholder-statu
 import { PaymentsModule } from '../payments/payments.module';
 import { OgmModule } from '../ogm/ogm.module';
 import { RegisterModule } from '../register/register.module';
+import { BillingModule } from '../billing/billing.module';
 import { BankImportService } from './bank-import.service';
 import { BankMatchingService } from './bank-matching.service';
 
@@ -14,6 +15,7 @@ import { BankMatchingService } from './bank-matching.service';
     PaymentsModule,
     OgmModule,
     RegisterModule,
+    BillingModule,
   ],
   providers: [BankImportService, BankMatchingService],
   exports: [BankImportService, BankMatchingService],

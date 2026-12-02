@@ -21,6 +21,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { BankMatchingService } from '../bank-import/bank-matching.service';
 import { EmailService } from '../email/email.service';
 import { RegisterSyncService } from '../register/register-sync.service';
+import { PlanLimitsService } from '../billing/plan-limits.service';
 
 // ---------------------------------------------------------------------------
 // Mocks
@@ -125,6 +126,10 @@ describe('PontoService', () => {
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
+        {
+          provide: PlanLimitsService,
+          useValue: { assertFeature: jest.fn(), assertCanAddShareClasses: jest.fn() },
+        },
         PontoService,
         { provide: PrismaService, useValue: mockPrisma },
         { provide: PontoClient, useValue: mockPontoClient },

@@ -17,6 +17,7 @@ import {
 } from '../charge-cards/charge-card-payments';
 import { toCents } from '../ogm/payment-target';
 import { RegisterSyncService } from '../register/register-sync.service';
+import { PlanLimitsService } from '../billing/plan-limits.service';
 
 @Injectable()
 export class BankImportService {
@@ -27,6 +28,7 @@ export class BankImportService {
     private bankMatchingService: BankMatchingService,
     private ogm: OgmService,
     private registerSync: RegisterSyncService,
+    private planLimits: PlanLimitsService,
   ) {}
 
   async getImports(coopId: string) {
@@ -141,6 +143,8 @@ export class BankImportService {
     csvContent: string,
     preset: BankPreset,
   ) {
+    // Bank import and OGM matching are Professional features (EE-75). Covers REST and MCP.
+    await this.planLimits.assertFeature(coopId, 'bankImport');
     const rows = this.parseCsv(csvContent, preset);
 
     if (rows.length === 0) {
@@ -459,6 +463,7 @@ export class BankImportService {
     target: { registrationId?: string; paymentId?: string; chargeCardId?: string },
     userId: string,
   ) {
+    await this.planLimits.assertFeature(coopId, 'bankImport');
     const { registrationId, paymentId, chargeCardId } = target;
     if ([registrationId, paymentId, chargeCardId].filter(Boolean).length !== 1) {
       throw new BadRequestException(
@@ -631,6 +636,7 @@ export class BankImportService {
   }
 
   async rematch(coopId: string, matchedByUserId?: string) {
+    await this.planLimits.assertFeature(coopId, 'bankImport');
     const unmatched = await this.prisma.bankTransaction.findMany({
       where: { coopId, matchStatus: 'UNMATCHED' },
       select: { id: true, date: true, amount: true, referenceText: true, ogmCode: true },

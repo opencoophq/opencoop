@@ -12,6 +12,7 @@ import { Prisma } from '@opencoop/database';
 import { Decimal } from '@prisma/client/runtime/library';
 import { CoopPermissionKey } from '@opencoop/shared';
 import { BillingService } from '../billing/billing.service';
+import { PLAN_LIMIT_CODE, PlanLimitException } from '../billing/plan-entitlements';
 import { CoopPermissionsService, isPermitted } from '../../common/utils/coop-permissions';
 import { maskShareholderPII } from '../../common/utils/mask-pii';
 import { McpAuthStore } from './mcp-auth.store';
@@ -418,6 +419,17 @@ export class McpToolkit {
   }
 
   private mapError(error: unknown): McpError {
+    // The SDK sends only the message, so the stable code goes in front of it,
+    // and the structured body goes in `data` for clients that read it.
+    if (error instanceof PlanLimitException) {
+      const body = error.getResponse() as Record<string, unknown>;
+      return this.mcpError(
+        ErrorCode.InvalidParams,
+        `${PLAN_LIMIT_CODE} (${String(body.feature)}): ${error.message}`,
+        { code: PLAN_LIMIT_CODE, feature: body.feature, limit: body.limit },
+      );
+    }
+
     if (error instanceof HttpException) {
       const code =
         error.getStatus() >= 400 && error.getStatus() < 500
@@ -449,8 +461,8 @@ export class McpToolkit {
     return this.mcpError(ErrorCode.InternalError, 'Internal error');
   }
 
-  private mcpError(code: ErrorCode, message: string): McpError {
-    const error = new McpError(code, message);
+  private mcpError(code: ErrorCode, message: string, data?: unknown): McpError {
+    const error = new McpError(code, message, data);
     // Rekog rethrows McpError; the SDK serializes `.message`, so remove its local code prefix.
     error.message = message;
     return error;

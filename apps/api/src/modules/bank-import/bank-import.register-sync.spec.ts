@@ -14,6 +14,7 @@ import { PaymentsService } from '../payments/payments.service';
 import { AdminNotificationsService } from '../admin-notifications/admin-notifications.service';
 import { OgmService } from '../ogm/ogm.service';
 import { RegisterSyncService } from '../register/register-sync.service';
+import { PlanLimitsService } from '../billing/plan-limits.service';
 
 /**
  * Bulk bank paths with the real BankImportService, BankMatchingService, PaymentsService
@@ -128,6 +129,10 @@ describe('bank bulk paths sync the register once per run', () => {
 
     const moduleRef = await Test.createTestingModule({
       providers: [
+        {
+          provide: PlanLimitsService,
+          useValue: { assertFeature: jest.fn(), assertCanAddShareClasses: jest.fn() },
+        },
         BankImportService,
         BankMatchingService,
         PaymentsService,

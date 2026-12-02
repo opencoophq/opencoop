@@ -24,6 +24,7 @@ import { RegistrationsService } from '../registrations/registrations.service';
 import { AuditService } from '../audit/audit.service';
 import { EmailService } from '../email/email.service';
 import * as factory from '../audience-sync/audience-provider.factory';
+import { PlanLimitsService } from '../billing/plan-limits.service';
 
 describe('CoopsService.publicRegister — orphan-shareholder preflight', () => {
   let service: CoopsService;
@@ -54,6 +55,10 @@ describe('CoopsService.publicRegister — orphan-shareholder preflight', () => {
 
     const moduleRef = await Test.createTestingModule({
       providers: [
+        {
+          provide: PlanLimitsService,
+          useValue: { assertFeature: jest.fn(), assertCanAddShareClasses: jest.fn() },
+        },
         CoopsService,
         { provide: PrismaService, useValue: prisma },
         { provide: ShareholdersService, useValue: shareholdersService },
@@ -217,6 +222,10 @@ describe('CoopsService — Brevo audience-sync config', () => {
 
     const moduleRef = await Test.createTestingModule({
       providers: [
+        {
+          provide: PlanLimitsService,
+          useValue: { assertFeature: jest.fn(), assertCanAddShareClasses: jest.fn() },
+        },
         CoopsService,
         { provide: PrismaService, useValue: prisma },
         { provide: ShareholdersService, useValue: {} },
@@ -478,6 +487,7 @@ describe('CoopsService.create', () => {
       auditService as never,
       emailService as never,
       { add: jest.fn() } as never,
+      {} as never,
     );
     return { service, prisma, auditService, emailService, tx };
   }
@@ -623,6 +633,7 @@ describe('CoopsService.update — formalRegisterEnabled needs an initialised reg
       auditService as never,
       {} as never,
       { add: jest.fn() } as never,
+      {} as never,
     );
     return { service, prisma };
   }
