@@ -1,8 +1,8 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsBoolean } from 'class-validator';
+import { IsStrictBoolean } from '../../../common/decorators/is-strict-boolean.decorator';
 
 export class SetCoopAliasDto {
   @ApiProperty({ description: 'Switch the <slug>.opencoop.be alias on or off' })
-  @IsBoolean()
+  @IsStrictBoolean()
   enabled!: boolean;
 }
