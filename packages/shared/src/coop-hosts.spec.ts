@@ -1,3 +1,4 @@
+import { isReservedCoopSlug } from './coop-slug';
 import {
   accAliasHostFor,
   ALIAS_ZONES,
@@ -5,6 +6,7 @@ import {
   cnameTargetFor,
   isPlatformHost,
   parseAliasHost,
+  PLATFORM_HOST_LABELS,
   PLATFORM_HOSTS,
 } from './coop-hosts';
 
@@ -63,6 +65,12 @@ describe('isPlatformHost', () => {
     expect(isPlatformHost('opencoop.com')).toBe(false);
   });
 
+  it('reserves every platform host label as a coop slug', () => {
+    for (const label of PLATFORM_HOST_LABELS) {
+      expect(isReservedCoopSlug(label)).toBe(true);
+    }
+  });
+
   it('only lists hosts on the two zones', () => {
     for (const host of PLATFORM_HOSTS) {
       expect(host).toMatch(/(^|\.)opencoop\.(be|eu)$/);
@@ -112,14 +120,17 @@ describe('parseAliasHost', () => {
     expect(parseAliasHost(host)).toBeNull();
   });
 
-  it.each([
-    'blog.opencoop.be',
-    'api-foo.opencoop.be',
-    'acc-acc-foo.opencoop.be',
-    'acc-api.opencoop.eu',
-    'acc-www.opencoop.be',
-  ])('rejects the reserved slug in %s', (host) => {
-    expect(parseAliasHost(host)).toBeNull();
+  it('does not apply the reserved slug list: existing coops keep their alias', () => {
+    expect(parseAliasHost('demo.opencoop.be')).toEqual({ slug: 'demo', zone: 'be', acc: false });
+    expect(parseAliasHost('acc-demo.opencoop.eu')).toEqual({ slug: 'demo', zone: 'eu', acc: true });
+  });
+
+  it('accepts a trailing dot', () => {
+    expect(parseAliasHost('bronsgroen.opencoop.be.')).toEqual({
+      slug: 'bronsgroen',
+      zone: 'be',
+      acc: false,
+    });
   });
 
   it.each([
@@ -131,6 +142,7 @@ describe('parseAliasHost', () => {
     'bronsgroen.opencoop.com',
     'bronsgroen.opencoop.be.evil.com',
     'leden.bronsgroen.be',
+    '[::1]:3000',
     '',
   ])('rejects %j', (host) => {
     expect(parseAliasHost(host)).toBeNull();

@@ -45,4 +45,12 @@ describe('IsNotReservedCoopSlug', () => {
     const errors = await validate(dto);
     expect(errors.filter((e) => e.property === 'slug')).toEqual([]);
   });
+
+  it.each(['-x-coop', 'a--b', 'coop-'])(
+    'rejects the malformed slug %s at system create',
+    async (slug) => {
+      const errors = await validate(plainToInstance(CreateCoopDto, { slug, name: 'X Coop' }));
+      expect(errors.find((e) => e.property === 'slug')?.constraints).toHaveProperty('matches');
+    },
+  );
 });

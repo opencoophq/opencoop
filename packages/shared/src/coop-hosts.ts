@@ -7,7 +7,7 @@
  * A coop alias is `<slug>.opencoop.<zone>`; on acceptance it is the flat form
  * `acc-<slug>.opencoop.<zone>`, so one wildcard per zone covers both.
  */
-import { COOP_SLUG_PATTERN, isReservedCoopSlug } from './coop-slug';
+import { COOP_SLUG_PATTERN } from './coop-slug';
 
 /** Zones that carry coop aliases: opencoop.be and opencoop.eu. */
 export const ALIAS_ZONES = ['be', 'eu'] as const;
@@ -71,8 +71,10 @@ const ALIAS_HOST = /^([a-z0-9-]+)\.opencoop\.(be|eu)$/;
 /**
  * Reads `<slug>.opencoop.<zone>` or `acc-<slug>.opencoop.<zone>`.
  * Returns null for platform hosts, hosts with more than one label before the
- * zone, other domains, and slugs that are malformed or reserved. A coop that
- * holds a reserved slug from before the list grew gets no alias here.
+ * zone, other domains, and malformed slugs. It does not apply the reserved
+ * slug list: that list guards NEW slugs only, and an existing coop may hold a
+ * slug that was reserved later (e.g. `demo`). The coop lookup decides whether
+ * the slug exists.
  */
 export function parseAliasHost(host: string): ParsedAliasHost | null {
   const normalized = normalizeHost(host);
@@ -82,7 +84,7 @@ export function parseAliasHost(host: string): ParsedAliasHost | null {
   const [, label, zone] = match;
   const acc = label.startsWith(ACC_ALIAS_PREFIX);
   const slug = acc ? label.slice(ACC_ALIAS_PREFIX.length) : label;
-  if (!COOP_SLUG_PATTERN.test(slug) || isReservedCoopSlug(slug)) return null;
+  if (!COOP_SLUG_PATTERN.test(slug)) return null;
   return { slug, zone: zone as AliasZone, acc };
 }
 

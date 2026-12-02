@@ -32,7 +32,7 @@ export type CustomDomainCheck =
   | { ok: true; host: string }
   | { ok: false; reason: CustomDomainRejection };
 
-function isPlatformHost(host: string): boolean {
+function isUnderPlatformDomain(host: string): boolean {
   return PLATFORM_DOMAINS.some((d) => host === d || host.endsWith(`.${d}`));
 }
 
@@ -52,9 +52,9 @@ export function checkCustomDomainShape(input: string | null | undefined): Custom
   const host = normalizeDomain(raw);
   if (!host) {
     // normalizeDomain also refuses OpenCoop hosts; name that case precisely.
-    return { ok: false, reason: isPlatformHost(raw) ? 'platform_domain' : 'invalid' };
+    return { ok: false, reason: isUnderPlatformDomain(raw) ? 'platform_domain' : 'invalid' };
   }
-  if (isPlatformHost(host)) return { ok: false, reason: 'platform_domain' };
+  if (isUnderPlatformDomain(host)) return { ok: false, reason: 'platform_domain' };
   // Punycode can make the ASCII form longer than the input.
   if (host.length > MAX_HOST_LENGTH) return { ok: false, reason: 'invalid' };
 

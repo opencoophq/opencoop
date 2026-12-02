@@ -60,6 +60,12 @@ describe('isReservedCoopSlug: platform host labels (CD-2)', () => {
     'assets',
     'auth',
     'sso',
+    'autodiscover',
+    'mta-sts',
+    'smtp',
+    'webmail',
+    'ns1',
+    'support',
   ])('reserves %s', (slug) => {
     expect(isReservedCoopSlug(slug)).toBe(true);
   });

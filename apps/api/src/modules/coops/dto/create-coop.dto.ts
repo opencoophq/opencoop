@@ -1,5 +1,6 @@
 import { IsString, IsBoolean, IsOptional, Matches, MaxLength, MinLength } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
+import { COOP_SLUG_PATTERN } from '@opencoop/shared';
 import { IsNotReservedCoopSlug } from '../../../common/decorators/is-not-reserved-coop-slug.decorator';
 
 export class CreateCoopDto {
@@ -7,7 +8,9 @@ export class CreateCoopDto {
   @IsString()
   @MinLength(3)
   @MaxLength(50)
-  @Matches(/^[a-z0-9-]+$/, { message: 'Slug must be lowercase alphanumeric with dashes' })
+  @Matches(COOP_SLUG_PATTERN, {
+    message: 'Slug must be lowercase letters, numbers, and single dashes only',
+  })
   @IsNotReservedCoopSlug()
   slug: string;
 
@@ -17,7 +20,11 @@ export class CreateCoopDto {
   @MaxLength(100)
   name: string;
 
-  @ApiProperty({ example: '001', description: 'Unique 3-digit prefix for OGM codes (auto-generated if not provided)', required: false })
+  @ApiProperty({
+    example: '001',
+    description: 'Unique 3-digit prefix for OGM codes (auto-generated if not provided)',
+    required: false,
+  })
   @IsOptional()
   @IsString()
   @Matches(/^\d{3}$/, { message: 'OGM prefix must be exactly 3 digits' })

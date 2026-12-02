@@ -67,6 +67,18 @@ export const RESERVED_COOP_SLUGS: readonly string[] = [
   'assets',
   'auth',
   'sso',
+  // Mail and DNS host names (slugs are never released, so reserve them now).
+  'autodiscover',
+  'autoconfig',
+  'mta-sts',
+  'smtp',
+  'imap',
+  'webmail',
+  'email',
+  'ns1',
+  'ns2',
+  'support',
+  'help',
 ];
 
 /**
