@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { isPlatformHost, normalizeRequestHost } from '@opencoop/shared';
+import { isProEntitled } from '../../modules/custom-domains/pro-entitlement';
 import { customDomainsEnabledFromEnv, isUnderPlatformZone } from './custom-domains-flag';
 import {
   applyBaseUrlOptions,
@@ -49,6 +50,8 @@ export class AppUrlService {
    * all of these hold:
    * - `CUSTOM_DOMAINS_ENABLED` is exactly `true`;
    * - `coop.customDomainStatus` is `ACTIVE`;
+   * - `coop.active` is true and the coop is Pro (`isProEntitled`), the same gates as the
+   *   host resolver, so a link never points at a host that answers 404;
    * - `coop.customDomain` is already a normalised host (lower-case, no port, no
    *   trailing dot) and is not a platform host or a name under the platform zones.
    *
@@ -83,6 +86,7 @@ export class AppUrlService {
 function activeCustomHost(coop: CoopUrlRef): string | null {
   if (!customDomainsEnabledFromEnv()) return null;
   if (coop?.customDomainStatus !== 'ACTIVE') return null;
+  if (coop.active !== true || !isProEntitled(coop)) return null;
   const stored = coop.customDomain;
   const host = normalizeRequestHost(stored);
   if (!host || host !== stored) return null;

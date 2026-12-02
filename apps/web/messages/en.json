@@ -1078,6 +1078,57 @@
         "error": "Could not save the coop address. Try again.",
         "loadError": "Could not load the coop address.",
         "subscriptionRequired": "Your subscription has expired. Renew it to turn on the coop address. Nothing was changed."
+      },
+      "customDomain": {
+        "title": "Custom domain",
+        "description": "Use your own address, such as leden.example.be, for your cooperative. Add the DNS records below at your domain provider. The certificate is issued automatically.",
+        "proRequired": "A custom domain is part of the Professional plan.",
+        "aliasRequired": "Turn on the coop web address above first. Your domain points to it.",
+        "hostLabel": "Domain",
+        "register": "Add domain",
+        "host": "Domain",
+        "status": "Status",
+        "lastChecked": "Last checked",
+        "releaseAt": "Claim ends",
+        "releaseNote": "The claim is released on {date} if the domain is not active by then.",
+        "dnsIntro": "Add these DNS records at your domain provider, then select Check now.",
+        "checkNow": "Check now",
+        "remove": "Remove",
+        "removeConfirm": "Remove this custom domain?",
+        "loadError": "Could not load the custom domain.",
+        "statuses": {
+          "NONE": "Not set",
+          "PENDING_DNS": "Waiting for DNS",
+          "PENDING_CERT": "Issuing certificate",
+          "ACTIVE": "Active",
+          "FAILED": "Failed"
+        },
+        "reason": {
+          "cname_pending": "The CNAME record is not visible yet. DNS changes can take time.",
+          "proof_missing": "The TXT record is missing or does not match.",
+          "certificate_pending": "The certificate is being issued.",
+          "certificate_failed": "The certificate could not be issued. Check the DNS records, then remove and add the domain again.",
+          "hostname_blocked": "This domain was blocked.",
+          "hostname_moved": "This domain no longer points to OpenCoop.",
+          "hostname_deleted": "This domain was removed."
+        },
+        "errors": {
+          "PRO_REQUIRED": "A custom domain needs the Professional plan.",
+          "ALIAS_REQUIRED": "Turn on the coop web address first.",
+          "REMOVE_FIRST": "Remove the current domain before you add another one.",
+          "INVALID_DOMAIN": {
+            "invalid": "This is not a valid domain name.",
+            "ip_address": "Use a domain name, not an IP address.",
+            "platform_domain": "You cannot use an OpenCoop domain.",
+            "public_suffix": "Use a domain that you own, not a public suffix.",
+            "apex_domain": "Use a subdomain such as leden.example.be, not the bare domain."
+          },
+          "DOMAIN_UNAVAILABLE": "This domain is not available.",
+          "CONCURRENT_UPDATE": "The domain changed while you were saving. Reload and try again.",
+          "CUSTOM_DOMAINS_UNAVAILABLE": "Custom domains are temporarily unavailable. Try again later.",
+          "SUBSCRIPTION_REQUIRED": "Your subscription has expired. Renew it to change the custom domain.",
+          "generic": "Something went wrong. Try again."
+        }
       }
     },
     "branding": {

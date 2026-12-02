@@ -84,6 +84,8 @@ describe('AppUrlService', () => {
       slug: 'demo',
       customDomain: 'leden.example-coop.be',
       customDomainStatus: 'ACTIVE',
+      active: true,
+      plan: 'PROFESSIONAL',
     };
 
     beforeEach(() => setUrl('https://opencoop.be/'));
@@ -134,6 +136,16 @@ describe('AppUrlService', () => {
     ])('flag on: a stored host that is %s gets the platform URL', (_label, customDomain) => {
       setFlag('true');
       expect(service.forCoop({ ...ACTIVE, customDomain })).toBe('https://opencoop.be/');
+    });
+
+    it.each([
+      ['an inactive coop', { active: false }],
+      ['a coop ref without active', { active: undefined }],
+      ['a non-Pro coop', { plan: 'ESSENTIALS' }],
+      ['a coop ref without plan', { plan: undefined }],
+    ])('flag on: %s gets the platform URL, as the resolver would 404', (_label, patch) => {
+      setFlag('true');
+      expect(service.forCoop({ ...ACTIVE, ...patch })).toBe('https://opencoop.be/');
     });
 
     it('flag on: a coop ref without custom-domain fields gets the platform URL', () => {

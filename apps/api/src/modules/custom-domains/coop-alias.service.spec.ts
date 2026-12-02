@@ -155,6 +155,15 @@ describe('CoopAliasService', () => {
       expect(order).toEqual(['commit', 'invalidateCoop']);
     });
 
+    it('returns the committed state when the cache invalidation throws', async () => {
+      const { service, hosts } = setup(pro);
+      hosts.invalidateCoop.mockRejectedValueOnce(new Error('redis down'));
+
+      const state = await service.set('coop-1', true, actor);
+
+      expect(state.enabled).toBe(true);
+    });
+
     it('leaves the cache alone when the value does not change', async () => {
       const { service, hosts } = setup({ ...pro, aliasEnabled: true });
 

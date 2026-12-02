@@ -542,7 +542,7 @@ export class CoopsService {
       Sentry.captureException(err);
     }
 
-    return coop;
+    return stripPrivateCoopFields(coop);
   }
 
   async generateUniqueOgmPrefix(): Promise<string> {
@@ -630,6 +630,17 @@ export class CoopsService {
       'senderDomainProofToken',
       'senderDomainProofAt',
       'senderDomainRevision',
+      // Custom domain and alias columns: only CustomDomainService and
+      // CoopAliasService write them, with their own checks.
+      'customDomain',
+      'customDomainStatus',
+      'customDomainCheckedAt',
+      'customDomainProofToken',
+      'customDomainCfId',
+      'customDomainFailureReason',
+      'customDomainRevision',
+      'customDomainPendingSince',
+      'aliasEnabled',
     ]) {
       delete data[field];
     }
@@ -667,17 +678,7 @@ export class CoopsService {
       });
     }
 
-    // Never return mail or audience credentials (plaintext or ciphertext) or
-    // the hash of the external API key.
-    if (updated && typeof updated === 'object') {
-      const row = updated as Record<string, unknown>;
-      delete row.brevoApiKey;
-      delete row.smtpPass;
-      delete row.graphClientSecret;
-      delete row.apiKeyHash;
-    }
-
-    return updated;
+    return stripPrivateCoopFields(updated);
   }
 
   async updateBranding(
@@ -1210,4 +1211,31 @@ export class CoopsService {
     }
     return null;
   }
+}
+
+/**
+ * Columns a coop row must never carry out of the API: mail and audience
+ * credentials (plaintext or ciphertext), the external API key hash, and the
+ * internal state of the custom domain and sender domain lifecycles.
+ */
+const PRIVATE_COOP_FIELDS = [
+  'brevoApiKey',
+  'smtpPass',
+  'graphClientSecret',
+  'apiKeyHash',
+  'customDomainCfId',
+  'customDomainFailureReason',
+  'customDomainProofToken',
+  'customDomainRevision',
+  'customDomainPendingSince',
+  'senderDomainProofToken',
+] as const;
+
+type PrivateCoopField = (typeof PRIVATE_COOP_FIELDS)[number];
+
+export function stripPrivateCoopFields<T extends object>(row: T): Omit<T, PrivateCoopField> {
+  if (!row || typeof row !== 'object') return row;
+  const copy = { ...row } as Record<string, unknown>;
+  for (const field of PRIVATE_COOP_FIELDS) delete copy[field];
+  return copy as Omit<T, PrivateCoopField>;
 }

@@ -1076,6 +1076,57 @@
         "error": "Impossible d'enregistrer l'adresse de la coopérative. Réessayez.",
         "loadError": "Impossible de charger l'adresse de la coopérative.",
         "subscriptionRequired": "Votre abonnement a expiré. Renouvelez-le pour activer l'adresse de la coopérative. Rien n'a été modifié."
+      },
+      "customDomain": {
+        "title": "Domaine personnalisé",
+        "description": "Utilisez votre propre adresse, comme leden.example.be, pour votre coopérative. Ajoutez les enregistrements DNS ci-dessous chez votre fournisseur de domaine. Le certificat est émis automatiquement.",
+        "proRequired": "Un domaine personnalisé fait partie de l'abonnement Professional.",
+        "aliasRequired": "Activez d'abord l'adresse web de la coopérative ci-dessus. Votre domaine pointe vers elle.",
+        "hostLabel": "Domaine",
+        "register": "Ajouter le domaine",
+        "host": "Domaine",
+        "status": "Statut",
+        "lastChecked": "Dernière vérification",
+        "releaseAt": "Fin de la réservation",
+        "releaseNote": "La réservation prend fin le {date} si le domaine n'est pas actif d'ici là.",
+        "dnsIntro": "Ajoutez ces enregistrements DNS chez votre fournisseur de domaine, puis choisissez Vérifier maintenant.",
+        "checkNow": "Vérifier maintenant",
+        "remove": "Supprimer",
+        "removeConfirm": "Supprimer ce domaine personnalisé ?",
+        "loadError": "Impossible de charger le domaine personnalisé.",
+        "statuses": {
+          "NONE": "Non défini",
+          "PENDING_DNS": "En attente du DNS",
+          "PENDING_CERT": "Émission du certificat",
+          "ACTIVE": "Actif",
+          "FAILED": "Échec"
+        },
+        "reason": {
+          "cname_pending": "L'enregistrement CNAME n'est pas encore visible. Les changements DNS peuvent prendre du temps.",
+          "proof_missing": "L'enregistrement TXT est absent ou ne correspond pas.",
+          "certificate_pending": "Le certificat est en cours d'émission.",
+          "certificate_failed": "Le certificat n'a pas pu être émis. Vérifiez les enregistrements DNS, puis supprimez et rajoutez le domaine.",
+          "hostname_blocked": "Ce domaine a été bloqué.",
+          "hostname_moved": "Ce domaine ne pointe plus vers OpenCoop.",
+          "hostname_deleted": "Ce domaine a été supprimé."
+        },
+        "errors": {
+          "PRO_REQUIRED": "Un domaine personnalisé nécessite l'abonnement Professional.",
+          "ALIAS_REQUIRED": "Activez d'abord l'adresse web de la coopérative.",
+          "REMOVE_FIRST": "Supprimez le domaine actuel avant d'en ajouter un autre.",
+          "INVALID_DOMAIN": {
+            "invalid": "Ce nom de domaine n'est pas valide.",
+            "ip_address": "Utilisez un nom de domaine, pas une adresse IP.",
+            "platform_domain": "Vous ne pouvez pas utiliser un domaine OpenCoop.",
+            "public_suffix": "Utilisez un domaine qui vous appartient, pas un suffixe public.",
+            "apex_domain": "Utilisez un sous-domaine comme leden.example.be, pas le domaine nu."
+          },
+          "DOMAIN_UNAVAILABLE": "Ce domaine n'est pas disponible.",
+          "CONCURRENT_UPDATE": "Le domaine a changé pendant l'enregistrement. Rechargez et réessayez.",
+          "CUSTOM_DOMAINS_UNAVAILABLE": "Les domaines personnalisés sont temporairement indisponibles. Réessayez plus tard.",
+          "SUBSCRIPTION_REQUIRED": "Votre abonnement a expiré. Renouvelez-le pour modifier le domaine personnalisé.",
+          "generic": "Une erreur s'est produite. Réessayez."
+        }
       }
     },
     "branding": {

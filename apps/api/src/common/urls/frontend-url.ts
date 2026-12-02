@@ -16,6 +16,9 @@ export type CoopUrlRef =
       slug?: string | null;
       customDomain?: string | null;
       customDomainStatus?: string | null;
+      /** Gates for the custom host, same as the host resolver: active coop, Pro plan. */
+      active?: boolean | null;
+      plan?: string | null;
     }
   | null
   | undefined;

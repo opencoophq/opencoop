@@ -1,9 +1,9 @@
 /**
  * Cache invalidation hook for the host resolver (CD-5, #323).
  *
- * Nothing calls this yet. The custom-domain lifecycle (#327) calls it on every status
- * change, domain removal, alias toggle and slug retire, so a resolver result never
- * outlives the row it came from by more than the write.
+ * The custom-domain lifecycle (CustomDomainService, #327) calls it on every status
+ * change, release and removal, and CoopAliasService on every alias toggle, so a resolver
+ * result never outlives the row it came from by more than the write.
  */
 
 export interface HostCacheInvalidator {

@@ -242,6 +242,9 @@ model Coop {
   customDomainCfId          String? // Cloudflare for SaaS custom hostname id
   customDomainFailureReason String?
   customDomainRevision      Int                @default(0)
+  // Set when the claim leaves NONE or ACTIVE for a pending or failed status; cleared on
+  // ACTIVE and on release. A claim not ACTIVE 7 days after this is released (#327).
+  customDomainPendingSince  DateTime?
   // <slug>.opencoop.be alias (Pro only, #328). Off by default.
   aliasEnabled              Boolean            @default(false)
   // Hide optional "Powered by OpenCoop" mentions (CD-11, #325). Off by default.

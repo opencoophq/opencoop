@@ -17,6 +17,10 @@ original SemVer-style tags.
 
 ## [Unreleased]
 
+### Added
+
+- **Custom domain lifecycle behind two flags (CD-9, #327).** A coop admin with `canManageSettings` on a Pro coop with the alias switched on can register one custom host (`/admin/coops/:coopId/custom-domain`: GET, PUT, POST `check`, DELETE), sees the `CNAME <host> -> <slug>.opencoop.be` and `_opencoop-challenge` TXT records to add, and checks or removes it from a new card in coop settings. Status follows the Cloudflare hostname, certificate and TXT proof (`PENDING_DNS`, `PENDING_CERT`, `ACTIVE`, `FAILED`), with a compare-and-swap on `customDomainRevision`. A claim that is not `ACTIVE` for 7 days is released (migration `20261202150000_custom_domain_pending_since`). A scheduler rechecks pending claims every 30 minutes and all claims nightly. Every change writes an audit entry and clears the host resolver cache. Everything answers 404 and does nothing unless `CUSTOM_DOMAINS_ENABLED` and `CLOUDFLARE_SAAS_ENABLED` are both `true`. Coop create and update responses no longer return the custom domain internals. `forCoop()` now also requires an active Pro coop, like the resolver.
+
 ## [2026.49.5] - 2026-12-02
 
 ### Added
