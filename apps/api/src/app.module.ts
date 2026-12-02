@@ -8,6 +8,7 @@ import { apiThrottleLimit } from './throttle-limit';
 import { SentryModule, SentryGlobalFilter } from '@sentry/nestjs/setup';
 import { McpModule, McpTransportType } from '@rekog/mcp-nest';
 import { PrismaModule } from './prisma/prisma.module';
+import { AppUrlModule } from './common/urls/app-url.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { UsersModule } from './modules/users/users.module';
 import { CoopsModule } from './modules/coops/coops.module';
@@ -73,6 +74,7 @@ import { MCP_SERVER_NAME, MCP_SERVER_VERSION } from './modules/mcp/feedback/feed
       },
     }),
     PrismaModule,
+    AppUrlModule,
     AuditModule,
     AuthModule,
     UsersModule,
