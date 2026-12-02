@@ -40,9 +40,15 @@ describe('BillingService Stripe subscription state', () => {
   const stripe = {
     subscriptions: { retrieve: jest.fn() },
   };
-  const service = new BillingService(prisma as any, stripe as any, new AppUrlService(), {
-    check: jest.fn(),
-  } as any, {} as any);
+  const service = new BillingService(
+    prisma as any,
+    stripe as any,
+    new AppUrlService(),
+    {
+      check: jest.fn(),
+    } as any,
+    {} as any,
+  );
 
   /** A subscription.updated event whose fresh Stripe read matches the payload. */
   function updated(sub: unknown) {
@@ -392,9 +398,15 @@ describe('BillingService Stripe trial after paying during the OpenCoop trial (#3
     $transaction: jest.fn(async (ops: unknown[]) => Promise.all(ops)),
   };
   const stripe = { subscriptions: { retrieve: jest.fn() } };
-  const service = new BillingService(prisma as any, stripe as any, new AppUrlService(), {
-    check: jest.fn(),
-  } as any, {} as any);
+  const service = new BillingService(
+    prisma as any,
+    stripe as any,
+    new AppUrlService(),
+    {
+      check: jest.fn(),
+    } as any,
+    {} as any,
+  );
 
   afterEach(() => jest.useRealTimers());
 
@@ -445,9 +457,15 @@ describe('BillingService.createCheckoutSession trial_end and second subscription
     subscriptions: { list: jest.fn() },
     checkout: { sessions: { create: jest.fn(), list: jest.fn(), expire: jest.fn() } },
   };
-  const service = new BillingService(prisma as any, stripe as any, new AppUrlService(), {
-    check: jest.fn(),
-  } as any, {} as any);
+  const service = new BillingService(
+    prisma as any,
+    stripe as any,
+    new AppUrlService(),
+    {
+      check: jest.fn(),
+    } as any,
+    {} as any,
+  );
   const coopWith = (extra: Record<string, unknown>) => ({
     id: 'coop_1',
     name: 'Coop',
@@ -658,9 +676,15 @@ describe('BillingService.upgradeToProfessional (#356)', () => {
   const savedEnv: Record<string, string | undefined> = {};
   const prisma = { coop: { findUnique: jest.fn(), update: jest.fn() } };
   const stripe = { subscriptions: { retrieve: jest.fn(), update: jest.fn() } };
-  const service = new BillingService(prisma as any, stripe as any, new AppUrlService(), {
-    check: jest.fn(),
-  } as any, {} as any);
+  const service = new BillingService(
+    prisma as any,
+    stripe as any,
+    new AppUrlService(),
+    {
+      check: jest.fn(),
+    } as any,
+    {} as any,
+  );
   const essentialsCoop = (extra: Record<string, unknown> = {}) => ({
     id: 'coop_1',
     plan: 'ESSENTIALS',
@@ -804,9 +828,15 @@ describe('BillingService.createCheckoutSession VAT', () => {
     subscriptions: { list: jest.fn() },
     checkout: { sessions: { create: jest.fn(), list: jest.fn(), expire: jest.fn() } },
   };
-  const service = new BillingService(prisma as any, stripe as any, new AppUrlService(), {
-    check: jest.fn(),
-  } as any, {} as any);
+  const service = new BillingService(
+    prisma as any,
+    stripe as any,
+    new AppUrlService(),
+    {
+      check: jest.fn(),
+    } as any,
+    {} as any,
+  );
 
   beforeAll(() => {
     for (const key of ENV_KEYS) savedEnv[key] = process.env[key];
@@ -928,9 +958,15 @@ describe('BillingService Stripe return URLs', () => {
     checkout: { sessions: { create: jest.fn(), list: jest.fn(), expire: jest.fn() } },
     billingPortal: { sessions: { create: jest.fn() } },
   };
-  const service = new BillingService(prisma as any, stripe as any, new AppUrlService(), {
-    check: jest.fn(),
-  } as any, {} as any);
+  const service = new BillingService(
+    prisma as any,
+    stripe as any,
+    new AppUrlService(),
+    {
+      check: jest.fn(),
+    } as any,
+    {} as any,
+  );
 
   beforeEach(() => {
     jest.clearAllMocks();
@@ -991,9 +1027,15 @@ describe('BillingService system-admin billing override', () => {
     },
     trialReminder: { deleteMany: jest.fn() },
   };
-  const service = new BillingService(prisma as any, null, new AppUrlService(), {
-    check: jest.fn(),
-  } as any, {} as any);
+  const service = new BillingService(
+    prisma as any,
+    null,
+    new AppUrlService(),
+    {
+      check: jest.fn(),
+    } as any,
+    {} as any,
+  );
 
   beforeEach(() => {
     jest.clearAllMocks();
@@ -1098,7 +1140,15 @@ describe('BillingService checkout webhooks: async payments, upsert, duplicates (
   const stripe = {
     subscriptions: { retrieve: jest.fn() },
   };
-  const service = new BillingService(prisma as any, stripe as any, new AppUrlService(), {} as any);
+  const service = new BillingService(
+    prisma as any,
+    stripe as any,
+    new AppUrlService(),
+    {
+      check: jest.fn(),
+    } as any,
+    {} as any,
+  );
 
   function session(extra: Record<string, unknown> = {}) {
     return {
@@ -1335,7 +1385,15 @@ describe('BillingService.handleSubscriptionUpdated reads Stripe fresh (#357)', (
     $transaction: jest.fn(async (ops: unknown[]) => Promise.all(ops)),
   };
   const stripe = { subscriptions: { retrieve: jest.fn() } };
-  const service = new BillingService(prisma as any, stripe as any, new AppUrlService(), {} as any);
+  const service = new BillingService(
+    prisma as any,
+    stripe as any,
+    new AppUrlService(),
+    {
+      check: jest.fn(),
+    } as any,
+    {} as any,
+  );
 
   beforeEach(() => {
     jest.clearAllMocks();
@@ -1382,7 +1440,13 @@ describe('BillingService.handleInvoicePaymentActionRequired (#357)', () => {
     coopAdmin: { findMany: jest.fn() },
   };
   const emailService = { sendPaymentActionRequired: jest.fn() };
-  const service = new BillingService(prisma as any, null, new AppUrlService(), { check: jest.fn() } as any, emailService as any);
+  const service = new BillingService(
+    prisma as any,
+    null,
+    new AppUrlService(),
+    { check: jest.fn() } as any,
+    emailService as any,
+  );
   const invoice = (extra: Record<string, unknown> = {}) =>
     ({
       parent: { subscription_details: { subscription: 'sub_1' } },
@@ -1510,7 +1574,15 @@ describe('BillingService.createPaymentConfirmationLink (3-D Secure)', () => {
     invoices: { list: jest.fn() },
     billingPortal: { sessions: { create: jest.fn() } },
   };
-  const service = new BillingService(prisma as any, stripe as any, new AppUrlService(), {} as any);
+  const service = new BillingService(
+    prisma as any,
+    stripe as any,
+    new AppUrlService(),
+    {
+      check: jest.fn(),
+    } as any,
+    {} as any,
+  );
   const invoice = (
     id: string,
     created: number,

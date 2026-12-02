@@ -830,6 +830,8 @@ export class BillingService {
         active: true,
         customDomain: true,
         customDomainStatus: true,
+        trialEndsAt: true,
+        subscription: { select: { status: true, lapsedAt: true } },
       },
     });
     if (!coop) return;

@@ -373,9 +373,15 @@ describe('BillingService checkout webhook billing-country check (#351)', () => {
       retrieve: jest.fn().mockResolvedValue({ items: { data: [{ price: { id: 'price_1' } }] } }),
     },
   };
-  const service = new BillingService(prisma as any, stripe as any, new AppUrlService(), {
-    check: jest.fn(),
-  } as any, {} as any);
+  const service = new BillingService(
+    prisma as any,
+    stripe as any,
+    new AppUrlService(),
+    {
+      check: jest.fn(),
+    } as any,
+    {} as any,
+  );
 
   beforeEach(() => {
     jest.clearAllMocks();
