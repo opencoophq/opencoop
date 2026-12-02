@@ -8,6 +8,7 @@ import {
 } from '@nestjs/common';
 import { InjectQueue } from '@nestjs/bull';
 import { Queue } from 'bull';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CreateCoopDto } from './dto/create-coop.dto';
 import { UpdateCoopDto } from './dto/update-coop.dto';
@@ -40,6 +41,73 @@ import { canSetHideBranding, effectiveHideBranding } from './hide-branding';
 const UPLOAD_DIR = process.env.UPLOAD_DIR || './uploads';
 const LOGO_MAX_SIZE = 512;
 const LOGO_QUALITY = 80;
+
+/**
+ * The admin settings shape: the only coop columns the settings, create and update
+ * responses return. Credentials (smtpPass, graphClientSecret, brevoApiKey), the API
+ * key hash and the internal custom/sender domain state are not in it.
+ */
+export const COOP_SETTINGS_SELECT = {
+  id: true,
+  name: true,
+  slug: true,
+  // Read-only here: only a system admin changes it (PUT /system/coops/:id).
+  country: true,
+  requiresApproval: true,
+  minimumHoldingPeriod: true,
+  bankName: true,
+  bankIban: true,
+  bankBic: true,
+  emailEnabled: true,
+  pontoEnabled: true,
+  autoMatchPayments: true,
+  ecoPowerEnabled: true,
+  ecoPowerMinThresholdType: true,
+  ecoPowerMinThreshold: true,
+  chargeCardsEnabled: true,
+  volunteersEnabled: true,
+  formalRegisterEnabled: true,
+  volunteerInterests: true,
+  chargeCardFee: true,
+  chargeCardReplacementFee: true,
+  chargeCardVatRate: true,
+  apiKeyPrefix: true,
+  emailProvider: true,
+  smtpHost: true,
+  smtpPort: true,
+  smtpUser: true,
+  smtpFrom: true,
+  graphClientId: true,
+  graphTenantId: true,
+  graphFromEmail: true,
+  senderDomain: true,
+  senderFromAddress: true,
+  senderFromName: true,
+  senderDomainStatus: true,
+  senderDomainCheckedAt: true,
+  senderDomainRecords: true,
+  senderDomainError: true,
+  // Secrets (smtpPass, graphClientSecret, brevoApiKey) intentionally excluded
+  emailAudienceProvider: true,
+  brevoMembersListId: true,
+  brevoResignedListId: true,
+  brevoProspectsListId: true,
+  brevoLastSyncAt: true,
+  brevoLastSyncStatus: true,
+  // Coop info
+  legalForm: true,
+  foundedDate: true,
+  certificateSignatory: true,
+  certificateSignatureUrl: true,
+  coopAddress: true,
+  coopPhone: true,
+  coopEmail: true,
+  coopWebsite: true,
+  vatNumber: true,
+  // Plan gates hideBranding (Professional only).
+  plan: true,
+  hideBranding: true,
+} satisfies Prisma.CoopSelect;
 
 @Injectable()
 export class CoopsService {
@@ -392,67 +460,7 @@ export class CoopsService {
   async getSettings(id: string) {
     const coop = await this.prisma.coop.findUnique({
       where: { id },
-      select: {
-        id: true,
-        name: true,
-        slug: true,
-        // Read-only here: only a system admin changes it (PUT /system/coops/:id).
-        country: true,
-        requiresApproval: true,
-        minimumHoldingPeriod: true,
-        bankName: true,
-        bankIban: true,
-        bankBic: true,
-        emailEnabled: true,
-        pontoEnabled: true,
-        autoMatchPayments: true,
-        ecoPowerEnabled: true,
-        ecoPowerMinThresholdType: true,
-        ecoPowerMinThreshold: true,
-        chargeCardsEnabled: true,
-        volunteersEnabled: true,
-        formalRegisterEnabled: true,
-        volunteerInterests: true,
-        chargeCardFee: true,
-        chargeCardReplacementFee: true,
-        chargeCardVatRate: true,
-        apiKeyPrefix: true,
-        emailProvider: true,
-        smtpHost: true,
-        smtpPort: true,
-        smtpUser: true,
-        smtpFrom: true,
-        graphClientId: true,
-        graphTenantId: true,
-        graphFromEmail: true,
-        senderDomain: true,
-        senderFromAddress: true,
-        senderFromName: true,
-        senderDomainStatus: true,
-        senderDomainCheckedAt: true,
-        senderDomainRecords: true,
-        senderDomainError: true,
-        // Secrets (smtpPass, graphClientSecret, brevoApiKey) intentionally excluded
-        emailAudienceProvider: true,
-        brevoMembersListId: true,
-        brevoResignedListId: true,
-        brevoProspectsListId: true,
-        brevoLastSyncAt: true,
-        brevoLastSyncStatus: true,
-        // Coop info
-        legalForm: true,
-        foundedDate: true,
-        certificateSignatory: true,
-        certificateSignatureUrl: true,
-        coopAddress: true,
-        coopPhone: true,
-        coopEmail: true,
-        coopWebsite: true,
-        vatNumber: true,
-        // Plan gates hideBranding (Professional only).
-        plan: true,
-        hideBranding: true,
-      },
+      select: COOP_SETTINGS_SELECT,
     });
 
     if (!coop) {
@@ -542,7 +550,8 @@ export class CoopsService {
       Sentry.captureException(err);
     }
 
-    return stripPrivateCoopFields(coop);
+    // Explicit allowlist: the admin settings shape, never the whole row.
+    return this.getSettings(coop.id);
   }
 
   async generateUniqueOgmPrefix(): Promise<string> {
@@ -660,9 +669,10 @@ export class CoopsService {
 
     const changes = this.auditService.diff(coop as Record<string, unknown>, data);
 
-    const updated = await this.prisma.coop.update({
+    await this.prisma.coop.update({
       where: { id },
       data,
+      select: { id: true },
     });
 
     if (changes.length > 0) {
@@ -678,7 +688,8 @@ export class CoopsService {
       });
     }
 
-    return stripPrivateCoopFields(updated);
+    // Explicit allowlist: the admin settings shape, never the whole row.
+    return this.getSettings(id);
   }
 
   async updateBranding(
@@ -1211,31 +1222,4 @@ export class CoopsService {
     }
     return null;
   }
-}
-
-/**
- * Columns a coop row must never carry out of the API: mail and audience
- * credentials (plaintext or ciphertext), the external API key hash, and the
- * internal state of the custom domain and sender domain lifecycles.
- */
-const PRIVATE_COOP_FIELDS = [
-  'brevoApiKey',
-  'smtpPass',
-  'graphClientSecret',
-  'apiKeyHash',
-  'customDomainCfId',
-  'customDomainFailureReason',
-  'customDomainProofToken',
-  'customDomainRevision',
-  'customDomainPendingSince',
-  'senderDomainProofToken',
-] as const;
-
-type PrivateCoopField = (typeof PRIVATE_COOP_FIELDS)[number];
-
-export function stripPrivateCoopFields<T extends object>(row: T): Omit<T, PrivateCoopField> {
-  if (!row || typeof row !== 'object') return row;
-  const copy = { ...row } as Record<string, unknown>;
-  for (const field of PRIVATE_COOP_FIELDS) delete copy[field];
-  return copy as Omit<T, PrivateCoopField>;
 }

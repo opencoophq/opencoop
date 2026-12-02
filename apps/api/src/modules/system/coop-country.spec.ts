@@ -125,6 +125,7 @@ describe('Coop country: who may set it', () => {
       expect(prisma.coop.update).toHaveBeenCalledWith({
         where: { id: 'c1' },
         data: { country: 'NL' },
+        select: { id: true },
       });
       expect(auditService.diff).toHaveBeenCalledWith(
         { id: 'c1', country: 'BE' },
