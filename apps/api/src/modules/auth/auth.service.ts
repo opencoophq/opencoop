@@ -346,6 +346,7 @@ export class AuthService {
       changes: [
         { field: 'name', oldValue: null, newValue: result.coop.name },
         { field: 'slug', oldValue: null, newValue: result.coop.slug },
+        { field: 'country', oldValue: null, newValue: result.coop.country },
         { field: 'plan', oldValue: null, newValue: result.coop.plan },
         { field: 'adminEmail', oldValue: null, newValue: result.user.email },
         { field: 'source', oldValue: null, newValue: 'self-signup' },

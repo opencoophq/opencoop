@@ -39,6 +39,7 @@ describe('AuthService.onboard', () => {
       id: 'coop-1',
       name: dto.coopName,
       slug: dto.coopSlug,
+      country: 'BE',
       plan: 'ESSENTIALS',
       legalForm: null,
       coopAddress: null,
@@ -105,6 +106,7 @@ describe('AuthService.onboard', () => {
       changes: [
         { field: 'name', oldValue: null, newValue: dto.coopName },
         { field: 'slug', oldValue: null, newValue: dto.coopSlug },
+        { field: 'country', oldValue: null, newValue: 'BE' },
         { field: 'plan', oldValue: null, newValue: 'ESSENTIALS' },
         { field: 'adminEmail', oldValue: null, newValue: 'ada@zukunftdorf.example' },
         { field: 'source', oldValue: null, newValue: 'self-signup' },

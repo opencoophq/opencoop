@@ -390,6 +390,7 @@ export default function OnboardingPage() {
                     onValueChange={setCountry}
                   />
                 </div>
+                <p className="text-xs text-muted-foreground mt-1">{t('cooperative.countryHint')}</p>
               </div>
 
               <div className="flex gap-3 pt-2">

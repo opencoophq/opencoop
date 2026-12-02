@@ -1729,7 +1729,8 @@
       "slugPrefix": "opencoop.be/",
       "plan": "Plan",
       "billing": "Billing",
-      "freePlan": "Free — Early Access"
+      "freePlan": "Free — Early Access",
+      "countryHint": "Only OpenCoop support can change this later."
     },
     "done": {
       "title": "You're all set!",

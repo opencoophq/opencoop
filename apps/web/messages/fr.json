@@ -1726,7 +1726,8 @@
       "slugPrefix": "opencoop.be/",
       "plan": "Plan",
       "billing": "Facturation",
-      "freePlan": "Gratuit — Accès anticipé"
+      "freePlan": "Gratuit — Accès anticipé",
+      "countryHint": "Seul le support OpenCoop peut le modifier par la suite."
     },
     "done": {
       "title": "Tout est prêt !",
