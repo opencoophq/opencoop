@@ -1,17 +1,18 @@
 jest.mock('@sentry/nestjs', () => ({ captureException: jest.fn() }));
 
-import { ArgumentsHost, Controller, Get, UseFilters } from '@nestjs/common';
+import { ArgumentsHost, Controller, Get, Logger, UseFilters } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import * as Sentry from '@sentry/nestjs';
 import { OAuthCallbackExceptionFilter } from './oauth-callback.filter';
 import { AppleLoginDisabledError } from '../guards/apple-auth.guard';
+import { OAuthRelayError } from '../oauth-relay.service';
 import { AppUrlService } from '../../../common/urls/app-url.service';
 import { AppUrlModule } from '../../../common/urls/app-url.module';
 
-function host(res: any): ArgumentsHost {
+function host(res: any, req: any = { method: 'POST', url: '/auth/apple/callback' }): ArgumentsHost {
   return {
     switchToHttp: () => ({
-      getRequest: () => ({ method: 'POST', url: '/auth/apple/callback' }),
+      getRequest: () => req,
       getResponse: () => res,
     }),
   } as unknown as ArgumentsHost;
@@ -37,6 +38,43 @@ describe('OAuthCallbackExceptionFilter', () => {
 
     expect(res.redirect).toHaveBeenCalledWith('https://opencoop.test/login?error=oauth');
     expect(Sentry.captureException).toHaveBeenCalledWith(err);
+  });
+
+  it('sends a relayed login (verified state on the request) back to its coop host', () => {
+    const res = { headersSent: false, redirect: jest.fn() };
+    const req = {
+      method: 'GET',
+      url: '/auth/google/callback?code=c&state=s',
+      oauthRelay: { host: 'leden.alpha.be' },
+    };
+    new OAuthCallbackExceptionFilter(new AppUrlService()).catch(new Error('x'), host(res, req));
+    expect(res.redirect).toHaveBeenCalledWith('https://leden.alpha.be/login?error=oauth');
+  });
+
+  it('logs the path only, never the provider code or the state', () => {
+    const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+    const res = { headersSent: false, redirect: jest.fn() };
+    const req = { method: 'GET', url: '/auth/google/callback?code=PROVIDERCODE&state=STATE' };
+    new OAuthCallbackExceptionFilter(new AppUrlService()).catch(new Error('x'), host(res, req));
+    expect(warn).toHaveBeenCalledWith('OAuth login failed on GET /auth/google/callback: x');
+    warn.mockRestore();
+  });
+
+  it('logs a relay refusal at info with its reason only, and sends nothing to GlitchTip', () => {
+    const log = jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
+    const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+    const res = { headersSent: false, redirect: jest.fn() };
+    const req = { method: 'GET', url: '/auth/google/callback?code=C&state=S' };
+    new OAuthCallbackExceptionFilter(new AppUrlService()).catch(
+      new OAuthRelayError('replayed'),
+      host(res, req),
+    );
+    expect(log).toHaveBeenCalledWith('OAuth relay refused on GET /auth/google/callback: replayed');
+    expect(warn).not.toHaveBeenCalled();
+    expect(Sentry.captureException).not.toHaveBeenCalled();
+    expect(res.redirect).toHaveBeenCalledWith('https://opencoop.test/login?error=oauth');
+    log.mockRestore();
+    warn.mockRestore();
   });
 
   it('does not try to redirect when a response was already sent', () => {

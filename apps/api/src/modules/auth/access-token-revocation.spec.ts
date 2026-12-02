@@ -30,6 +30,7 @@ import { WebAuthnService } from './webauthn.service';
 import { AppUrlService } from '../../common/urls/app-url.service';
 import { HostSessionScopeService } from './host-session-scope';
 import { RequestHostService } from '../hosts/request-host.service';
+import { OAuthRelayService } from './oauth-relay.service';
 
 const JWT_SECRET = 'test-only-secret';
 
@@ -177,6 +178,7 @@ describe('access tokens are revocable', () => {
         HostSessionScopeService,
         { provide: RequestHostService, useValue: {} },
         AppUrlService,
+        { provide: OAuthRelayService, useValue: { isEnabled: () => false } },
         JwtStrategy,
         TokenService,
         { provide: PrismaService, useValue: prisma },

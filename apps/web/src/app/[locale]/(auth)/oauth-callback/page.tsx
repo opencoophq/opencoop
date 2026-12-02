@@ -1,45 +1,34 @@
 'use client';
 
-import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useRouter } from '@/i18n/routing';
 import { useSearchParams } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { MfaVerifyStep } from '@/components/auth/mfa-verify-step';
 import { saveSession } from '@/lib/sessions';
+import { api } from '@/lib/api';
+import { OAuthResult, useOAuthCallback } from '@/lib/use-oauth-callback';
 
 export default function OAuthCallbackPage() {
   const t = useTranslations();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const [mfaToken, setMfaToken] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    const mfaTokenParam = searchParams.get('mfaToken');
-    const dataParam = searchParams.get('data');
-
-    if (mfaTokenParam) {
-      setMfaToken(mfaTokenParam);
-      return;
-    }
-
-    if (dataParam) {
-      try {
-        const result = JSON.parse(decodeURIComponent(dataParam));
-        if (result.accessToken && result.user) {
-          saveSession({ accessToken: result.accessToken, refreshToken: result.refreshToken, user: result.user });
-          router.push('/dashboard');
-          return;
-        }
-        setError(t('auth.loginError'));
-      } catch {
-        setError(t('auth.loginError'));
-      }
-    } else {
-      setError(t('auth.loginError'));
-    }
-  }, [searchParams, router, t]);
+  const { mfaToken, failed } = useOAuthCallback({
+    searchParams,
+    host: typeof window === 'undefined' ? '' : window.location.host,
+    storage: typeof window === 'undefined' ? undefined : window.sessionStorage,
+    exchange: (code, verifier) =>
+      api<OAuthResult>('/auth/oauth/relay/exchange', {
+        method: 'POST',
+        body: { code, verifier },
+      }),
+    onSession: (session) => {
+      saveSession(session);
+      router.push('/dashboard');
+    },
+    stripQuery: () => window.history.replaceState(null, '', window.location.pathname),
+  });
+  const error = failed ? t('auth.loginError') : null;
 
   if (mfaToken) {
     return (
@@ -51,7 +40,11 @@ export default function OAuthCallbackPage() {
           <MfaVerifyStep
             mfaToken={mfaToken}
             onSuccess={(result) => {
-              saveSession({ accessToken: result.accessToken, refreshToken: result.refreshToken, user: result.user });
+              saveSession({
+                accessToken: result.accessToken,
+                refreshToken: result.refreshToken,
+                user: result.user,
+              });
               router.push('/dashboard');
             }}
           />

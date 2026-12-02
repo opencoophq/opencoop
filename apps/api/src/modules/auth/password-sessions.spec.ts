@@ -112,6 +112,7 @@ describe('password changes revoke every session', () => {
       {} as never,
       new AppUrlService(),
       {} as never,
+      {} as never,
     );
 
     await expect(controller.logout({ id: 'user-3' } as never)).resolves.toEqual({

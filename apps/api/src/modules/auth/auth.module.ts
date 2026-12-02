@@ -19,6 +19,7 @@ import { resolveAppleLogin } from './strategies/apple-login.config';
 import { WebAuthnService } from './webauthn.service';
 import { HostSessionScopeService } from './host-session-scope';
 import { RedisService } from './redis.service';
+import { OAuthRelayService } from './oauth-relay.service';
 import { SessionRotationInterceptor } from './session-rotation.interceptor';
 import { UsersModule } from '../users/users.module';
 import { EmailModule } from '../email/email.module';
@@ -70,6 +71,7 @@ if (resolveAppleLogin()) {
     WebAuthnService,
     HostSessionScopeService,
     RedisService,
+    OAuthRelayService,
     { provide: APP_INTERCEPTOR, useClass: SessionRotationInterceptor },
     ...conditionalProviders,
   ],

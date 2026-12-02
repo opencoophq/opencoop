@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
+import { buildOAuthStartUrl } from '@/lib/oauth-relay';
 
 interface OAuthButtonsProps {
   brandColor?: string;
@@ -13,23 +14,22 @@ export function OAuthButtons({ brandColor, mode, redirectPath }: OAuthButtonsPro
   const t = useTranslations();
   const apiUrl = process.env.NEXT_PUBLIC_API_URL;
 
-  const buildUrl = (provider: 'google' | 'apple') => {
-    const base = `${apiUrl}/auth/${provider}`;
-    if (mode === 'prefill' && redirectPath) {
-      const params = new URLSearchParams({ mode: 'prefill', redirect: redirectPath });
-      return `${base}?${params.toString()}`;
-    }
-    return base;
+  // On a coop host the login is relayed through the platform host (CD-7).
+  const start = async (provider: 'google' | 'apple') => {
+    window.location.href = await buildOAuthStartUrl(provider, {
+      apiUrl,
+      mode,
+      redirectPath,
+      host: window.location.host,
+      storage: window.sessionStorage,
+      cryptoImpl: window.crypto,
+    });
   };
 
   return (
     <div className="space-y-2">
       {/* Google */}
-      <Button
-        variant="outline"
-        className="w-full"
-        onClick={() => { window.location.href = buildUrl('google'); }}
-      >
+      <Button variant="outline" className="w-full" onClick={() => void start('google')}>
         <svg className="w-5 h-5 mr-2" viewBox="0 0 24 24">
           <path
             d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 01-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z"
@@ -52,11 +52,7 @@ export function OAuthButtons({ brandColor, mode, redirectPath }: OAuthButtonsPro
       </Button>
 
       {/* Apple */}
-      <Button
-        variant="outline"
-        className="w-full"
-        onClick={() => { window.location.href = buildUrl('apple'); }}
-      >
+      <Button variant="outline" className="w-full" onClick={() => void start('apple')}>
         <svg className="w-5 h-5 mr-2" viewBox="0 0 24 24" fill="currentColor">
           <path d="M17.05 20.28c-.98.95-2.05.88-3.08.4-1.09-.5-2.08-.48-3.24 0-1.44.62-2.2.44-3.06-.4C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.74 3.08.8 1.18-.24 2.31-.93 3.57-.84 1.51.12 2.65.72 3.4 1.8-3.12 1.87-2.38 5.98.48 7.13-.57 1.5-1.31 2.99-2.54 4.09zM12.03 7.25c-.15-2.23 1.66-4.07 3.74-4.25.29 2.58-2.34 4.5-3.74 4.25z" />
         </svg>

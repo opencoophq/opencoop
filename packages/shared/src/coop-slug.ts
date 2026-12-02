@@ -37,6 +37,7 @@ export const RESERVED_COOP_SLUGS: readonly string[] = [
   'meetings',
   'migration',
   'oauth-callback',
+  'oauth-confirm',
   'onboarding',
   'pricing',
   'privacy',

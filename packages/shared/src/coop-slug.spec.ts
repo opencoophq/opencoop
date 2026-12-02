@@ -22,6 +22,11 @@ describe('isReservedCoopSlug', () => {
     }
   });
 
+  it('reserves the OAuth relay pages (CD-7)', () => {
+    expect(isReservedCoopSlug('oauth-callback')).toBe(true);
+    expect(isReservedCoopSlug('oauth-confirm')).toBe(true);
+  });
+
   it('ignores case and surrounding spaces', () => {
     expect(isReservedCoopSlug(' Blog ')).toBe(true);
   });
