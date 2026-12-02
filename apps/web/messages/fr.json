@@ -1281,9 +1281,9 @@
       "upgradeConfirm": "Voulez-vous passer à Professional maintenant ? La différence pour la période en cours sera facturée aujourd'hui.",
       "upgradeRequested": "Votre passage à Professional a été demandé. La formule sera activée dans un instant.",
       "checkoutConflict": "Vous avez déjà un abonnement. Vous n'avez pas besoin d'en commencer un nouveau. Vous pouvez adapter un paiement via le portail de facturation.",
-      "paymentProcessing": "[Olaf] Votre paiement est en cours de traitement. Veuillez patienter.",
-      "paymentProcessingTimeout": "[Olaf] Votre paiement est encore en cours de traitement. Actualisez cette page dans quelques minutes.",
-      "billingNoPermission": "[Olaf] Vous n'avez pas l'autorisation de gérer la facturation. Demandez à un administrateur ayant accès aux paramètres."
+      "paymentProcessing": "Votre abonnement est en cours d'activation. Veuillez patienter.",
+      "paymentProcessingTimeout": "Nous n'avons pas encore reçu la confirmation. Actualisez cette page dans quelques minutes.",
+      "billingNoPermission": "Vous n'avez pas l'autorisation de gérer la facturation. Demandez à un administrateur qui peut modifier les paramètres."
     }
   },
   "system": {

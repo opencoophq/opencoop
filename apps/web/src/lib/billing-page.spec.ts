@@ -1,4 +1,9 @@
-import { pollBillingUntilActive, showTrialLine } from './billing-page';
+import {
+  CONFIRM_PAYMENT_ACTION,
+  pollBillingUntilActive,
+  showTrialLine,
+  startPaymentConfirmation,
+} from './billing-page';
 
 const NOW = new Date('2026-06-01T12:00:00Z');
 const future = '2026-06-10T12:00:00Z';
@@ -83,5 +88,41 @@ describe('pollBillingUntilActive', () => {
       await pollBillingUntilActive({ fetchBilling, isCancelled: () => true, ...clock() }),
     ).toBe('timeout');
     expect(fetchBilling).not.toHaveBeenCalled();
+  });
+});
+
+describe('startPaymentConfirmation', () => {
+  it('sends the user to the hosted invoice or portal URL from the API', async () => {
+    const navigate = jest.fn();
+    const sent = await startPaymentConfirmation({
+      requestLink: async () => ({ url: 'https://invoice.stripe.com/i/abc' }),
+      navigate,
+    });
+    expect(sent).toBe(true);
+    expect(navigate).toHaveBeenCalledWith('https://invoice.stripe.com/i/abc');
+  });
+
+  it('stays on the page when the API gives no URL', async () => {
+    const navigate = jest.fn();
+    expect(
+      await startPaymentConfirmation({ requestLink: async () => ({ url: null }), navigate }),
+    ).toBe(false);
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('stays on the page when the API call fails', async () => {
+    const navigate = jest.fn();
+    const sent = await startPaymentConfirmation({
+      requestLink: async () => {
+        throw new Error('boom');
+      },
+      navigate,
+    });
+    expect(sent).toBe(false);
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('uses the query flag the email links with', () => {
+    expect(CONFIRM_PAYMENT_ACTION).toBe('confirm-payment');
   });
 });

@@ -1340,18 +1340,22 @@ describe('BillingService.handleInvoicePaymentActionRequired (#357)', () => {
     });
   });
 
-  it('falls back to the billing page when the invoice has no hosted link', async () => {
+  it('falls back to the billing page confirmation flow when the invoice has no hosted link', async () => {
     await service.handleInvoicePaymentActionRequired(invoice({ hosted_invoice_url: null }));
 
     expect(emailService.sendPaymentActionRequired).toHaveBeenCalledWith(
       'coop-1',
       'an@zon.be',
-      expect.objectContaining({ actionUrl: 'https://opencoop.be/fr/dashboard/admin/billing' }),
+      expect.objectContaining({
+        actionUrl: 'https://opencoop.be/fr/dashboard/admin/billing?action=confirm-payment',
+      }),
     );
     expect(emailService.sendPaymentActionRequired).toHaveBeenCalledWith(
       'coop-1',
       'bart@zon.be',
-      expect.objectContaining({ actionUrl: 'https://opencoop.be/nl/dashboard/admin/billing' }),
+      expect.objectContaining({
+        actionUrl: 'https://opencoop.be/nl/dashboard/admin/billing?action=confirm-payment',
+      }),
     );
   });
 
@@ -1395,5 +1399,115 @@ describe('BillingService.handleInvoicePaymentActionRequired (#357)', () => {
     expect(emailService.sendPaymentActionRequired).toHaveBeenCalledTimes(2);
     expect(Sentry.captureException).toHaveBeenCalledWith(failure);
     logSpy.mockRestore();
+  });
+});
+
+describe('BillingService.createPaymentConfirmationLink (3-D Secure)', () => {
+  const savedFrontendUrl = process.env.FRONTEND_URL;
+  const prisma = {
+    coop: { findUnique: jest.fn() },
+    subscription: { findUnique: jest.fn() },
+  };
+  const stripe = {
+    invoices: { list: jest.fn() },
+    billingPortal: { sessions: { create: jest.fn() } },
+  };
+  const service = new BillingService(prisma as any, stripe as any, new AppUrlService(), {} as any);
+  const invoice = (
+    id: string,
+    created: number,
+    subscription: string | null,
+    url: string | null,
+  ) => ({
+    id,
+    created,
+    hosted_invoice_url: url,
+    parent: subscription ? { subscription_details: { subscription } } : null,
+  });
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    process.env.FRONTEND_URL = 'https://opencoop.be';
+    prisma.coop.findUnique.mockResolvedValue({ plan: 'ESSENTIALS', billingMode: 'STRIPE' });
+    prisma.subscription.findUnique.mockResolvedValue({
+      stripeCustomerId: 'cus_1',
+      stripeSubscriptionId: 'sub_1',
+    });
+    stripe.billingPortal.sessions.create.mockResolvedValue({ url: 'https://portal.test/s' });
+  });
+
+  afterAll(() => {
+    if (savedFrontendUrl === undefined) delete process.env.FRONTEND_URL;
+    else process.env.FRONTEND_URL = savedFrontendUrl;
+  });
+
+  it('returns the newest open invoice of the stored subscription', async () => {
+    stripe.invoices.list.mockResolvedValue({
+      data: [
+        invoice('in_other_newest', 400, 'sub_other', 'https://pay.test/other'),
+        invoice('in_sub_old', 100, 'sub_1', 'https://pay.test/old'),
+        invoice('in_sub_new', 300, 'sub_1', 'https://pay.test/new'),
+        invoice('in_sub_no_url', 500, 'sub_1', null),
+      ],
+    });
+
+    await expect(service.createPaymentConfirmationLink('coop_1')).resolves.toEqual({
+      url: 'https://pay.test/new',
+      kind: 'invoice',
+    });
+    expect(stripe.invoices.list).toHaveBeenCalledWith({
+      customer: 'cus_1',
+      status: 'open',
+      limit: 10,
+    });
+    expect(stripe.billingPortal.sessions.create).not.toHaveBeenCalled();
+  });
+
+  it('takes the newest open invoice of the customer when none matches the subscription', async () => {
+    stripe.invoices.list.mockResolvedValue({
+      data: [
+        invoice('in_a', 100, 'sub_other', 'https://pay.test/a'),
+        invoice('in_b', 200, null, 'https://pay.test/b'),
+      ],
+    });
+
+    await expect(service.createPaymentConfirmationLink('coop_1')).resolves.toEqual({
+      url: 'https://pay.test/b',
+      kind: 'invoice',
+    });
+  });
+
+  it('falls back to the billing portal when no open invoice has a hosted page', async () => {
+    stripe.invoices.list.mockResolvedValue({ data: [invoice('in_a', 100, 'sub_1', null)] });
+
+    await expect(service.createPaymentConfirmationLink('coop_1')).resolves.toEqual({
+      url: 'https://portal.test/s',
+      kind: 'portal',
+    });
+    expect(stripe.billingPortal.sessions.create).toHaveBeenCalledWith({
+      customer: 'cus_1',
+      return_url: 'https://opencoop.be/dashboard/admin/billing',
+    });
+  });
+
+  it('returns 404 without a subscription row', async () => {
+    prisma.subscription.findUnique.mockResolvedValue(null);
+
+    const result = service.createPaymentConfirmationLink('coop_1');
+    await expect(result).rejects.toBeInstanceOf(NotFoundException);
+    await expect(result).rejects.toThrow('No subscription found for this cooperative');
+    expect(stripe.invoices.list).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [{ plan: 'ESSENTIALS', billingMode: 'INVOICE' }, 'billed by invoice'],
+    [{ plan: 'FREE', billingMode: 'STRIPE' }, 'Free plan'],
+  ])('refuses %p before any Stripe call', async (coop, message) => {
+    prisma.coop.findUnique.mockResolvedValue(coop);
+
+    const result = service.createPaymentConfirmationLink('coop_1');
+    await expect(result).rejects.toBeInstanceOf(BadRequestException);
+    await expect(result).rejects.toThrow(message);
+    expect(stripe.invoices.list).not.toHaveBeenCalled();
   });
 });

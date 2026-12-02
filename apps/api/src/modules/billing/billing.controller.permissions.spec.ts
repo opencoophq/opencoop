@@ -6,10 +6,15 @@ import { CoopGuard } from '../../common/guards/coop.guard';
 import { PERMISSIONS_KEY } from '../../common/decorators/permissions.decorator';
 import { BillingController } from './billing.controller';
 
-/** #358: only admins who may manage settings can start checkout, upgrade or open the portal. */
+/** #358: only admins who may manage settings can start checkout, upgrade, open the portal or confirm a payment. */
 describe('BillingController permissions (#358)', () => {
   const guard = new PermissionGuard(new Reflector());
-  const writeRoutes = ['createCheckoutSession', 'upgradeToProfessional', 'createPortalSession'];
+  const writeRoutes = [
+    'createCheckoutSession',
+    'upgradeToProfessional',
+    'createPortalSession',
+    'createPaymentConfirmationLink',
+  ];
 
   function context(handler: string, user: Record<string, unknown>): ExecutionContext {
     return {

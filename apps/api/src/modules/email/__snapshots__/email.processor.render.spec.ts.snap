@@ -3469,14 +3469,14 @@ exports[`EmailProcessor render snapshots (byte-exact baseline) template "payment
       </head>
       <body>
         
-          <h1>[Olaf] Ihre Zahlung muss bestätigt werden.</h1>
-          <p>[Olaf] Ihre Bank verlangt eine zusätzliche Bestätigung für die Abonnementzahlung von Coöp &amp; Co. Bestätigen Sie die Zahlung, damit das Abonnement aktiv bleibt.</p>
+          <h1>Ihre Zahlung muss bestätigt werden.</h1>
+          <p>Ihre Bank verlangt eine zusätzliche Bestätigung für die Abonnementzahlung von Coöp &amp; Co, zum Beispiel in Ihrer Banking-App. Bestätigen Sie die Zahlung, damit das Abonnement weiterlaufen kann.</p>
           
           <p style="text-align: center; margin: 30px 0;">
             <a href="https://invoice.stripe.test/i/acct_1?s=ap&amp;locale=nl"
                style="background-color: #1e40af; color: white; padding: 12px 24px;
                       text-decoration: none; border-radius: 6px; display: inline-block;">
-              [Olaf] Zahlung bestätigen
+              Zahlung bestätigen
             </a>
           </p>
           
@@ -3503,14 +3503,14 @@ exports[`EmailProcessor render snapshots (byte-exact baseline) template "payment
       </head>
       <body>
         
-          <h1>[Olaf] Your payment needs confirmation.</h1>
-          <p>[Olaf] Your bank asks for an extra confirmation of the subscription payment for Coöp &amp; Co. Confirm the payment to keep the subscription active.</p>
+          <h1>Your payment needs confirmation.</h1>
+          <p>Your bank is asking for an extra confirmation of the subscription payment for Coöp &amp; Co, for example in your banking app. Confirm the payment so the subscription can continue.</p>
           
           <p style="text-align: center; margin: 30px 0;">
             <a href="https://invoice.stripe.test/i/acct_1?s=ap&amp;locale=nl"
                style="background-color: #1e40af; color: white; padding: 12px 24px;
                       text-decoration: none; border-radius: 6px; display: inline-block;">
-              [Olaf] Confirm payment
+              Confirm payment
             </a>
           </p>
           
@@ -3537,14 +3537,14 @@ exports[`EmailProcessor render snapshots (byte-exact baseline) template "payment
       </head>
       <body>
         
-          <h1>[Olaf] Votre paiement doit être confirmé.</h1>
-          <p>[Olaf] Votre banque demande une confirmation supplémentaire pour le paiement de l'abonnement de Coöp &amp; Co. Confirmez le paiement pour garder l'abonnement actif.</p>
+          <h1>Votre paiement doit être confirmé.</h1>
+          <p>Votre banque demande une confirmation supplémentaire pour le paiement de l'abonnement de Coöp &amp; Co, par exemple dans votre application bancaire. Confirmez le paiement afin que l'abonnement puisse se poursuivre.</p>
           
           <p style="text-align: center; margin: 30px 0;">
             <a href="https://invoice.stripe.test/i/acct_1?s=ap&amp;locale=nl"
                style="background-color: #1e40af; color: white; padding: 12px 24px;
                       text-decoration: none; border-radius: 6px; display: inline-block;">
-              [Olaf] Confirmer le paiement
+              Confirmer le paiement
             </a>
           </p>
           
@@ -3571,14 +3571,14 @@ exports[`EmailProcessor render snapshots (byte-exact baseline) template "payment
       </head>
       <body>
         
-          <h1>[Olaf] Uw betaling wacht op bevestiging.</h1>
-          <p>[Olaf] Uw bank vraagt een extra bevestiging voor de betaling van het abonnement van Coöp &amp; Co. Bevestig de betaling om het abonnement actief te houden.</p>
+          <h1>Uw betaling wacht op een bevestiging.</h1>
+          <p>Uw bank vraagt een extra bevestiging voor de betaling van het abonnement van Coöp &amp; Co, bijvoorbeeld in uw bankapp. Bevestig de betaling zodat het abonnement kan doorlopen.</p>
           
           <p style="text-align: center; margin: 30px 0;">
             <a href="https://invoice.stripe.test/i/acct_1?s=ap&amp;locale=nl"
                style="background-color: #1e40af; color: white; padding: 12px 24px;
                       text-decoration: none; border-radius: 6px; display: inline-block;">
-              [Olaf] Betaling bevestigen
+              Betaling bevestigen
             </a>
           </p>
           

@@ -460,6 +460,55 @@ export class BillingService {
   }
 
   /**
+   * Where a coop admin completes a payment that needs confirmation (3-D Secure).
+   * Stripe's hosted invoice page can confirm it; the newest open invoice of the
+   * stored subscription wins, then the newest open invoice of the customer.
+   * Without one, the billing portal, where the admin can update the payment method.
+   */
+  async createPaymentConfirmationLink(
+    coopId: string,
+  ): Promise<{ url: string; kind: 'invoice' | 'portal' }> {
+    const coop = await this.prisma.coop.findUnique({
+      where: { id: coopId },
+      select: { plan: true, billingMode: true },
+    });
+    if (!coop) throw new NotFoundException('Cooperative not found');
+    if (coop.billingMode === 'INVOICE') {
+      throw new BadRequestException('This cooperative is billed by invoice, not through Stripe');
+    }
+    if (coop.plan === 'FREE') {
+      throw new BadRequestException(
+        'This cooperative is on the Free plan. Contact OpenCoop to change plans.',
+      );
+    }
+    const subscription = await this.prisma.subscription.findUnique({ where: { coopId } });
+    if (!subscription) {
+      throw new NotFoundException('No subscription found for this cooperative');
+    }
+
+    const invoices = await this.requireStripe().invoices.list({
+      customer: subscription.stripeCustomerId,
+      status: 'open',
+      limit: 10,
+    });
+    const payable = invoices.data
+      .filter((invoice) => !!invoice.hosted_invoice_url)
+      .sort((a, b) => b.created - a.created);
+    const chosen =
+      payable.find(
+        (invoice) =>
+          !!subscription.stripeSubscriptionId &&
+          getSubscriptionIdFromInvoice(invoice) === subscription.stripeSubscriptionId,
+      ) ?? payable[0];
+    if (chosen?.hosted_invoice_url) {
+      return { url: chosen.hosted_invoice_url, kind: 'invoice' };
+    }
+
+    const portal = await this.createPortalSession(coopId);
+    return { url: portal.url, kind: 'portal' };
+  }
+
+  /**
    * Move a paying Essentials coop to Professional in the same billing period
    * (#356). Stripe prorates and invoices the difference at once. The coop plan
    * is not written here: `handleSubscriptionUpdated` follows the new price.
@@ -797,7 +846,11 @@ export class BillingService {
         await this.emailService.sendPaymentActionRequired(coop.id, email, {
           language,
           coopName: coop.name,
-          actionUrl: invoice.hosted_invoice_url || `${baseUrl}/${language}/dashboard/admin/billing`,
+          // Without a hosted invoice page, the billing page opens the confirmation
+          // flow (createPaymentConfirmationLink); the plain page cannot do 3-D Secure.
+          actionUrl:
+            invoice.hosted_invoice_url ||
+            `${baseUrl}/${language}/dashboard/admin/billing?action=confirm-payment`,
         });
       } catch (error) {
         // One bad address must not stop the other admins, nor make Stripe retry

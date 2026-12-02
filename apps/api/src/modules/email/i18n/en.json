@@ -142,9 +142,9 @@
     "cta": "Choose a plan"
   },
   "payment-action-required": {
-    "subject": "[Olaf] {coopName}: confirm your payment",
-    "heading": "[Olaf] Your payment needs confirmation.",
-    "body": "[Olaf] Your bank asks for an extra confirmation of the subscription payment for {coopName}. Confirm the payment to keep the subscription active.",
-    "button": "[Olaf] Confirm payment"
+    "subject": "{coopName}: confirm your payment",
+    "heading": "Your payment needs confirmation.",
+    "body": "Your bank is asking for an extra confirmation of the subscription payment for {coopName}, for example in your banking app. Confirm the payment so the subscription can continue.",
+    "button": "Confirm payment"
   }
 }

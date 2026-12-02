@@ -142,9 +142,9 @@
     "cta": "Plan kiezen"
   },
   "payment-action-required": {
-    "subject": "[Olaf] {coopName}: bevestig uw betaling",
-    "heading": "[Olaf] Uw betaling wacht op bevestiging.",
-    "body": "[Olaf] Uw bank vraagt een extra bevestiging voor de betaling van het abonnement van {coopName}. Bevestig de betaling om het abonnement actief te houden.",
-    "button": "[Olaf] Betaling bevestigen"
+    "subject": "{coopName}: bevestig uw betaling",
+    "heading": "Uw betaling wacht op een bevestiging.",
+    "body": "Uw bank vraagt een extra bevestiging voor de betaling van het abonnement van {coopName}, bijvoorbeeld in uw bankapp. Bevestig de betaling zodat het abonnement kan doorlopen.",
+    "button": "Betaling bevestigen"
   }
 }

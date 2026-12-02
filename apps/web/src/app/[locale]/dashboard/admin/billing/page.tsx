@@ -10,7 +10,13 @@ import { EU_COUNTRY_CODES, isEuCountry, normalizeVatNumber } from '@opencoop/sha
 import { usePermissions } from '@/contexts/permissions-context';
 import { PLAN_PRICES } from '@/lib/plan-pricing';
 import { getBillingActions } from '@/lib/billing-actions';
-import { pollBillingUntilActive, showTrialLine, trialDaysLeft } from '@/lib/billing-page';
+import {
+  CONFIRM_PAYMENT_ACTION,
+  pollBillingUntilActive,
+  showTrialLine,
+  startPaymentConfirmation,
+  trialDaysLeft,
+} from '@/lib/billing-page';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -82,6 +88,8 @@ export default function BillingPage() {
 
   const success = searchParams.get('success');
   const canceled = searchParams.get('canceled');
+  const confirmPayment = searchParams.get('action') === CONFIRM_PAYMENT_ACTION;
+  const [redirecting, setRedirecting] = useState(false);
 
   const loadBilling = useCallback(() => {
     if (!selectedCoop) return;
@@ -127,6 +135,28 @@ export default function BillingPage() {
       cancelled = true;
     };
   }, [success, coopId]);
+
+  // Link from the payment-action-required email when Stripe gave no hosted invoice
+  // URL: fetch a fresh Stripe page (open invoice, else portal) that can run 3-D Secure.
+  const canManageBilling = hasPermission('canManageSettings');
+  useEffect(() => {
+    if (!confirmPayment || !coopId || !canManageBilling) return;
+    let cancelled = false;
+    setRedirecting(true);
+    startPaymentConfirmation({
+      requestLink: () =>
+        api<{ url: string }>(`/admin/coops/${coopId}/billing/confirm-payment`, { method: 'POST' }),
+      navigate: (url) => {
+        if (!cancelled) window.location.href = url;
+      },
+    }).then((sent) => {
+      // On failure the page stays, with the Fix payment and portal actions.
+      if (!sent && !cancelled) setRedirecting(false);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [confirmPayment, coopId, canManageBilling]);
 
   const handleCheckout = async (
     plan: 'ESSENTIALS' | 'PROFESSIONAL',
@@ -190,7 +220,7 @@ export default function BillingPage() {
     }
   };
 
-  if (loading) {
+  if (loading || redirecting) {
     return (
       <div className="flex items-center justify-center py-12">
         <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
@@ -212,10 +242,9 @@ export default function BillingPage() {
   const now = new Date();
   const daysLeft = trialDaysLeft(billing, now);
   const trialVisible = showTrialLine(billing, now);
-  const canManage = hasPermission('canManageSettings');
 
   const isInvoiced = billing.billingMode === 'INVOICE';
-  const actions = getBillingActions({ ...billing, canManage });
+  const actions = getBillingActions({ ...billing, canManage: canManageBilling });
 
   const isOutsideEu = country === OUTSIDE_EU;
   const trimmedVatNumber = vatNumber.trim();
@@ -342,7 +371,7 @@ export default function BillingPage() {
           </CardContent>
         </Card>
       )}
-      {!canManage && !isInvoiced && (
+      {!canManageBilling && !isInvoiced && (
         <p className="text-sm text-muted-foreground">{t('billingNoPermission')}</p>
       )}
       {actions.showFixPayment && (

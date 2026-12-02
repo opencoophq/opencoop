@@ -42,6 +42,15 @@ export class BillingController {
     return this.billingService.upgradeToProfessional(coopId);
   }
 
+  @Post('confirm-payment')
+  @RequirePermission('canManageSettings')
+  @ApiOperation({
+    summary: 'Link to confirm a payment that needs 3-D Secure (hosted invoice, else portal)',
+  })
+  async createPaymentConfirmationLink(@Param('coopId') coopId: string) {
+    return this.billingService.createPaymentConfirmationLink(coopId);
+  }
+
   @Post('portal')
   @RequirePermission('canManageSettings')
   @ApiOperation({ summary: 'Create a Stripe customer portal session' })

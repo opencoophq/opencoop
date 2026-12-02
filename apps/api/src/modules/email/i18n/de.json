@@ -142,9 +142,9 @@
     "cta": "Tarif wählen"
   },
   "payment-action-required": {
-    "subject": "[Olaf] {coopName}: Bestätigen Sie Ihre Zahlung",
-    "heading": "[Olaf] Ihre Zahlung muss bestätigt werden.",
-    "body": "[Olaf] Ihre Bank verlangt eine zusätzliche Bestätigung für die Abonnementzahlung von {coopName}. Bestätigen Sie die Zahlung, damit das Abonnement aktiv bleibt.",
-    "button": "[Olaf] Zahlung bestätigen"
+    "subject": "{coopName}: Bestätigen Sie Ihre Zahlung",
+    "heading": "Ihre Zahlung muss bestätigt werden.",
+    "body": "Ihre Bank verlangt eine zusätzliche Bestätigung für die Abonnementzahlung von {coopName}, zum Beispiel in Ihrer Banking-App. Bestätigen Sie die Zahlung, damit das Abonnement weiterlaufen kann.",
+    "button": "Zahlung bestätigen"
   }
 }

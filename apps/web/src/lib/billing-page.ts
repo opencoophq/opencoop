@@ -66,3 +66,28 @@ export async function pollBillingUntilActive<
     await sleep(intervalMs);
   }
 }
+
+/** Query flag on the billing link in the payment-action-required email. */
+export const CONFIRM_PAYMENT_ACTION = 'confirm-payment';
+
+/**
+ * Send the user to a Stripe page that can complete a pending payment (3-D Secure).
+ * `requestLink` asks the API for the open invoice's hosted URL, or a portal session
+ * when Stripe has none. Returns true when the user was sent away.
+ */
+export async function startPaymentConfirmation({
+  requestLink,
+  navigate,
+}: {
+  requestLink: () => Promise<{ url?: string | null } | null | undefined>;
+  navigate: (url: string) => void;
+}): Promise<boolean> {
+  try {
+    const link = await requestLink();
+    if (!link?.url) return false;
+    navigate(link.url);
+    return true;
+  } catch {
+    return false;
+  }
+}

@@ -111,6 +111,35 @@ describe('EmailService', () => {
     });
   });
 
+  describe('sendPaymentActionRequired', () => {
+    it.each([
+      ['nl', 'Zon & Co: bevestig uw betaling'],
+      ['en', 'Zon & Co: confirm your payment'],
+      ['fr', 'Zon & Co\u00a0: confirmez votre paiement'],
+      ['de', 'Zon & Co: Best\u00e4tigen Sie Ihre Zahlung'],
+    ])('queues the email in %s with the final subject', async (language, subject) => {
+      mockQueue.add.mockClear();
+      mockPrisma.emailLog.create.mockResolvedValue({ id: 'log_1' });
+
+      await service.sendPaymentActionRequired('coop_1', 'an@zon.be', {
+        language,
+        coopName: 'Zon & Co',
+        actionUrl: 'https://pay.test/i/1',
+      });
+
+      expect(mockQueue.add).toHaveBeenCalledWith('send', {
+        emailLogId: 'log_1',
+        coopId: 'coop_1',
+        to: 'an@zon.be',
+        subject,
+        templateKey: 'payment-action-required',
+        templateData: { language, actionUrl: 'https://pay.test/i/1' },
+      });
+      expect(subject).not.toContain('[Olaf]');
+      expect(subject).not.toContain('{');
+    });
+  });
+
   describe('notifyCoopCreated', () => {
     const notice = {
       coopId: 'coop-1',
