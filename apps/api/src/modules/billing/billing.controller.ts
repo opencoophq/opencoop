@@ -25,11 +25,11 @@ export class BillingController {
 
   @Post('checkout')
   @ApiOperation({ summary: 'Create a Stripe checkout session' })
-  async createCheckoutSession(
-    @Param('coopId') coopId: string,
-    @Body() dto: CreateCheckoutDto,
-  ) {
-    return this.billingService.createCheckoutSession(coopId, dto.plan, dto.billingPeriod);
+  async createCheckoutSession(@Param('coopId') coopId: string, @Body() dto: CreateCheckoutDto) {
+    return this.billingService.createCheckoutSession(coopId, dto.plan, dto.billingPeriod, {
+      country: dto.country,
+      vatNumber: dto.vatNumber,
+    });
   }
 
   @Post('portal')

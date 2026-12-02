@@ -5,6 +5,8 @@ import {
   NotFoundException,
   BadRequestException,
   ServiceUnavailableException,
+  UnprocessableEntityException,
+  Logger,
 } from '@nestjs/common';
 import Stripe from 'stripe';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -12,6 +14,59 @@ import { computeIsReadOnly } from '../auth/compute-readonly';
 import { nextLapsedAt } from './signup-grace';
 import { STRIPE_CLIENT } from './stripe.provider';
 import { AppUrlService } from '../../common/urls/app-url.service';
+import {
+  SUPPLIER_VAT_COUNTRY,
+  decideVatTreatment,
+  isEuCountry,
+  normalizeCountryCode,
+  normalizeVatNumber,
+  type VatTreatment,
+} from '@opencoop/shared';
+import { ViesService } from './vies.service';
+import { REVERSE_CHARGE_CUSTOM_FIELD, REVERSE_CHARGE_FOOTER } from './reverse-charge';
+
+/** Billing country and VAT number the admin confirmed before checkout (#351). */
+export interface CheckoutBillingDetails {
+  country?: string;
+  vatNumber?: string;
+}
+
+function vatInvalid() {
+  return new BadRequestException({
+    code: 'VAT_NUMBER_INVALID',
+    message: 'The VAT number is not valid for the selected country.',
+  });
+}
+
+/**
+ * Stripe customer address from the coop's address JSON
+ * ({ street, number, postalCode, city }). The country is always the billing
+ * country: coopAddress.country is free text. Checkout asks for the rest.
+ */
+export function customerAddressFrom(
+  coopAddress: unknown,
+  country: string,
+): { country: string; line1?: string; postal_code?: string; city?: string } {
+  const a = (coopAddress && typeof coopAddress === 'object' ? coopAddress : {}) as Record<
+    string,
+    unknown
+  >;
+  const text = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : undefined);
+  const line1 = [text(a.street), text(a.number)].filter(Boolean).join(' ') || undefined;
+  return {
+    country,
+    ...(line1 ? { line1 } : {}),
+    ...(text(a.postalCode) ? { postal_code: text(a.postalCode) } : {}),
+    ...(text(a.city) ? { city: text(a.city) } : {}),
+  };
+}
+
+/** VAT number to prefill on the billing page: the coop's, normalised when it can be. */
+export function prefillVatNumber(vatNumber: string | null | undefined, country: string) {
+  const raw = vatNumber?.trim();
+  if (!raw) return null;
+  return normalizeVatNumber(country, raw) ?? raw;
+}
 
 /** Stripe price ID for a plan and period, read from the environment at call time. */
 function priceIdFor(key: string): string | undefined {
@@ -98,10 +153,13 @@ function getItemPeriod(sub: Stripe.Subscription): { start: Date | null; end: Dat
 
 @Injectable()
 export class BillingService {
+  private readonly logger = new Logger(BillingService.name);
+
   constructor(
     private prisma: PrismaService,
     @Inject(STRIPE_CLIENT) @Optional() private stripe: Stripe | null,
     private readonly urls: AppUrlService,
+    private readonly vies: ViesService,
   ) {}
 
   private requireStripe(): Stripe {
@@ -115,6 +173,7 @@ export class BillingService {
     coopId: string,
     plan: 'ESSENTIALS' | 'PROFESSIONAL',
     billingPeriod: 'MONTHLY' | 'YEARLY',
+    details: CheckoutBillingDetails = {},
   ): Promise<{ url: string }> {
     const coop = await this.prisma.coop.findUnique({
       where: { id: coopId },
@@ -148,16 +207,46 @@ export class BillingService {
       throw new BadRequestException('VAT tax rate not configured (STRIPE_TAX_RATE_ID)');
     }
 
-    // Get or create Stripe customer
+    // The tax rate is fixed when the session is created, so country and VAT
+    // number are decided here, before Checkout opens (#351).
+    const vat = await this.resolveVat(coop.id, details, coop.country);
+    let checkoutTaxRateId = taxRateId;
+    if (vat.treatment.kind === 'REVERSE_CHARGE') {
+      const reverseChargeRateId = process.env.STRIPE_REVERSE_CHARGE_TAX_RATE_ID?.trim();
+      if (!reverseChargeRateId) {
+        throw new BadRequestException(
+          'Reverse-charge tax rate not configured (STRIPE_REVERSE_CHARGE_TAX_RATE_ID)',
+        );
+      }
+      checkoutTaxRateId = reverseChargeRateId;
+    }
+    const reverseCharge = vat.treatment.kind === 'REVERSE_CHARGE';
+
+    // Prefill the customer so Checkout does not start blank, and set the
+    // reverse-charge note that Stripe prints on every invoice of this customer.
+    const customerFields = {
+      name: coop.name,
+      address: customerAddressFrom(coop.coopAddress, vat.country),
+      tax_exempt: (reverseCharge ? 'reverse' : 'none') as 'reverse' | 'none',
+      invoice_settings: reverseCharge
+        ? { custom_fields: [{ ...REVERSE_CHARGE_CUSTOM_FIELD }], footer: REVERSE_CHARGE_FOOTER }
+        : { custom_fields: '' as const, footer: '' },
+    };
+
     let stripeCustomerId: string;
     if (coop.subscription?.stripeCustomerId) {
       stripeCustomerId = coop.subscription.stripeCustomerId;
+      // VAT ID first: if Stripe rejects it, the customer is not left marked
+      // reverse charge without a VAT number.
+      await this.syncCustomerVatId(stripeCustomerId, vat.vatNumber);
+      await this.requireStripe().customers.update(stripeCustomerId, customerFields);
     } else {
       const customer = await this.requireStripe().customers.create({
+        ...customerFields,
         metadata: { coopId: coop.id },
-        name: coop.name,
       });
       stripeCustomerId = customer.id;
+      await this.syncCustomerVatId(stripeCustomerId, vat.vatNumber);
 
       await this.prisma.subscription.upsert({
         where: { coopId },
@@ -174,17 +263,27 @@ export class BillingService {
     }
 
     const frontendUrl = this.urls.forCoop({ id: coopId });
+    const metadata = {
+      coopId,
+      plan,
+      billingPeriod,
+      taxCountry: vat.country,
+      vatTreatment: vat.treatment.kind,
+    };
 
     const session = await this.requireStripe().checkout.sessions.create({
       customer: stripeCustomerId,
       mode: 'subscription',
-      line_items: [{ price: priceId, quantity: 1, tax_rates: [taxRateId] }],
+      line_items: [{ price: priceId, quantity: 1, tax_rates: [checkoutTaxRateId] }],
       success_url: `${frontendUrl}/dashboard/admin/billing?success=true`,
       cancel_url: `${frontendUrl}/dashboard/admin/billing?canceled=true`,
-      metadata: { coopId, plan, billingPeriod },
+      billing_address_collection: 'required',
+      tax_id_collection: { enabled: true },
+      customer_update: { name: 'auto', address: 'auto' },
+      metadata,
       subscription_data: {
-        metadata: { coopId, plan, billingPeriod },
-        default_tax_rates: [taxRateId],
+        metadata,
+        default_tax_rates: [checkoutTaxRateId],
       },
     });
 
@@ -193,6 +292,76 @@ export class BillingService {
     }
 
     return { url: session.url };
+  }
+
+  /**
+   * Country, normalised VAT number and VAT treatment for a checkout. Refuses a
+   * country outside the EU (no design for it yet) and a VAT number that is
+   * malformed or that VIES rejects. A Belgian number is not sent to VIES: it
+   * does not change the rate, and a coop without VAT registration still needs
+   * its enterprise number on the invoice.
+   */
+  private async resolveVat(
+    coopId: string,
+    details: CheckoutBillingDetails,
+    coopCountry: string | null | undefined,
+  ): Promise<{ country: string; vatNumber: string | null; treatment: VatTreatment }> {
+    const country =
+      normalizeCountryCode(details.country) ?? normalizeCountryCode(coopCountry) ?? 'BE';
+
+    if (!isEuCountry(country)) {
+      this.logger.warn(
+        `Checkout refused for coop ${coopId}: billing country ${country} is outside the EU`,
+      );
+      throw new UnprocessableEntityException({
+        code: 'BILLING_COUNTRY_NOT_SUPPORTED',
+        message: 'Subscriptions for customers outside the EU are not available yet.',
+      });
+    }
+
+    const raw = typeof details.vatNumber === 'string' ? details.vatNumber.trim() : '';
+    if (!raw) {
+      return { country, vatNumber: null, treatment: decideVatTreatment(country, false) };
+    }
+
+    const vatNumber = normalizeVatNumber(country, raw);
+    if (!vatNumber) throw vatInvalid();
+
+    if (country === SUPPLIER_VAT_COUNTRY) {
+      return { country, vatNumber, treatment: decideVatTreatment(country, false) };
+    }
+
+    const result = await this.vies.check(vatNumber);
+    if (result === 'INVALID') throw vatInvalid();
+    if (result === 'UNAVAILABLE') {
+      throw new ServiceUnavailableException({
+        code: 'VAT_CHECK_UNAVAILABLE',
+        message: 'The EU VAT number check (VIES) is not available. Try again later.',
+      });
+    }
+    return { country, vatNumber, treatment: decideVatTreatment(country, true) };
+  }
+
+  /**
+   * Makes `vatNumber` the customer's only EU VAT ID, so it prints on the
+   * invoice. Null removes the EU VAT IDs: a customer who cleared the number
+   * pays Belgian VAT and must not show an old number.
+   */
+  private async syncCustomerVatId(customerId: string, vatNumber: string | null) {
+    const stripe = this.requireStripe();
+    const existing = await stripe.customers.listTaxIds(customerId, { limit: 100 });
+    const euVatIds = existing.data.filter((t) => t.type === 'eu_vat');
+    for (const taxId of euVatIds) {
+      if (taxId.value !== vatNumber) await stripe.customers.deleteTaxId(customerId, taxId.id);
+    }
+    if (vatNumber && !euVatIds.some((t) => t.value === vatNumber)) {
+      try {
+        await stripe.customers.createTaxId(customerId, { type: 'eu_vat', value: vatNumber });
+      } catch (err) {
+        if (err instanceof Stripe.errors.StripeInvalidRequestError) throw vatInvalid();
+        throw err;
+      }
+    }
   }
 
   async createPortalSession(coopId: string): Promise<{ url: string }> {
@@ -220,9 +389,11 @@ export class BillingService {
     });
     if (!coop) throw new NotFoundException('Cooperative not found');
 
+    const country = normalizeCountryCode(coop.country) ?? SUPPLIER_VAT_COUNTRY;
     return {
       plan: coop.plan,
       billingMode: coop.billingMode,
+      billingDetails: { country, vatNumber: prefillVatNumber(coop.vatNumber, country) },
       trialEndsAt: coop.trialEndsAt?.toISOString() ?? undefined,
       isReadOnly: computeIsReadOnly(coop),
       subscription: coop.subscription
@@ -257,10 +428,22 @@ export class BillingService {
     const coopId = session.metadata?.coopId;
     if (!coopId) return;
 
-    const subscriptionId = typeof session.subscription === 'string'
-      ? session.subscription
-      : (session.subscription as Stripe.Subscription | null)?.id;
+    const subscriptionId =
+      typeof session.subscription === 'string'
+        ? session.subscription
+        : (session.subscription as Stripe.Subscription | null)?.id;
     if (!subscriptionId) return;
+
+    // VAT was decided from the country confirmed before checkout. Checkout
+    // lets the customer type another billing address; flag that for review.
+    const taxCountry = session.metadata?.taxCountry;
+    const billedCountry = session.customer_details?.address?.country;
+    if (taxCountry && billedCountry && taxCountry !== billedCountry) {
+      this.logger.warn(
+        `Coop ${coopId}: VAT decided for ${taxCountry} (${session.metadata?.vatTreatment}), ` +
+          `but the Checkout billing address is in ${billedCountry}. Check the invoice VAT.`,
+      );
+    }
 
     const stripeSub = await this.requireStripe().subscriptions.retrieve(subscriptionId);
     const period = getItemPeriod(stripeSub);
@@ -426,8 +609,11 @@ export class BillingService {
     if (data.trialEndsAt) {
       updateData.trialEndsAt = new Date(data.trialEndsAt);
     } else if (data.extendTrialDays) {
-      const base = coop.trialEndsAt && coop.trialEndsAt > new Date() ? coop.trialEndsAt : new Date();
-      updateData.trialEndsAt = new Date(base.getTime() + data.extendTrialDays * 24 * 60 * 60 * 1000);
+      const base =
+        coop.trialEndsAt && coop.trialEndsAt > new Date() ? coop.trialEndsAt : new Date();
+      updateData.trialEndsAt = new Date(
+        base.getTime() + data.extendTrialDays * 24 * 60 * 60 * 1000,
+      );
     }
 
     // An override must never lock a writable coop by accident, e.g. Bronsgroen

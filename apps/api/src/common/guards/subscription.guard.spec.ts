@@ -22,7 +22,7 @@ describe('SubscriptionGuard with the real read-only rule', () => {
   // Real BillingService: the guard result follows computeIsReadOnly on the stored row.
   const guard = new SubscriptionGuard(
     reflector,
-    new BillingService(prisma as never, null, new AppUrlService()),
+    new BillingService(prisma as never, null, new AppUrlService(), { check: jest.fn() } as never),
   );
 
   function coopRow(over: Record<string, unknown>) {

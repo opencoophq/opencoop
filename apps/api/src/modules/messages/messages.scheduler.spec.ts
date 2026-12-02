@@ -5,6 +5,7 @@ import { MessagesService } from './messages.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { EmailService } from '../email/email.service';
 import { BillingService } from '../billing/billing.service';
+import { ViesService } from '../billing/vies.service';
 import { AppUrlService } from '../../common/urls/app-url.service';
 import { CoopPermissionsService } from '../../common/utils/coop-permissions';
 
@@ -244,6 +245,7 @@ describe('MessagesScheduler', () => {
         providers: [
           MessagesScheduler,
           BillingService,
+          ViesService,
           AppUrlService,
           { provide: PrismaService, useValue: prisma },
           { provide: MessagesService, useValue: messages },
