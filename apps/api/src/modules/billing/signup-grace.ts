@@ -22,8 +22,9 @@ export function isLapsedSubscriptionStatus(status: string | null | undefined): b
 }
 
 /**
- * Public shareholder signup only. Admin read-only mode is `computeIsReadOnly`
- * and does not use the lapse grace window.
+ * Public shareholder signup only. Admin read-only mode is `computeIsReadOnly`;
+ * it gives the same 14-day window to PAST_DUE only (#354), not to the other
+ * lapsed statuses.
  *
  * Never closed for FREE, invoiced (billingMode INVOICE), or the demo coop.
  * A paid Stripe coop closes when:

@@ -73,8 +73,8 @@ describe('TrialReminderService (#353)', () => {
           active: true,
           slug: { not: DEMO_COOP_SLUG },
           trialEndsAt: {
-            gt: new Date(now.getTime() - DAY),
-            lte: new Date(now.getTime() + 7 * DAY),
+            gt: new Date(now.getTime() - 3 * DAY),
+            lte: new Date(now.getTime() + 7 * DAY + 2 * 60 * 60 * 1000),
           },
         },
       }),

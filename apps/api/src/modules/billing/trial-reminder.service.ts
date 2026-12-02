@@ -5,7 +5,12 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { AppUrlService } from '../../common/urls/app-url.service';
 import { EmailService } from '../email/email.service';
 import { DEMO_COOP_SLUG } from './plan-entitlements';
-import { dueTrialReminder, hasLiveStripeSubscription } from './billing-status';
+import {
+  dueTrialReminder,
+  hasLiveStripeSubscription,
+  TRIAL_ENDED_CATCH_UP_MS,
+  TRIAL_REMINDER_SLACK_MS,
+} from './billing-status';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -39,8 +44,8 @@ export class TrialReminderService {
         active: true,
         slug: { not: DEMO_COOP_SLUG },
         trialEndsAt: {
-          gt: new Date(now.getTime() - DAY_MS),
-          lte: new Date(now.getTime() + 7 * DAY_MS),
+          gt: new Date(now.getTime() - TRIAL_ENDED_CATCH_UP_MS),
+          lte: new Date(now.getTime() + 7 * DAY_MS + TRIAL_REMINDER_SLACK_MS),
         },
       },
       select: {

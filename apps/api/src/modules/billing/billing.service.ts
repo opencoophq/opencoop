@@ -453,11 +453,23 @@ export class BillingService {
       throw new BadRequestException(`Price not configured for ${targetKey}`);
     }
 
-    await stripe.subscriptions.update(subscriptionId, {
-      items: [{ id: item.id, price: targetPriceId }],
-      proration_behavior: 'always_invoice',
-      metadata: { ...(stripeSub.metadata ?? {}), plan: 'PROFESSIONAL' },
-    });
+    try {
+      await stripe.subscriptions.update(subscriptionId, {
+        items: [{ id: item.id, price: targetPriceId }],
+        proration_behavior: 'always_invoice',
+        // Without this Stripe swaps the price even when the prorated invoice
+        // fails, and the webhook would grant Professional unpaid.
+        payment_behavior: 'error_if_incomplete',
+        metadata: { ...(stripeSub.metadata ?? {}), plan: 'PROFESSIONAL' },
+      });
+    } catch (error) {
+      if ((error as { type?: string } | null)?.type === 'StripeCardError') {
+        throw new BadRequestException(
+          'The payment for the upgrade failed. Update your payment method in the billing portal and try again.',
+        );
+      }
+      throw error;
+    }
 
     return { status: 'requested' };
   }
@@ -712,7 +724,7 @@ export class BillingService {
       );
     }
 
-    return this.prisma.coop.update({
+    const updated = await this.prisma.coop.update({
       where: { id: coopId },
       data: updateData,
       select: {
@@ -722,5 +734,13 @@ export class BillingService {
         trialEndsAt: true,
       },
     });
+
+    // A new trial end gets its own T-7, T-1 and T+0 reminders (#353).
+    const newTrialEnd = updateData.trialEndsAt as Date | undefined;
+    if (newTrialEnd && newTrialEnd.getTime() !== coop.trialEndsAt?.getTime()) {
+      await this.prisma.trialReminder.deleteMany({ where: { coopId } });
+    }
+
+    return updated;
   }
 }

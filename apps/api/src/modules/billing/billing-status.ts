@@ -15,7 +15,7 @@ export function hasLiveStripeSubscription(
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** Stripe needs `trial_end` at least 48 hours in the future; keep a clear margin. */
+/** Stripe needs `trial_end` at least 48 hours in the future; at 48 hours or less the coop pays at checkout. */
 export const MIN_CHECKOUT_TRIAL_MS = 48 * 60 * 60 * 1000;
 
 /**
@@ -32,17 +32,26 @@ export function checkoutTrialEnd(trialEndsAt: Date | null, now: Date): number | 
 
 export type TrialReminderKindValue = 'DAYS_7' | 'DAYS_1' | 'ENDED';
 
+/** Extra width on the reminder windows, so the 25-hour gap between runs on the autumn DST day misses no coop. */
+export const TRIAL_REMINDER_SLACK_MS = 2 * 60 * 60 * 1000;
+
+/** How long after the trial end the ENDED reminder can still go out, so a missed daily run does not drop it. */
+export const TRIAL_ENDED_CATCH_UP_MS = 3 * DAY_MS;
+
 /**
  * Which trial reminder is due for `(trialEndsAt, now)`, for a once-daily cron.
- * Each window is 24 hours wide, so a daily run hits each one exactly once:
- * - DAYS_7: 6 days < remaining <= 7 days
- * - DAYS_1: 0 < remaining <= 1 day
- * - ENDED: -1 day < remaining <= 0
+ * The windows are 26 hours wide (24 hours plus `TRIAL_REMINDER_SLACK_MS`), so
+ * every coop falls into each window on at least one run, also when a run is
+ * 25 hours after the previous one. A window hit twice is sent once: the
+ * `TrialReminder` row refuses the second claim.
+ * - DAYS_7: 6 days < remaining <= 7 days + 2 hours
+ * - DAYS_1: 0 < remaining <= 1 day + 2 hours
+ * - ENDED: -3 days < remaining <= 0
  */
 export function dueTrialReminder(trialEndsAt: Date, now: Date): TrialReminderKindValue | null {
   const remaining = trialEndsAt.getTime() - now.getTime();
-  if (remaining > 6 * DAY_MS && remaining <= 7 * DAY_MS) return 'DAYS_7';
-  if (remaining > 0 && remaining <= DAY_MS) return 'DAYS_1';
-  if (remaining > -DAY_MS && remaining <= 0) return 'ENDED';
+  if (remaining > 6 * DAY_MS && remaining <= 7 * DAY_MS + TRIAL_REMINDER_SLACK_MS) return 'DAYS_7';
+  if (remaining > 0 && remaining <= DAY_MS + TRIAL_REMINDER_SLACK_MS) return 'DAYS_1';
+  if (remaining > -TRIAL_ENDED_CATCH_UP_MS && remaining <= 0) return 'ENDED';
   return null;
 }

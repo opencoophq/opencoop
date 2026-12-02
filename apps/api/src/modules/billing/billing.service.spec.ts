@@ -489,10 +489,30 @@ describe('BillingService.upgradeToProfessional (#356)', () => {
     expect(stripe.subscriptions.update).toHaveBeenCalledWith('sub_1', {
       items: [{ id: 'si_1', price: to }],
       proration_behavior: 'always_invoice',
+      payment_behavior: 'error_if_incomplete',
       metadata: { coopId: 'coop_1', plan: 'PROFESSIONAL', billingPeriod: 'MONTHLY' },
     });
     // The webhook (handleSubscriptionUpdated) moves coop.plan, not this call.
     expect(prisma.coop.update).not.toHaveBeenCalled();
+  });
+
+  it('returns 400 and grants nothing when Stripe declines the prorated invoice', async () => {
+    stripe.subscriptions.retrieve.mockResolvedValue(stripeSub('price_ess_monthly'));
+    stripe.subscriptions.update.mockRejectedValue(
+      Object.assign(new Error('Your card was declined.'), { type: 'StripeCardError' }),
+    );
+    await expect(service.upgradeToProfessional('coop_1')).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
+    expect(prisma.coop.update).not.toHaveBeenCalled();
+  });
+
+  it('rethrows other Stripe errors', async () => {
+    stripe.subscriptions.retrieve.mockResolvedValue(stripeSub('price_ess_monthly'));
+    stripe.subscriptions.update.mockRejectedValue(
+      Object.assign(new Error('boom'), { type: 'StripeAPIError' }),
+    );
+    await expect(service.upgradeToProfessional('coop_1')).rejects.toThrow('boom');
   });
 
   it('returns 404 for an unknown coop', async () => {
@@ -744,6 +764,7 @@ describe('BillingService system-admin billing override', () => {
       findUnique: jest.fn(),
       update: jest.fn(),
     },
+    trialReminder: { deleteMany: jest.fn() },
   };
   const service = new BillingService(prisma as any, null, new AppUrlService(), {
     check: jest.fn(),
@@ -821,6 +842,16 @@ describe('BillingService system-admin billing override', () => {
       'read-only',
     );
     expect(prisma.coop.update).not.toHaveBeenCalled();
+  });
+
+  it('clears the trial reminder markers when the trial end changes (#353)', async () => {
+    await service.adminUpdateBilling('coop-bg', { plan: 'ESSENTIALS', extendTrialDays: 30 });
+    expect(prisma.trialReminder.deleteMany).toHaveBeenCalledWith({ where: { coopId: 'coop-bg' } });
+  });
+
+  it('keeps the trial reminder markers when the trial end does not change', async () => {
+    await service.adminUpdateBilling('coop-bg', { billingMode: 'INVOICE' });
+    expect(prisma.trialReminder.deleteMany).not.toHaveBeenCalled();
   });
 
   it('moves a FREE coop to a paid plan with a running trial, without billingMode', async () => {
