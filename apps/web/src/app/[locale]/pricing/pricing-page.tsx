@@ -84,14 +84,18 @@ export function PricingPage({ isWaitlistMode }: { isWaitlistMode: boolean }) {
   /** Link to the trial signup, or the waitlist dialog while LAUNCH_MODE=waitlist. */
   function renderTrialCta(
     label: string,
-    { variant, className }: { variant?: 'outline'; className: string },
+    {
+      variant,
+      className,
+      waitlistPlan = 'essentials',
+    }: { variant?: 'outline'; className: string; waitlistPlan?: 'essentials' | 'professional' },
   ) {
     const button = (
       <Button
         size="lg"
         variant={variant}
         className={className}
-        onClick={isWaitlistMode ? () => openWaitlistDialog('essentials') : undefined}
+        onClick={isWaitlistMode ? () => openWaitlistDialog(waitlistPlan) : undefined}
       >
         {label}
         <ArrowRight className="w-4 h-4 ml-1" />
@@ -283,7 +287,11 @@ export function PricingPage({ isWaitlistMode }: { isWaitlistMode: boolean }) {
                 </p>
               </div>
 
-              {renderTrialCta(t('professional.cta'), { className: 'w-full text-base h-12 mb-8' })}
+              {renderTrialCta(t('professional.cta'), {
+                className: 'w-full text-base h-12 mb-8',
+                // The waitlist records interest in Professional, as before EE-75.
+                waitlistPlan: 'professional',
+              })}
 
               <ul className="space-y-3 flex-1">
                 {PROFESSIONAL_FEATURES.map((key) => (
