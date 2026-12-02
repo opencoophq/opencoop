@@ -842,6 +842,16 @@ describe('CustomDomainService', () => {
   });
 
   describe('remove', () => {
+    it('returns the committed result when the host cache invalidation throws', async () => {
+      const { service, rows, hostResolver } = setup([claimed()]);
+      hostResolver.invalidateCoop.mockRejectedValue(new Error('redis down'));
+
+      const view = await service.remove('coop-1', actor);
+
+      expect(view.host).toBeNull();
+      expect(rows.get('coop-1')!.customDomain).toBeNull();
+    });
+
     it('clears the row on the fresh revision when a recheck bumped it after the Cloudflare delete', async () => {
       const { service, rows, hooks, cf, audit } = setup([claimed()]);
       hooks.beforeUpdate = (id) => {
@@ -965,6 +975,67 @@ describe('CustomDomainService', () => {
       expect(prisma.coop.findMany).toHaveBeenCalledWith(
         expect.objectContaining({ where: { customDomain: { not: null } }, take: 50 }),
       );
+    });
+
+    it('stamps the check when the Cloudflare create fails, so the row leaves the head of the batch', async () => {
+      const { service, rows, cf, clock } = setup([
+        claimed({ customDomainCfId: null, customDomainCheckedAt: null }),
+      ]);
+      cf.createCustomHostname.mockRejectedValue(new CloudflareSaasServerError('down', 502));
+      clock.at = new Date(T0.getTime() + DAY);
+
+      await service.recheckPending();
+
+      expect(rows.get('coop-1')!.customDomainCheckedAt).toEqual(clock.at);
+      expect(rows.get('coop-1')!.customDomain).toBe(HOST);
+    });
+
+    it('stamps the check when a Cloudflare 409 has no exact match', async () => {
+      const { service, rows, cf, clock } = setup([
+        claimed({ customDomainCfId: null, customDomainCheckedAt: null }),
+      ]);
+      cf.createCustomHostname.mockRejectedValue(new CloudflareSaasConflictError('exists'));
+      cf.listCustomHostnames.mockResolvedValue({
+        items: [],
+        page: 1,
+        perPage: 50,
+        totalCount: 0,
+        totalPages: 0,
+      });
+      clock.at = new Date(T0.getTime() + DAY);
+
+      await service.recheckPending();
+
+      expect(rows.get('coop-1')!.customDomainCheckedAt).toEqual(clock.at);
+      expect(rows.get('coop-1')!.customDomainCfId).toBeNull();
+    });
+
+    it('releases an expired claim even while the Cloudflare create keeps failing', async () => {
+      const { service, rows, cf, clock } = setup([claimed({ customDomainCfId: null })]);
+      cf.createCustomHostname.mockRejectedValue(new CloudflareSaasServerError('down', 502));
+      clock.at = new Date(T0.getTime() + 8 * DAY);
+
+      await service.recheckPending();
+
+      expect(cf.createCustomHostname).not.toHaveBeenCalled();
+      expect(rows.get('coop-1')!.customDomain).toBeNull();
+      expect(rows.get('coop-1')!.customDomainStatus).toBe('NONE');
+    });
+
+    it('forgets the deleted Cloudflare id when a release loses the compare-and-swap', async () => {
+      const { service, rows, hooks, cf, clock } = setup([claimed()]);
+      clock.at = new Date(T0.getTime() + 8 * DAY);
+      // Another writer bumps the revision between the Cloudflare delete and the clear.
+      hooks.beforeUpdate = (id) => {
+        rows.get(id)!.customDomainRevision += 1;
+        hooks.beforeUpdate = undefined;
+      };
+
+      await service.recheckAll();
+
+      expect(cf.deleteCustomHostname).toHaveBeenCalledWith('cf-1');
+      expect(rows.get('coop-1')!.customDomain).toBe(HOST);
+      expect(rows.get('coop-1')!.customDomainCfId).toBeNull();
     });
 
     it('releases an expired claim from the scheduler, without an actor', async () => {

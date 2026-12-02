@@ -1092,6 +1092,7 @@
         "releaseAt": "Claim eindigt",
         "releaseNote": "De claim vervalt op {date} als het domein dan niet actief is.",
         "dnsIntro": "Voeg deze DNS-records toe bij je domeinprovider en kies daarna Nu controleren.",
+        "keepRecords": "Laat beide DNS-records staan. Als je het CNAME- of TXT-record verwijdert, werkt het domein niet meer.",
         "checkNow": "Nu controleren",
         "remove": "Verwijderen",
         "removeConfirm": "Dit eigen domein verwijderen?",

@@ -1090,6 +1090,7 @@
         "releaseAt": "Reservierung endet",
         "releaseNote": "Die Reservierung endet am {date}, wenn die Domain bis dahin nicht aktiv ist.",
         "dnsIntro": "Fügen Sie diese DNS-Einträge bei Ihrem Domain-Anbieter hinzu und wählen Sie dann Jetzt prüfen.",
+        "keepRecords": "Lassen Sie beide DNS-Einträge bestehen. Wenn Sie den CNAME- oder TXT-Eintrag entfernen, funktioniert die Domain nicht mehr.",
         "checkNow": "Jetzt prüfen",
         "remove": "Entfernen",
         "removeConfirm": "Diese eigene Domain entfernen?",

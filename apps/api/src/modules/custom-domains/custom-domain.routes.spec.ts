@@ -239,11 +239,13 @@ describe('CustomDomainController routes', () => {
       }
     });
 
-    it('throttles register to 5 and check to 10 per minute', () => {
+    it('throttles register and remove to 5 and check to 10 per minute', () => {
       expect(reflect('THROTTLER:LIMITdefault', proto.register)).toBe(5);
       expect(reflect('THROTTLER:TTLdefault', proto.register)).toBe(60000);
       expect(reflect('THROTTLER:LIMITdefault', proto.check)).toBe(10);
       expect(reflect('THROTTLER:TTLdefault', proto.check)).toBe(60000);
+      expect(reflect('THROTTLER:LIMITdefault', proto.remove)).toBe(5);
+      expect(reflect('THROTTLER:TTLdefault', proto.remove)).toBe(60000);
       expect(reflect('THROTTLER:LIMITdefault', proto.get)).toBeUndefined();
     });
   });

@@ -17,7 +17,7 @@ import { LAPSED_SIGNUP_GRACE_MS, PublicSignupClosedException } from '../billing/
 import * as Sentry from '@sentry/nestjs';
 import { Test } from '@nestjs/testing';
 import { getQueueToken } from '@nestjs/bull';
-import { CoopsService } from './coops.service';
+import { COOP_SETTINGS_SELECT, CoopsService } from './coops.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ShareholdersService } from '../shareholders/shareholders.service';
 import { RegistrationsService } from '../registrations/registrations.service';
@@ -210,6 +210,18 @@ describe('CoopsService.publicRegister — orphan-shareholder preflight', () => {
   });
 });
 
+/** A findUnique mock that, like Prisma, returns only the selected columns. */
+function rowHonouringSelect(row: Record<string, unknown>) {
+  return async (args: { select?: Record<string, unknown> } = {}) => {
+    if (!args.select) return { ...row };
+    return Object.fromEntries(
+      Object.keys(args.select)
+        .filter((k) => k in row)
+        .map((k) => [k, row[k]]),
+    );
+  };
+}
+
 describe('CoopsService — Brevo audience-sync config', () => {
   let service: CoopsService;
   let audienceQueue: { add: jest.Mock; getJob: jest.Mock };
@@ -346,59 +358,37 @@ describe('CoopsService — Brevo audience-sync config', () => {
     expect(data).toEqual({ name: 'Test' });
   });
 
-  it('update() never returns credentials or internal custom/sender domain state', async () => {
-    prisma.coop.findUnique.mockResolvedValue({ id: 'c1' });
-    prisma.coop.update.mockResolvedValue({
-      id: 'c1',
-      name: 'Test Coop',
-      customDomain: 'leden.bronsgroen.be',
-      customDomainStatus: 'PENDING_DNS',
-      ...PRIVATE_COOP_FIELDS,
-    });
+  it('update() returns the settings allowlist, never credentials or internal domain state', async () => {
+    prisma.coop.findUnique.mockImplementation(
+      rowHonouringSelect({
+        id: 'c1',
+        name: 'Test Coop',
+        customDomain: 'leden.bronsgroen.be',
+        customDomainStatus: 'PENDING_DNS',
+        ...PRIVATE_COOP_FIELDS,
+      }),
+    );
+    prisma.coop.update.mockResolvedValue({ id: 'c1' });
 
     const r = await service.update('c1', { name: 'Test Coop' } as any);
 
     for (const key of Object.keys(PRIVATE_COOP_FIELDS)) expect(r).not.toHaveProperty(key);
-    expect(r).toMatchObject({ id: 'c1', name: 'Test Coop', customDomain: 'leden.bronsgroen.be' });
-  });
-
-  it('update() never returns brevoApiKey even if Prisma returns it', async () => {
-    prisma.coop.findUnique.mockResolvedValue({ id: 'c1' });
-    prisma.coop.update.mockResolvedValue({
-      id: 'c1',
-      brevoApiKey: 'encrypted:some-ciphertext',
-      name: 'Test Coop',
-    });
-
-    const r = await service.update('c1', { name: 'Test Coop' } as any);
-
-    expect(r).not.toHaveProperty('brevoApiKey');
-    expect(r).toMatchObject({ name: 'Test Coop' });
-  });
-
-  it('update() never returns the external API key hash', async () => {
-    prisma.coop.findUnique.mockResolvedValue({ id: 'c1' });
-    prisma.coop.update.mockResolvedValue({
-      id: 'c1',
-      apiKeyHash: '$2b$10$hash',
-      apiKeyPrefix: 'oc_abcd',
-      name: 'Test Coop',
-    });
-
-    const r = await service.update('c1', { name: 'Test Coop' } as any);
-
-    expect(r).not.toHaveProperty('apiKeyHash');
-    expect(r).toMatchObject({ name: 'Test Coop' });
+    expect(r).toMatchObject({ id: 'c1', name: 'Test Coop' });
+    for (const key of Object.keys(PRIVATE_COOP_FIELDS)) {
+      expect(COOP_SETTINGS_SELECT).not.toHaveProperty(key);
+    }
   });
 
   it('encrypts smtp and Graph secrets and does not return them', async () => {
-    prisma.coop.findUnique.mockResolvedValue({ id: 'c1', smtpPass: null, graphClientSecret: null });
-    prisma.coop.update.mockResolvedValue({
-      id: 'c1',
-      smtpPass: 'enc1:encrypted:smtp-secret',
-      graphClientSecret: 'enc1:encrypted:graph-secret',
-      name: 'Test Coop',
-    });
+    prisma.coop.findUnique.mockImplementation(
+      rowHonouringSelect({
+        id: 'c1',
+        smtpPass: 'enc1:encrypted:smtp-secret',
+        graphClientSecret: 'enc1:encrypted:graph-secret',
+        name: 'Test Coop',
+      }),
+    );
+    prisma.coop.update.mockResolvedValue({ id: 'c1' });
 
     const r = await service.update('c1', {
       smtpPass: 'smtp-secret',
@@ -514,8 +504,12 @@ describe('CoopsService.create', () => {
       coopAddress: { country: 'BE' },
       createdAt,
     };
+    let created: Record<string, unknown> = coop;
+    const createdRow = () => created;
     const tx = {
-      coop: { create: jest.fn().mockResolvedValue(coop) },
+      coop: {
+        create: jest.fn(async (_args?: { data: Record<string, any> }) => created),
+      },
       channel: { create: jest.fn().mockResolvedValue({ id: 'ch-1' }) },
       coopSlug: {
         findUnique: jest.fn().mockResolvedValue(null),
@@ -524,7 +518,11 @@ describe('CoopsService.create', () => {
     };
     const prisma = {
       coop: {
-        findUnique: jest.fn().mockResolvedValue(null),
+        // The slug check finds nothing; the settings read after create finds the new row.
+        findUnique: jest.fn(
+          async (args: { where: { id?: string }; select?: Record<string, unknown> }) =>
+            args.where.id ? rowHonouringSelect(createdRow())(args) : null,
+        ),
         findMany: jest.fn().mockResolvedValue([{ ogmPrefix: '007' }]),
       },
       $transaction: jest.fn(async (fn: (client: typeof tx) => Promise<unknown>) => fn(tx)),
@@ -540,7 +538,10 @@ describe('CoopsService.create', () => {
       { add: jest.fn() } as never,
       {} as never,
     );
-    return { service, prisma, auditService, emailService, tx };
+    const setCreatedRow = (row: Record<string, unknown>) => {
+      created = row;
+    };
+    return { service, prisma, auditService, emailService, tx, setCreatedRow };
   }
 
   it('audits the superadmin as actor and sends the internal notice', async () => {
@@ -553,7 +554,7 @@ describe('CoopsService.create', () => {
 
     expect(created.id).toBe('coop-9');
     // A new coop has no history: its register starts now, without a backfill.
-    expect(tx.coop.create.mock.calls[0][0].data.registerInitialisedAt).toBeInstanceOf(Date);
+    expect(tx.coop.create.mock.calls[0][0]!.data.registerInitialisedAt).toBeInstanceOf(Date);
     expect(tx.channel.create).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({ coopId: 'coop-9', isDefault: true }),
@@ -589,9 +590,9 @@ describe('CoopsService.create', () => {
   });
 
   it('never returns credentials or internal custom/sender domain state', async () => {
-    const { service, tx } = build();
-    const base = await tx.coop.create();
-    tx.coop.create.mockResolvedValue({ ...base, ...PRIVATE_COOP_FIELDS });
+    const { service, tx, setCreatedRow } = build();
+    const base = (await tx.coop.create()) as Record<string, unknown>;
+    setCreatedRow({ ...base, ...PRIVATE_COOP_FIELDS });
 
     const created = await service.create({ name: 'Nieuwe Coop', slug: 'nieuwe-coop' }, {});
 
