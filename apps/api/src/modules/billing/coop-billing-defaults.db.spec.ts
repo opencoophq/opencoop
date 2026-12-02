@@ -30,11 +30,35 @@ describeDb('coop billing defaults for existing rows (database)', () => {
   const run = randomUUID().slice(0, 8);
 
   const cases = [
-    { label: 'FREE', slug: `dbtest-ee75-free-${run}`, plan: 'FREE', trialEndsAt: null, readOnly: false },
+    {
+      label: 'FREE',
+      slug: `dbtest-ee75-free-${run}`,
+      plan: 'FREE',
+      trialEndsAt: null,
+      readOnly: false,
+    },
     { label: 'demo', slug: 'demo', plan: 'FREE', trialEndsAt: null, readOnly: false },
-    { label: 'PROFESSIONAL, no trial', slug: `dbtest-ee75-pro-${run}`, plan: 'PROFESSIONAL', trialEndsAt: null, readOnly: true },
-    { label: 'ESSENTIALS, trial running', slug: `dbtest-ee75-ess-future-${run}`, plan: 'ESSENTIALS', trialEndsAt: future, readOnly: false },
-    { label: 'ESSENTIALS, trial over', slug: `dbtest-ee75-ess-past-${run}`, plan: 'ESSENTIALS', trialEndsAt: past, readOnly: true },
+    {
+      label: 'PROFESSIONAL, no trial',
+      slug: `dbtest-ee75-pro-${run}`,
+      plan: 'PROFESSIONAL',
+      trialEndsAt: null,
+      readOnly: true,
+    },
+    {
+      label: 'ESSENTIALS, trial running',
+      slug: `dbtest-ee75-ess-future-${run}`,
+      plan: 'ESSENTIALS',
+      trialEndsAt: future,
+      readOnly: false,
+    },
+    {
+      label: 'ESSENTIALS, trial over',
+      slug: `dbtest-ee75-ess-past-${run}`,
+      plan: 'ESSENTIALS',
+      trialEndsAt: past,
+      readOnly: true,
+    },
   ] as const;
   let demoPreexisting = false;
 

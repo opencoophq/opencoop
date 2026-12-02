@@ -49,11 +49,14 @@ describe('SubscriptionGuard with the real read-only rule', () => {
       await expect(guard.canActivate(ctx('GET'))).resolves.toBe(true);
     });
 
-    it.each(['POST', 'PUT', 'PATCH', 'DELETE'])('refuses %s with 403 SUBSCRIPTION_REQUIRED', async (method) => {
-      const err = await guard.canActivate(ctx(method)).catch((e) => e);
-      expect(err.getStatus()).toBe(403);
-      expect(err.getResponse()).toMatchObject({ code: 'SUBSCRIPTION_REQUIRED' });
-    });
+    it.each(['POST', 'PUT', 'PATCH', 'DELETE'])(
+      'refuses %s with 403 SUBSCRIPTION_REQUIRED',
+      async (method) => {
+        const err = await guard.canActivate(ctx(method)).catch((e) => e);
+        expect(err.getStatus()).toBe(403);
+        expect(err.getResponse()).toMatchObject({ code: 'SUBSCRIPTION_REQUIRED' });
+      },
+    );
 
     it('lets a system admin write', async () => {
       await expect(guard.canActivate(ctx('POST', 'coop-1', 'SYSTEM_ADMIN'))).resolves.toBe(true);
