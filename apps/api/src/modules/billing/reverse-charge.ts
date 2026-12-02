@@ -10,7 +10,8 @@
  */
 export const REVERSE_CHARGE_CUSTOM_FIELD = {
   name: 'VAT / BTW',
-  value: 'Reverse charge / BTW verlegd / Autoliquidation / Steuerschuldnerschaft des Leistungsempfängers',
+  value:
+    'Reverse charge / BTW verlegd / Autoliquidation / Steuerschuldnerschaft des Leistungsempfängers',
 } as const;
 
 export const REVERSE_CHARGE_FOOTER = [

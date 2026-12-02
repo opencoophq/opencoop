@@ -146,7 +146,12 @@ describe('BillingService checkout VAT treatment (#351)', () => {
       expect(REVERSE_CHARGE_CUSTOM_FIELD.value).toContain('BTW verlegd');
       expect(REVERSE_CHARGE_CUSTOM_FIELD.value.length).toBeLessThanOrEqual(140);
       expect(REVERSE_CHARGE_CUSTOM_FIELD.name.length).toBeLessThanOrEqual(40);
-      for (const phrase of ['Reverse charge', 'BTW verlegd', 'Autoliquidation', 'Steuerschuldnerschaft']) {
+      for (const phrase of [
+        'Reverse charge',
+        'BTW verlegd',
+        'Autoliquidation',
+        'Steuerschuldnerschaft',
+      ]) {
         expect(REVERSE_CHARGE_FOOTER).toContain(phrase);
       }
     });
@@ -211,18 +216,23 @@ describe('BillingService checkout VAT treatment (#351)', () => {
   });
 
   describe('customer outside the EU', () => {
-    it.each(['US', 'CH', 'GB'])('refuses %s with 422 BILLING_COUNTRY_NOT_SUPPORTED', async (country) => {
-      const warn = jest.spyOn((service as any).logger, 'warn').mockImplementation(() => undefined);
+    it.each(['US', 'CH', 'GB'])(
+      'refuses %s with 422 BILLING_COUNTRY_NOT_SUPPORTED',
+      async (country) => {
+        const warn = jest
+          .spyOn((service as any).logger, 'warn')
+          .mockImplementation(() => undefined);
 
-      const err = await checkout({ country, vatNumber: 'X' }).catch((e) => e);
-      expect(err).toBeInstanceOf(UnprocessableEntityException);
-      expect(err.getResponse()).toEqual(
-        expect.objectContaining({ code: 'BILLING_COUNTRY_NOT_SUPPORTED' }),
-      );
-      expect(warn).toHaveBeenCalledWith(expect.stringContaining(country));
-      expect(vies.check).not.toHaveBeenCalled();
-      expectNoStripeWrites();
-    });
+        const err = await checkout({ country, vatNumber: 'X' }).catch((e) => e);
+        expect(err).toBeInstanceOf(UnprocessableEntityException);
+        expect(err.getResponse()).toEqual(
+          expect.objectContaining({ code: 'BILLING_COUNTRY_NOT_SUPPORTED' }),
+        );
+        expect(warn).toHaveBeenCalledWith(expect.stringContaining(country));
+        expect(vies.check).not.toHaveBeenCalled();
+        expectNoStripeWrites();
+      },
+    );
 
     it('refuses a non-EU coop country when the admin sends no country', async () => {
       prisma.coop.findUnique.mockResolvedValue(coop({ country: 'CH' }));
@@ -319,7 +329,9 @@ describe('BillingService checkout VAT treatment (#351)', () => {
 
     it('maps a Stripe tax ID rejection to VAT_NUMBER_INVALID', async () => {
       stripe.customers.createTaxId.mockRejectedValue(
-        new Stripe.errors.StripeInvalidRequestError({ message: 'Invalid value for eu_vat.' } as any),
+        new Stripe.errors.StripeInvalidRequestError({
+          message: 'Invalid value for eu_vat.',
+        } as any),
       );
 
       const err = await checkout({ country: 'BE', vatNumber: 'BE0123456789' }).catch((e) => e);
@@ -355,12 +367,9 @@ describe('BillingService checkout webhook billing-country check (#351)', () => {
       retrieve: jest.fn().mockResolvedValue({ items: { data: [{ price: { id: 'price_1' } }] } }),
     },
   };
-  const service = new BillingService(
-    prisma as any,
-    stripe as any,
-    new AppUrlService(),
-    { check: jest.fn() } as any,
-  );
+  const service = new BillingService(prisma as any, stripe as any, new AppUrlService(), {
+    check: jest.fn(),
+  } as any);
 
   beforeEach(() => {
     jest.clearAllMocks();
@@ -395,7 +404,16 @@ describe('BillingService checkout webhook billing-country check (#351)', () => {
 describe('billing prefill helpers (#351)', () => {
   it('builds a Stripe address from the coop address JSON in the billing country', () => {
     expect(
-      customerAddressFrom({ street: ' Markt ', number: '3', postalCode: '2000', city: 'Antwerpen', country: 'Belgium' }, 'BE'),
+      customerAddressFrom(
+        {
+          street: ' Markt ',
+          number: '3',
+          postalCode: '2000',
+          city: 'Antwerpen',
+          country: 'Belgium',
+        },
+        'BE',
+      ),
     ).toEqual({ country: 'BE', line1: 'Markt 3', postal_code: '2000', city: 'Antwerpen' });
     expect(customerAddressFrom(null, 'NL')).toEqual({ country: 'NL' });
     expect(customerAddressFrom('not an object', 'NL')).toEqual({ country: 'NL' });

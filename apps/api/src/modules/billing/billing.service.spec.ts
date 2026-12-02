@@ -36,12 +36,9 @@ describe('BillingService Stripe subscription state', () => {
   const stripe = {
     subscriptions: { retrieve: jest.fn() },
   };
-  const service = new BillingService(
-    prisma as any,
-    stripe as any,
-    new AppUrlService(),
-    { check: jest.fn() } as any,
-  );
+  const service = new BillingService(prisma as any, stripe as any, new AppUrlService(), {
+    check: jest.fn(),
+  } as any);
   const PRICE_ENV = [
     'STRIPE_ESSENTIALS_MONTHLY_PRICE_ID',
     'STRIPE_ESSENTIALS_YEARLY_PRICE_ID',
@@ -299,12 +296,9 @@ describe('BillingService.createCheckoutSession VAT', () => {
     },
     checkout: { sessions: { create: jest.fn() } },
   };
-  const service = new BillingService(
-    prisma as any,
-    stripe as any,
-    new AppUrlService(),
-    { check: jest.fn() } as any,
-  );
+  const service = new BillingService(prisma as any, stripe as any, new AppUrlService(), {
+    check: jest.fn(),
+  } as any);
 
   beforeAll(() => {
     for (const key of ENV_KEYS) savedEnv[key] = process.env[key];
@@ -423,12 +417,9 @@ describe('BillingService Stripe return URLs', () => {
     checkout: { sessions: { create: jest.fn() } },
     billingPortal: { sessions: { create: jest.fn() } },
   };
-  const service = new BillingService(
-    prisma as any,
-    stripe as any,
-    new AppUrlService(),
-    { check: jest.fn() } as any,
-  );
+  const service = new BillingService(prisma as any, stripe as any, new AppUrlService(), {
+    check: jest.fn(),
+  } as any);
 
   beforeEach(() => {
     jest.clearAllMocks();
@@ -486,7 +477,9 @@ describe('BillingService system-admin billing override', () => {
       update: jest.fn(),
     },
   };
-  const service = new BillingService(prisma as any, null, new AppUrlService(), { check: jest.fn() } as any);
+  const service = new BillingService(prisma as any, null, new AppUrlService(), {
+    check: jest.fn(),
+  } as any);
 
   beforeEach(() => {
     jest.clearAllMocks();

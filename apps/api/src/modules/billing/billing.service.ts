@@ -426,9 +426,10 @@ export class BillingService {
     const coopId = session.metadata?.coopId;
     if (!coopId) return;
 
-    const subscriptionId = typeof session.subscription === 'string'
-      ? session.subscription
-      : (session.subscription as Stripe.Subscription | null)?.id;
+    const subscriptionId =
+      typeof session.subscription === 'string'
+        ? session.subscription
+        : (session.subscription as Stripe.Subscription | null)?.id;
     if (!subscriptionId) return;
 
     // VAT was decided from the country confirmed before checkout. Checkout
@@ -606,8 +607,11 @@ export class BillingService {
     if (data.trialEndsAt) {
       updateData.trialEndsAt = new Date(data.trialEndsAt);
     } else if (data.extendTrialDays) {
-      const base = coop.trialEndsAt && coop.trialEndsAt > new Date() ? coop.trialEndsAt : new Date();
-      updateData.trialEndsAt = new Date(base.getTime() + data.extendTrialDays * 24 * 60 * 60 * 1000);
+      const base =
+        coop.trialEndsAt && coop.trialEndsAt > new Date() ? coop.trialEndsAt : new Date();
+      updateData.trialEndsAt = new Date(
+        base.getTime() + data.extendTrialDays * 24 * 60 * 60 * 1000,
+      );
     }
 
     // An override must never lock a writable coop by accident, e.g. Bronsgroen

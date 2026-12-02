@@ -12,9 +12,8 @@
 export const SUPPLIER_VAT_COUNTRY = 'BE';
 
 /** The 27 EU member states, as ISO 3166-1 alpha-2 codes. */
-export const EU_COUNTRY_CODES: readonly string[] = (
-  'AT BE BG CY CZ DE DK EE ES FI FR GR HR HU IE IT LT LU LV MT NL PL PT RO SE SI SK'
-).split(' ');
+export const EU_COUNTRY_CODES: readonly string[] =
+  'AT BE BG CY CZ DE DK EE ES FI FR GR HR HU IE IT LT LU LV MT NL PL PT RO SE SI SK'.split(' ');
 
 const EU_SET: ReadonlySet<string> = new Set(EU_COUNTRY_CODES);
 

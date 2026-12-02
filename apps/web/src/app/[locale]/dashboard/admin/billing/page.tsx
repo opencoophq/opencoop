@@ -96,16 +96,22 @@ export default function BillingPage() {
     loadBilling();
   }, [loadBilling]);
 
-  const handleCheckout = async (plan: 'ESSENTIALS' | 'PROFESSIONAL', billingPeriod: 'MONTHLY' | 'YEARLY') => {
+  const handleCheckout = async (
+    plan: 'ESSENTIALS' | 'PROFESSIONAL',
+    billingPeriod: 'MONTHLY' | 'YEARLY',
+  ) => {
     if (!selectedCoop) return;
     setCheckoutLoading(true);
     setCheckoutError(null);
     try {
       const trimmedVat = vatNumber.trim();
-      const result = await api<{ url: string }>(`/admin/coops/${selectedCoop.id}/billing/checkout`, {
-        method: 'POST',
-        body: { plan, billingPeriod, country, ...(trimmedVat ? { vatNumber: trimmedVat } : {}) },
-      });
+      const result = await api<{ url: string }>(
+        `/admin/coops/${selectedCoop.id}/billing/checkout`,
+        {
+          method: 'POST',
+          body: { plan, billingPeriod, country, ...(trimmedVat ? { vatNumber: trimmedVat } : {}) },
+        },
+      );
       window.location.href = result.url;
     } catch (e) {
       const code = e instanceof Error ? (e as Error & { code?: string }).code : undefined;
@@ -150,7 +156,10 @@ export default function BillingPage() {
   if (!billing) return null;
 
   const trialDaysLeft = billing.trialEndsAt
-    ? Math.max(0, Math.ceil((new Date(billing.trialEndsAt).getTime() - Date.now()) / (1000 * 60 * 60 * 24)))
+    ? Math.max(
+        0,
+        Math.ceil((new Date(billing.trialEndsAt).getTime() - Date.now()) / (1000 * 60 * 60 * 24)),
+      )
     : 0;
 
   const isInvoiced = billing.billingMode === 'INVOICE';
@@ -158,7 +167,9 @@ export default function BillingPage() {
   const isOutsideEu = country === OUTSIDE_EU;
   const trimmedVatNumber = vatNumber.trim();
   const vatMalformed =
-    !isOutsideEu && trimmedVatNumber !== '' && normalizeVatNumber(country, trimmedVatNumber) === null;
+    !isOutsideEu &&
+    trimmedVatNumber !== '' &&
+    normalizeVatNumber(country, trimmedVatNumber) === null;
   const checkoutBlocked = checkoutLoading || isOutsideEu || vatMalformed;
   const vatHintKey =
     country === 'BE'
@@ -178,7 +189,11 @@ export default function BillingPage() {
       return <Badge className="bg-green-100 text-green-700">{t('statusActive')}</Badge>;
     }
     if (trialDaysLeft > 0) {
-      return <Badge className="bg-blue-100 text-blue-700">{t('statusTrial', { days: trialDaysLeft })}</Badge>;
+      return (
+        <Badge className="bg-blue-100 text-blue-700">
+          {t('statusTrial', { days: trialDaysLeft })}
+        </Badge>
+      );
     }
     if (billing.subscription?.status === 'PAST_DUE') {
       return <Badge variant="destructive">{t('statusPastDue')}</Badge>;
@@ -237,7 +252,9 @@ export default function BillingPage() {
 
           {billing.subscription?.currentPeriodEnd && billing.subscription.status === 'ACTIVE' && (
             <p className="text-sm text-muted-foreground">
-              {t('nextBilling', { date: new Date(billing.subscription.currentPeriodEnd).toLocaleDateString(locale) })}
+              {t('nextBilling', {
+                date: new Date(billing.subscription.currentPeriodEnd).toLocaleDateString(locale),
+              })}
             </p>
           )}
         </CardContent>
@@ -246,7 +263,9 @@ export default function BillingPage() {
       {/* Subscribe or Manage */}
       {isInvoiced && (
         <Card>
-          <CardContent className="pt-6 text-sm text-muted-foreground">{t('invoiceMode')}</CardContent>
+          <CardContent className="pt-6 text-sm text-muted-foreground">
+            {t('invoiceMode')}
+          </CardContent>
         </Card>
       )}
       {!isInvoiced && billing.plan !== 'FREE' && billing.subscription?.status !== 'ACTIVE' && (
@@ -343,7 +362,9 @@ export default function BillingPage() {
               <Card className="border-2 border-primary">
                 <CardContent className="pt-6">
                   <h3 className="font-semibold mb-1">Professional</h3>
-                  <p className="text-sm text-muted-foreground mb-4">{t('professionalDescription')}</p>
+                  <p className="text-sm text-muted-foreground mb-4">
+                    {t('professionalDescription')}
+                  </p>
                   <div className="space-y-2">
                     <Button
                       className="w-full"
