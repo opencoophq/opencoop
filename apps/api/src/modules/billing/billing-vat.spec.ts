@@ -18,7 +18,7 @@ describe('BillingService checkout VAT treatment (#351)', () => {
   const savedEnv: Record<string, string | undefined> = {};
 
   const prisma = {
-    coop: { findUnique: jest.fn() },
+    coop: { findUnique: jest.fn(), update: jest.fn() },
     subscription: { upsert: jest.fn() },
   };
   const stripe = {
@@ -50,6 +50,12 @@ describe('BillingService checkout VAT treatment (#351)', () => {
     coopAddress: { street: 'Kerkstraat', number: '1', postalCode: '9000', city: 'Gent' },
     subscription: { stripeCustomerId: 'cus_1' },
     ...overrides,
+  });
+
+  const approvedFor = (vat: string) => ({
+    reverseChargeApprovedVat: vat,
+    reverseChargeApprovedAt: new Date('2026-12-01T00:00:00Z'),
+    reverseChargeApprovedById: 'admin_1',
   });
 
   const checkout = (details: { country?: string; vatNumber?: string }) =>
@@ -121,10 +127,11 @@ describe('BillingService checkout VAT treatment (#351)', () => {
     });
   });
 
-  describe('EU customer outside BE with a VIES-valid VAT number', () => {
+  describe('EU customer outside BE with a VIES-valid, approved VAT number (#366)', () => {
     beforeEach(() => vies.check.mockResolvedValue('VALID'));
 
     it('uses the 0% reverse-charge rate and marks the customer reverse', async () => {
+      prisma.coop.findUnique.mockResolvedValue(coop(approvedFor('NL123456789B01')));
       await checkout({ country: 'nl', vatNumber: 'nl 1234.56789.B01' });
 
       expect(vies.check).toHaveBeenCalledWith('NL123456789B01');
@@ -140,6 +147,7 @@ describe('BillingService checkout VAT treatment (#351)', () => {
     });
 
     it('puts the reverse-charge note on the invoices (custom field and footer)', async () => {
+      prisma.coop.findUnique.mockResolvedValue(coop(approvedFor('DE123456789')));
       await checkout({ country: 'DE', vatNumber: 'DE123456789' });
 
       expect(customerUpdate().invoice_settings).toEqual({
@@ -161,6 +169,7 @@ describe('BillingService checkout VAT treatment (#351)', () => {
     });
 
     it('sends a Greek number to VIES with the EL prefix', async () => {
+      prisma.coop.findUnique.mockResolvedValue(coop(approvedFor('EL123456789')));
       await checkout({ country: 'GR', vatNumber: '123456789' });
 
       expect(vies.check).toHaveBeenCalledWith('EL123456789');
@@ -169,10 +178,136 @@ describe('BillingService checkout VAT treatment (#351)', () => {
 
     it('refuses without any Stripe write when the reverse-charge rate is not configured', async () => {
       delete process.env.STRIPE_REVERSE_CHARGE_TAX_RATE_ID;
+      prisma.coop.findUnique.mockResolvedValue(coop(approvedFor('NL123456789B01')));
 
       await expect(checkout({ country: 'NL', vatNumber: 'NL123456789B01' })).rejects.toThrow(
         'STRIPE_REVERSE_CHARGE_TAX_RATE_ID',
       );
+      expectNoStripeWrites();
+    });
+
+    it('does not touch the approval request fields', async () => {
+      prisma.coop.findUnique.mockResolvedValue(coop(approvedFor('NL123456789B01')));
+      await checkout({ country: 'NL', vatNumber: 'NL123456789B01' });
+
+      expect(prisma.coop.update).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('EU customer outside BE with a VIES-valid number that is not approved (#366)', () => {
+    beforeEach(() => vies.check.mockResolvedValue('VALID'));
+
+    function expectPending21() {
+      expectRate('txr_btw21');
+      expect(customerUpdate().tax_exempt).toBe('none');
+      expect(customerUpdate().invoice_settings).toEqual({ custom_fields: '', footer: '' });
+      expect(sessionPayload().metadata).toEqual(
+        expect.objectContaining({ taxCountry: 'NL', vatTreatment: 'EU_PENDING_APPROVAL' }),
+      );
+    }
+
+    it('still opens the 21% checkout when the request cannot be stored', async () => {
+      prisma.coop.update.mockRejectedValueOnce(new Error('db down'));
+
+      await expect(checkout({ country: 'NL', vatNumber: 'NL123456789B01' })).resolves.toEqual({
+        url: 'https://checkout.test/s',
+      });
+      expectPending21();
+    });
+
+    it('charges 21% and records the number as a request for approval', async () => {
+      await checkout({ country: 'NL', vatNumber: 'NL123456789B01' });
+
+      expectPending21();
+      expect(stripe.customers.createTaxId).toHaveBeenCalledWith('cus_1', {
+        type: 'eu_vat',
+        value: 'NL123456789B01',
+      });
+      expect(prisma.coop.update).toHaveBeenCalledTimes(1);
+      expect(prisma.coop.update).toHaveBeenCalledWith({
+        where: { id: 'coop_1' },
+        data: {
+          reverseChargeRequestedVat: 'NL123456789B01',
+          reverseChargeRequestedAt: expect.any(Date),
+        },
+      });
+    });
+
+    it('keeps the first request time when the same number is requested again', async () => {
+      prisma.coop.findUnique.mockResolvedValue(
+        coop({
+          reverseChargeRequestedVat: 'NL123456789B01',
+          reverseChargeRequestedAt: new Date('2026-11-01T00:00:00Z'),
+        }),
+      );
+
+      await checkout({ country: 'NL', vatNumber: 'nl 1234.56789.B01' });
+
+      expectPending21();
+      expect(prisma.coop.update).not.toHaveBeenCalled();
+    });
+
+    it('charges 21% and overwrites the request when another number was approved', async () => {
+      prisma.coop.findUnique.mockResolvedValue(
+        coop({
+          ...approvedFor('NL999999999B01'),
+          reverseChargeRequestedVat: 'NL999999999B01',
+          reverseChargeRequestedAt: new Date('2026-11-01T00:00:00Z'),
+        }),
+      );
+
+      await checkout({ country: 'NL', vatNumber: 'NL123456789B01' });
+
+      expectPending21();
+      expect(prisma.coop.update).toHaveBeenCalledWith({
+        where: { id: 'coop_1' },
+        data: {
+          reverseChargeRequestedVat: 'NL123456789B01',
+          reverseChargeRequestedAt: expect.any(Date),
+        },
+      });
+    });
+
+    it('treats an approved number without an approval date as not approved', async () => {
+      prisma.coop.findUnique.mockResolvedValue(
+        coop({ reverseChargeApprovedVat: 'NL123456789B01', reverseChargeApprovedAt: null }),
+      );
+
+      await checkout({ country: 'NL', vatNumber: 'NL123456789B01' });
+
+      expectPending21();
+    });
+
+    it('still needs the 21% rate only, not the reverse-charge rate', async () => {
+      delete process.env.STRIPE_REVERSE_CHARGE_TAX_RATE_ID;
+
+      await checkout({ country: 'NL', vatNumber: 'NL123456789B01' });
+
+      expectPending21();
+    });
+  });
+
+  describe('approval never overrides VIES (#366)', () => {
+    beforeEach(() => {
+      prisma.coop.findUnique.mockResolvedValue(coop(approvedFor('NL123456789B01')));
+    });
+
+    it('refuses an approved number that VIES rejects', async () => {
+      vies.check.mockResolvedValue('INVALID');
+
+      const err = await checkout({ country: 'NL', vatNumber: 'NL123456789B01' }).catch((e) => e);
+      expect(err).toBeInstanceOf(BadRequestException);
+      expect(err.getResponse()).toEqual(expect.objectContaining({ code: 'VAT_NUMBER_INVALID' }));
+      expect(prisma.coop.update).not.toHaveBeenCalled();
+      expectNoStripeWrites();
+    });
+
+    it('answers 503 when VIES does not answer, even for an approved number', async () => {
+      vies.check.mockResolvedValue('UNAVAILABLE');
+
+      const err = await checkout({ country: 'NL', vatNumber: 'NL123456789B01' }).catch((e) => e);
+      expect(err).toBeInstanceOf(ServiceUnavailableException);
+      expect(prisma.coop.update).not.toHaveBeenCalled();
       expectNoStripeWrites();
     });
   });
@@ -186,6 +321,7 @@ describe('BillingService checkout VAT treatment (#351)', () => {
       expect(customerUpdate().tax_exempt).toBe('none');
       expect(customerUpdate().invoice_settings).toEqual({ custom_fields: '', footer: '' });
       expect(sessionPayload().metadata.vatTreatment).toBe('EU_NO_VALID_VAT');
+      expect(prisma.coop.update).not.toHaveBeenCalled();
     });
 
     it('refuses a number VIES rejects (VAT_NUMBER_INVALID) so the admin can fix it', async () => {
@@ -272,7 +408,9 @@ describe('BillingService checkout VAT treatment (#351)', () => {
     });
 
     it('creates a new customer with the same prefill and reverse-charge settings', async () => {
-      prisma.coop.findUnique.mockResolvedValue(coop({ subscription: null, coopAddress: null }));
+      prisma.coop.findUnique.mockResolvedValue(
+        coop({ subscription: null, coopAddress: null, ...approvedFor('LU12345678') }),
+      );
       vies.check.mockResolvedValue('VALID');
 
       await checkout({ country: 'LU', vatNumber: 'LU12345678' });

@@ -22,6 +22,7 @@ import {
   SUPPLIER_VAT_COUNTRY,
   decideVatTreatment,
   isEuCountry,
+  isReverseChargeApproved,
   normalizeCountryCode,
   normalizeVatNumber,
   type VatTreatment,
@@ -256,7 +257,7 @@ export class BillingService {
 
     // The tax rate is fixed when the session is created, so country and VAT
     // number are decided here, before Checkout opens (#351).
-    const vat = await this.resolveVat(coop.id, details, coop.country);
+    const vat = await this.resolveVat(coop.id, details, coop);
     let checkoutTaxRateId = taxRateId;
     if (vat.treatment.kind === 'REVERSE_CHARGE') {
       const reverseChargeRateId = process.env.STRIPE_REVERSE_CHARGE_TAX_RATE_ID?.trim();
@@ -351,14 +352,24 @@ export class BillingService {
    * malformed or that VIES rejects. A Belgian number is not sent to VIES: it
    * does not change the rate, and a coop without VAT registration still needs
    * its enterprise number on the invoice.
+   *
+   * VIES proves only that a number exists, not that it belongs to this coop
+   * (#366). A VIES-valid EU number gets reverse charge only after a system
+   * admin approved that exact number for this coop. Until then the checkout
+   * charges 21% and records the number as a request for approval.
    */
   private async resolveVat(
     coopId: string,
     details: CheckoutBillingDetails,
-    coopCountry: string | null | undefined,
+    coop: {
+      country?: string | null;
+      reverseChargeRequestedVat?: string | null;
+      reverseChargeApprovedVat?: string | null;
+      reverseChargeApprovedAt?: Date | null;
+    },
   ): Promise<{ country: string; vatNumber: string | null; treatment: VatTreatment }> {
     const country =
-      normalizeCountryCode(details.country) ?? normalizeCountryCode(coopCountry) ?? 'BE';
+      normalizeCountryCode(details.country) ?? normalizeCountryCode(coop.country) ?? 'BE';
 
     if (!isEuCountry(country)) {
       this.logger.warn(
@@ -390,7 +401,28 @@ export class BillingService {
         message: 'The EU VAT number check (VIES) is not available. Try again later.',
       });
     }
-    return { country, vatNumber, treatment: decideVatTreatment(country, true) };
+    const approved =
+      !!coop.reverseChargeApprovedAt &&
+      isReverseChargeApproved(coop.reverseChargeApprovedVat ?? null, vatNumber);
+    const treatment = decideVatTreatment(country, true, approved);
+    if (treatment.kind === 'EU_PENDING_APPROVAL' && coop.reverseChargeRequestedVat !== vatNumber) {
+      // The same number again keeps the first request time. The request is a
+      // note for the system admin; failing to store it must not block a 21% checkout.
+      try {
+        await this.prisma.coop.update({
+          where: { id: coopId },
+          data: { reverseChargeRequestedVat: vatNumber, reverseChargeRequestedAt: new Date() },
+        });
+        this.logger.log(`Coop ${coopId} requested reverse-charge approval for ${vatNumber}`);
+      } catch (error) {
+        this.logger.warn(
+          `Coop ${coopId}: reverse-charge request for ${vatNumber} not stored: ${
+            error instanceof Error ? error.name : typeof error
+          }`,
+        );
+      }
+    }
+    return { country, vatNumber, treatment };
   }
 
   /**
@@ -593,7 +625,13 @@ export class BillingService {
     return {
       plan: coop.plan,
       billingMode: coop.billingMode,
-      billingDetails: { country, vatNumber: prefillVatNumber(coop.vatNumber, country) },
+      billingDetails: {
+        country,
+        vatNumber: prefillVatNumber(coop.vatNumber, country),
+        reverseChargeApprovedVat: coop.reverseChargeApprovedAt
+          ? coop.reverseChargeApprovedVat
+          : null,
+      },
       trialEndsAt: coop.trialEndsAt?.toISOString() ?? undefined,
       isReadOnly: computeIsReadOnly(coop),
       subscription: coop.subscription
@@ -983,4 +1021,79 @@ export class BillingService {
 
     return updated;
   }
+
+  /**
+   * Approves reverse charge for one exact EU VAT number of this coop (#366).
+   * VIES is not called here: the checkout still checks the number each time.
+   */
+  async approveReverseCharge(coopId: string, rawVatNumber: unknown, adminUserId: string) {
+    if (typeof rawVatNumber !== 'string') {
+      throw new BadRequestException('vatNumber must be a string');
+    }
+    const prefix = rawVatNumber.trim().toUpperCase().slice(0, 2);
+    const country = prefix === 'EL' ? 'GR' : prefix;
+    if (!isEuCountry(country)) {
+      throw new BadRequestException('The VAT number must start with an EU country code');
+    }
+    if (country === SUPPLIER_VAT_COUNTRY) {
+      throw new BadRequestException('A Belgian VAT number never gets reverse charge');
+    }
+    const vatNumber = normalizeVatNumber(country, rawVatNumber);
+    if (!vatNumber) {
+      throw new BadRequestException('The VAT number is not valid for its country');
+    }
+
+    const coop = await this.prisma.coop.findUnique({
+      where: { id: coopId },
+      select: { id: true },
+    });
+    if (!coop) throw new NotFoundException('Cooperative not found');
+
+    const updated = await this.prisma.coop.update({
+      where: { id: coopId },
+      data: {
+        reverseChargeApprovedVat: vatNumber,
+        reverseChargeApprovedAt: new Date(),
+        reverseChargeApprovedById: adminUserId,
+      },
+      select: REVERSE_CHARGE_APPROVAL_SELECT,
+    });
+    this.logger.log(
+      `Admin ${adminUserId} approved reverse charge for coop ${coopId} with ${vatNumber}`,
+    );
+    return updated;
+  }
+
+  /**
+   * Withdraws the approval. The coop's last request stays on record. Checkout
+   * sessions opened before the revoke keep their rate until Stripe expires them.
+   */
+  async revokeReverseCharge(coopId: string, adminUserId?: string) {
+    const coop = await this.prisma.coop.findUnique({
+      where: { id: coopId },
+      select: { id: true },
+    });
+    if (!coop) throw new NotFoundException('Cooperative not found');
+
+    const updated = await this.prisma.coop.update({
+      where: { id: coopId },
+      data: {
+        reverseChargeApprovedVat: null,
+        reverseChargeApprovedAt: null,
+        reverseChargeApprovedById: null,
+      },
+      select: REVERSE_CHARGE_APPROVAL_SELECT,
+    });
+    this.logger.log(`Admin ${adminUserId ?? 'unknown'} revoked reverse charge for coop ${coopId}`);
+    return updated;
+  }
 }
+
+const REVERSE_CHARGE_APPROVAL_SELECT = {
+  id: true,
+  reverseChargeRequestedVat: true,
+  reverseChargeRequestedAt: true,
+  reverseChargeApprovedVat: true,
+  reverseChargeApprovedAt: true,
+  reverseChargeApprovedById: true,
+} as const;

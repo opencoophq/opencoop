@@ -23,6 +23,7 @@ import { CreateCoopDto } from '../coops/dto/create-coop.dto';
 import { SystemUpdateCoopDto } from './dto/system-update-coop.dto';
 import { UpdateUserRoleDto } from './dto/update-user-role.dto';
 import { UpdateCoopBillingDto } from './dto/update-coop-billing.dto';
+import { ReverseChargeApprovalDto } from './dto/reverse-charge-approval.dto';
 import { AuditService } from '../audit/audit.service';
 import { ApiKeysService } from '../api-keys/api-keys.service';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -203,6 +204,22 @@ export class SystemController {
       );
     });
     return result;
+  }
+
+  @Put('coops/:id/reverse-charge-approval')
+  @ApiOperation({ summary: 'Approve reverse charge for one exact EU VAT number of a coop' })
+  async approveReverseCharge(
+    @Param('id') id: string,
+    @Body() data: ReverseChargeApprovalDto,
+    @CurrentUser() user: CurrentUserData,
+  ) {
+    return this.billingService.approveReverseCharge(id, data.vatNumber, user.id);
+  }
+
+  @Delete('coops/:id/reverse-charge-approval')
+  @ApiOperation({ summary: 'Revoke the reverse-charge approval of a coop' })
+  async revokeReverseCharge(@Param('id') id: string, @CurrentUser() user: CurrentUserData) {
+    return this.billingService.revokeReverseCharge(id, user.id);
   }
 
   // ==================== AUDIT LOGS ====================

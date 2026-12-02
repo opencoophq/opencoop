@@ -22,7 +22,7 @@ export class CreateCheckoutDto {
 
   @ApiPropertyOptional({
     description:
-      'EU VAT number. Outside BE, a VIES-valid number gives reverse charge (0%); empty means 21% BE VAT.',
+      'EU VAT number. Outside BE, a VIES-valid number that a system admin approved for this coop gives reverse charge (0%); otherwise, or when empty, 21% BE VAT.',
     example: 'NL123456789B01',
   })
   @IsOptional()

@@ -6,7 +6,12 @@ import { useTranslations } from 'next-intl';
 import { useAdmin } from '@/contexts/admin-context';
 import { api } from '@/lib/api';
 import { useLocale } from '@/contexts/locale-context';
-import { EU_COUNTRY_CODES, isEuCountry, normalizeVatNumber } from '@opencoop/shared';
+import {
+  EU_COUNTRY_CODES,
+  isEuCountry,
+  isReverseChargeApproved,
+  normalizeVatNumber,
+} from '@opencoop/shared';
 import { usePermissions } from '@/contexts/permissions-context';
 import { PLAN_PRICES } from '@/lib/plan-pricing';
 import { getBillingActions } from '@/lib/billing-actions';
@@ -39,7 +44,11 @@ interface BillingInfo {
   isReadOnly: boolean;
   /** 'INVOICE' for coops billed by invoice outside Stripe. */
   billingMode?: string | null;
-  billingDetails?: { country: string; vatNumber: string | null };
+  billingDetails?: {
+    country: string;
+    vatNumber: string | null;
+    reverseChargeApprovedVat?: string | null;
+  };
   subscription?: {
     id: string;
     status: string;
@@ -253,12 +262,16 @@ export default function BillingPage() {
     trimmedVatNumber !== '' &&
     normalizeVatNumber(country, trimmedVatNumber) === null;
   const checkoutBlocked = checkoutLoading || isOutsideEu || vatMalformed;
+  const normalizedVat = trimmedVatNumber ? normalizeVatNumber(country, trimmedVatNumber) : null;
   const vatHintKey =
     country === 'BE'
       ? 'vatHintDomestic'
-      : trimmedVatNumber
-        ? 'vatHintReverseCharge'
-        : 'vatHintEuNoVat';
+      : !trimmedVatNumber
+        ? 'vatHintEuNoVat'
+        : normalizedVat &&
+            isReverseChargeApproved(billing.billingDetails?.reverseChargeApprovedVat, normalizedVat)
+          ? 'vatHintReverseCharge'
+          : 'vatHintPendingApproval';
 
   const statusBadge = () => {
     if (isInvoiced) {
@@ -455,6 +468,8 @@ export default function BillingPage() {
                   <p className="text-yellow-800">{t('errorCountryNotSupported')}</p>
                 ) : vatMalformed ? (
                   <p className="text-destructive">{t('errorVatInvalid')}</p>
+                ) : vatHintKey === 'vatHintPendingApproval' ? (
+                  <p className="text-yellow-800">{t(vatHintKey)}</p>
                 ) : (
                   <p className="text-muted-foreground">{t(vatHintKey)}</p>
                 )}
