@@ -17,6 +17,10 @@ original SemVer-style tags.
 
 ## [Unreleased]
 
+### Changed
+
+- **Docs refresh.** The docs site (all four languages) has step-by-step procedures, Note/Tip/Important callouts, zoomable screenshots, and new pages for Volunteers and Charge cards; the Ecopower API page is no longer in the sidebar, and the billing page says the billing portal button appears once a checkout has started.
+
 ## [2026.49.2] - 2026-12-01
 
 ### Added

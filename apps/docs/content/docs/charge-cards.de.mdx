@@ -1,0 +1,195 @@
+---
+title: Ladekarten
+description: Lassen Sie Anteilseigner eine Ladekarte für ihr Elektroauto beantragen, per Überweisung bezahlen und die Karte von Ihrer Genossenschaft erhalten.
+---
+
+Mit Ladekarten (laadpassen) beantragen Ihre Anteilseigner in OpenCoop eine Ladekarte für ihr Elektroauto. Sie zahlen eine einmalige Gebühr per Überweisung mit einem OGM-Code. Ihr Team gibt die Karte aus, und OpenCoop verfolgt Zahlungen, Sperren und Änderungen, die Sie noch im Portal Ihres Anbieters vornehmen müssen.
+
+<Note>
+Diese Funktion ist optional. Sie ist ausgeschaltet, bis Ihre Genossenschaft sie aktiviert.
+</Note>
+
+**Was Sie tun werden**
+
+- Ladekarten aktivieren und die Gebühren festlegen.
+- Ihrem Team die richtigen Berechtigungen geben.
+- Anträge bearbeiten: Zahlung, Ausgabe, Sperren und Änderungen beim Anbieter.
+
+**Voraussetzungen**
+
+- Die Berechtigung **Einstellungen verwalten**, um die Funktion zu aktivieren und die Gebühren festzulegen.
+- Ein Konto bei Ihrem Ladekartenanbieter. OpenCoop ist nicht mit dem Anbieter verbunden: Ihr Team nimmt jede Änderung von Hand im Portal des Anbieters vor.
+
+## Ladekarten aktivieren
+
+<Steps>
+<Step>
+
+Gehen Sie zu **Einstellungen** und suchen Sie die Karte **Ladekarten**.
+
+<Screenshot
+  src="/screenshots/de/settings-optional-features.webp"
+  alt="Die Karte Ladekarten unter Einstellungen mit dem Kontrollkästchen Ladekarten aktivieren und den Feldern für den Preis pro Karte, den Preis einer Ersatzkarte und den MwSt.-Satz."
+/>
+
+</Step>
+<Step>
+
+Wählen Sie **Ladekarten aktivieren**.
+
+</Step>
+<Step>
+
+Füllen Sie **Preis pro Karte (inkl. MwSt.)**, **Preis einer Ersatzkarte nach Verlust oder Diebstahl (inkl. MwSt.)** und **MwSt.-Satz (%)** aus. Beträge haben höchstens 2 Dezimalstellen.
+
+</Step>
+<Step>
+
+Speichern Sie die Einstellungen.
+
+</Step>
+</Steps>
+
+Jeder Administrator mit **Einstellungen verwalten** kann die Funktion aktivieren. Ein Systemadministrator von OpenCoop kann das auch.
+
+## Berechtigungen
+
+Die Admin-Seite **Ladekarten** erscheint für Administratoren mit mindestens einer dieser Berechtigungen: **Ladekarten ansehen (wer registriert hat)**, **Ladekarten verwalten (als bezahlt markieren und ausgeben)** oder **Anteilseigner verwalten**.
+
+| Aktion | Erforderliche Berechtigung |
+|--------|-------------------|
+| Die Liste sehen, einschließlich wer jede Karte registriert hat | Eine der drei Berechtigungen |
+| **Als bezahlt markieren**, **Ausgeben** | **Ladekarten verwalten (als bezahlt markieren und ausgeben)** oder **Anteilseigner verwalten** |
+| **Sperren**, **Entsperren**, **Verloren**, **Stornieren**, **Im Portal erledigt** | **Anteilseigner verwalten** |
+
+<Important>
+**Ladekarten ansehen (wer registriert hat)** und **Ladekarten verwalten (als bezahlt markieren und ausgeben)** gehören zu keiner Standardrolle. Weisen Sie sie selbst unter **Team → Rollen** zu. Siehe [Team und Rollen](/de/docs/coop-admin#team-und-rollen).
+</Important>
+
+Für jede Karte zeigt die Liste, wer sie registriert hat: Name, E-Mail und Mitgliedsnummer. Ohne die Berechtigung **Persönliche Daten einsehen** werden Name und E-Mail maskiert.
+
+## So beantragt ein Anteilseigner eine Karte
+
+Nur aktive Anteilseigner können eine Karte beantragen. Ein Anteilseigner öffnet **Ladekarten** in der Seitenleiste des Dashboards.
+
+<Steps>
+<Step>
+
+Der Anteilseigner klickt auf **Karte beantragen**, fügt auf Wunsch eine Bezeichnung hinzu (zum Beispiel das Auto) und klickt auf **Antrag senden**.
+
+</Step>
+<Step>
+
+OpenCoop zeigt die Zahlungsdaten: **Empfänger**, **IBAN**, **Betrag** und **Strukturierte Mitteilung** (der OGM-Code), mit einem EPC-QR-Code, der die Überweisung in den meisten Banking-Apps vorausfüllt. Der Anteilseigner kann sie später mit **Zahlungsdaten** wieder öffnen.
+
+<Screenshot
+  src="/screenshots/de/charge-card-request.webp"
+  alt="Der Dialog Ladekarte bezahlen mit einem QR-Code, dem Empfänger, der IBAN, dem Betrag und der strukturierten Mitteilung."
+/>
+
+</Step>
+<Step>
+
+Der Anteilseigner zahlt per Überweisung mit dieser strukturierten Mitteilung.
+
+</Step>
+</Steps>
+
+Der Anteilseigner kann außerdem:
+
+- **Antrag stornieren**: solange die Karte beantragt ist und keine Zahlung registriert ist.
+- **Verlust melden**: Die Karte wird endgültig gesperrt. Der nächste Antrag kann dann eine Ersatzkarte sein, zum Preis einer Ersatzkarte.
+- **Meine Karte funktioniert nicht**: bittet die Genossenschaft, eine aktive Karte wieder zu aktivieren.
+
+Wenn Ihre Genossenschaft eine Kontakt-E-Mail-Adresse hat, schickt OpenCoop eine E-Mail an diese Adresse, wenn ein Anteilseigner eine Karte beantragt oder um eine Wiederaktivierung bittet.
+
+### Einstiegsseite für Ihre Website
+
+Verlinken Sie Ihre Website mit der Einstiegsseite für Ladekarten:
+
+```
+https://opencoop.be/{locale}/{your-coop-slug}/laadpas
+```
+
+Sie finden diesen Link unter **Einstellungen** in der Karte **Anteilseigner-Links** als **Ladekarte beantragen**. Er erscheint dort nur, solange Ladekarten eingeschaltet sind.
+
+<Screenshot
+  src="/screenshots/de/laadpas-entry.webp"
+  alt="Die öffentliche Ladekartenseite einer Beispielgenossenschaft mit dem Preis pro Karte und der Frage Sind Sie bereits Mitglied?"
+/>
+
+Die Seite zeigt den Preis pro Karte und den Preis einer Ersatzkarte und fragt **Sind Sie bereits Mitglied?**
+
+- **Ja, ich bin Mitglied**: Der Besucher meldet sich an und landet auf dem Antragsformular.
+- **Nein, ich möchte Mitglied werden**: Der Besucher kauft zuerst einen Anteil. Nach der Registrierung erklärt die Seite die nächsten Schritte: die Anteile bezahlen, warten, bis die Zahlung zugeordnet ist (normalerweise 1 bis 2 Werktage), dann zurückkommen und die Karte beantragen. Die Karte wird separat bezahlt.
+
+## Einen Antrag bearbeiten
+
+Gehen Sie in der Admin-Seitenleiste zu **Ladekarten**. Filtern Sie mit **Anzeigen** nach **Alle**, **Beantragt**, **Bezahlt**, **Aktiv**, **Gesperrt**, **Storniert** oder **Im Anbieterportal zu erledigen**.
+
+<Screenshot
+  src="/screenshots/de/charge-cards-admin.webp"
+  alt="Die Admin-Seite Ladekarten mit dem Filter Anzeigen und einer Tabelle der Karten mit Anteilseigner, Status, strukturierter Mitteilung, Preis und Wartezeit."
+/>
+
+<Steps>
+<Step>
+
+**Warten Sie auf die Zahlung.** Kartengebühren erhalten einen OGM-Code aus demselben Zähler wie Anteilsregistrierungen, daher überschneiden sich die Codes nie. Ein CSV-Import, Ponto, **Automatisch erneut zuordnen** oder eine manuelle Zuordnung auf der Seite **Bankimport** ordnet die Zahlung zu, und die Karte wird **Bezahlt**. Siehe [Bankzahlungen](/de/docs/bank-payments).
+
+<Important>
+Eine Kartenzahlung wird nur zugeordnet, wenn sie die volle Gebühr deckt. Ein niedrigerer Betrag bleibt nicht zugeordnet. OpenCoop erfasst ihn nicht als Teilzahlung.
+</Important>
+
+</Step>
+<Step>
+
+**Bestellen Sie die Karte** bei Ihrem Anbieter.
+
+</Step>
+<Step>
+
+**Geben Sie die Karte aus.** Klicken Sie auf **Ausgeben**, geben Sie die auf der Karte aufgedruckte Nummer oder ihre RFID-UID ein und klicken Sie auf **Karte ausgeben**. Die Karte wird **Aktiv** und der Anteilseigner erhält eine E-Mail.
+
+</Step>
+</Steps>
+
+Die Spalte **Wartezeit** zeigt, wie viele Werktage jede offene Karte schon wartet. Eine Karte, die mehr als 5 Werktage wartet, wird als **Überfällig** hervorgehoben. Feiertage zählen als Werktage.
+
+### Eine Karte von Hand als bezahlt markieren
+
+Verwenden Sie **Als bezahlt markieren** für eine Zahlung, die nicht über den Bankimport eingeht, zum Beispiel bar, eine Zahlung von einem anderen Konto oder eine Überweisung ohne die strukturierte Mitteilung.
+
+1. Klicken Sie bei einer beantragten Karte auf **Als bezahlt markieren**.
+2. Geben Sie das **Zahlungsdatum**, die **Zahlungsart** (Bar, Überweisung oder Andere) und eine optionale Bemerkung ein.
+3. Klicken Sie auf **Als bezahlt markieren**.
+
+OpenCoop bucht eine Zahlung für den offenen Teil der Gebühr, und die Karte wird **Bezahlt**. Die Zahlungsart und die Bemerkung gehen in das Audit-Log.
+
+<Warning>
+Nachdem Sie eine Karte als bezahlt markiert haben, bleibt eine spätere Überweisung mit der strukturierten Mitteilung der Karte nicht zugeordnet. So bucht OpenCoop keine zweite Zahlung. Erstatten Sie diese Überweisung selbst.
+</Warning>
+
+## Sperren und das Anbieterportal
+
+OpenCoop sperrt und entsperrt Karten selbst:
+
+- Wenn ein Anteilseigner keine Anteile mehr hält, werden seine aktiven Karten **Gesperrt** (keine aktiven Anteile).
+- Wenn der Anteilseigner wieder Anteile hält, werden diese Karten wieder **Aktiv**.
+- Beantragte Karten ohne Zahlung werden storniert, wenn der Anteilseigner nicht mehr aktiv ist.
+
+Jedes Sperren oder Entsperren, durch OpenCoop oder durch einen Administrator, erscheint unter **Im Anbieterportal zu erledigen**. Nehmen Sie dieselbe Änderung im Portal Ihres Anbieters vor und klicken Sie dann auf **Im Portal erledigt**.
+
+<Note>
+**Stornieren** bei einer Karte, die bereits eine Zahlung hat, erstattet diese nicht. Erstatten Sie dem Anteilseigner den Betrag von Hand.
+</Note>
+
+## KI-Assistenten
+
+Der [MCP-Server](/de/docs/mcp) hat das Tool `list_charge_cards`, nur lesend. Es erfordert dieselben Berechtigungen wie die Liste und maskiert Namen und E-Mails auf dieselbe Weise. Filtern Sie nach Status oder nach Karten, die im Anbieterportal noch zu erledigen sind. Alle Änderungen an Karten erfolgen im Dashboard.
+
+## Nächste Schritte
+
+- [Bankzahlungen](/de/docs/bank-payments): wie Kartenzahlungen zugeordnet werden.
+- [Genossenschaftsverwaltung](/de/docs/coop-admin#team-und-rollen): die Berechtigungen für Ladekarten zuweisen.
+- [Freiwillige](/de/docs/volunteers): die andere optionale Funktion.
