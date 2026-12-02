@@ -290,6 +290,7 @@ describe('host-scoped sessions: account-credential and identity routes (CD-6)', 
     changePassword: jest.SpyInstance;
     getProfile: jest.SpyInstance;
     updateProfile: jest.SpyInstance;
+    resendVerificationEmail: jest.SpyInstance;
     revokeAllSessions: jest.SpyInstance;
   };
 
@@ -351,6 +352,9 @@ describe('host-scoped sessions: account-credential and identity routes (CD-6)', 
       updateProfile: jest
         .spyOn(authService, 'updateProfile')
         .mockResolvedValue({ id: 'x' } as never),
+      resendVerificationEmail: jest
+        .spyOn(authService, 'resendVerificationEmail')
+        .mockResolvedValue({ message: 'sent' } as never),
       // Calls through: logout really revokes.
       revokeAllSessions: jest.spyOn(tokens, 'revokeAllSessions'),
     };
@@ -514,11 +518,22 @@ describe('host-scoped sessions: account-credential and identity routes (CD-6)', 
     { method: 'GET', path: '/auth/me', spy: () => spies.getProfile },
     { method: 'PUT', path: '/auth/me', body: { name: 'Jan' }, spy: () => spies.updateProfile },
     { method: 'POST', path: '/auth/logout', spy: () => spies.revokeAllSessions },
+    {
+      method: 'POST',
+      path: '/auth/resend-verification',
+      spy: () => spies.resendVerificationEmail,
+    },
     { method: 'GET', path: '/auth/mfa/status', spy: () => mfaService.mfaStatus },
     {
       method: 'POST',
       path: '/auth/webauthn/register-options',
       spy: () => webAuthnService.generateRegistrationOptions,
+    },
+    {
+      method: 'POST',
+      path: '/auth/webauthn/register-verify',
+      body: { response: { id: 'cred-1' }, friendlyName: 'laptop' },
+      spy: () => webAuthnService.verifyRegistration,
     },
     {
       method: 'GET',
@@ -599,6 +614,26 @@ describe('host-scoped sessions: account-credential and identity routes (CD-6)', 
       const token = await accessToken('admin-a', SCOPE_A);
       await send('GET', '/auth/me', TENANT_A, token);
       expect(spies.getProfile).toHaveBeenCalledWith('admin-a', 'coop-a-id');
+    });
+
+    it('POST /auth/resend-verification resends for the token user', async () => {
+      const token = await accessToken('admin-a', SCOPE_A);
+      await send('POST', '/auth/resend-verification', TENANT_A, token);
+      expect(spies.resendVerificationEmail).toHaveBeenCalledWith('admin-a');
+    });
+
+    it('POST /auth/webauthn/register-verify verifies against the coop host', async () => {
+      const token = await accessToken('admin-a', SCOPE_A);
+      await send('POST', '/auth/webauthn/register-verify', TENANT_A, token, {
+        response: { id: 'cred-1' },
+        friendlyName: 'laptop',
+      });
+      expect(webAuthnService.verifyRegistration).toHaveBeenCalledWith(
+        'admin-a',
+        { id: 'cred-1' },
+        'laptop',
+        TENANT_A,
+      );
     });
   });
 
