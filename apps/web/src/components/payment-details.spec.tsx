@@ -35,7 +35,8 @@ function render(props: Partial<React.ComponentProps<typeof PaymentDetails>> = {}
   });
 }
 
-const rows = () => Array.from(container.querySelectorAll('button')).filter((b) => b.getAttribute('aria-label'));
+const rows = () =>
+  Array.from(container.querySelectorAll('button')).filter((b) => b.getAttribute('aria-label'));
 
 beforeEach(() => {
   jest.useFakeTimers();
