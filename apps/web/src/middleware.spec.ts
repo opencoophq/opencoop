@@ -124,6 +124,8 @@ describe('flag on, resolved tenant host', () => {
     ['/nl/dashboard', '/nl/dashboard'],
     ['/en/reset-password?token=abc', '/en/reset-password?token=abc'],
     ['/nl/oauth-callback?relay=abc', '/nl/oauth-callback?relay=abc'],
+    // The confirmation page is platform-only: on a tenant host it is a coop path.
+    ['/nl/oauth-confirm?ticket=abc', '/nl/bronsgroen/oauth-confirm?ticket=abc'],
     ['/nl/zomeractie', '/nl/bronsgroen/zomeractie'],
     ['/nl/other-coop/login', '/nl/bronsgroen/other-coop/login'],
   ])('%s rewrites to %s on the same host', async (path, target) => {

@@ -63,7 +63,9 @@ export async function buildOAuthStartUrl(
 }
 
 /** Reads and removes the verifier, so a second redeem in this tab has none. */
-export function takeRelayVerifier(storage: Storage | undefined): string | null {
+export function takeRelayVerifier(
+  storage: Pick<Storage, 'getItem' | 'removeItem'> | undefined,
+): string | null {
   if (!storage) return null;
   const verifier = storage.getItem(RELAY_VERIFIER_KEY);
   storage.removeItem(RELAY_VERIFIER_KEY);
