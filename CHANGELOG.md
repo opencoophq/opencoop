@@ -21,6 +21,10 @@ original SemVer-style tags.
 
 - **Custom domain lifecycle behind two flags (CD-9, #327).** A coop admin with `canManageSettings` on a Pro coop with the alias switched on can register one custom host (`/admin/coops/:coopId/custom-domain`: GET, PUT, POST `check`, DELETE), sees the `CNAME <host> -> <slug>.opencoop.be` and `_opencoop-challenge` TXT records to add, and checks or removes it from a new card in coop settings. Status follows the Cloudflare hostname, certificate and TXT proof (`PENDING_DNS`, `PENDING_CERT`, `ACTIVE`, `FAILED`), with a compare-and-swap on `customDomainRevision`. A claim that is not `ACTIVE` for 7 days is released (migration `20261202150000_custom_domain_pending_since`). A scheduler rechecks pending claims every 30 minutes and all claims nightly. Every change writes an audit entry and clears the host resolver cache. Everything answers 404 and does nothing unless `CUSTOM_DOMAINS_ENABLED` and `CLOUDFLARE_SAAS_ENABLED` are both `true`. Coop create and update responses no longer return the custom domain internals. `forCoop()` now also requires an active Pro coop, like the resolver.
 
+### Fixed
+
+- **Custom domain lifecycle follow-ups (CD-9, #327).** An expired claim is now released before the recheck calls Cloudflare, so a claim whose Cloudflare calls keep failing is still released. A failed create, or a Cloudflare 409 with no match, now records the check time, so a failing claim no longer stays first in the scheduler batch. A release that loses a race forgets the deleted Cloudflare id, so the next check creates the hostname again. A host cache failure after a committed change no longer answers 500. DELETE is rate-limited like PUT. Coop create and update now return the admin settings shape (an explicit column list) instead of the whole row minus a list of private columns. The custom domain card keeps showing the DNS records when the domain is active, with a note that they must stay in place.
+
 ## [2026.49.5] - 2026-12-02
 
 ### Added
