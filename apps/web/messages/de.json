@@ -1076,6 +1076,57 @@
         "error": "Die Adresse konnte nicht gespeichert werden. Bitte erneut versuchen.",
         "loadError": "Die Adresse konnte nicht geladen werden.",
         "subscriptionRequired": "Ihr Abonnement ist abgelaufen. Verlängern Sie es, um die Adresse einzuschalten. Es wurde nichts geändert."
+      },
+      "customDomain": {
+        "title": "Eigene Domain",
+        "description": "Nutzen Sie Ihre eigene Adresse, etwa leden.example.be, für Ihre Genossenschaft. Fügen Sie die folgenden DNS-Einträge bei Ihrem Domain-Anbieter hinzu. Das Zertifikat wird automatisch ausgestellt.",
+        "proRequired": "Eine eigene Domain gehört zum Professional-Tarif.",
+        "aliasRequired": "Schalten Sie zuerst die Webadresse der Genossenschaft oben ein. Ihre Domain verweist darauf.",
+        "hostLabel": "Domain",
+        "register": "Domain hinzufügen",
+        "host": "Domain",
+        "status": "Status",
+        "lastChecked": "Zuletzt geprüft",
+        "releaseAt": "Reservierung endet",
+        "releaseNote": "Die Reservierung endet am {date}, wenn die Domain bis dahin nicht aktiv ist.",
+        "dnsIntro": "Fügen Sie diese DNS-Einträge bei Ihrem Domain-Anbieter hinzu und wählen Sie dann Jetzt prüfen.",
+        "checkNow": "Jetzt prüfen",
+        "remove": "Entfernen",
+        "removeConfirm": "Diese eigene Domain entfernen?",
+        "loadError": "Die eigene Domain konnte nicht geladen werden.",
+        "statuses": {
+          "NONE": "Nicht festgelegt",
+          "PENDING_DNS": "Warten auf DNS",
+          "PENDING_CERT": "Zertifikat wird ausgestellt",
+          "ACTIVE": "Aktiv",
+          "FAILED": "Fehlgeschlagen"
+        },
+        "reason": {
+          "cname_pending": "Der CNAME-Eintrag ist noch nicht sichtbar. DNS-Änderungen können dauern.",
+          "proof_missing": "Der TXT-Eintrag fehlt oder stimmt nicht überein.",
+          "certificate_pending": "Das Zertifikat wird ausgestellt.",
+          "certificate_failed": "Das Zertifikat konnte nicht ausgestellt werden. Prüfen Sie die DNS-Einträge, entfernen Sie die Domain und fügen Sie sie erneut hinzu.",
+          "hostname_blocked": "Diese Domain wurde gesperrt.",
+          "hostname_moved": "Diese Domain verweist nicht mehr auf OpenCoop.",
+          "hostname_deleted": "Diese Domain wurde entfernt."
+        },
+        "errors": {
+          "PRO_REQUIRED": "Eine eigene Domain erfordert den Professional-Tarif.",
+          "ALIAS_REQUIRED": "Schalten Sie zuerst die Webadresse der Genossenschaft ein.",
+          "REMOVE_FIRST": "Entfernen Sie die aktuelle Domain, bevor Sie eine andere hinzufügen.",
+          "INVALID_DOMAIN": {
+            "invalid": "Das ist kein gültiger Domainname.",
+            "ip_address": "Verwenden Sie einen Domainnamen, keine IP-Adresse.",
+            "platform_domain": "Eine OpenCoop-Domain ist nicht erlaubt.",
+            "public_suffix": "Verwenden Sie eine Domain, die Ihnen gehört, kein öffentliches Suffix.",
+            "apex_domain": "Verwenden Sie eine Subdomain wie leden.example.be, nicht die reine Domain."
+          },
+          "DOMAIN_UNAVAILABLE": "Diese Domain ist nicht verfügbar.",
+          "CONCURRENT_UPDATE": "Die Domain wurde beim Speichern geändert. Laden Sie neu und versuchen Sie es erneut.",
+          "CUSTOM_DOMAINS_UNAVAILABLE": "Eigene Domains sind vorübergehend nicht verfügbar. Versuchen Sie es später erneut.",
+          "SUBSCRIPTION_REQUIRED": "Ihr Abonnement ist abgelaufen. Verlängern Sie es, um die eigene Domain zu ändern.",
+          "generic": "Etwas ist schiefgelaufen. Versuchen Sie es erneut."
+        }
       }
     },
     "branding": {

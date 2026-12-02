@@ -29,6 +29,7 @@ import {
 import { api } from '@/lib/api';
 import { hideBrandingToggleState, type CoopPlan } from '@/lib/branding';
 import { CoopAliasCard } from '@/components/admin/coop-alias-card';
+import { CustomDomainCard } from '@/components/admin/custom-domain-card';
 import { useLocale } from '@/contexts/locale-context';
 import { isValidAmount } from '@/lib/charge-cards-validation';
 import {
@@ -1332,6 +1333,9 @@ export default function AdminSettingsPage({ mcpUrl }: AdminSettingsPageProps) {
 
         {/* <slug>.opencoop.be alias (Professional) */}
         <CoopAliasCard key={selectedCoop.id} coopId={selectedCoop.id} />
+
+        {/* Custom domain (Professional, behind a flag) */}
+        <CustomDomainCard key={selectedCoop.id} coopId={selectedCoop.id} />
 
         {/* Charge cards */}
         <Card>

@@ -182,9 +182,11 @@ export async function api<T = unknown>(path: string, options: FetchOptions = {})
     const err = new Error(error.message || `HTTP ${response.status}`) as Error & {
       status?: number;
       code?: string;
+      reason?: string;
     };
     err.status = response.status;
     if (typeof error.code === 'string') err.code = error.code;
+    if (typeof error.reason === 'string') err.reason = error.reason;
     throw err;
   }
 

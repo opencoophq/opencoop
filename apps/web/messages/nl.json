@@ -1078,6 +1078,57 @@
         "error": "Het webadres kon niet worden opgeslagen. Probeer opnieuw.",
         "loadError": "Het webadres kon niet worden geladen.",
         "subscriptionRequired": "Je abonnement is verlopen. Verleng het om het webadres aan te zetten. Er is niets gewijzigd."
+      },
+      "customDomain": {
+        "title": "Eigen domein",
+        "description": "Gebruik je eigen adres, zoals leden.example.be, voor je coöperatie. Voeg de DNS-records hieronder toe bij je domeinprovider. Het certificaat wordt automatisch aangemaakt.",
+        "proRequired": "Een eigen domein hoort bij het Professional-abonnement.",
+        "aliasRequired": "Zet eerst het webadres van de coöperatie hierboven aan. Je domein verwijst ernaar.",
+        "hostLabel": "Domein",
+        "register": "Domein toevoegen",
+        "host": "Domein",
+        "status": "Status",
+        "lastChecked": "Laatst gecontroleerd",
+        "releaseAt": "Claim eindigt",
+        "releaseNote": "De claim vervalt op {date} als het domein dan niet actief is.",
+        "dnsIntro": "Voeg deze DNS-records toe bij je domeinprovider en kies daarna Nu controleren.",
+        "checkNow": "Nu controleren",
+        "remove": "Verwijderen",
+        "removeConfirm": "Dit eigen domein verwijderen?",
+        "loadError": "Kan het eigen domein niet laden.",
+        "statuses": {
+          "NONE": "Niet ingesteld",
+          "PENDING_DNS": "Wacht op DNS",
+          "PENDING_CERT": "Certificaat wordt aangemaakt",
+          "ACTIVE": "Actief",
+          "FAILED": "Mislukt"
+        },
+        "reason": {
+          "cname_pending": "Het CNAME-record is nog niet zichtbaar. DNS-wijzigingen kunnen even duren.",
+          "proof_missing": "Het TXT-record ontbreekt of komt niet overeen.",
+          "certificate_pending": "Het certificaat wordt aangemaakt.",
+          "certificate_failed": "Het certificaat kon niet worden aangemaakt. Controleer de DNS-records en verwijder het domein daarna om het opnieuw toe te voegen.",
+          "hostname_blocked": "Dit domein is geblokkeerd.",
+          "hostname_moved": "Dit domein verwijst niet meer naar OpenCoop.",
+          "hostname_deleted": "Dit domein is verwijderd."
+        },
+        "errors": {
+          "PRO_REQUIRED": "Een eigen domein vraagt het Professional-abonnement.",
+          "ALIAS_REQUIRED": "Zet eerst het webadres van de coöperatie aan.",
+          "REMOVE_FIRST": "Verwijder het huidige domein voor je een ander toevoegt.",
+          "INVALID_DOMAIN": {
+            "invalid": "Dit is geen geldige domeinnaam.",
+            "ip_address": "Gebruik een domeinnaam, geen IP-adres.",
+            "platform_domain": "Je kunt geen OpenCoop-domein gebruiken.",
+            "public_suffix": "Gebruik een domein dat van jou is, geen publiek achtervoegsel.",
+            "apex_domain": "Gebruik een subdomein zoals leden.example.be, niet het kale domein."
+          },
+          "DOMAIN_UNAVAILABLE": "Dit domein is niet beschikbaar.",
+          "CONCURRENT_UPDATE": "Het domein is gewijzigd tijdens het opslaan. Laad opnieuw en probeer nog eens.",
+          "CUSTOM_DOMAINS_UNAVAILABLE": "Eigen domeinen zijn tijdelijk niet beschikbaar. Probeer het later opnieuw.",
+          "SUBSCRIPTION_REQUIRED": "Je abonnement is verlopen. Verleng het om het eigen domein te wijzigen.",
+          "generic": "Er ging iets mis. Probeer opnieuw."
+        }
       }
     },
     "branding": {
