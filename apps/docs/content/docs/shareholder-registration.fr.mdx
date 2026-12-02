@@ -1,5 +1,5 @@
 ---
-title: Inscription des actionnaires
+title: Inscription des coopérateurs
 description: Comment les coopérateurs achètent des parts via la page d'inscription publique.
 ---
 
@@ -9,7 +9,7 @@ OpenCoop fournit à chaque coopérative une page d'inscription publique où les 
 
 - Trouver et partager votre lien d'inscription.
 - Comprendre les trois étapes que suit un acheteur, cadeaux compris.
-- Pré-remplir le formulaire avec des paramètres d'URL.
+- Préremplir le formulaire avec des paramètres d'URL.
 
 ## Lien d'inscription
 
@@ -21,12 +21,14 @@ https://opencoop.be/{your-coop-slug}/register
 
 En tant qu'administrateur de la coopérative, vous trouvez ce lien sous **Paramètres**, dans la carte **Liens coopérateurs**. Partagez-le avec les futurs coopérateurs par e-mail, sur votre site web ou sur les réseaux sociaux.
 
-## Le processus en 3 étapes
+## Le processus d'inscription
 
 <Screenshot
   src="/screenshots/fr/register-form.webp"
-  alt="La page d'inscription publique d'une coopérative d'exemple, à la première étape où l'acheteur choisit pour qui il achète les parts."
+  alt="La page d'inscription publique d'une coopérative d'exemple à l'étape Bienvenue, avec le choix entre Je suis nouveau et J'ai déjà un compte. Les étapes Bienvenue, Coordonnées, Commande et Paiement s'affichent en haut."
 />
+
+La page s'ouvre sur l'étape **Bienvenue**. L'acheteur choisit **Je suis nouveau** ou **J'ai déjà un compte**, puis passe par trois étapes.
 
 <Steps>
 <Step>
@@ -54,11 +56,11 @@ Le formulaire collecte les données personnelles ou de la société, y compris l
 </Step>
 <Step>
 
-**Confirmation.** Après l'envoi, l'acheteur voit les informations de paiement :
+**Paiement.** Après l'envoi, l'acheteur voit les informations de paiement :
 
 - **Code OGM** : une communication structurée unique (`+++XXX/XXXX/XXXXX+++`) pour le virement bancaire.
 - **Coordonnées bancaires** : l'IBAN et le BIC de la coopérative.
-- **QR code EPC** : un QR code qui pré-remplit le paiement dans la plupart des applications bancaires.
+- **QR code EPC** : un QR code qui préremplit le paiement dans la plupart des applications bancaires.
 - **Bon cadeau** (le cas échéant) : un code cadeau unique et un QR code pour le destinataire.
 
 </Step>
@@ -76,13 +78,13 @@ Lorsque l'acheteur choisit « En cadeau », le processus change :
 
 ## Paramètres d'URL
 
-Vous pouvez pré-configurer le formulaire d'inscription avec des paramètres d'URL :
+Vous pouvez préconfigurer le formulaire d'inscription avec des paramètres d'URL :
 
 | Paramètre | Description | Exemple |
 |-----------|-------------|---------|
-| `class` | Pré-sélectionner une classe de parts par son code | `?class=PART_A` |
-| `project` | Pré-sélectionner un projet par son ID | `?project=abc123` |
-| `shareholderId` | Pré-sélectionner un coopérateur existant | `?shareholderId=xyz789` |
+| `class` | Présélectionner une classe de parts par son code | `?class=PART_A` |
+| `project` | Présélectionner un projet par son ID | `?project=abc123` |
+| `shareholderId` | Présélectionner un coopérateur existant | `?shareholderId=xyz789` |
 
 <Tip>
 Utilisez ces paramètres pour des liens ciblés, par exemple dans une campagne e-mail ou sur une page d'atterrissage consacrée à un projet.
@@ -92,7 +94,7 @@ Utilisez ces paramètres pour des liens ciblés, par exemple dans une campagne e
 
 Lorsqu'un acheteur a terminé l'inscription :
 
-1. OpenCoop crée un nouveau **dossier de coopérateur**.
+1. OpenCoop crée une nouvelle **fiche de coopérateur**.
 2. OpenCoop crée une nouvelle **transaction d'achat** avec un code OGM unique (statut : en attente de paiement).
 3. L'acheteur reçoit immédiatement les informations de paiement (code OGM et QR code EPC).
 4. Lorsque l'acheteur effectue le virement, OpenCoop rapproche le paiement de la transaction grâce à son code OGM : automatiquement via une connexion bancaire Ponto, ou après que vous avez téléversé un relevé CSV sur la page **Import bancaire**. Vous pouvez aussi rapprocher un paiement manuellement. Voir [Paiements bancaires](/fr/docs/bank-payments).

@@ -26,12 +26,12 @@ Le tableau de bord d'administration vous donne une vue d'ensemble de votre coop�
 
 <Screenshot
   src="/screenshots/fr/dashboard-overview.webp"
-  alt="Le tableau de bord d'administration avec les totaux des coopérateurs et du capital, les transactions en attente et l'activité récente."
+  alt="Le tableau de bord d'administration avec les totaux des coopérateurs, des coopérateurs actifs, du capital et des éléments en attente, au-dessus des graphiques du capital."
 />
 
 ## Gérer les coopérateurs
 
-La page **Coopérateurs** affiche tous les coopérateurs enregistrés dans un tableau consultable et triable. Vous pouvez filtrer par statut (actif, en attente, inactif) et par type (personne physique, société, mineur).
+La page **Coopérateurs** affiche tous les coopérateurs enregistrés dans un tableau avec recherche et tri. Vous pouvez filtrer par statut (actif, en attente, inactif) et par type (personne physique, société, mineur).
 
 <Screenshot
   src="/screenshots/fr/shareholders-list.webp"
@@ -73,12 +73,12 @@ Allez dans **Classes de parts** pour configurer les types de parts que votre coo
 
 - **Nom** : un nom descriptif, par exemple « Part A » ou « Part B ».
 - **Valeur nominale** : le prix par part.
-- **Parts minimum** : le nombre minimum de parts qu'un coopérateur doit détenir.
-- **Parts maximum** : le nombre maximum de parts par coopérateur (optionnel).
+- **Minimum de parts** : le nombre minimum de parts qu'un coopérateur doit détenir.
+- **Maximum de parts** : le nombre maximum de parts par coopérateur (optionnel).
 
 ## Traiter les transactions
 
-### Flux d'achat
+### Processus d'achat
 
 Par défaut, un achat de parts passe immédiatement **en attente de paiement**. Le coopérateur reçoit tout de suite un code de paiement OGM et un QR code EPC. Aucune action de l'administrateur n'est requise.
 
@@ -102,7 +102,7 @@ Voir [Paiements bancaires](/fr/docs/bank-payments) pour les détails.
 <Steps>
 <Step>
 
-Allez dans **Dividendes** et créez un cycle de dividendes. Définissez l'exercice fiscal et le taux de dividende (%).
+Allez dans **Dividendes** et créez une période de dividende. Définissez l'exercice fiscal et le taux de dividende (%).
 
 </Step>
 <Step>
@@ -152,11 +152,12 @@ Vous avez besoin de la permission **Gérer les paramètres** pour ouvrir **Param
 
 Sur la page **Équipe**, vous invitez d'autres administrateurs et leur attribuez un ou plusieurs rôles. Vous avez besoin de la permission **Gérer l'équipe** pour l'ouvrir.
 
-Chaque coopérative démarre avec cinq rôles par défaut : Admin, Viewer, Meeting Admin, GDPR Viewer et GDPR Admin. Vous pouvez créer des rôles personnalisés sous **Équipe → Rôles**, et modifier une seule permission pour un administrateur.
+Chaque coopérative démarre avec cinq rôles par défaut : Admin, Viewer, Meeting Admin, GDPR Viewer et GDPR Admin. Vous pouvez créer des rôles personnalisés sous **Équipe → Rôles**, et personnaliser des permissions individuelles pour un seul administrateur.
 
 <Screenshot
   src="/screenshots/fr/team-roles.webp"
-  alt="L'onglet Rôles de la page Équipe avec la liste des permissions, dont Voir et contacter les bénévoles et les permissions des cartes de recharge."
+  alt="La boîte de dialogue de modification d'un rôle sous Équipe, Rôles, avec sa liste de permissions. Les trois dernières permissions sont Voir et contacter les bénévoles, Voir les cartes de recharge (qui s'est inscrit) et Gérer les cartes de recharge (marquer comme payée et remettre)."
+  caption="Dans cette coopérative de démonstration, les trois permissions optionnelles ont été ajoutées manuellement au rôle Admin."
 />
 
 <Important>
@@ -165,11 +166,11 @@ Certaines permissions ne font partie d'aucun rôle par défaut : **Voir et conta
 
 ## Fonctionnalités optionnelles
 
-Ces fonctionnalités sont désactivées pour chaque coopérative jusqu'à ce qu'on les active. Les coopératives qui ne les utilisent pas ne voient aucun changement.
+Ces fonctionnalités sont désactivées pour chaque coopérative tant qu'elles ne sont pas activées. Les coopératives qui ne les utilisent pas ne voient aucun changement.
 
 <Screenshot
   src="/screenshots/fr/settings-optional-features.webp"
-  alt="La page Paramètres avec la carte Bénévoles et sa case Activer l'inscription des bénévoles, et la carte Cartes de recharge."
+  alt="La page Paramètres avec la carte Bénévoles, sa case Activer l'inscription des bénévoles et le champ Étiquettes d'intérêt. Les cartes Registre des parts formel et Cartes de recharge suivent plus bas."
 />
 
 ### Bénévoles
@@ -185,7 +186,7 @@ Les coopérateurs demandent une carte de recharge pour leur voiture électrique 
 **Paramètres → Registre des parts formel** ajoute la page **Registre des parts** : le registre à une date choisie et des extraits PDF par membre ou pour le registre complet. Chaque extrait porte une empreinte qui peut être vérifiée plus tard. Un extrait n'engage la coopérative qu'une fois signé par un administrateur de la coopérative.
 
 <Important>
-Une coopérative créée par l'inscription ou par un administrateur d'OpenCoop peut activer cette fonctionnalité immédiatement. Une coopérative qui existait avant cette fonctionnalité a d'abord besoin d'une préparation unique de son registre par OpenCoop. D'ici là, OpenCoop refuse d'activer le paramètre. Dans ce cas, contactez OpenCoop.
+Une coopérative créée via l'inscription en ligne ou par un administrateur d'OpenCoop peut activer cette fonctionnalité immédiatement. Une coopérative qui existait avant cette fonctionnalité a d'abord besoin d'une préparation unique de son registre par OpenCoop. D'ici là, OpenCoop refuse d'activer le paramètre. Dans ce cas, contactez OpenCoop.
 </Important>
 
 ## Étapes suivantes

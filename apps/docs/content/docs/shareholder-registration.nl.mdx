@@ -3,7 +3,7 @@ title: Aandeelhoudersregistratie
 description: Hoe aandeelhouders aandelen kopen via de openbare registratiepagina.
 ---
 
-OpenCoop geeft elke coöperatie een openbare registratiepagina waar mensen online aandelen kopen. Deze gids legt de volledige flow uit, voor kopers en voor beheerders.
+OpenCoop geeft elke coöperatie een openbare registratiepagina waar mensen online aandelen kopen. Deze gids legt het volledige proces uit, voor kopers en voor beheerders.
 
 **Wat u gaat doen**
 
@@ -21,19 +21,21 @@ https://opencoop.be/{your-coop-slug}/register
 
 Als beheerder vindt u deze link onder **Instellingen** in de kaart **Aandeelhouderslinks**. Deel hem met potentiële aandeelhouders via e-mail, op uw website of op sociale media.
 
-## De flow in 3 stappen
+## Het registratieproces
 
 <Screenshot
   src="/screenshots/nl/register-form.webp"
-  alt="De openbare registratiepagina van een voorbeeldcoöperatie, bij de eerste stap waar de koper kiest voor wie de aandelen zijn."
+  alt="De openbare registratiepagina van een voorbeeldcoöperatie bij de stap Welkom, met de keuze tussen Ik ben nieuw en Ik heb al een account. Bovenaan staan de stappen Welkom, Gegevens, Bestelling en Betaling."
 />
+
+De pagina opent op de stap **Welkom**. De koper kiest **Ik ben nieuw** of **Ik heb al een account** en doorloopt daarna drie stappen.
 
 <Steps>
 <Step>
 
 **Gegevens.** De koper kiest voor wie de aandelen worden gekocht:
 
-- **Voor mezelf**: De koper registreert zich als individuele aandeelhouder. Hij kan inloggen met **Google** of **Apple** om naam en e-mail in te vullen.
+- **Voor mezelf**: De koper registreert zich als particuliere aandeelhouder. Hij kan inloggen met **Google** of **Apple** om naam en e-mail in te vullen.
 - **Voor een familielid**: Registreert een minderjarige (jonger dan 18). De koper vult de gegevens van de minderjarige in en treedt op als wettelijke vertegenwoordiger.
 - **Voor mijn bedrijf**: Registreert een rechtspersoon. Vereist de bedrijfsnaam en het KBO/BCE-nummer.
 - **Als cadeau**: De koper vult alleen zijn e-mailadres in. OpenCoop genereert een cadeaubon met een unieke code. Daarmee claimt de ontvanger de aandelen later.
@@ -54,11 +56,11 @@ Het formulier verzamelt persoonlijke of bedrijfsgegevens, waaronder adres, e-mai
 </Step>
 <Step>
 
-**Bevestiging.** Na het indienen ziet de koper de betalingsgegevens:
+**Betaling.** Na het indienen ziet de koper de betalingsgegevens:
 
 - **OGM-code**: Een unieke gestructureerde mededeling (`+++XXX/XXXX/XXXXX+++`) voor de overschrijving.
 - **Bankgegevens**: Het IBAN en de BIC van de coöperatie.
-- **EPC QR-code**: Een QR-code die de betaling vooraf invult in de meeste bank-apps.
+- **EPC QR-code**: Een QR-code die de betaling vooraf invult in de meeste bankapps.
 - **Cadeaubon** (indien van toepassing): Een unieke cadeaucode en QR-code voor de ontvanger.
 
 </Step>
@@ -66,7 +68,7 @@ Het formulier verzamelt persoonlijke of bedrijfsgegevens, waaronder adres, e-mai
 
 ## Cadeaubonnen
 
-Kiest de koper "Als cadeau", dan verandert de flow:
+Kiest de koper "Als cadeau", dan verandert het proces:
 
 1. De koper geeft alleen zijn e-mailadres op.
 2. Na de aankoop ontvangt de koper een **cadeaubon** met een unieke code en een QR-code.
@@ -93,13 +95,13 @@ Gebruik deze parameters voor gerichte links, bijvoorbeeld in een e-mailcampagne 
 Nadat een koper de registratie heeft voltooid:
 
 1. OpenCoop maakt een nieuw **aandeelhoudersrecord** aan.
-2. OpenCoop maakt een nieuwe **aankooptransactie** aan met een unieke OGM-code (status: wachtend op betaling).
+2. OpenCoop maakt een nieuwe **aankooptransactie** aan met een unieke OGM-code (status: Wacht op betaling).
 3. De koper ontvangt meteen de betalingsgegevens (OGM-code en EPC QR-code).
 4. Wanneer de koper de overschrijving doet, koppelt OpenCoop de betaling via de OGM-code aan de transactie: automatisch via een Ponto-bankverbinding, of nadat u een CSV-afschrift hebt geüpload op de pagina **Bank import**. U kunt een betaling ook handmatig koppelen. Zie [Bankbetalingen](/nl/docs/bank-payments).
 5. Zodra de betaling is bevestigd, worden de aandelen actief. De aandeelhouder ontvangt een betalingsbevestiging per e-mail met normaal het aandelencertificaat als PDF in bijlage.
 
 <Note>
-Heeft uw coöperatie **Goedkeuring vereist** ingeschakeld, dan start de transactie als **in behandeling**. Een beheerder moet ze goedkeuren voordat de koper de betalingsgegevens ontvangt.
+Heeft uw coöperatie **Goedkeuring vereist** ingeschakeld, dan start de transactie met de status **In behandeling**. Een beheerder moet ze goedkeuren voordat de koper de betalingsgegevens ontvangt.
 </Note>
 
 U kunt de registratie aanpassen in **Instellingen**:

@@ -3,7 +3,7 @@ title: Laadpassen
 description: Laat aandeelhouders een laadpas voor hun elektrische wagen aanvragen, betalen via overschrijving en de pas ontvangen van uw coöperatie.
 ---
 
-Met laadpassen vragen uw aandeelhouders in OpenCoop een laadpas aan voor hun elektrische wagen. Ze betalen eenmalige kosten via overschrijving met een OGM-code. Uw team geeft de pas uit, en OpenCoop houdt de betalingen, blokkeringen en de wijzigingen bij die u nog moet uitvoeren in het portaal van uw leverancier.
+Met laadpassen vragen uw aandeelhouders in OpenCoop een laadpas aan voor hun elektrische wagen. Ze betalen eenmalig de prijs van de pas via overschrijving met een OGM-code. Uw team geeft de pas uit, en OpenCoop houdt de betalingen, blokkeringen en de wijzigingen bij die u nog moet uitvoeren in het portaal van uw leverancier.
 
 <Note>
 Deze functie is optioneel. Ze staat uit tot uw coöperatie ze inschakelt.
@@ -29,7 +29,7 @@ Ga naar **Instellingen** en zoek de kaart **Laadpassen**.
 
 <Screenshot
   src="/screenshots/nl/settings-optional-features.webp"
-  alt="De kaart Laadpassen in Instellingen met het vakje Laadpassen inschakelen en de velden voor de prijs per pas, de prijs van een vervangpas en het btw-tarief."
+  alt="De pagina Instellingen met de kaarten Vrijwilligers en Formeel aandelenregister. De kaart Laadpassen begint onderaan. Het vakje en de velden voor de prijzen staan verderop op de pagina."
 />
 
 </Step>
@@ -80,7 +80,7 @@ De aandeelhouder klikt op **Pas aanvragen**, voegt eventueel een label toe (bijv
 </Step>
 <Step>
 
-OpenCoop toont de betaalgegevens: **Begunstigde**, **IBAN**, **Bedrag** en **Gestructureerde mededeling** (de OGM-code), met een EPC QR-code die de overschrijving vooraf invult in de meeste bank-apps. De aandeelhouder kan ze later opnieuw openen met **Betaalgegevens**.
+OpenCoop toont de betaalgegevens: **Begunstigde**, **IBAN**, **Bedrag** en **Gestructureerde mededeling** (de OGM-code), met een EPC QR-code die de overschrijving vooraf invult in de meeste bankapps. De aandeelhouder kan ze later opnieuw openen met **Betaalgegevens**.
 
 <Screenshot
   src="/screenshots/nl/charge-card-request.webp"
@@ -129,16 +129,17 @@ Ga naar **Laadpassen** in de beheerderszijbalk. Gebruik **Toon** om te filteren 
 
 <Screenshot
   src="/screenshots/nl/charge-cards-admin.webp"
-  alt="De beheerpagina Laadpassen met de filter Toon en een tabel van passen met aandeelhouder, status, gestructureerde mededeling, prijs en wachttijd."
+  alt="De beheerpagina Laadpassen met de filter Toon en één aangevraagde pas, met aandeelhouder, label, status, gestructureerde mededeling, prijs, betaald bedrag, kaartnummer en wachttijd."
+  caption="Bij deze vensterbreedte valt de kolom Acties rechts weg."
 />
 
 <Steps>
 <Step>
 
-**Wacht op de betaling.** Kosten voor laadpassen krijgen een OGM-code uit dezelfde teller als aandelenregistraties, zodat codes nooit botsen. Een CSV-import, Ponto, **Opnieuw automatisch koppelen** of een handmatige koppeling op de pagina **Bank import** koppelt de betaling, en de pas wordt **Betaald**. Zie [Bankbetalingen](/nl/docs/bank-payments).
+**Wacht op de betaling.** De prijs van een laadpas krijgt een OGM-code uit dezelfde teller als aandelenregistraties, zodat codes nooit botsen. Een CSV-import, Ponto, **Opnieuw automatisch koppelen** of een handmatige koppeling op de pagina **Bank import** koppelt de betaling, en de pas wordt **Betaald**. Zie [Bankbetalingen](/nl/docs/bank-payments).
 
 <Important>
-Een betaling voor een laadpas wordt alleen gekoppeld als ze de volledige kosten dekt. Een lager bedrag blijft ongekoppeld. OpenCoop boekt het niet als gedeeltelijke betaling.
+Een betaling voor een laadpas wordt alleen gekoppeld als ze de volledige prijs dekt. Een lager bedrag blijft ongekoppeld. OpenCoop boekt het niet als gedeeltelijke betaling.
 </Important>
 
 </Step>
@@ -164,7 +165,7 @@ Gebruik **Als betaald markeren** voor een betaling die niet via de bankimport bi
 2. Vul de **Betaaldatum**, de **Betaalwijze** (Contant, Overschrijving of Andere) en eventueel een notitie in.
 3. Klik op **Als betaald markeren**.
 
-OpenCoop boekt één betaling voor het openstaande deel van de kosten, en de pas wordt **Betaald**. De betaalwijze en de notitie gaan naar het auditlogboek.
+OpenCoop boekt één betaling voor het openstaande deel van de prijs, en de pas wordt **Betaald**. De betaalwijze en de notitie gaan naar het auditlogboek.
 
 <Warning>
 Nadat u een pas als betaald hebt gemarkeerd, blijft een latere overschrijving met de gestructureerde mededeling van de pas ongekoppeld. Zo boekt OpenCoop geen tweede betaling. Betaal die overschrijving zelf terug.

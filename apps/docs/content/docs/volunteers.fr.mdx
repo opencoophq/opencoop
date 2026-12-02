@@ -66,7 +66,8 @@ Aucun rôle par défaut n'a cette permission, pas même le rôle Admin. Attribue
 
 <Screenshot
   src="/screenshots/fr/team-roles.webp"
-  alt="L'onglet Rôles de la page Équipe, avec la permission Voir et contacter les bénévoles dans la liste des permissions."
+  alt="La boîte de dialogue de modification d'un rôle sous Équipe, Rôles, avec Voir et contacter les bénévoles dans sa liste de permissions."
+  caption="Dans cette coopérative de démonstration, la permission a été ajoutée manuellement au rôle Admin."
 />
 
 ## Comment les gens s'inscrivent
@@ -123,26 +124,26 @@ La page **Bénévoles** dans la barre latérale d'administration est la vue du c
 
 La liste affiche le nom, l'e-mail, la commune, le code postal, les intérêts, le statut, si la personne est membre, et le consentement. Elle n'affiche jamais le registre des parts.
 
-- **Filtrer** : par **Commune**, **Code postal**, **Intérêt** et **Statut**. Le filtre de statut démarre sur **Actif**. Vous pouvez aussi afficher **En attente de confirmation** et **Retiré**.
+- **Filtrer** : par **Commune**, **Code postal**, **Intérêt** et **Statut**. Le filtre de statut est d'abord réglé sur **Actif**. Vous pouvez aussi afficher **En attente de confirmation** et **Retiré**.
 - **Exporter en CSV** : télécharge les bénévoles qui correspondent aux filtres actuels.
 - **Écrire à ce groupe** : envoie un e-mail aux bénévoles actifs qui correspondent à la commune, au code postal et à l'intérêt actuels. Le bouton fonctionne uniquement lorsque le filtre de statut est sur **Actif**.
 - **Retirer** : la coopérative cesse de contacter la personne. La fiche reste jusqu'à ce que vous la supprimiez.
 - **Supprimer** : supprime la fiche définitivement.
 
 <Important>
-Chaque export CSV, retrait et suppression est inscrit dans le journal d'audit.
+Chaque export CSV, chaque retrait et chaque suppression sont inscrits dans le journal d'audit.
 </Important>
 
 ## Assistants IA
 
-Le [serveur MCP](/fr/docs/mcp) propose des outils bénévoles pour la coopérative de la clé API :
+Le [serveur MCP](/fr/docs/mcp) propose des outils pour les bénévoles de la coopérative de la clé API :
 
 - `list_volunteers` et `get_volunteer` : lister et consulter les bénévoles et les inscriptions non confirmées. Filtrez par statut, intérêt, commune ou code postal.
 - `list_volunteer_interests` : les étiquettes du formulaire d'inscription, avec leurs libellés dans chaque langue.
 - `update_volunteer` : remplacer les étiquettes d'un bénévole, ou retirer un bénévole. Un retrait n'est pas annulé. Nécessite une clé **Lecture et écriture**.
 - `update_volunteer_interests` : ajouter, renommer, réordonner, désactiver ou remplacer les étiquettes du formulaire. Nécessite une clé **Lecture et écriture** et aussi **Gérer les paramètres**.
 
-Tous les outils bénévoles nécessitent la permission **Voir et contacter les bénévoles**. Ils ne vérifient pas si l'inscription des bénévoles est activée. Ils montrent donc aussi les inscriptions existantes après la désactivation de la fonctionnalité.
+Tous les outils pour les bénévoles nécessitent la permission **Voir et contacter les bénévoles**. Ils ne vérifient pas si l'inscription des bénévoles est activée. Ils montrent donc aussi les inscriptions existantes après la désactivation de la fonctionnalité.
 
 ## Étapes suivantes
 

@@ -19,14 +19,14 @@ Deze gids behandelt de beheerfuncties die coöperatiebeheerders in OpenCoop kunn
 
 Het beheerdersdashboard geeft u een overzicht van uw coöperatie:
 
-- **Totaal aantal aandeelhouders** en het aantal actieve aandeelhouders.
-- **Totaal kapitaal** opgehaald over alle aandelenklassen.
-- **Lopende transacties** die goedkeuring of betaling nodig hebben.
+- **Totaal aandeelhouders** en het aantal actieve aandeelhouders.
+- **Totaal kapitaal**, opgehaald in alle aandelenklassen samen.
+- **Openstaande transacties** die goedkeuring of betaling nodig hebben.
 - **Recente activiteit** met de laatste wijzigingen.
 
 <Screenshot
   src="/screenshots/nl/dashboard-overview.webp"
-  alt="Het beheerdersdashboard met totalen voor aandeelhouders en kapitaal, lopende transacties en recente activiteit."
+  alt="Het beheerdersdashboard met totalen voor aandeelhouders, actieve aandeelhouders, kapitaal en zaken in behandeling, boven grafieken van het kapitaal."
 />
 
 ## Aandeelhouders beheren
@@ -78,13 +78,13 @@ Ga naar **Aandelenklassen** om de soorten aandelen te configureren die uw coöpe
 
 ## Transacties verwerken
 
-### Aankoopflow
+### Aankoopproces
 
-Standaard krijgt een aankoop van aandelen meteen de status **wachtend op betaling**. De aandeelhouder ontvangt meteen een OGM-betalingscode en een EPC QR-code. Er is geen actie van een beheerder nodig.
+Standaard krijgt een aankoop van aandelen meteen de status **Wacht op betaling**. De aandeelhouder ontvangt direct een OGM-betalingscode en een EPC QR-code. Er is geen actie van een beheerder nodig.
 
-Heeft uw coöperatie **Goedkeuring vereist** ingeschakeld in **Instellingen**, dan starten aankopen als **in behandeling**. Een beheerder moet ze goedkeuren voordat OpenCoop de betalingsgegevens verstuurt:
+Heeft uw coöperatie **Goedkeuring vereist** ingeschakeld in **Instellingen**, dan starten aankopen met de status **In behandeling**. Een beheerder moet ze goedkeuren voordat OpenCoop de betalingsgegevens verstuurt:
 
-1. **Goedkeuren**: Zet de transactie op wachtend op betaling, zodat de aandeelhouder kan betalen.
+1. **Goedkeuren**: Zet de transactie op de status Wacht op betaling, zodat de aandeelhouder kan betalen.
 2. **Afwijzen**: Wijs de transactie af, met een optionele reden.
 
 ### Betalingsopvolging
@@ -156,7 +156,8 @@ Elke coöperatie start met vijf standaardrollen: Admin, Viewer, Meeting Admin, G
 
 <Screenshot
   src="/screenshots/nl/team-roles.webp"
-  alt="Het tabblad Rollen van de pagina Team met de lijst van rechten, waaronder Vrijwilligers bekijken en contacteren en de rechten voor laadpassen."
+  alt="Het bewerkvenster van een rol onder Team, Rollen, met de lijst van rechten. De laatste drie rechten zijn Vrijwilligers bekijken en contacteren, Laadpassen bekijken (wie registreerde) en Laadpassen beheren (betaling markeren en uitreiken)."
+  caption="In deze democoöperatie zijn de drie optionele rechten handmatig aan de rol Admin toegevoegd."
 />
 
 <Important>
@@ -169,7 +170,7 @@ Deze functies staan voor elke coöperatie uit tot ze worden ingeschakeld. Coöpe
 
 <Screenshot
   src="/screenshots/nl/settings-optional-features.webp"
-  alt="De pagina Instellingen met de kaart Vrijwilligers en het vakje Vrijwilligersregistratie inschakelen, en de kaart Laadpassen."
+  alt="De pagina Instellingen met de kaart Vrijwilligers, het vakje Vrijwilligersregistratie inschakelen en het veld Interesse-labels. Daaronder volgen de kaarten Formeel aandelenregister en Laadpassen."
 />
 
 ### Vrijwilligers
@@ -178,7 +179,7 @@ Leden en niet-leden melden zich aan om uw coöperatie te helpen. Schakel dit in 
 
 ### Laadpassen
 
-Aandeelhouders vragen een laadpas aan voor hun elektrische wagen en betalen eenmalige kosten via overschrijving. Schakel dit in via **Instellingen → Laadpassen** met **Laadpassen inschakelen**. Zie [Laadpassen](/nl/docs/charge-cards).
+Aandeelhouders vragen een laadpas aan voor hun elektrische wagen en betalen eenmalig de prijs van de pas via overschrijving. Schakel dit in via **Instellingen → Laadpassen** met **Laadpassen inschakelen**. Zie [Laadpassen](/nl/docs/charge-cards).
 
 ### Formeel aandelenregister
 

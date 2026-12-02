@@ -1,6 +1,6 @@
 ---
 title: Freiwillige
-description: Lassen Sie Mitglieder und Nichtmitglieder sich als Freiwillige anmelden, und sehen Sie, wer helfen möchte, ohne das Anteilsregister zu öffnen.
+description: Lassen Sie Mitglieder und Nichtmitglieder sich als Freiwillige anmelden und sehen Sie, wer helfen möchte, ohne das Anteilsregister zu öffnen.
 ---
 
 Mit der Freiwilligenregistrierung teilen Personen Ihrer Genossenschaft mit, dass sie helfen möchten, zum Beispiel mit Flyern, bei Veranstaltungen oder in Workshops. Mitglieder melden sich über ihr Dashboard an. Alle anderen melden sich auf einer öffentlichen Seite an. Der Vorstand sieht nur die Personen, die sich angemeldet haben, nie das Anteilsregister.
@@ -66,7 +66,8 @@ Keine Standardrolle hat diese Berechtigung, auch nicht die Rolle Admin. Weisen S
 
 <Screenshot
   src="/screenshots/de/team-roles.webp"
-  alt="Der Reiter Rollen der Seite Team mit der Berechtigung Freiwillige ansehen und kontaktieren in der Liste der Berechtigungen."
+  alt="Der Dialog zum Bearbeiten einer Rolle unter Team, Rollen, mit Freiwillige ansehen und kontaktieren in der Liste der Berechtigungen."
+  caption="In dieser Demo-Genossenschaft wurde die Berechtigung der Rolle Admin von Hand hinzugefügt."
 />
 
 ## So melden sich Personen an
@@ -139,7 +140,7 @@ Der [MCP-Server](/de/docs/mcp) hat Freiwilligen-Tools für die Genossenschaft de
 
 - `list_volunteers` und `get_volunteer`: Freiwillige und unbestätigte Anmeldungen auflisten und ansehen. Filtern nach Status, Interesse, Gemeinde oder Postleitzahl.
 - `list_volunteer_interests`: die Tags des Anmeldeformulars, mit ihren Bezeichnungen in jeder Sprache.
-- `update_volunteer`: die Tags eines Freiwilligen ersetzen oder einen Freiwilligen zurückziehen. Ein Zurückziehen wird nicht rückgängig gemacht. Erfordert einen Schlüssel mit **Lesen & schreiben**.
+- `update_volunteer`: die Tags eines Freiwilligen ersetzen oder seine Anmeldung zurückziehen. Ein Zurückziehen wird nicht rückgängig gemacht. Erfordert einen Schlüssel mit **Lesen & schreiben**.
 - `update_volunteer_interests`: Tags des Formulars hinzufügen, umbenennen, neu ordnen, deaktivieren oder ersetzen. Erfordert einen Schlüssel mit **Lesen & schreiben** und zusätzlich **Einstellungen verwalten**.
 
 Alle Freiwilligen-Tools erfordern die Berechtigung **Freiwillige ansehen und kontaktieren**. Sie prüfen nicht, ob die Freiwilligenregistrierung eingeschaltet ist. Deshalb zeigen sie bestehende Anmeldungen auch, nachdem Sie die Funktion ausgeschaltet haben.

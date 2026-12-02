@@ -29,7 +29,7 @@ Gehen Sie zu **Einstellungen** und suchen Sie die Karte **Ladekarten**.
 
 <Screenshot
   src="/screenshots/de/settings-optional-features.webp"
-  alt="Die Karte Ladekarten unter Einstellungen mit dem Kontrollkästchen Ladekarten aktivieren und den Feldern für den Preis pro Karte, den Preis einer Ersatzkarte und den MwSt.-Satz."
+  alt="Die Seite Einstellungen mit den Karten Freiwillige und Formelles Anteilsregister. Ganz unten beginnt die Karte Ladekarten. Ihr Kontrollkästchen und die Preisfelder stehen weiter unten auf der Seite."
 />
 
 </Step>
@@ -58,7 +58,7 @@ Die Admin-Seite **Ladekarten** erscheint für Administratoren mit mindestens ein
 
 | Aktion | Erforderliche Berechtigung |
 |--------|-------------------|
-| Die Liste sehen, einschließlich wer jede Karte registriert hat | Eine der drei Berechtigungen |
+| Die Liste sehen, einschließlich der Angabe, wer jede Karte registriert hat | Eine der drei Berechtigungen |
 | **Als bezahlt markieren**, **Ausgeben** | **Ladekarten verwalten (als bezahlt markieren und ausgeben)** oder **Anteilseigner verwalten** |
 | **Sperren**, **Entsperren**, **Verloren**, **Stornieren**, **Im Portal erledigt** | **Anteilseigner verwalten** |
 
@@ -129,13 +129,14 @@ Gehen Sie in der Admin-Seitenleiste zu **Ladekarten**. Filtern Sie mit **Anzeige
 
 <Screenshot
   src="/screenshots/de/charge-cards-admin.webp"
-  alt="Die Admin-Seite Ladekarten mit dem Filter Anzeigen und einer Tabelle der Karten mit Anteilseigner, Status, strukturierter Mitteilung, Preis und Wartezeit."
+  alt="Die Admin-Seite Ladekarten mit dem Filter Anzeigen und einer beantragten Karte, mit Anteilseigner, Bezeichnung, Status, strukturierter Mitteilung, Preis, bezahltem Betrag, Kartennummer und Wartezeit."
+  caption="Bei dieser Fensterbreite ist die Spalte Aktionen rechts abgeschnitten."
 />
 
 <Steps>
 <Step>
 
-**Warten Sie auf die Zahlung.** Kartengebühren erhalten einen OGM-Code aus demselben Zähler wie Anteilsregistrierungen, daher überschneiden sich die Codes nie. Ein CSV-Import, Ponto, **Automatisch erneut zuordnen** oder eine manuelle Zuordnung auf der Seite **Bankimport** ordnet die Zahlung zu, und die Karte wird **Bezahlt**. Siehe [Bankzahlungen](/de/docs/bank-payments).
+**Warten Sie auf die Zahlung.** Kartengebühren erhalten einen OGM-Code aus demselben Zähler wie Anteilsregistrierungen, daher überschneiden sich die Codes nie. Ein CSV-Import, Ponto, **Automatisch erneut zuordnen** oder eine manuelle Zuordnung auf der Seite **Bankimport** ordnet die Zahlung zu, und die Karte erhält den Status **Bezahlt**. Siehe [Bankzahlungen](/de/docs/bank-payments).
 
 <Important>
 Eine Kartenzahlung wird nur zugeordnet, wenn sie die volle Gebühr deckt. Ein niedrigerer Betrag bleibt nicht zugeordnet. OpenCoop erfasst ihn nicht als Teilzahlung.
@@ -149,7 +150,7 @@ Eine Kartenzahlung wird nur zugeordnet, wenn sie die volle Gebühr deckt. Ein ni
 </Step>
 <Step>
 
-**Geben Sie die Karte aus.** Klicken Sie auf **Ausgeben**, geben Sie die auf der Karte aufgedruckte Nummer oder ihre RFID-UID ein und klicken Sie auf **Karte ausgeben**. Die Karte wird **Aktiv** und der Anteilseigner erhält eine E-Mail.
+**Geben Sie die Karte aus.** Klicken Sie auf **Ausgeben**, geben Sie die auf der Karte aufgedruckte Nummer oder ihre RFID-UID ein und klicken Sie auf **Karte ausgeben**. Die Karte erhält den Status **Aktiv** und der Anteilseigner erhält eine E-Mail.
 
 </Step>
 </Steps>
@@ -158,24 +159,24 @@ Die Spalte **Wartezeit** zeigt, wie viele Werktage jede offene Karte schon warte
 
 ### Eine Karte von Hand als bezahlt markieren
 
-Verwenden Sie **Als bezahlt markieren** für eine Zahlung, die nicht über den Bankimport eingeht, zum Beispiel bar, eine Zahlung von einem anderen Konto oder eine Überweisung ohne die strukturierte Mitteilung.
+Verwenden Sie **Als bezahlt markieren** für eine Zahlung, die nicht über den Bankimport eingeht, zum Beispiel eine Barzahlung, eine Zahlung von einem anderen Konto oder eine Überweisung ohne die strukturierte Mitteilung.
 
 1. Klicken Sie bei einer beantragten Karte auf **Als bezahlt markieren**.
 2. Geben Sie das **Zahlungsdatum**, die **Zahlungsart** (Bar, Überweisung oder Andere) und eine optionale Bemerkung ein.
 3. Klicken Sie auf **Als bezahlt markieren**.
 
-OpenCoop bucht eine Zahlung für den offenen Teil der Gebühr, und die Karte wird **Bezahlt**. Die Zahlungsart und die Bemerkung gehen in das Audit-Log.
+OpenCoop bucht eine Zahlung für den offenen Teil der Gebühr, und die Karte erhält den Status **Bezahlt**. Die Zahlungsart und die Bemerkung gehen in das Audit-Log.
 
 <Warning>
-Nachdem Sie eine Karte als bezahlt markiert haben, bleibt eine spätere Überweisung mit der strukturierten Mitteilung der Karte nicht zugeordnet. So bucht OpenCoop keine zweite Zahlung. Erstatten Sie diese Überweisung selbst.
+Nachdem Sie eine Karte als bezahlt markiert haben, bleibt eine spätere Überweisung mit der strukturierten Mitteilung der Karte nicht zugeordnet. Dadurch bucht OpenCoop keine zweite Zahlung. Erstatten Sie diese Überweisung selbst.
 </Warning>
 
 ## Sperren und das Anbieterportal
 
 OpenCoop sperrt und entsperrt Karten selbst:
 
-- Wenn ein Anteilseigner keine Anteile mehr hält, werden seine aktiven Karten **Gesperrt** (keine aktiven Anteile).
-- Wenn der Anteilseigner wieder Anteile hält, werden diese Karten wieder **Aktiv**.
+- Wenn ein Anteilseigner keine Anteile mehr hält, erhalten seine aktiven Karten den Status **Gesperrt** (keine aktiven Anteile).
+- Wenn der Anteilseigner wieder Anteile hält, erhalten diese Karten wieder den Status **Aktiv**.
 - Beantragte Karten ohne Zahlung werden storniert, wenn der Anteilseigner nicht mehr aktiv ist.
 
 Jedes Sperren oder Entsperren, durch OpenCoop oder durch einen Administrator, erscheint unter **Im Anbieterportal zu erledigen**. Nehmen Sie dieselbe Änderung im Portal Ihres Anbieters vor und klicken Sie dann auf **Im Portal erledigt**.
@@ -186,7 +187,7 @@ Jedes Sperren oder Entsperren, durch OpenCoop oder durch einen Administrator, er
 
 ## KI-Assistenten
 
-Der [MCP-Server](/de/docs/mcp) hat das Tool `list_charge_cards`, nur lesend. Es erfordert dieselben Berechtigungen wie die Liste und maskiert Namen und E-Mails auf dieselbe Weise. Filtern Sie nach Status oder nach Karten, die im Anbieterportal noch zu erledigen sind. Alle Änderungen an Karten erfolgen im Dashboard.
+Der [MCP-Server](/de/docs/mcp) hat das Tool `list_charge_cards`, das nur Daten liest. Es erfordert dieselben Berechtigungen wie die Liste und maskiert Namen und E-Mails auf dieselbe Weise. Filtern Sie nach Status oder nach Karten, die im Anbieterportal noch zu erledigen sind. Alle Änderungen an Karten erfolgen im Dashboard.
 
 ## Nächste Schritte
 

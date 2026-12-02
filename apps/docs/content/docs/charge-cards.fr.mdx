@@ -3,7 +3,7 @@ title: Cartes de recharge
 description: Permettez aux coopérateurs de demander une carte de recharge pour leur voiture électrique, de la payer par virement et de la recevoir de votre coopérative.
 ---
 
-Avec les cartes de recharge (laadpassen), vos coopérateurs demandent dans OpenCoop une carte de recharge pour leur voiture électrique. Ils paient des frais uniques par virement bancaire avec un code OGM. Votre équipe remet la carte, et OpenCoop suit les paiements, les blocages et les modifications que vous devez encore faire dans le portail de votre fournisseur.
+Avec les cartes de recharge (laadpassen), vos coopérateurs demandent dans OpenCoop une carte de recharge pour leur voiture électrique. Ils paient des frais uniques par virement bancaire avec un code OGM. Votre équipe délivre la carte, et OpenCoop suit les paiements, les blocages et les modifications que vous devez encore faire dans le portail de votre fournisseur.
 
 <Note>
 Cette fonctionnalité est optionnelle. Elle reste désactivée tant que votre coopérative ne l'active pas.
@@ -13,12 +13,12 @@ Cette fonctionnalité est optionnelle. Elle reste désactivée tant que votre co
 
 - Activer les cartes de recharge et fixer les prix.
 - Donner les bonnes permissions à votre équipe.
-- Traiter les demandes : paiement, remise, blocage et modifications chez le fournisseur.
+- Traiter les demandes : paiement, délivrance, blocage et modifications chez le fournisseur.
 
 **Prérequis**
 
 - La permission **Gérer les paramètres**, pour activer la fonctionnalité et fixer les prix.
-- Un compte chez votre fournisseur de cartes de recharge. OpenCoop ne se connecte pas au fournisseur : votre équipe fait chaque modification à la main dans le portail du fournisseur.
+- Un compte chez votre fournisseur de cartes de recharge. OpenCoop ne se connecte pas au fournisseur : votre équipe fait chaque modification manuellement dans le portail du fournisseur.
 
 ## Activer les cartes de recharge
 
@@ -29,7 +29,7 @@ Allez dans **Paramètres** et trouvez la carte **Cartes de recharge**.
 
 <Screenshot
   src="/screenshots/fr/settings-optional-features.webp"
-  alt="La carte Cartes de recharge dans Paramètres, avec la case Activer les cartes de recharge et les champs du prix par carte, du prix de remplacement et du taux de TVA."
+  alt="La page Paramètres avec les cartes Bénévoles et Registre des parts formel. La carte Cartes de recharge commence en bas ; sa case à cocher et ses champs de prix se trouvent plus bas sur la page."
 />
 
 </Step>
@@ -80,7 +80,7 @@ Le coopérateur clique sur **Demander une carte**, ajoute un libellé s'il le so
 </Step>
 <Step>
 
-OpenCoop affiche les informations de paiement : **Bénéficiaire**, **IBAN**, **Montant** et **Communication structurée** (le code OGM), avec un QR code EPC qui pré-remplit le virement dans la plupart des applications bancaires. Le coopérateur peut les rouvrir plus tard avec **Données de paiement**.
+OpenCoop affiche les informations de paiement : **Bénéficiaire**, **IBAN**, **Montant** et **Communication structurée** (le code OGM), avec un QR code EPC qui préremplit le virement dans la plupart des applications bancaires. Le coopérateur peut les rouvrir plus tard avec **Données de paiement**.
 
 <Screenshot
   src="/screenshots/fr/charge-card-request.webp"
@@ -129,13 +129,14 @@ Allez dans **Cartes de recharge** dans la barre latérale d'administration. Util
 
 <Screenshot
   src="/screenshots/fr/charge-cards-admin.webp"
-  alt="La page d'administration Cartes de recharge, avec le filtre Afficher et un tableau de cartes avec le coopérateur, le statut, la communication structurée, les frais et le temps d'attente."
+  alt="La page d'administration Cartes de recharge, avec le filtre Afficher et une carte demandée, avec le coopérateur, le libellé, le statut, la communication structurée, le prix, le montant payé et le temps d'attente."
+  caption="À cette largeur de fenêtre, la colonne Actions est coupée à droite."
 />
 
 <Steps>
 <Step>
 
-**Attendez le paiement.** Les frais de carte reçoivent un code OGM du même compteur que les inscriptions de parts, donc les codes n'entrent jamais en conflit. Un import CSV, Ponto, **Rapprocher automatiquement à nouveau** ou un rapprochement manuel sur la page **Import bancaire** rapproche le paiement, et la carte passe à **Payée**. Voir [Paiements bancaires](/fr/docs/bank-payments).
+**Attendez le paiement.** Les frais de carte reçoivent un code OGM issu du même compteur que les inscriptions de parts, donc les codes n'entrent jamais en conflit. Un import CSV, Ponto, **Rapprocher automatiquement à nouveau** ou un rapprochement manuel sur la page **Import bancaire** rapproche le paiement, et la carte passe à **Payée**. Voir [Paiements bancaires](/fr/docs/bank-payments).
 
 <Important>
 Un paiement de carte n'est rapproché que s'il couvre la totalité des frais. Un montant inférieur reste non rapproché. OpenCoop ne l'enregistre pas comme paiement partiel.
@@ -149,14 +150,14 @@ Un paiement de carte n'est rapproché que s'il couvre la totalité des frais. Un
 </Step>
 <Step>
 
-**Remettez la carte.** Cliquez sur **Délivrer**, saisissez le numéro imprimé sur la carte ou son UID RFID, et cliquez sur **Délivrer la carte**. La carte passe à **Active** et le coopérateur reçoit un e-mail.
+**Délivrez la carte.** Cliquez sur **Délivrer**, saisissez le numéro imprimé sur la carte ou son UID RFID, et cliquez sur **Délivrer la carte**. La carte passe à **Active** et le coopérateur reçoit un e-mail.
 
 </Step>
 </Steps>
 
 La colonne **Attente** indique combien de jours ouvrables chaque carte ouverte a attendu. Une carte qui attend plus de 5 jours ouvrables est mise en évidence comme **En retard**. Les jours fériés comptent comme jours ouvrables.
 
-### Marquer une carte comme payée à la main
+### Marquer une carte comme payée manuellement
 
 Utilisez **Marquer comme payé** pour un paiement qui n'arrive pas par l'import bancaire, par exemple en espèces, depuis un autre compte, ou par un virement sans la communication structurée.
 
@@ -164,10 +165,10 @@ Utilisez **Marquer comme payé** pour un paiement qui n'arrive pas par l'import 
 2. Saisissez la **Date de paiement**, le **Mode de paiement** (Espèces, Virement ou Autre) et une note facultative.
 3. Cliquez sur **Marquer comme payé**.
 
-OpenCoop enregistre un paiement pour la partie ouverte des frais, et la carte passe à **Payée**. Le mode de paiement et la note vont dans le journal d'audit.
+OpenCoop enregistre un paiement pour la partie restante des frais, et la carte passe à **Payée**. Le mode de paiement et la note vont dans le journal d'audit.
 
 <Warning>
-Après que vous avez marqué une carte comme payée, un virement ultérieur avec la communication structurée de la carte reste non rapproché, pour qu'OpenCoop n'enregistre pas un deuxième paiement. Remboursez ce virement vous-même.
+Après que vous avez marqué une carte comme payée, un virement ultérieur avec la communication structurée de la carte reste non rapproché : OpenCoop n'enregistre donc pas de deuxième paiement. Remboursez ce virement vous-même.
 </Warning>
 
 ## Blocages et portail du fournisseur
@@ -181,7 +182,7 @@ OpenCoop bloque et débloque les cartes de lui-même :
 Chaque blocage ou déblocage, par OpenCoop ou par un administrateur, apparaît sous **À faire dans le portail du fournisseur**. Faites la même modification dans le portail de votre fournisseur, puis cliquez sur **Fait dans le portail**.
 
 <Note>
-**Annuler** sur une carte qui a déjà un paiement ne le rembourse pas. Remboursez le coopérateur à la main.
+**Annuler** sur une carte qui a déjà un paiement ne le rembourse pas. Remboursez le coopérateur manuellement.
 </Note>
 
 ## Assistants IA
