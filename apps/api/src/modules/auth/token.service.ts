@@ -6,6 +6,14 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { hashToken } from '../../common/crypto/hash-token';
 import { mergeAdminPermissions } from '../../common/utils/coop-permissions';
 import { sessionExpiresAt, sessionRotationDue } from './session-lifetime';
+import {
+  assertNoPlatformRole,
+  HostSessionScope,
+  restrictCoopClaims,
+  sameScope,
+  scopeClaims,
+  scopeFromClaims,
+} from './host-session-scope';
 
 type SessionUser = {
   id: string;
@@ -29,6 +37,8 @@ type StoredSession = {
   expiresAt: Date;
   createdAt: Date;
   revokedAt: Date | null;
+  scopeCoopId?: string | null;
+  scopeHost?: string | null;
   user?: SessionUser & { sessionVersion: number };
 };
 
@@ -43,6 +53,10 @@ type StoredSession = {
  * that opts in receives a replacement and the presented token is revoked.
  * Clients that do not opt in keep the original token until it expires, so a
  * deploy does not log existing browsers out.
+ *
+ * Host-scoped sessions (CD-6, see `host-session-scope.ts`): a session minted on a coop
+ * host stores its scope on the refresh-token row and in the access token. A refresh
+ * keeps that scope and works only when the request has the same scope.
  */
 @Injectable()
 export class TokenService {
@@ -51,7 +65,15 @@ export class TokenService {
     private jwtService: JwtService,
   ) {}
 
-  async refreshAccessToken(refreshToken: string, options?: { rotate?: boolean; now?: Date }) {
+  /**
+   * `options.scope` is the scope of the refresh request (`HostSessionScopeService
+   * .forRequestHost`). It must equal the stored session's scope; a session never moves
+   * between a coop host and the platform, so a refresh cannot widen or narrow it.
+   */
+  async refreshAccessToken(
+    refreshToken: string,
+    options?: { rotate?: boolean; now?: Date; scope?: HostSessionScope | null },
+  ) {
     const now = options?.now ?? new Date();
     const tokenHash = hashToken(refreshToken);
     const storedToken = await this.prisma.refreshToken.findUnique({
@@ -72,6 +94,11 @@ export class TokenService {
     if (!storedToken || storedToken.revokedAt || storedToken.expiresAt <= now) {
       throw new UnauthorizedException('Invalid or expired refresh token');
     }
+    const scope = scopeFromClaims(storedToken);
+    if (!sameScope(scope, options?.scope ?? null)) {
+      throw new UnauthorizedException('Invalid or expired refresh token');
+    }
+    assertNoPlatformRole(storedToken.user, scope);
 
     let session: StoredSession = storedToken;
     let rotatedRefreshToken: string | undefined;
@@ -90,7 +117,12 @@ export class TokenService {
     }
 
     return {
-      accessToken: this.signAccessToken(storedToken.user, session, storedToken.user.sessionVersion),
+      accessToken: this.signAccessToken(
+        storedToken.user,
+        session,
+        storedToken.user.sessionVersion,
+        scope,
+      ),
       ...(rotatedRefreshToken ? { refreshToken: rotatedRefreshToken } : {}),
     };
   }
@@ -125,12 +157,23 @@ export class TokenService {
     });
   }
 
-  async issueJwtForUser(user: SessionUser, mfaAlreadyVerified = false, now = new Date()) {
+  /**
+   * `scope` is the request's host scope (null on the platform). A scoped session refuses a
+   * platform role, carries the scope claims, and lists only the scope coop.
+   */
+  async issueJwtForUser(
+    user: SessionUser,
+    mfaAlreadyVerified = false,
+    now = new Date(),
+    scope: HostSessionScope | null = null,
+  ) {
+    assertNoPlatformRole(user, scope);
     // If MFA is enabled and not yet verified, issue a short-lived mfa-pending token
     if (user.mfaEnabled && !mfaAlreadyVerified) {
       const mfaPayload = {
         sub: user.id,
         type: 'mfa-pending',
+        ...scopeClaims(scope),
       };
       return {
         requiresMfa: true,
@@ -153,13 +196,19 @@ export class TokenService {
           userId: user.id,
           expiresAt: sessionExpiresAt(now),
           createdAt: now,
+          ...scopeClaims(scope),
         },
       });
       return { created, sessionVersion };
     });
 
     return {
-      accessToken: this.signAccessToken(user, { id: created.id, createdAt: now }, sessionVersion),
+      accessToken: this.signAccessToken(
+        user,
+        { id: created.id, createdAt: now },
+        sessionVersion,
+        scope,
+      ),
       refreshToken: rawRefreshToken,
       user: {
         id: user.id,
@@ -176,6 +225,7 @@ export class TokenService {
     user: SessionUser,
     session: { id: string; createdAt: Date },
     sessionVersion: number,
+    scope: HostSessionScope | null = null,
   ) {
     const coopIds = (user.coopAdminOf ?? []).map((ca) => ca.coopId);
     const coopPermissions: Record<string, any> = {};
@@ -190,8 +240,14 @@ export class TokenService {
       sub: user.id,
       email: user.email,
       role: user.role,
-      ...(coopIds.length > 0 && { coopIds }),
-      ...(Object.keys(coopPermissions).length > 0 && { coopPermissions }),
+      ...restrictCoopClaims(
+        {
+          ...(coopIds.length > 0 && { coopIds }),
+          ...(Object.keys(coopPermissions).length > 0 && { coopPermissions }),
+        },
+        scope,
+      ),
+      ...scopeClaims(scope),
       sid: session.id,
       sst: Math.floor(session.createdAt.getTime() / 1000),
       sv: sessionVersion,
@@ -206,7 +262,13 @@ export class TokenService {
    * believing they own the session; the loser gets null.
    */
   private async revokeAndReissue(
-    stored: { id: string; userId: string; expiresAt: Date },
+    stored: {
+      id: string;
+      userId: string;
+      expiresAt: Date;
+      scopeCoopId?: string | null;
+      scopeHost?: string | null;
+    },
     now: Date,
   ): Promise<{ id: string; raw: string } | null> {
     const raw = randomBytes(32).toString('hex');
@@ -223,6 +285,8 @@ export class TokenService {
           userId: stored.userId,
           expiresAt: stored.expiresAt,
           createdAt: now,
+          // The successor keeps the session's host scope.
+          ...scopeClaims(scopeFromClaims(stored)),
         },
       });
       return { id: created.id, raw };

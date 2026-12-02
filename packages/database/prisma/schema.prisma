@@ -472,6 +472,10 @@ model RefreshToken {
   expiresAt DateTime
   createdAt DateTime  @default(now())
   revokedAt DateTime?
+  // Host-scoped session (CD-6): set together when minted on a coop host, else both null.
+  // CHECK refresh_tokens_scope_pair (migration 20261202160000_refresh_token_host_scope).
+  scopeCoopId String?
+  scopeHost   String?
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 

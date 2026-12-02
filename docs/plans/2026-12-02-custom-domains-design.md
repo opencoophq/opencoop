@@ -69,6 +69,28 @@ Background jobs have no request, so the builder reads the coop row, never the re
 | CORS                                              | Single origin today.                                                                                                                                                     | Allowlist from the host table, or same-origin through `/api` (the web app already does this).                                                                                                                                                                                                                                                                                                                               |
 | Phishing and domain squatting                     | White-label login on any domain is easy to clone, and a lapsed domain can be taken.                                                                                      | Subdomains only, DNS proof, nightly re-check, demote on lost proof, delete the Cloudflare hostname, rate limit and cap to one host per coop, audit log.                                                                                                                                                                                                                                                                     |
 
+#### 3.3.1 Host-scoped sessions (CD-6, #326; owner decision 2 Dec 2026)
+
+An account-wide session on a coop host is not accepted. With `CUSTOM_DOMAINS_ENABLED` on:
+
+- Every session minted on a coop host (custom domain or alias) is bound to that coop and host. The access token carries `scopeCoopId` and `scopeHost`, its `coopIds` and `coopPermissions` hold only that coop, and the refresh token stores the same scope (`refresh_tokens.scopeCoopId`, `scopeHost`).
+- `JwtStrategy` checks every authenticated request in one place: the token's scope must equal the scope of the request `Host` (resolved through the host resolver; `X-Forwarded-Host` and `Origin` are ignored). A scoped token is also refused on another coop's route parameters (`:coopId`, `:slug`, `:coopSlug`, `:shareholderId`) and on `/system`. A platform token is refused on a coop host, and the reverse.
+- A refresh keeps the scope and works only on a request with the same scope, so a session never moves between a coop host and the platform.
+- `SYSTEM_ADMIN` cannot log in or use passkeys on a coop host (error code `PLATFORM_ROLE_ON_TENANT_HOST`); platform administrators use opencoop.be or opencoop.eu.
+- `/auth/me` and the member meetings list show only the scope coop. Accepting a coop-admin invitation needs a platform session.
+- A scoped session never changes an account credential or login identity, because any such change could open a platform login (fable review of #349). `HostSessionScopeService.assertTokenFitsRequest` refuses with 403 `ACCOUNT_CHANGE_ON_PLATFORM_ONLY`:
+  - every authenticated `/auth` route except `SCOPED_SESSION_AUTH_ROUTES` (`GET`/`PUT /auth/me`, `POST /auth/logout`, `POST /auth/resend-verification`, `GET /auth/mfa/status`, passkey registration bound to the coop host). Refused: change password, MFA setup, enable, disable and recovery codes, passkey list, rename and delete, accepting an invitation, and any new `/auth` route by default;
+  - `SCOPED_SESSION_DENIED_ROUTES`: coop API keys (create, revoke, regenerate the external API key) and the team member login identity edit.
+  - OAuth link and unlink have no authenticated route: linking happens only through an OAuth login (#329 / #350).
+  - Matching uses the registered route path, lower-cased, so case and trailing slashes cannot dodge it.
+- Shared code: `apps/api/src/modules/auth/host-session-scope.ts`. The OAuth relay (#329 / PR #350) reuses it.
+- Flag off: no scope is minted and a token carrying one is refused.
+
+#### 3.3.2 Accepted residual risks (CD-6)
+
+- **Membership oracle on coop hosts.** `POST /auth/webauthn/authenticate-options` with an email lists the user's credential ids only when that user is a member of the host's coop. The response shape therefore tells a caller whether an email belongs to a member of that coop who has passkeys. The platform host already reveals whether an email has passkeys at all. Accepted: the throttle limits it, and hiding it would mean dropping `allowCredentials` (discoverable-credential-only login) for every member.
+- **Mocked WebAuthn library in the per-host tests.** `webauthn.per-host.spec.ts` mocks `@simplewebauthn/server`. The tests prove that the service passes the right RP ID, origin and challenge to the library, picks the right Redis keys and applies the membership and role checks. They do not prove the library's own RP ID hash, origin and signature checks. Accepted: those checks belong to the library, which has its own test suite, and the existing platform passkey flow already relies on them. The manual acc test on a real coop host (PR #349, "Not verified") covers the browser end to end.
+
 ### 3.4 Cloudflare for SaaS: DNS model and client
 
 DNS model:

@@ -14,7 +14,12 @@ export class ShareholderMeetingsController {
   @Get('upcoming')
   async upcoming(@CurrentUser() user: CurrentUserData) {
     const shareholders = await this.prisma.shareholder.findMany({
-      where: { userId: user.id, status: 'ACTIVE' },
+      // A host-scoped session (CD-6) sees only its own coop.
+      where: {
+        userId: user.id,
+        status: 'ACTIVE',
+        ...(user.scopeCoopId && { coopId: user.scopeCoopId }),
+      },
       select: { coopId: true },
     });
     const coopIds = [...new Set(shareholders.map((s) => s.coopId))];
@@ -34,7 +39,12 @@ export class ShareholderMeetingsController {
   @Get(':id')
   async get(@Param('id') id: string, @CurrentUser() user: CurrentUserData) {
     const shareholders = await this.prisma.shareholder.findMany({
-      where: { userId: user.id, status: 'ACTIVE' },
+      // A host-scoped session (CD-6) sees only its own coop.
+      where: {
+        userId: user.id,
+        status: 'ACTIVE',
+        ...(user.scopeCoopId && { coopId: user.scopeCoopId }),
+      },
       select: { id: true, coopId: true },
     });
     const coopIds = [...new Set(shareholders.map((s) => s.coopId))];

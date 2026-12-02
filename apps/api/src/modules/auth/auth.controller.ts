@@ -47,6 +47,13 @@ import { Public } from '../../common/decorators/public.decorator';
 import { CurrentUser, CurrentUserData } from '../../common/decorators/current-user.decorator';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { WebAuthnService } from './webauthn.service';
+import { requestHostHeader } from '../hosts/request-host.service';
+import {
+  HostSessionScope,
+  HostSessionScopeService,
+  accountChangeOnPlatformOnly,
+  scopeFromClaims,
+} from './host-session-scope';
 import { GoogleAuthGuard } from './guards/google-auth.guard';
 import { AppleAuthGuard } from './guards/apple-auth.guard';
 import { OAuthCallbackExceptionFilter } from './filters/oauth-callback.filter';
@@ -73,7 +80,13 @@ export class AuthController {
     private readonly coopAdminsService: CoopAdminsService,
     private readonly auditService: AuditService,
     private readonly urls: AppUrlService,
+    private readonly hostScope: HostSessionScopeService,
   ) {}
+
+  /** The request's host scope (CD-6): null on the platform and with the flag off. */
+  private scopeOf(req: Request): Promise<HostSessionScope | null> {
+    return this.hostScope.forRequestHost(requestHostHeader(req));
+  }
 
   @Public()
   @Post('register')
@@ -82,7 +95,12 @@ export class AuthController {
   @ApiResponse({ status: 201, description: 'User registered successfully' })
   @ApiResponse({ status: 409, description: 'Email already registered' })
   async register(@Body() registerDto: RegisterDto, @Req() req: Request) {
-    return this.authService.register(registerDto, req.ip, req.headers['user-agent']);
+    return this.authService.register(
+      registerDto,
+      req.ip,
+      req.headers['user-agent'],
+      await this.scopeOf(req),
+    );
   }
 
   @Public()
@@ -102,7 +120,12 @@ export class AuthController {
   @ApiResponse({ status: 200, description: 'Login successful' })
   @ApiResponse({ status: 401, description: 'Invalid credentials' })
   async login(@Body() loginDto: LoginDto, @Req() req: Request) {
-    return this.authService.login(loginDto, req.ip, req.headers['user-agent']);
+    return this.authService.login(
+      loginDto,
+      req.ip,
+      req.headers['user-agent'],
+      await this.scopeOf(req),
+    );
   }
 
   @Public()
@@ -115,6 +138,7 @@ export class AuthController {
     const header = req.headers[SESSION_ROTATION_REQUEST_HEADER];
     return this.tokenService.refreshAccessToken(refreshTokenDto.refreshToken, {
       rotate: header === '1',
+      scope: await this.scopeOf(req),
     });
   }
 
@@ -172,7 +196,8 @@ export class AuthController {
   @ApiOperation({ summary: 'Get current user profile' })
   @ApiResponse({ status: 200, description: 'User profile' })
   async getProfile(@CurrentUser() user: CurrentUserData) {
-    return this.authService.getProfile(user.id);
+    // A host-scoped session sees only its coop's memberships (CD-6).
+    return this.authService.getProfile(user.id, user.scopeCoopId);
   }
 
   @UseGuards(JwtAuthGuard)
@@ -201,6 +226,7 @@ export class AuthController {
       changePasswordDto.newPassword,
       req.ip,
       req.headers['user-agent'],
+      scopeFromClaims(user),
     );
   }
 
@@ -221,8 +247,8 @@ export class AuthController {
   @ApiResponse({ status: 201, description: 'Account created, shareholder upgraded' })
   @ApiResponse({ status: 400, description: 'Invalid token or validation error' })
   @ApiResponse({ status: 409, description: 'Email already in use' })
-  async upgradeToAdult(@Body() upgradeDto: UpgradeToAdultDto) {
-    return this.authService.upgradeMinorToAdult(upgradeDto);
+  async upgradeToAdult(@Body() upgradeDto: UpgradeToAdultDto, @Req() req: Request) {
+    return this.authService.upgradeMinorToAdult(upgradeDto, await this.scopeOf(req));
   }
 
   @Public()
@@ -235,12 +261,10 @@ export class AuthController {
   @ApiResponse({ status: 201, description: 'Account claimed, user logged in' })
   @ApiResponse({ status: 400, description: 'Invalid or expired token' })
   @ApiResponse({ status: 409, description: 'Email already in use' })
-  async emancipate(@Body() dto: EmancipateDto) {
+  async emancipate(@Body() dto: EmancipateDto, @Req() req: Request) {
+    const scope = await this.scopeOf(req);
     const { user } = await this.emancipationService.consumeEmancipation(dto);
-    return this.authService.issueJwtForUserPublic({
-      ...user,
-      coopAdminOf: [],
-    });
+    return this.authService.issueJwtForUserPublic({ ...user, coopAdminOf: [] }, scope);
   }
 
   @Public()
@@ -262,6 +286,7 @@ export class AuthController {
       verifyMagicLinkDto,
       req.ip,
       req.headers['user-agent'],
+      await this.scopeOf(req),
     );
   }
 
@@ -272,7 +297,12 @@ export class AuthController {
   @ApiResponse({ status: 200, description: 'Login successful' })
   @ApiResponse({ status: 400, description: 'Invalid, expired, used, or locked code' })
   async verifyMagicLinkCode(@Body() dto: VerifyMagicLinkCodeDto, @Req() req: Request) {
-    return this.magicLinkService.verifyMagicLinkCode(dto, req.ip, req.headers['user-agent']);
+    return this.magicLinkService.verifyMagicLinkCode(
+      dto,
+      req.ip,
+      req.headers['user-agent'],
+      await this.scopeOf(req),
+    );
   }
 
   // ============================================================================
@@ -309,6 +339,7 @@ export class AuthController {
       dto.recoveryCode,
       req.ip,
       req.headers['user-agent'],
+      await this.scopeOf(req),
     );
   }
 
@@ -347,8 +378,8 @@ export class AuthController {
   @Post('webauthn/register-options')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Generate WebAuthn registration options' })
-  async webauthnRegisterOptions(@CurrentUser() user: CurrentUserData) {
-    return this.webAuthnService.generateRegistrationOptions(user.id);
+  async webauthnRegisterOptions(@CurrentUser() user: CurrentUserData, @Req() req: Request) {
+    return this.webAuthnService.generateRegistrationOptions(user.id, requestHostHeader(req));
   }
 
   @UseGuards(JwtAuthGuard)
@@ -358,19 +389,24 @@ export class AuthController {
   async webauthnRegisterVerify(
     @CurrentUser() user: CurrentUserData,
     @Body() body: WebAuthnRegisterVerifyDto,
+    @Req() req: Request,
   ) {
     return this.webAuthnService.verifyRegistration(
       user.id,
       body.response as any,
       body.friendlyName,
+      requestHostHeader(req),
     );
   }
 
   @Public()
   @Post('webauthn/authenticate-options')
   @ApiOperation({ summary: 'Generate WebAuthn authentication options' })
-  async webauthnAuthenticateOptions(@Body() body: WebAuthnAuthenticateOptionsDto) {
-    return this.webAuthnService.generateAuthenticationOptions(body.email);
+  async webauthnAuthenticateOptions(
+    @Body() body: WebAuthnAuthenticateOptionsDto,
+    @Req() req: Request,
+  ) {
+    return this.webAuthnService.generateAuthenticationOptions(body.email, requestHostHeader(req));
   }
 
   @Public()
@@ -381,7 +417,10 @@ export class AuthController {
     @Body() body: WebAuthnAuthenticateVerifyDto,
     @Req() req: Request,
   ) {
-    const user = await this.webAuthnService.verifyAuthentication(body.response as any);
+    const user = await this.webAuthnService.verifyAuthentication(
+      body.response as any,
+      requestHostHeader(req),
+    );
     await this.auditService.log({
       entity: 'Auth',
       entityId: user.id,
@@ -391,7 +430,7 @@ export class AuthController {
       ipAddress: req.ip,
       userAgent: req.headers['user-agent'],
     });
-    return this.authService.issueJwtForUserPublic(user);
+    return this.authService.issueJwtForUserPublic(user, await this.scopeOf(req));
   }
 
   @UseGuards(JwtAuthGuard)
@@ -569,6 +608,8 @@ export class AuthController {
   @Post('accept-invitation')
   @ApiOperation({ summary: 'Accept an admin invitation (requires auth)' })
   async acceptInvitation(@Body('token') token: string, @CurrentUser() user: CurrentUserData) {
+    // An invitation can add the user to any coop: platform sessions only (CD-6).
+    if (user.scopeCoopId) throw accountChangeOnPlatformOnly();
     return this.coopAdminsService.acceptInvitation(token, user.id);
   }
 }

@@ -5,6 +5,7 @@ import { EmailService } from '../email/email.service';
 import { AuthEmailService } from './auth-email.service';
 import { AuditService } from '../audit/audit.service';
 import { TokenService } from './token.service';
+import { HostSessionScope } from './host-session-scope';
 import { AppUrlService } from '../../common/urls/app-url.service';
 import { RequestMagicLinkDto } from './dto/request-magic-link.dto';
 import { VerifyMagicLinkDto } from './dto/verify-magic-link.dto';
@@ -194,7 +195,13 @@ export class MagicLinkService {
    * the confirm page fires when the member presses Sign in. There is no GET
    * handler: a scanner prefetch must not land here.
    */
-  async verifyMagicLink(verifyMagicLinkDto: VerifyMagicLinkDto, ip?: string, userAgent?: string) {
+  /** `scope`: the request's host scope (CD-6); null on the platform. */
+  async verifyMagicLink(
+    verifyMagicLinkDto: VerifyMagicLinkDto,
+    ip?: string,
+    userAgent?: string,
+    scope: HostSessionScope | null = null,
+  ) {
     const { token } = verifyMagicLinkDto;
 
     const magicLinkToken = await this.prisma.magicLinkToken.findUnique({
@@ -216,14 +223,19 @@ export class MagicLinkService {
 
     await this.consume(magicLinkToken.id);
 
-    return this.finishLogin(magicLinkToken.user, ip, userAgent, 'magic-link');
+    return this.finishLogin(magicLinkToken.user, ip, userAgent, 'magic-link', scope);
   }
 
   /**
    * Same row as the link. A matching code sets `usedAt`, so the link dies
    * with it. Five mismatches lock the code; the link stays usable.
    */
-  async verifyMagicLinkCode(dto: VerifyMagicLinkCodeDto, ip?: string, userAgent?: string) {
+  async verifyMagicLinkCode(
+    dto: VerifyMagicLinkCodeDto,
+    ip?: string,
+    userAgent?: string,
+    scope: HostSessionScope | null = null,
+  ) {
     const email = dto.email.toLowerCase();
     const normalized = normalizeLoginCode(dto.code);
     const now = new Date();
@@ -270,7 +282,7 @@ export class MagicLinkService {
         throw new BadRequestException(MAGIC_LINK_CODE_LOCKED);
       }
       await this.consume(matched.id);
-      return this.finishLogin(matched.user, ip, userAgent, 'magic-link-code');
+      return this.finishLogin(matched.user, ip, userAgent, 'magic-link-code', scope);
     }
 
     if (!latest) {
@@ -338,6 +350,7 @@ export class MagicLinkService {
     ip: string | undefined,
     userAgent: string | undefined,
     method: 'magic-link' | 'magic-link-code',
+    scope: HostSessionScope | null = null,
   ) {
     this.linkOrphanShareholders(user.id, user.email).catch((err) =>
       console.error('Failed to link orphan shareholders:', err.message),
@@ -353,7 +366,7 @@ export class MagicLinkService {
       userAgent,
     });
 
-    return this.tokenService.issueJwtForUser(user as never);
+    return this.tokenService.issueJwtForUser(user as never, false, undefined, scope);
   }
 
   private async linkOrphanShareholders(userId: string, email: string): Promise<void> {

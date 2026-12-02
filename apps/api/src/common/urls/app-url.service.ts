@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { isPlatformHost, normalizeRequestHost } from '@opencoop/shared';
+import { isPlatformHost, normalizeRequestHost, PLATFORM_DOMAINS } from '@opencoop/shared';
 import { isProEntitled } from '../../modules/custom-domains/pro-entitlement';
 import { customDomainsEnabledFromEnv, isUnderPlatformZone } from './custom-domains-flag';
 import {
@@ -69,18 +69,47 @@ export class AppUrlService {
     return `${this.forCoop(coop)}${path}`;
   }
 
-  /** Browser origins allowed by CORS. Today: the platform URL only. */
+  /**
+   * The static CORS origin list used while `CUSTOM_DOMAINS_ENABLED` is off: the platform
+   * URL only, as configured. With the flag on, `RequestHostService.corsOptions()` checks
+   * each origin instead (CD-6, #326).
+   */
   allowedOrigins(): string[] {
     return [platformBaseUrlFromEnv()];
   }
 
   /**
-   * WebAuthn relying party ID and origin.
-   * This step ignores `host` and always uses the platform URL.
+   * The platform web origins: the origin of `FRONTEND_URL` and, when that host is on
+   * opencoop.be or opencoop.eu, the same host on the other zone (`acc.opencoop.be` and
+   * `acc.opencoop.eu`). Each is a separate exact origin; no wildcard.
    */
-  relyingParty(_host?: string): { rpId: string; origin: string } {
+  platformOrigins(): string[] {
+    const url = new URL(relyingPartyFromEnv().origin);
+    const twin = zoneTwinHost(url.hostname);
+    if (!twin) return [url.origin];
+    const other = new URL(url.origin);
+    other.hostname = twin;
+    return [url.origin, other.origin];
+  }
+
+  /**
+   * The platform WebAuthn relying party ID and origin, from `FRONTEND_URL`.
+   * Per-host relying parties come from `RequestHostService.relyingParty(host)`.
+   */
+  relyingParty(): { rpId: string; origin: string } {
     return relyingPartyFromEnv();
   }
+}
+
+/** `x.opencoop.be` <-> `x.opencoop.eu` (apex included), else null. */
+function zoneTwinHost(host: string): string | null {
+  const domains = Object.values(PLATFORM_DOMAINS);
+  for (const [i, domain] of domains.entries()) {
+    const twin = domains[(i + 1) % domains.length];
+    if (host === domain) return twin;
+    if (host.endsWith(`.${domain}`)) return `${host.slice(0, -domain.length)}${twin}`;
+  }
+  return null;
 }
 
 /** The coop's custom host when links may use it, else null. See `forCoop`. */

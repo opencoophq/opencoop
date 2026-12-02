@@ -19,6 +19,7 @@ import { CoopAdminsService } from '../coop-admins/coop-admins.service';
 import { AuditService } from '../audit/audit.service';
 import { MAGIC_LINK_SENT_MESSAGE } from './magic-link.constants';
 import { AppUrlService } from '../../common/urls/app-url.service';
+import { HostSessionScopeService } from './host-session-scope';
 
 /**
  * The sign-in link is a frontend URL. Scanners still GET or HEAD whatever
@@ -39,6 +40,7 @@ describe('magic-link HTTP consumption and IP rate limit', () => {
       imports: [ThrottlerModule.forRoot([{ ttl: 60_000, limit: 100 }])],
       controllers: [AuthController],
       providers: [
+        { provide: HostSessionScopeService, useValue: { forRequestHost: async () => null } },
         AppUrlService,
         { provide: APP_GUARD, useClass: ThrottlerGuard },
         { provide: AuthService, useValue: {} },
@@ -103,6 +105,7 @@ describe('magic-link HTTP consumption and IP rate limit', () => {
       { token: 'abc123' },
       expect.any(String),
       expect.anything(),
+      null, // platform host: no session scope (CD-6)
     );
   });
 
