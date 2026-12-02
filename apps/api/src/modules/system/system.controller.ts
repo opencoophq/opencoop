@@ -9,6 +9,7 @@ import {
   Query,
   UseGuards,
   Req,
+  Logger,
 } from '@nestjs/common';
 import { Request } from 'express';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
@@ -27,6 +28,7 @@ import { ApiKeysService } from '../api-keys/api-keys.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CreatePlatformApiKeyDto } from './dto/create-platform-api-key.dto';
 import { PlatformStatsService } from './platform-stats.service';
+import { HostResolverService } from '../hosts/host-resolver.service';
 
 @ApiTags('system')
 @Controller('system')
@@ -34,6 +36,8 @@ import { PlatformStatsService } from './platform-stats.service';
 @Roles('SYSTEM_ADMIN')
 @ApiBearerAuth()
 export class SystemController {
+  private readonly logger = new Logger(SystemController.name);
+
   constructor(
     private coopsService: CoopsService,
     private billingService: BillingService,
@@ -41,6 +45,7 @@ export class SystemController {
     private apiKeysService: ApiKeysService,
     private platformStats: PlatformStatsService,
     private prisma: PrismaService,
+    private hostResolver: HostResolverService,
   ) {}
 
   // ==================== COOPS ====================
@@ -186,7 +191,18 @@ export class SystemController {
   @Put('coops/:id/billing')
   @ApiOperation({ summary: 'Update coop billing (extend trial, change plan)' })
   async updateCoopBilling(@Param('id') id: string, @Body() data: UpdateCoopBillingDto) {
-    return this.billingService.adminUpdateBilling(id, data);
+    const result = await this.billingService.adminUpdateBilling(id, data);
+    // The host resolver serves custom domains and aliases only for Pro coops. Drop the
+    // cached hosts so a plan change applies now, not after the cache TTL. The billing
+    // change is committed; a cache failure only delays it by the TTL.
+    await this.hostResolver.invalidateCoop(id).catch((error: unknown) => {
+      this.logger.warn(
+        `Host cache invalidation failed after billing change for coop ${id}: ${
+          error instanceof Error ? error.name : typeof error
+        }`,
+      );
+    });
+    return result;
   }
 
   // ==================== AUDIT LOGS ====================
