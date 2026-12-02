@@ -5,13 +5,14 @@ import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { COOP_SLUG_PATTERN, isReservedCoopSlug } from '@opencoop/shared';
+import { COOP_SLUG_PATTERN, DEFAULT_COOP_COUNTRY, isReservedCoopSlug } from '@opencoop/shared';
 import { Link } from '@/i18n/routing';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
+import { CountrySelect } from '@/components/country-select';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -38,6 +39,7 @@ interface Coop {
   id: string;
   name: string;
   slug: string;
+  country?: string | null;
   emailEnabled: boolean;
   pontoEnabled: boolean;
   plan: string;
@@ -52,6 +54,7 @@ const coopSchema = z.object({
   name: z.string().min(1),
   // Shape and reserved names are checked on create in onSubmit (new slugs only).
   slug: z.string().min(1),
+  country: z.string().length(2),
   emailEnabled: z.boolean(),
   pontoEnabled: z.boolean(),
 });
@@ -75,6 +78,7 @@ export default function CoopsManagementPage() {
     defaultValues: {
       name: '',
       slug: '',
+      country: DEFAULT_COOP_COUNTRY,
       emailEnabled: true,
       pontoEnabled: false,
     },
@@ -101,6 +105,7 @@ export default function CoopsManagementPage() {
     form.reset({
       name: '',
       slug: '',
+      country: DEFAULT_COOP_COUNTRY,
       emailEnabled: true,
       pontoEnabled: false,
     });
@@ -112,6 +117,7 @@ export default function CoopsManagementPage() {
     form.reset({
       name: coop.name,
       slug: coop.slug,
+      country: coop.country || DEFAULT_COOP_COUNTRY,
       emailEnabled: coop.emailEnabled,
       pontoEnabled: coop.pontoEnabled,
     });
@@ -135,10 +141,17 @@ export default function CoopsManagementPage() {
     setError(null);
 
     try {
+      // PUT has no slug field (the API refuses unknown fields), and a slug never changes.
+      const updateBody = {
+        name: data.name,
+        country: data.country,
+        emailEnabled: data.emailEnabled,
+        pontoEnabled: data.pontoEnabled,
+      };
       const url = editingCoop ? `/system/coops/${editingCoop.id}` : '/system/coops';
       await api(url, {
         method: editingCoop ? 'PUT' : 'POST',
-        body: data,
+        body: editingCoop ? updateBody : data,
       });
       setSuccess(t('common.success'));
       setDialogOpen(false);
@@ -190,6 +203,7 @@ export default function CoopsManagementPage() {
                 <TableRow>
                   <TableHead>{t('system.coops.coopName')}</TableHead>
                   <TableHead>{t('system.coops.slug')}</TableHead>
+                  <TableHead>{t('common.country')}</TableHead>
                   <TableHead>{t('system.coops.plan')}</TableHead>
                   <TableHead>{t('system.coops.subscriptionStatus')}</TableHead>
                   <TableHead>{t('system.coops.emailStatus')}</TableHead>
@@ -207,6 +221,7 @@ export default function CoopsManagementPage() {
                     <TableCell>
                       <code className="text-sm bg-muted px-1 rounded">{coop.slug}</code>
                     </TableCell>
+                    <TableCell>{coop.country || '—'}</TableCell>
                     <TableCell>
                       <Badge variant={coop.plan === 'FREE' ? 'secondary' : 'default'}>
                         {coop.plan}
@@ -284,10 +299,20 @@ export default function CoopsManagementPage() {
 
             <div className="space-y-2">
               <Label>{t('system.coops.slug')}</Label>
-              <Input {...form.register('slug')} placeholder="my-coop" />
+              <Input {...form.register('slug')} placeholder="my-coop" readOnly={!!editingCoop} />
               {form.formState.errors.slug && (
                 <p className="text-sm text-destructive">{form.formState.errors.slug.message}</p>
               )}
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="coop-country">{t('common.country')}</Label>
+              <CountrySelect
+                id="coop-country"
+                locale={locale}
+                value={form.watch('country')}
+                onValueChange={(c) => form.setValue('country', c)}
+              />
             </div>
 
             <div className="flex items-center gap-2">

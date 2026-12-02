@@ -8,6 +8,7 @@
  * `acc-<slug>.opencoop.<zone>`, so one wildcard per zone covers both.
  */
 import { COOP_SLUG_PATTERN } from './coop-slug';
+import { normalizeCountryCode } from './country';
 
 /** Zones that carry coop aliases: opencoop.be and opencoop.eu. */
 export const ALIAS_ZONES = ['be', 'eu'] as const;
@@ -95,11 +96,13 @@ export function parseAliasHost(host: string): ParsedAliasHost | null {
 }
 
 /**
- * The host a coop's custom domain CNAMEs to: `<slug>.opencoop.be` for a
- * Belgian coop or an unknown country, `<slug>.opencoop.eu` otherwise.
- * This is the working default; a stored per-coop zone can replace it later.
+ * The host a coop's custom domain CNAMEs to, chosen by `Coop.country`:
+ * `<slug>.opencoop.be` for BE, `<slug>.opencoop.eu` for any other valid
+ * ISO 3166-1 alpha-2 code. A missing, empty or invalid country falls back to
+ * opencoop.be, the zone of the platform's home market. Case and surrounding
+ * spaces do not matter.
  */
 export function cnameTargetFor(slug: string, country?: string | null): string {
-  const code = (country ?? '').trim().toUpperCase();
-  return aliasHostFor(slug, code === '' || code === 'BE' ? 'be' : 'eu');
+  const code = normalizeCountryCode(country);
+  return aliasHostFor(slug, code === null || code === 'BE' ? 'be' : 'eu');
 }

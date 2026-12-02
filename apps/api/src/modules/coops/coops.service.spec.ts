@@ -448,6 +448,7 @@ describe('CoopsService.create', () => {
       id: 'coop-9',
       name: 'Nieuwe Coop',
       slug: 'nieuwe-coop',
+      country: 'BE',
       plan: 'FREE',
       legalForm: 'CV',
       coopAddress: { country: 'BE' },
@@ -505,6 +506,7 @@ describe('CoopsService.create', () => {
       changes: [
         { field: 'name', oldValue: null, newValue: 'Nieuwe Coop' },
         { field: 'slug', oldValue: null, newValue: 'nieuwe-coop' },
+        { field: 'country', oldValue: null, newValue: 'BE' },
         { field: 'plan', oldValue: null, newValue: 'FREE' },
         { field: 'source', oldValue: null, newValue: 'superadmin' },
       ],

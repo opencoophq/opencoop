@@ -19,7 +19,7 @@ import { CurrentUser, CurrentUserData } from '../../common/decorators/current-us
 import { CoopsService } from '../coops/coops.service';
 import { BillingService } from '../billing/billing.service';
 import { CreateCoopDto } from '../coops/dto/create-coop.dto';
-import { UpdateCoopDto } from '../coops/dto/update-coop.dto';
+import { SystemUpdateCoopDto } from './dto/system-update-coop.dto';
 import { UpdateUserRoleDto } from './dto/update-user-role.dto';
 import { UpdateCoopBillingDto } from './dto/update-coop-billing.dto';
 import { AuditService } from '../audit/audit.service';
@@ -71,7 +71,7 @@ export class SystemController {
   async updateCoop(
     @Param('id') id: string,
     @CurrentUser() user: CurrentUserData,
-    @Body() updateCoopDto: UpdateCoopDto,
+    @Body() updateCoopDto: SystemUpdateCoopDto,
   ) {
     return this.coopsService.update(id, updateCoopDto, user.id);
   }

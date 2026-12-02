@@ -60,6 +60,7 @@ export class CoopsService {
         name: true,
         emailEnabled: true,
         pontoEnabled: true,
+        country: true,
         plan: true,
         trialEndsAt: true,
         createdAt: true,
@@ -113,6 +114,7 @@ export class CoopsService {
         secondaryColor: defaultChannel?.secondaryColor ?? '#3b82f6',
         emailEnabled: coop.emailEnabled,
         pontoEnabled: coop.pontoEnabled,
+        country: coop.country,
         plan: coop.plan,
         trialEndsAt: coop.trialEndsAt,
         subscriptionStatus: coop.subscription?.status ?? null,
@@ -391,6 +393,8 @@ export class CoopsService {
         id: true,
         name: true,
         slug: true,
+        // Read-only here: only a system admin changes it (PUT /system/coops/:id).
+        country: true,
         requiresApproval: true,
         minimumHoldingPeriod: true,
         bankName: true,
@@ -505,6 +509,7 @@ export class CoopsService {
       changes: [
         { field: 'name', oldValue: null, newValue: coop.name },
         { field: 'slug', oldValue: null, newValue: coop.slug },
+        { field: 'country', oldValue: null, newValue: coop.country },
         { field: 'plan', oldValue: null, newValue: coop.plan },
         { field: 'source', oldValue: null, newValue: 'superadmin' },
       ],

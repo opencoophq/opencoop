@@ -39,6 +39,7 @@ describe('AuthService.onboard', () => {
       id: 'coop-1',
       name: dto.coopName,
       slug: dto.coopSlug,
+      country: 'BE',
       plan: 'ESSENTIALS',
       legalForm: null,
       coopAddress: null,
@@ -105,6 +106,7 @@ describe('AuthService.onboard', () => {
       changes: [
         { field: 'name', oldValue: null, newValue: dto.coopName },
         { field: 'slug', oldValue: null, newValue: dto.coopSlug },
+        { field: 'country', oldValue: null, newValue: 'BE' },
         { field: 'plan', oldValue: null, newValue: 'ESSENTIALS' },
         { field: 'adminEmail', oldValue: null, newValue: 'ada@zukunftdorf.example' },
         { field: 'source', oldValue: null, newValue: 'self-signup' },
@@ -143,6 +145,24 @@ describe('AuthService.onboard', () => {
     await service.onboard(dto, '203.0.113.10', 'Mozilla/5.0');
 
     expect(tx.coop.create.mock.calls[0][0].data.registerInitialisedAt).toBeInstanceOf(Date);
+  });
+
+  it('creates the coop in BE when the signup names no country', async () => {
+    const { service, tx } = build();
+
+    await service.onboard(dto, '203.0.113.10', 'Mozilla/5.0');
+
+    expect(tx.coop.create.mock.calls[0][0].data.country).toBe('BE');
+  });
+
+  it('creates the coop in the country the validated signup names', async () => {
+    const { service, tx } = build();
+    const body = plainToInstance(OnboardingDto, { ...dto, country: ' de ' });
+    expect(await validate(body)).toEqual([]);
+
+    await service.onboard(body, '203.0.113.10', 'Mozilla/5.0');
+
+    expect(tx.coop.create.mock.calls[0][0].data.country).toBe('DE');
   });
 
   it('records the slug in the slug history inside the signup transaction', async () => {
@@ -263,6 +283,14 @@ describe('AuthService.onboard', () => {
 
     it.each(['true', 1, null])('fails when dpaAccepted is %p, not a boolean', async (value) => {
       expect(await errorsFor({ dpaAccepted: value })).toContain('dpaAccepted');
+    });
+
+    it.each(['BE', 'be', 'NL', ' fr '])('accepts country %p', async (country) => {
+      expect(await errorsFor({ country })).toEqual([]);
+    });
+
+    it.each(['Belgium', 'XX', 'B', 'BEL', '', 32, null])('refuses country %p', async (country) => {
+      expect(await errorsFor({ country })).toContain('country');
     });
   });
 });

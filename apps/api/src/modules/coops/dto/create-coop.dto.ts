@@ -2,6 +2,7 @@ import { IsString, IsBoolean, IsOptional, Matches, MaxLength, MinLength } from '
 import { ApiProperty } from '@nestjs/swagger';
 import { COOP_SLUG_PATTERN } from '@opencoop/shared';
 import { IsNotReservedCoopSlug } from '../../../common/decorators/is-not-reserved-coop-slug.decorator';
+import { IsCountryCode } from '../../../common/decorators/is-country-code.decorator';
 
 export class CreateCoopDto {
   @ApiProperty({ example: 'my-coop' })
@@ -44,4 +45,12 @@ export class CreateCoopDto {
   @IsOptional()
   @IsBoolean()
   pontoEnabled?: boolean;
+
+  @ApiProperty({
+    example: 'BE',
+    required: false,
+    description: 'ISO 3166-1 alpha-2 country code. Defaults to BE.',
+  })
+  @IsCountryCode()
+  country?: string;
 }

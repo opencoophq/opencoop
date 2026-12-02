@@ -19,6 +19,7 @@ import {
   TERMS_VERSION,
   DPA_VERSION,
   DEFAULT_ROLES,
+  DEFAULT_COOP_COUNTRY,
 } from '@opencoop/shared';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
@@ -282,6 +283,7 @@ export class AuthService {
           data: {
             name: onboardingDto.coopName,
             slug: onboardingDto.coopSlug,
+            country: onboardingDto.country ?? DEFAULT_COOP_COUNTRY,
             active: true,
             plan: coopPlan,
             trialEndsAt,
@@ -344,6 +346,7 @@ export class AuthService {
       changes: [
         { field: 'name', oldValue: null, newValue: result.coop.name },
         { field: 'slug', oldValue: null, newValue: result.coop.slug },
+        { field: 'country', oldValue: null, newValue: result.coop.country },
         { field: 'plan', oldValue: null, newValue: result.coop.plan },
         { field: 'adminEmail', oldValue: null, newValue: result.user.email },
         { field: 'source', oldValue: null, newValue: 'self-signup' },
