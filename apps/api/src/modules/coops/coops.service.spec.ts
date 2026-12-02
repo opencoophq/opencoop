@@ -25,6 +25,8 @@ import { AuditService } from '../audit/audit.service';
 import { EmailService } from '../email/email.service';
 import * as factory from '../audience-sync/audience-provider.factory';
 import { PlanLimitsService } from '../billing/plan-limits.service';
+import { PRO_ENTITLEMENT_SELECT, ProEntitlementCoop } from '../custom-domains/pro-entitlement';
+import { ENTITLEMENT, withPlan } from '../../test-utils/pro-entitlement';
 
 // Columns a create or update response must never carry (#319 follow-up).
 const PRIVATE_COOP_FIELDS = {
@@ -751,7 +753,7 @@ describe('CoopsService.update — formalRegisterEnabled needs an initialised reg
 });
 
 describe('CoopsService — hideBranding (CD-11, Professional only)', () => {
-  type CoopRow = { id: string; plan: string; hideBranding: boolean };
+  type CoopRow = ProEntitlementCoop & { id: string; hideBranding: boolean };
 
   function build(coop: CoopRow) {
     const prisma = {
@@ -779,7 +781,11 @@ describe('CoopsService — hideBranding (CD-11, Professional only)', () => {
   }
 
   it('lets a Professional coop turn it on and writes a Coop UPDATE audit entry', async () => {
-    const { service, prisma } = build({ id: 'c1', plan: 'PROFESSIONAL', hideBranding: false });
+    const { service, prisma } = build({
+      id: 'c1',
+      ...withPlan('PROFESSIONAL'),
+      hideBranding: false,
+    });
 
     await service.update('c1', { hideBranding: true } as never, 'user-1', '1.2.3.4', 'ua');
 
@@ -796,8 +802,12 @@ describe('CoopsService — hideBranding (CD-11, Professional only)', () => {
     expect(entry.changes).toEqual([{ field: 'hideBranding', oldValue: false, newValue: true }]);
   });
 
-  it.each(['ESSENTIALS', 'FREE'])('refuses a %s coop with 403 and saves nothing', async (plan) => {
-    const { service, prisma } = build({ id: 'c1', plan, hideBranding: false });
+  it.each([
+    ['ESSENTIALS', withPlan('ESSENTIALS')],
+    ['FREE', withPlan('FREE')],
+    ['PROFESSIONAL with expired trial', ENTITLEMENT.proTrialExpired],
+  ])('refuses a %s coop with 403 and saves nothing', async (_label, entitlement) => {
+    const { service, prisma } = build({ id: 'c1', ...entitlement, hideBranding: false });
 
     const result = service.update('c1', { hideBranding: true, name: 'X' } as never);
 
@@ -807,8 +817,19 @@ describe('CoopsService — hideBranding (CD-11, Professional only)', () => {
     expect(prisma.auditLog.create).not.toHaveBeenCalled();
   });
 
+  it('refuses a lapsed Professional coop with 403 and saves nothing', async () => {
+    const { service, prisma } = build({ id: 'c1', ...ENTITLEMENT.proLapsed, hideBranding: false });
+
+    const result = service.update('c1', { hideBranding: true } as never);
+
+    await expect(result).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(result).rejects.toThrow('Hiding OpenCoop branding requires the Professional plan');
+    expect(prisma.coop.update).not.toHaveBeenCalled();
+    expect(prisma.auditLog.create).not.toHaveBeenCalled();
+  });
+
   it('always lets a non-Professional coop turn it off, with an audit entry', async () => {
-    const { service, prisma } = build({ id: 'c1', plan: 'FREE', hideBranding: true });
+    const { service, prisma } = build({ id: 'c1', ...withPlan('FREE'), hideBranding: true });
 
     await service.update('c1', { hideBranding: false } as never);
 
@@ -819,7 +840,7 @@ describe('CoopsService — hideBranding (CD-11, Professional only)', () => {
   });
 
   it('does not refuse a downgraded coop re-sending its unchanged stored value', async () => {
-    const { service, prisma } = build({ id: 'c1', plan: 'ESSENTIALS', hideBranding: true });
+    const { service, prisma } = build({ id: 'c1', ...withPlan('ESSENTIALS'), hideBranding: true });
 
     await service.update('c1', { hideBranding: true, name: 'X' } as never);
 
@@ -831,25 +852,50 @@ describe('CoopsService — hideBranding (CD-11, Professional only)', () => {
   });
 
   it('getSettings returns plan, the stored flag and the effective flag', async () => {
-    const { service, prisma } = build({ id: 'c1', plan: 'ESSENTIALS', hideBranding: true });
+    const { service, prisma } = build({ id: 'c1', ...withPlan('ESSENTIALS'), hideBranding: true });
 
     const r = await service.getSettings('c1');
 
     const select = prisma.coop.findUnique.mock.calls[0][0].select;
-    expect(select).toMatchObject({ plan: true, hideBranding: true });
+    expect(select).toMatchObject({ ...PRO_ENTITLEMENT_SELECT, hideBranding: true });
     expect(r).toMatchObject({
       plan: 'ESSENTIALS',
       hideBranding: true,
       hideBrandingEffective: false,
+      hideBrandingAllowed: false,
     });
   });
 
+  it('getSettings keeps the billing columns out of the result', async () => {
+    const { service } = build({ id: 'c1', ...withPlan('PROFESSIONAL'), hideBranding: true });
+
+    const r = await service.getSettings('c1');
+
+    expect(r).toHaveProperty('plan', 'PROFESSIONAL');
+    expect(r).not.toHaveProperty('billingMode');
+    expect(r).not.toHaveProperty('trialEndsAt');
+    expect(r).not.toHaveProperty('subscription');
+  });
+
+  it.each([
+    ['lapsed PROFESSIONAL', ENTITLEMENT.proLapsed],
+    ['PROFESSIONAL with expired trial', ENTITLEMENT.proTrialExpired],
+  ])('getSettings reports branding shown and not allowed for a %s coop', async (_l, ent) => {
+    const { service } = build({ id: 'c1', ...ent, hideBranding: true });
+
+    const r = await service.getSettings('c1');
+
+    expect(r.hideBrandingEffective).toBe(false);
+    expect(r.hideBrandingAllowed).toBe(false);
+  });
+
   it('getSettings reports the effective flag true for Professional', async () => {
-    const { service } = build({ id: 'c1', plan: 'PROFESSIONAL', hideBranding: true });
+    const { service } = build({ id: 'c1', ...withPlan('PROFESSIONAL'), hideBranding: true });
 
     const r = await service.getSettings('c1');
 
     expect(r.hideBrandingEffective).toBe(true);
+    expect(r.hideBrandingAllowed).toBe(true);
   });
 });
 
@@ -868,22 +914,22 @@ describe('CoopsService.getPublicInfo — hideBranding', () => {
     return { service, prisma };
   }
 
-  const row = (plan: string, hideBranding: boolean) => ({
+  const row = (entitlement: ProEntitlementCoop, hideBranding: boolean) => ({
     id: 'c1',
     slug: 'demo',
     name: 'Demo',
     bankName: null,
     bankIban: null,
     bankBic: null,
-    plan,
+    ...entitlement,
     hideBranding,
     channels: [],
     shareClasses: [],
     projects: [],
   });
 
-  it('selects only plan and hideBranding as new columns', async () => {
-    const { service, prisma } = build(row('PROFESSIONAL', true));
+  it('selects only the entitlement columns and hideBranding as new columns', async () => {
+    const { service, prisma } = build(row(withPlan('PROFESSIONAL'), true));
 
     await service.getPublicInfo('demo');
 
@@ -896,7 +942,7 @@ describe('CoopsService.getPublicInfo — hideBranding', () => {
         'bankName',
         'bankIban',
         'bankBic',
-        'plan',
+        ...Object.keys(PRO_ENTITLEMENT_SELECT),
         'hideBranding',
         'channels',
         'shareClasses',
@@ -906,20 +952,25 @@ describe('CoopsService.getPublicInfo — hideBranding', () => {
   });
 
   it('returns the effective value and never the plan', async () => {
-    const { service } = build(row('PROFESSIONAL', true));
+    const { service } = build(row(withPlan('PROFESSIONAL'), true));
 
     const r = await service.getPublicInfo('demo');
 
     expect(r.hideBranding).toBe(true);
     expect(r).not.toHaveProperty('plan');
+    expect(r).not.toHaveProperty('billingMode');
+    expect(r).not.toHaveProperty('trialEndsAt');
+    expect(r).not.toHaveProperty('subscription');
   });
 
   it.each([
-    ['ESSENTIALS', true],
-    ['FREE', true],
-    ['PROFESSIONAL', false],
-  ])('returns false for plan %s with stored %s', async (plan, stored) => {
-    const { service } = build(row(plan, stored));
+    ['ESSENTIALS', true, withPlan('ESSENTIALS')],
+    ['FREE', true, withPlan('FREE')],
+    ['PROFESSIONAL', false, withPlan('PROFESSIONAL')],
+    ['lapsed PROFESSIONAL', true, ENTITLEMENT.proLapsed],
+    ['PROFESSIONAL with expired trial', true, ENTITLEMENT.proTrialExpired],
+  ])('returns false for plan %s with stored %s', async (_label, stored, entitlement) => {
+    const { service } = build(row(entitlement, stored));
 
     const r = await service.getPublicInfo('demo');
 

@@ -27,7 +27,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { api } from '@/lib/api';
-import { hideBrandingToggleState, type CoopPlan } from '@/lib/branding';
+import { hideBrandingToggleState } from '@/lib/branding';
 import { CoopAliasCard } from '@/components/admin/coop-alias-card';
 import { CustomDomainCard } from '@/components/admin/custom-domain-card';
 import { useLocale } from '@/contexts/locale-context';
@@ -129,7 +129,8 @@ interface SettingsResponse {
   volunteersEnabled: boolean;
   formalRegisterEnabled: boolean;
   hideBranding?: boolean;
-  plan?: CoopPlan;
+  /** The coop holds the Professional entitlement (plan and billing standing). */
+  hideBrandingAllowed?: boolean;
   volunteerInterests: string[] | null;
   chargeCardsEnabled: boolean;
   chargeCardFee: string | null;
@@ -277,8 +278,8 @@ export default function AdminSettingsPage({ mcpUrl }: AdminSettingsPageProps) {
   });
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
-  // Plan and stored flag as loaded; the plan comes from the settings response, else the coop context.
-  const [loadedPlan, setLoadedPlan] = useState<CoopPlan | null>(null);
+  // Entitlement and stored flag as loaded from the settings response.
+  const [hideBrandingAllowed, setHideBrandingAllowed] = useState(false);
   const [loadedHideBranding, setLoadedHideBranding] = useState(false);
   const [loading, setLoading] = useState(true);
   const [isSystemAdmin, setIsSystemAdmin] = useState(false);
@@ -443,7 +444,7 @@ export default function AdminSettingsPage({ mcpUrl }: AdminSettingsPageProps) {
           brevoResignedListId: settings.brevoResignedListId || '',
           brevoProspectsListId: settings.brevoProspectsListId || '',
         });
-        setLoadedPlan(settings.plan ?? null);
+        setHideBrandingAllowed(settings.hideBrandingAllowed === true);
         setLoadedHideBranding(settings.hideBranding === true);
         setSignatureUrl(settings.certificateSignatureUrl || null);
         setApiKeyPrefix(settings.apiKeyPrefix || null);
@@ -811,8 +812,9 @@ export default function AdminSettingsPage({ mcpUrl }: AdminSettingsPageProps) {
   if (!selectedCoop) return <p className="text-muted-foreground">{t('admin.selectCoop')}</p>;
 
   const brandingToggle = hideBrandingToggleState(
-    loadedPlan ?? selectedCoop?.plan,
+    hideBrandingAllowed,
     form.hideBranding,
+    loadedHideBranding,
   );
 
   if (loading) {

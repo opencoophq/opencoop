@@ -14,6 +14,7 @@ import {
   ArrayMaxSize,
   Matches,
 } from 'class-validator';
+import { IsStrictBoolean } from '../../../common/decorators/is-strict-boolean.decorator';
 import { ApiProperty } from '@nestjs/swagger';
 import { EcoPowerThresholdType } from '@opencoop/database';
 
@@ -166,8 +167,7 @@ export class UpdateCoopDto {
     description:
       'Hide optional "Powered by OpenCoop" mentions. Professional plan only; false is always allowed.',
   })
-  @IsOptional()
-  @IsBoolean()
+  @IsStrictBoolean({ optional: true })
   hideBranding?: boolean;
 
   @ApiProperty({ required: false })

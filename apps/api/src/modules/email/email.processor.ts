@@ -77,6 +77,8 @@ export class EmailProcessor {
         // Get coop email configuration
         const coop = await this.prisma.coop.findUnique({
           where: { id: coopId },
+          // effectiveHideBranding reads the subscription status.
+          include: { subscription: { select: { status: true } } },
         });
 
         if (!coop) {

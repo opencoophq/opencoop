@@ -8,6 +8,7 @@ import { EmailService } from '../email/email.service';
 import { EmailProcessor } from '../email/email.processor';
 import { MeetingPdfService } from './pdf.service';
 import { AppUrlService } from '../../common/urls/app-url.service';
+import { ENTITLEMENT, withPlan } from '../../test-utils/pro-entitlement';
 
 // Stub fs so the service's write-to-UPLOAD_DIR side-effect doesn't actually
 // touch the filesystem during unit tests.
@@ -100,18 +101,23 @@ describe('ConvocationService', () => {
     });
 
     it.each([
-      ['PROFESSIONAL', true, true],
-      ['PROFESSIONAL', false, false],
-      ['ESSENTIALS', true, false],
-    ])('plan %s with stored %s renders with hideBranding %s', async (plan, stored, expected) => {
-      prisma.meeting.findUnique.mockResolvedValue(
-        makeMeeting({ coop: { name: 'Co', plan, hideBranding: stored } }),
-      );
+      ['PROFESSIONAL', true, true, withPlan('PROFESSIONAL')],
+      ['PROFESSIONAL', false, false, withPlan('PROFESSIONAL')],
+      ['ESSENTIALS', true, false, withPlan('ESSENTIALS')],
+      ['lapsed PROFESSIONAL', true, false, ENTITLEMENT.proLapsed],
+      ['PROFESSIONAL with expired trial', true, false, ENTITLEMENT.proTrialExpired],
+    ])(
+      'plan %s with stored %s renders with hideBranding %s',
+      async (_label, stored, expected, entitlement) => {
+        prisma.meeting.findUnique.mockResolvedValue(
+          makeMeeting({ coop: { name: 'Co', ...entitlement, hideBranding: stored } }),
+        );
 
-      await service.previewEmail('c1', 'm1', 's1');
+        await service.previewEmail('c1', 'm1', 's1');
 
-      expect(emailProcessor.renderTemplate.mock.calls[0][3]).toEqual({ hideBranding: expected });
-    });
+        expect(emailProcessor.renderTemplate.mock.calls[0][3]).toEqual({ hideBranding: expected });
+      },
+    );
   });
 
   describe('notice-period validation', () => {

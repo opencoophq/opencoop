@@ -15,6 +15,7 @@ import { ProxiesService } from './proxies.service';
 import { IcsService } from './ics.service';
 import { resolveShareholderEmail } from '../shareholders/shareholder-email.resolver';
 import { matchByName } from './proxy-name-matcher';
+import { PRO_ENTITLEMENT_SELECT } from '../custom-domains/pro-entitlement';
 import { RSVPStatus } from '@opencoop/database';
 
 @Injectable()
@@ -47,7 +48,7 @@ export class RsvpService {
                 slug: true,
                 logoUrl: true,
                 coopEmail: true,
-                plan: true,
+                ...PRO_ENTITLEMENT_SELECT,
                 hideBranding: true,
               },
             },
@@ -95,7 +96,7 @@ export class RsvpService {
                 slug: true,
                 logoUrl: true,
                 coopEmail: true,
-                plan: true,
+                ...PRO_ENTITLEMENT_SELECT,
                 hideBranding: true,
               },
             },

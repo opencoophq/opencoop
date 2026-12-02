@@ -13,6 +13,8 @@ import { AuditService } from '../audit/audit.service';
 import { ShareholdersService } from '../shareholders/shareholders.service';
 import { RegistrationsService } from '../registrations/registrations.service';
 import { PlanLimitsService } from '../billing/plan-limits.service';
+import { PRO_ENTITLEMENT_SELECT, ProEntitlementCoop } from '../custom-domains/pro-entitlement';
+import { ENTITLEMENT, withPlan } from '../../test-utils/pro-entitlement';
 
 describe('ChannelsService.publicRegister — orphan-shareholder preflight', () => {
   let service: ChannelsService;
@@ -325,7 +327,7 @@ describe('ChannelsService admin share class and project ownership', () => {
 });
 
 describe('ChannelsService.getPublicInfo — hideBranding (CD-11)', () => {
-  function build(plan: string, hideBranding: boolean) {
+  function build(entitlement: ProEntitlementCoop, hideBranding: boolean) {
     const prisma = {
       coop: {
         findUnique: jest.fn().mockResolvedValue({
@@ -334,7 +336,7 @@ describe('ChannelsService.getPublicInfo — hideBranding (CD-11)', () => {
           bankName: null,
           bankIban: null,
           bankBic: null,
-          plan,
+          ...entitlement,
           hideBranding,
         }),
       },
@@ -364,29 +366,34 @@ describe('ChannelsService.getPublicInfo — hideBranding (CD-11)', () => {
   }
 
   it('returns the effective value and never the plan', async () => {
-    const { service, prisma } = build('PROFESSIONAL', true);
+    const { service, prisma } = build(withPlan('PROFESSIONAL'), true);
 
     const r = await service.getPublicInfo('demo', 'default');
 
     expect(r.hideBranding).toBe(true);
     expect(r).not.toHaveProperty('plan');
+    expect(r).not.toHaveProperty('billingMode');
+    expect(r).not.toHaveProperty('trialEndsAt');
+    expect(r).not.toHaveProperty('subscription');
     expect(prisma.coop.findUnique.mock.calls[0][0].select).toEqual({
       id: true,
       slug: true,
       bankName: true,
       bankIban: true,
       bankBic: true,
-      plan: true,
+      ...PRO_ENTITLEMENT_SELECT,
       hideBranding: true,
     });
   });
 
   it.each([
-    ['PROFESSIONAL', false],
-    ['ESSENTIALS', true],
-    ['FREE', true],
-  ])('returns false for plan %s with stored %s', async (plan, stored) => {
-    const { service } = build(plan, stored);
+    ['PROFESSIONAL', false, withPlan('PROFESSIONAL')],
+    ['ESSENTIALS', true, withPlan('ESSENTIALS')],
+    ['FREE', true, withPlan('FREE')],
+    ['lapsed PROFESSIONAL', true, ENTITLEMENT.proLapsed],
+    ['PROFESSIONAL with expired trial', true, ENTITLEMENT.proTrialExpired],
+  ])('returns false for plan %s with stored %s', async (_label, stored, entitlement) => {
+    const { service } = build(entitlement, stored);
 
     const r = await service.getPublicInfo('demo', 'default');
 

@@ -1,7 +1,9 @@
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { CoopAliasService } from './coop-alias.service';
+import type { ProEntitlementCoop } from './pro-entitlement';
+import { ENTITLEMENT } from '../../test-utils/pro-entitlement';
 
-type Row = { slug: string; country: string; plan: string; aliasEnabled: boolean };
+type Row = ProEntitlementCoop & { slug: string; country: string; aliasEnabled: boolean };
 
 function setup(row: Row | null) {
   const tx = {
@@ -32,7 +34,12 @@ function setup(row: Row | null) {
   return { service, prisma, tx, audit, hosts, order };
 }
 
-const pro: Row = { slug: 'bronsgroen', country: 'BE', plan: 'PROFESSIONAL', aliasEnabled: false };
+const pro: Row = {
+  slug: 'bronsgroen',
+  country: 'BE',
+  ...ENTITLEMENT.pro,
+  aliasEnabled: false,
+};
 const actor = { actorId: 'user-1', ipAddress: '127.0.0.1', userAgent: 'jest' };
 
 describe('CoopAliasService', () => {
@@ -73,6 +80,37 @@ describe('CoopAliasService', () => {
     expect(err.message).toMatch(/Professional plan/);
     expect(tx.coop.update).not.toHaveBeenCalled();
     expect(audit.log).not.toHaveBeenCalled();
+  });
+
+  it.each(['proLapsed', 'proCanceled', 'proTrialExpired', 'essentialsTrial'] as const)(
+    'refuses to switch it on for a coop on %s',
+    async (state) => {
+      const { service, tx, audit } = setup({ ...pro, ...ENTITLEMENT[state] });
+
+      const err = await service.set('coop-1', true, actor).catch((e) => e);
+
+      expect(err).toBeInstanceOf(ForbiddenException);
+      expect(tx.coop.update).not.toHaveBeenCalled();
+      expect(audit.log).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(['proInvoiced', 'proTrialRunning'] as const)(
+    'lets a coop on %s switch it on',
+    async (state) => {
+      const { service } = setup({ ...pro, ...ENTITLEMENT[state] });
+
+      await expect(service.set('coop-1', true, actor)).resolves.toMatchObject({ enabled: true });
+    },
+  );
+
+  it('lets a lapsed Pro coop switch it off', async () => {
+    const { service, tx } = setup({ ...pro, ...ENTITLEMENT.proLapsed, aliasEnabled: true });
+
+    const state = await service.set('coop-1', false, actor);
+
+    expect(state).toMatchObject({ enabled: false, requested: false, eligible: false });
+    expect(tx.coop.update).toHaveBeenCalled();
   });
 
   it('lets a downgraded coop switch it off, and logs ALIAS_DISABLE', async () => {

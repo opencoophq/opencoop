@@ -5,9 +5,11 @@ jest.mock('../documents/documents.service', () => ({
 }));
 
 import { MeetingRsvpController } from './meeting-rsvp.controller';
+import type { ProEntitlementCoop } from '../custom-domains/pro-entitlement';
+import { ENTITLEMENT, withPlan } from '../../test-utils/pro-entitlement';
 
 describe('MeetingRsvpController.getDetails — hideBranding (CD-11)', () => {
-  function attendance(plan: string, hideBranding: boolean) {
+  function attendance(entitlement: ProEntitlementCoop, hideBranding: boolean) {
     return {
       rsvpStatus: 'PENDING',
       rsvpAt: null,
@@ -26,7 +28,7 @@ describe('MeetingRsvpController.getDetails — hideBranding (CD-11)', () => {
           slug: 'coop',
           logoUrl: null,
           coopEmail: 'info@coop.be',
-          plan,
+          ...entitlement,
           hideBranding,
         },
       },
@@ -40,21 +42,26 @@ describe('MeetingRsvpController.getDetails — hideBranding (CD-11)', () => {
   }
 
   it('returns hideBranding true for a Professional coop that hides branding', async () => {
-    const r = await controllerFor(attendance('PROFESSIONAL', true)).getDetails('tok');
+    const r = await controllerFor(attendance(withPlan('PROFESSIONAL'), true)).getDetails('tok');
     expect(r.hideBranding).toBe(true);
   });
 
   it.each([
-    ['PROFESSIONAL', false],
-    ['ESSENTIALS', true],
-    ['FREE', true],
-  ])('returns hideBranding false for plan %s with stored %s', async (plan, stored) => {
-    const r = await controllerFor(attendance(plan, stored)).getDetails('tok');
-    expect(r.hideBranding).toBe(false);
-  });
+    ['PROFESSIONAL', false, withPlan('PROFESSIONAL')],
+    ['ESSENTIALS', true, withPlan('ESSENTIALS')],
+    ['FREE', true, withPlan('FREE')],
+    ['lapsed PROFESSIONAL', true, ENTITLEMENT.proLapsed],
+    ['PROFESSIONAL with expired trial', true, ENTITLEMENT.proTrialExpired],
+  ])(
+    'returns hideBranding false for plan %s with stored %s',
+    async (_label, stored, entitlement) => {
+      const r = await controllerFor(attendance(entitlement, stored)).getDetails('tok');
+      expect(r.hideBranding).toBe(false);
+    },
+  );
 
   it('keeps plan and the stored flag out of the coop object', async () => {
-    const r = await controllerFor(attendance('PROFESSIONAL', true)).getDetails('tok');
+    const r = await controllerFor(attendance(withPlan('PROFESSIONAL'), true)).getDetails('tok');
     expect(r.coop).toEqual({
       id: 'c-1',
       name: 'Coop',

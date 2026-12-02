@@ -1,5 +1,7 @@
+import { ENTITLEMENT, NOT_ENTITLED_STATES } from '../../test-utils/pro-entitlement';
 import {
   AppUrlService,
+  type CoopUrlRef,
   DEFAULT_PLATFORM_URL,
   frontendUrlFromEnv,
   platformBaseUrlFromEnv,
@@ -85,8 +87,10 @@ describe('AppUrlService', () => {
       customDomain: 'leden.example-coop.be',
       customDomainStatus: 'ACTIVE',
       active: true,
-      plan: 'PROFESSIONAL',
+      ...ENTITLEMENT.pro,
     };
+    /** Malformed refs (a loose caller at runtime); the type would refuse them. */
+    const loose = (ref: Record<string, unknown>) => ref as unknown as CoopUrlRef;
 
     beforeEach(() => setUrl('https://opencoop.be/'));
     afterEach(() => setFlag(originalFlag));
@@ -113,7 +117,7 @@ describe('AppUrlService', () => {
       'flag on: status %p gets the platform URL',
       (status) => {
         setFlag('true');
-        expect(service.forCoop({ ...ACTIVE, customDomainStatus: status })).toBe(
+        expect(service.forCoop(loose({ ...ACTIVE, customDomainStatus: status }))).toBe(
           'https://opencoop.be/',
         );
       },
@@ -135,18 +139,36 @@ describe('AppUrlService', () => {
       ['under a platform zone', 'demo.opencoop.be'],
     ])('flag on: a stored host that is %s gets the platform URL', (_label, customDomain) => {
       setFlag('true');
-      expect(service.forCoop({ ...ACTIVE, customDomain })).toBe('https://opencoop.be/');
+      expect(service.forCoop(loose({ ...ACTIVE, customDomain }))).toBe('https://opencoop.be/');
     });
 
     it.each([
       ['an inactive coop', { active: false }],
       ['a coop ref without active', { active: undefined }],
-      ['a non-Pro coop', { plan: 'ESSENTIALS' }],
       ['a coop ref without plan', { plan: undefined }],
+      ['a coop ref without subscription or trial', { subscription: undefined }],
     ])('flag on: %s gets the platform URL, as the resolver would 404', (_label, patch) => {
       setFlag('true');
-      expect(service.forCoop({ ...ACTIVE, ...patch })).toBe('https://opencoop.be/');
+      expect(service.forCoop(loose({ ...ACTIVE, ...patch }))).toBe('https://opencoop.be/');
     });
+
+    it.each(NOT_ENTITLED_STATES)(
+      'flag on: a coop on %s gets the platform URL, as the resolver would 404',
+      (state) => {
+        setFlag('true');
+        expect(service.forCoop({ ...ACTIVE, ...ENTITLEMENT[state] })).toBe('https://opencoop.be/');
+      },
+    );
+
+    it.each(['proInvoiced', 'proTrialRunning'] as const)(
+      'flag on: a coop on %s gets its own host',
+      (state) => {
+        setFlag('true');
+        expect(service.forCoop({ ...ACTIVE, ...ENTITLEMENT[state] })).toBe(
+          'https://leden.example-coop.be',
+        );
+      },
+    );
 
     it('flag on: a coop ref without custom-domain fields gets the platform URL', () => {
       setFlag('true');

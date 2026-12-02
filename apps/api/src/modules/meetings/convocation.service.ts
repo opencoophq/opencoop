@@ -12,6 +12,7 @@ import { AppUrlService } from '../../common/urls/app-url.service';
 import { EmailService } from '../email/email.service';
 import { EmailProcessor } from '../email/email.processor';
 import { effectiveHideBranding } from '../coops/hide-branding';
+import { PRO_ENTITLEMENT_SELECT } from '../custom-domains/pro-entitlement';
 import { MeetingPdfService } from './pdf.service';
 import { MeetingStatus, ShareholderStatus, Prisma } from '@opencoop/database';
 import { randomBytes } from 'crypto';
@@ -419,7 +420,7 @@ export class ConvocationService {
     const meeting = await this.prisma.meeting.findUnique({
       where: { id: meetingId },
       include: {
-        coop: { select: { name: true, plan: true, hideBranding: true } },
+        coop: { select: { name: true, ...PRO_ENTITLEMENT_SELECT, hideBranding: true } },
         agendaItems: { orderBy: { order: 'asc' } },
       },
     });

@@ -13,6 +13,7 @@ import { AppUrlService } from '../../common/urls/app-url.service';
 import { EmailService } from '../email/email.service';
 import { EmailProcessor } from '../email/email.processor';
 import { effectiveHideBranding } from '../coops/hide-branding';
+import { PRO_ENTITLEMENT_SELECT } from '../custom-domains/pro-entitlement';
 import { resolveShareholderEmail } from '../shareholders/shareholder-email.resolver';
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
@@ -311,7 +312,7 @@ export class MeetingDocumentsService {
   async previewEmail(coopId: string, meetingId: string, shareholderId: string) {
     const meeting = await this.prisma.meeting.findUnique({
       where: { id: meetingId },
-      include: { coop: { select: { name: true, plan: true, hideBranding: true } } },
+      include: { coop: { select: { name: true, ...PRO_ENTITLEMENT_SELECT, hideBranding: true } } },
     });
     if (!meeting) throw new NotFoundException('Meeting not found');
     if (meeting.coopId !== coopId)

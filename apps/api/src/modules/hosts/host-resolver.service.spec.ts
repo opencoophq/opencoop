@@ -2,14 +2,15 @@ import { PLATFORM_HOSTS } from '@opencoop/shared';
 import { HostResolverCache } from './host-resolver.cache';
 import { HostResolverService } from './host-resolver.service';
 import { FakeHostCache } from '../../test-utils/fake-host-cache';
+import { ENTITLEMENT, NOT_ENTITLED_STATES } from '../../test-utils/pro-entitlement';
+import type { ProEntitlementCoop } from '../custom-domains/pro-entitlement';
 
 type Status = 'NONE' | 'PENDING_DNS' | 'PENDING_CERT' | 'ACTIVE' | 'FAILED';
-interface FakeCoop {
+interface FakeCoop extends ProEntitlementCoop {
   id: string;
   slug: string;
   active: boolean;
   aliasEnabled: boolean;
-  plan: 'FREE' | 'ESSENTIALS' | 'PROFESSIONAL';
   country: string | null;
   customDomain: string | null;
   customDomainStatus: Status;
@@ -79,7 +80,7 @@ function coop(overrides: Partial<FakeCoop> & { id: string; slug: string }): Fake
   return {
     active: true,
     aliasEnabled: false,
-    plan: 'PROFESSIONAL',
+    ...ENTITLEMENT.pro,
     country: 'BE',
     customDomain: null,
     customDomainStatus: 'NONE',
@@ -183,6 +184,25 @@ describe('HostResolverService', () => {
         kind: 'custom',
       });
     });
+
+    it.each(NOT_ENTITLED_STATES)(
+      'returns null for an ACTIVE custom domain on a coop on %s',
+      async (state) => {
+        const { service } = setup([{ ...COOP_A, ...ENTITLEMENT[state] }]);
+        await expect(service.resolve('leden.alpha.be')).resolves.toBeNull();
+      },
+    );
+
+    it.each(['proInvoiced', 'proTrialRunning'] as const)(
+      'resolves an ACTIVE custom domain on a coop on %s',
+      async (state) => {
+        const { service } = setup([{ ...COOP_A, ...ENTITLEMENT[state] }]);
+        await expect(service.resolve('leden.alpha.be')).resolves.toEqual({
+          coopSlug: 'alpha',
+          kind: 'custom',
+        });
+      },
+    );
 
     it('returns null for an inactive coop', async () => {
       const { service } = setup([{ ...COOP_A, active: false }]);
@@ -315,6 +335,15 @@ describe('HostResolverService', () => {
       'returns null for a downgraded %s coop that kept aliasEnabled',
       async (plan) => {
         const { service } = setup([{ ...ALIAS, plan }]);
+        await expect(service.resolve('charlie.opencoop.be')).resolves.toBeNull();
+        await expect(service.resolve('acc-charlie.opencoop.be')).resolves.toBeNull();
+      },
+    );
+
+    it.each(['proLapsed', 'proCanceled', 'proTrialExpired', 'essentialsTrial'] as const)(
+      'returns null for an alias on a coop on %s that kept aliasEnabled',
+      async (state) => {
+        const { service } = setup([{ ...ALIAS, ...ENTITLEMENT[state] }]);
         await expect(service.resolve('charlie.opencoop.be')).resolves.toBeNull();
         await expect(service.resolve('acc-charlie.opencoop.be')).resolves.toBeNull();
       },

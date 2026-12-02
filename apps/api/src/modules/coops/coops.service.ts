@@ -36,7 +36,8 @@ import * as fs from 'fs';
 import * as bcrypt from 'bcrypt';
 import { randomBytes } from 'crypto';
 import { recordSlug } from '../custom-domains/slug-history';
-import { canSetHideBranding, effectiveHideBranding } from './hide-branding';
+import { effectiveHideBranding } from './hide-branding';
+import { isProEntitled, PRO_ENTITLEMENT_SELECT } from '../custom-domains/pro-entitlement';
 
 const UPLOAD_DIR = process.env.UPLOAD_DIR || './uploads';
 const LOGO_MAX_SIZE = 512;
@@ -104,8 +105,8 @@ export const COOP_SETTINGS_SELECT = {
   coopEmail: true,
   coopWebsite: true,
   vatNumber: true,
-  // Plan gates hideBranding (Professional only).
-  plan: true,
+  // Plan and billing standing gate hideBranding (Professional only).
+  ...PRO_ENTITLEMENT_SELECT,
   hideBranding: true,
 } satisfies Prisma.CoopSelect;
 
@@ -229,7 +230,7 @@ export class CoopsService {
         bankIban: true,
         bankBic: true,
         // Read only to compute the effective hideBranding; never returned.
-        plan: true,
+        ...PRO_ENTITLEMENT_SELECT,
         hideBranding: true,
         channels: {
           where: { isDefault: true },
@@ -467,7 +468,19 @@ export class CoopsService {
       throw new NotFoundException('Cooperative not found');
     }
 
-    return { ...coop, hideBrandingEffective: effectiveHideBranding(coop) };
+    // The billing columns are read only to decide the entitlement. The settings
+    // shape keeps the keys it had before (plan included).
+    const { billingMode, trialEndsAt, subscription, ...settings } = coop;
+    return {
+      ...settings,
+      hideBrandingEffective: effectiveHideBranding(coop),
+      hideBrandingAllowed: isProEntitled({
+        plan: coop.plan,
+        billingMode,
+        trialEndsAt,
+        subscription,
+      }),
+    };
   }
 
   async create(
@@ -584,7 +597,11 @@ export class CoopsService {
     ip?: string,
     userAgent?: string,
   ) {
-    const coop = await this.prisma.coop.findUnique({ where: { id } });
+    const coop = await this.prisma.coop.findUnique({
+      where: { id },
+      // isProEntitled (hideBranding below) reads the subscription status.
+      include: { subscription: { select: { status: true } } },
+    });
     if (!coop) {
       throw new NotFoundException('Cooperative not found');
     }
@@ -600,15 +617,12 @@ export class CoopsService {
       throw new ConflictException('Register not initialised for this coop; run the backfill first');
     }
 
-    // Hiding OpenCoop branding is Professional only. Turning it off is always
-    // allowed. A downgraded coop keeps its stored true (it has no effect off
-    // Pro), so re-sending that unchanged value with the rest of the form is
-    // not refused; only switching it on is.
-    if (
-      updateCoopDto.hideBranding === true &&
-      coop.hideBranding !== true &&
-      !canSetHideBranding(coop.plan)
-    ) {
+    // Hiding OpenCoop branding needs the Professional entitlement
+    // (isProEntitled: plan and billing standing). Turning it off is always
+    // allowed. A downgraded or lapsed coop keeps its stored true (it has no
+    // effect then), so re-sending that unchanged value with the rest of the
+    // form is not refused; only switching it on is.
+    if (updateCoopDto.hideBranding === true && coop.hideBranding !== true && !isProEntitled(coop)) {
       throw new ForbiddenException('Hiding OpenCoop branding requires the Professional plan');
     }
 

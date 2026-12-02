@@ -1,4 +1,4 @@
-import { PrismaClient } from '@opencoop/database';
+import { PrismaClient, type SubscriptionStatus } from '@opencoop/database';
 import {
   cleanupTestCoops,
   createTestCoop,
@@ -44,6 +44,8 @@ describeDb('HostResolverService (database)', () => {
         aliasEnabled: false,
         active: true,
         plan: 'PROFESSIONAL',
+        billingMode: 'STRIPE',
+        trialEndsAt: null,
         country: 'BE',
       },
     });
@@ -55,10 +57,22 @@ describeDb('HostResolverService (database)', () => {
         aliasEnabled: false,
         active: true,
         plan: 'PROFESSIONAL',
+        billingMode: 'STRIPE',
+        trialEndsAt: null,
         country: 'BE',
       },
     });
+    // isProEntitled needs good billing standing: an ACTIVE subscription.
+    for (const coop of [coopA, coopB]) await setSubscription(coop.id, 'ACTIVE');
   });
+
+  async function setSubscription(coopId: string, status: SubscriptionStatus) {
+    await prisma.subscription.upsert({
+      where: { coopId },
+      create: { coopId, stripeCustomerId: `cus_${coopId}`, status },
+      update: { status },
+    });
+  }
 
   afterAll(async () => {
     await cleanupTestCoops(prisma);
@@ -101,6 +115,36 @@ describeDb('HostResolverService (database)', () => {
       });
     },
   );
+
+  it.each(['PAST_DUE', 'CANCELED', 'UNPAID'] as const)(
+    'returns null for an ACTIVE custom domain on a PROFESSIONAL coop with subscription %s',
+    async (status) => {
+      await setSubscription(coopA.id, status);
+      await expect(service.resolve(hostA)).resolves.toBeNull();
+      await expect(service.resolve(hostB)).resolves.toEqual({
+        coopSlug: coopB.slug,
+        kind: 'custom',
+      });
+    },
+  );
+
+  it('returns null for a PROFESSIONAL coop whose trial ended unpaid', async () => {
+    await setSubscription(coopA.id, 'TRIALING');
+    await prisma.coop.update({
+      where: { id: coopA.id },
+      data: { trialEndsAt: new Date(Date.now() - 60_000) },
+    });
+    await expect(service.resolve(hostA)).resolves.toBeNull();
+  });
+
+  it('resolves an invoiced PROFESSIONAL coop without a subscription', async () => {
+    await prisma.subscription.delete({ where: { coopId: coopA.id } });
+    await prisma.coop.update({ where: { id: coopA.id }, data: { billingMode: 'INVOICE' } });
+    await expect(service.resolve(hostA)).resolves.toEqual({
+      coopSlug: coopA.slug,
+      kind: 'custom',
+    });
+  });
 
   it('resolves an ACTIVE custom domain on a PROFESSIONAL coop', async () => {
     await expect(service.resolve(hostA)).resolves.toEqual({

@@ -5,9 +5,14 @@ import { HostResolverService } from '../hosts/host-resolver.service';
 import { coopAliasState, type CoopAliasState } from './coop-alias';
 import { customDomainAuditEntry } from './custom-domain-audit';
 import { invalidateCustomDomainHosts } from './custom-domain-host-cache';
-import { isProEntitled } from './pro-entitlement';
+import { isProEntitled, PRO_ENTITLEMENT_SELECT } from './pro-entitlement';
 
-const ALIAS_SELECT = { slug: true, country: true, plan: true, aliasEnabled: true } as const;
+const ALIAS_SELECT = {
+  slug: true,
+  country: true,
+  ...PRO_ENTITLEMENT_SELECT,
+  aliasEnabled: true,
+} as const;
 
 export interface AliasActor {
   actorId?: string;
