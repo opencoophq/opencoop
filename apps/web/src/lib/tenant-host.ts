@@ -49,6 +49,8 @@ export const TENANT_PASSTHROUGH_SEGMENTS: readonly string[] = Object.freeze([
   'privacy',
   'terms',
   'dpa',
+  // The OAuth relay (CD-7) sends the browser back here with a one-time code.
+  'oauth-callback',
 ]);
 
 /**
