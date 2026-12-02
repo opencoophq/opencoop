@@ -139,7 +139,7 @@ Allez dans **Cartes de recharge** dans la barre latérale d'administration. Util
 **Attendez le paiement.** Les frais de carte reçoivent un code OGM issu du même compteur que les inscriptions de parts, donc les codes n'entrent jamais en conflit. Un import CSV, Ponto, **Rapprocher automatiquement à nouveau** ou un rapprochement manuel sur la page **Import bancaire** rapproche le paiement, et la carte passe à **Payée**. Voir [Paiements bancaires](/fr/docs/bank-payments).
 
 <Important>
-Un paiement de carte n'est rapproché que s'il couvre la totalité des frais. Un montant inférieur reste non rapproché. OpenCoop ne l'enregistre pas comme paiement partiel.
+Un import CSV, Ponto et **Rapprocher automatiquement à nouveau** ne rapprochent un paiement de carte que s'il couvre la totalité des frais. Ils laissent un montant inférieur non rapproché. Un rapprochement manuel sur la page **Import bancaire** accepte n'importe quel montant et l'enregistre comme paiement partiel. La carte passe à **Payée** quand ses paiements atteignent la totalité des frais.
 </Important>
 
 </Step>

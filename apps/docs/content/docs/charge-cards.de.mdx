@@ -139,7 +139,7 @@ Gehen Sie in der Admin-Seitenleiste zu **Ladekarten**. Filtern Sie mit **Anzeige
 **Warten Sie auf die Zahlung.** Kartengebühren erhalten einen OGM-Code aus demselben Zähler wie Anteilsregistrierungen, daher überschneiden sich die Codes nie. Ein CSV-Import, Ponto, **Automatisch erneut zuordnen** oder eine manuelle Zuordnung auf der Seite **Bankimport** ordnet die Zahlung zu, und die Karte erhält den Status **Bezahlt**. Siehe [Bankzahlungen](/de/docs/bank-payments).
 
 <Important>
-Eine Kartenzahlung wird nur zugeordnet, wenn sie die volle Gebühr deckt. Ein niedrigerer Betrag bleibt nicht zugeordnet. OpenCoop erfasst ihn nicht als Teilzahlung.
+Ein CSV-Import, Ponto und **Automatisch erneut zuordnen** ordnen eine Kartenzahlung nur zu, wenn sie die volle Gebühr deckt. Einen niedrigeren Betrag lassen sie nicht zugeordnet. Eine manuelle Zuordnung auf der Seite **Bankimport** akzeptiert jeden Betrag und erfasst ihn als Teilzahlung. Die Karte erhält den Status **Bezahlt**, sobald ihre Zahlungen die volle Gebühr erreichen.
 </Important>
 
 </Step>

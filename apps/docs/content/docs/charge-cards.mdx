@@ -139,7 +139,7 @@ Go to **Charge cards** in the admin sidebar. Use **Show** to filter on **All**, 
 **Wait for the payment.** Card fees get an OGM code from the same counter as share registrations, so codes never collide. A CSV import, Ponto, **Automatically rematch**, or a manual match on the **Bank Import** page matches the payment, and the card becomes **Paid**. See [Bank Payments](/en/docs/bank-payments).
 
 <Important>
-A card payment matches only when it covers the full fee. A lower amount stays unmatched. OpenCoop does not record it as a partial payment.
+A CSV import, Ponto, and **Automatically rematch** match a card payment only when it covers the full fee. They leave a lower amount unmatched. A manual match on the **Bank Import** page accepts any amount and records it as a partial payment. The card becomes **Paid** when its payments reach the full fee.
 </Important>
 
 </Step>
