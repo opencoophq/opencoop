@@ -32,6 +32,20 @@ export function requestHostHeader(req: { headers: { host?: string } }): string |
   return typeof host === 'string' ? host : undefined;
 }
 
+/**
+ * Express middleware: adds `Vary: Origin` to every response, allowed or not. The cors
+ * package adds it only when it allows an origin; a denied response cached without it
+ * could otherwise be reused for an allowed origin (and the reverse). Flag on only.
+ */
+export function varyOnOrigin(
+  _req: unknown,
+  res: { vary(field: string): unknown },
+  next: () => void,
+): void {
+  res.vary('Origin');
+  next();
+}
+
 /** Response headers the browser may read. See the comment in `corsOptions`. */
 export const CORS_EXPOSED_HEADERS = [
   'X-Session-Token',

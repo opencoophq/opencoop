@@ -218,6 +218,8 @@ describe('RequestHostService', () => {
         'http://opencoop.be',
         'https://opencoop.be/',
         'https://opencoop.be:443',
+        'https://evil-opencoop.be',
+        'https://opencoop.be.evil.com',
       ])('denies %p', async (origin) => {
         await expect(service.isAllowedOrigin(origin)).resolves.toBe(false);
       });

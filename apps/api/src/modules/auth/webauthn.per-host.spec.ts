@@ -18,7 +18,7 @@ import type { HostResolution } from '../hosts/host-resolver.types';
 import { RequestHostService, requestHostHeader } from '../hosts/request-host.service';
 import { RedisService } from './redis.service';
 import { WebAuthnService } from './webauthn.service';
-import { HostSessionScopeService } from './host-session-scope';
+import { HostSessionScopeService, PLATFORM_ROLE_ON_TENANT_HOST } from './host-session-scope';
 
 jest.mock('@simplewebauthn/server', () => ({
   generateRegistrationOptions: jest.fn(),
@@ -39,7 +39,7 @@ const PLATFORM_RP = { rpId: 'opencoop.be', origin: 'https://opencoop.be' };
 // Fixtures
 // ---------------------------------------------------------------------------
 
-type UserRow = { id: string; email: string; name: string };
+type UserRow = { id: string; email: string; name: string; role: string };
 type CredentialRow = {
   id: string;
   userId: string;
@@ -55,19 +55,79 @@ const COOPS = [
 ];
 
 const USERS: UserRow[] = [
-  { id: 'member-1', email: 'member@example.be', name: 'Member' },
-  { id: 'guardian-1', email: 'guardian@example.be', name: 'Guardian' },
-  { id: 'admin-1', email: 'admin@example.be', name: 'Admin' },
-  { id: 'outsider-1', email: 'outsider@example.be', name: 'Outsider' },
+  { id: 'member-1', email: 'member@example.be', name: 'Member', role: 'SHAREHOLDER' },
+  { id: 'guardian-1', email: 'guardian@example.be', name: 'Guardian', role: 'SHAREHOLDER' },
+  { id: 'admin-1', email: 'admin@example.be', name: 'Admin', role: 'COOP_ADMIN' },
+  { id: 'outsider-1', email: 'outsider@example.be', name: 'Outsider', role: 'SHAREHOLDER' },
+  // A platform admin who is also a coop admin and a shareholder of coop-a: membership
+  // would pass, so only the platform-role check can refuse them on a coop host.
+  { id: 'sysadmin-1', email: 'sysadmin@example.be', name: 'Sysadmin', role: 'SYSTEM_ADMIN' },
+  { id: 'inactive-1', email: 'inactive@example.be', name: 'Inactive', role: 'SHAREHOLDER' },
+  { id: 'pending-1', email: 'pending@example.be', name: 'Pending', role: 'SHAREHOLDER' },
+  { id: 'deceased-1', email: 'deceased@example.be', name: 'Deceased', role: 'SHAREHOLDER' },
+  { id: 'dguardian-1', email: 'dguardian@example.be', name: 'DGuardian', role: 'SHAREHOLDER' },
 ];
 
-const SHAREHOLDERS = [
-  { id: 'sh-1', coopId: 'coop-a-id', userId: 'member-1', registeredByUserId: null },
-  { id: 'sh-minor', coopId: 'coop-a-id', userId: null, registeredByUserId: 'guardian-1' },
-  { id: 'sh-b', coopId: 'coop-b-id', userId: 'outsider-1', registeredByUserId: null },
+type ShareholderRow = {
+  id: string;
+  coopId: string;
+  userId: string | null;
+  registeredByUserId: string | null;
+  status: 'ACTIVE' | 'PENDING' | 'INACTIVE';
+  deceasedAt: Date | null;
+};
+
+const ALIVE = { status: 'ACTIVE', deceasedAt: null } as const;
+
+const SHAREHOLDERS: ShareholderRow[] = [
+  { id: 'sh-1', coopId: 'coop-a-id', userId: 'member-1', registeredByUserId: null, ...ALIVE },
+  {
+    id: 'sh-minor',
+    coopId: 'coop-a-id',
+    userId: null,
+    registeredByUserId: 'guardian-1',
+    ...ALIVE,
+  },
+  { id: 'sh-b', coopId: 'coop-b-id', userId: 'outsider-1', registeredByUserId: null, ...ALIVE },
+  { id: 'sh-sys', coopId: 'coop-a-id', userId: 'sysadmin-1', registeredByUserId: null, ...ALIVE },
+  {
+    id: 'sh-inactive',
+    coopId: 'coop-a-id',
+    userId: 'inactive-1',
+    registeredByUserId: null,
+    status: 'INACTIVE',
+    deceasedAt: null,
+  },
+  {
+    id: 'sh-pending',
+    coopId: 'coop-a-id',
+    userId: 'pending-1',
+    registeredByUserId: null,
+    status: 'PENDING',
+    deceasedAt: null,
+  },
+  {
+    id: 'sh-deceased',
+    coopId: 'coop-a-id',
+    userId: 'deceased-1',
+    registeredByUserId: null,
+    status: 'ACTIVE',
+    deceasedAt: new Date('2026-01-01T00:00:00Z'),
+  },
+  {
+    id: 'sh-deceased-minor',
+    coopId: 'coop-a-id',
+    userId: null,
+    registeredByUserId: 'dguardian-1',
+    status: 'ACTIVE',
+    deceasedAt: new Date('2026-01-01T00:00:00Z'),
+  },
 ];
 
-const COOP_ADMINS = [{ id: 'ca-1', userId: 'admin-1', coopId: 'coop-a-id' }];
+const COOP_ADMINS = [
+  { id: 'ca-1', userId: 'admin-1', coopId: 'coop-a-id' },
+  { id: 'ca-sys', userId: 'sysadmin-1', coopId: 'coop-a-id' },
+];
 
 function credentialFor(userId: string): CredentialRow {
   return {
@@ -109,6 +169,8 @@ class FakeRedis {
 
 type ShareholderWhere = {
   coopId: string;
+  status?: string;
+  deceasedAt?: null;
   OR: Array<{ userId?: string; registeredByUserId?: string }>;
 };
 
@@ -150,6 +212,10 @@ function makePrisma() {
           SHAREHOLDERS.find(
             (s) =>
               s.coopId === where.coopId &&
+              // Honour the status / deceasedAt filters the way Prisma does: a key that is
+              // present must match; `deceasedAt: null` means IS NULL.
+              (where.status === undefined || s.status === where.status) &&
+              (!('deceasedAt' in where) || s.deceasedAt === where.deceasedAt) &&
               where.OR.some(
                 (cond) =>
                   (cond.userId !== undefined && s.userId === cond.userId) ||
@@ -669,6 +735,138 @@ describe('cross-coop guard on a tenant host', () => {
       expect(h.prisma.webAuthnCredential.update).not.toHaveBeenCalled();
     });
   });
+});
+
+// ---------------------------------------------------------------------------
+// 6b. Platform role (SYSTEM_ADMIN) on a tenant host
+// ---------------------------------------------------------------------------
+
+async function caught(promise: Promise<unknown>): Promise<unknown> {
+  return promise.then(
+    () => {
+      throw new Error('expected a rejection');
+    },
+    (err: unknown) => err,
+  );
+}
+
+function expectPlatformRoleRefused(err: unknown) {
+  expect(err).toBeInstanceOf(ForbiddenException);
+  expect((err as ForbiddenException).getResponse()).toEqual(
+    expect.objectContaining({ code: PLATFORM_ROLE_ON_TENANT_HOST }),
+  );
+}
+
+describe('SYSTEM_ADMIN on a tenant host', () => {
+  const HOST = 'leden.example.be';
+
+  beforeEach(() => setFlag('true'));
+
+  it('register-options is refused with PLATFORM_ROLE_ON_TENANT_HOST', async () => {
+    const h = await buildHarness();
+
+    expectPlatformRoleRefused(
+      await caught(h.service.generateRegistrationOptions('sysadmin-1', HOST)),
+    );
+    expect(genReg).not.toHaveBeenCalled();
+    expect(h.redis.setChallenge).not.toHaveBeenCalled();
+  });
+
+  it('register-verify is refused with PLATFORM_ROLE_ON_TENANT_HOST and creates no credential', async () => {
+    const h = await buildHarness();
+    h.redis.store.set(`webauthn:reg:host:${HOST}:sysadmin-1`, CHALLENGE);
+
+    expectPlatformRoleRefused(
+      await caught(h.service.verifyRegistration('sysadmin-1', REG_RESPONSE, undefined, HOST)),
+    );
+    expect(verifyReg).not.toHaveBeenCalled();
+    expect(h.prisma.webAuthnCredential.create).not.toHaveBeenCalled();
+  });
+
+  it('authenticate-verify is refused with PLATFORM_ROLE_ON_TENANT_HOST; the counter is not updated', async () => {
+    const h = await buildHarness();
+    await h.service.generateAuthenticationOptions(undefined, HOST);
+
+    expectPlatformRoleRefused(
+      await caught(h.service.verifyAuthentication(authResponse('sysadmin-1'), HOST)),
+    );
+    expect(h.prisma.webAuthnCredential.update).not.toHaveBeenCalled();
+  });
+
+  it('authentication options for a SYSTEM_ADMIN email list no credentials', async () => {
+    const h = await buildHarness();
+
+    await h.service.generateAuthenticationOptions('sysadmin@example.be', HOST);
+    expect(genAuth.mock.calls[0][0].allowCredentials).toBeUndefined();
+  });
+
+  it('the same SYSTEM_ADMIN registers and logs in on the platform host', async () => {
+    const h = await buildHarness();
+
+    await h.service.generateRegistrationOptions('sysadmin-1', 'opencoop.be');
+    expect(genReg).toHaveBeenCalledWith(expect.objectContaining({ rpID: 'opencoop.be' }));
+    await expect(
+      h.service.verifyRegistration('sysadmin-1', REG_RESPONSE, undefined, 'opencoop.be'),
+    ).resolves.toEqual({ verified: true });
+    expect(h.prisma.webAuthnCredential.create).toHaveBeenCalledTimes(1);
+
+    await h.service.generateAuthenticationOptions('sysadmin@example.be', 'opencoop.be');
+    expect(genAuth.mock.calls[0][0].allowCredentials).toHaveLength(1);
+    await expect(
+      h.service.verifyAuthentication(authResponse('sysadmin-1'), 'opencoop.be'),
+    ).resolves.toEqual(expect.objectContaining({ id: 'sysadmin-1', role: 'SYSTEM_ADMIN' }));
+    expect(h.prisma.webAuthnCredential.update).toHaveBeenCalledTimes(1);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// 6c. Shareholders that are not members: not ACTIVE, or deceased
+// ---------------------------------------------------------------------------
+
+describe('a shareholder row that does not count as membership', () => {
+  const HOST = 'leden.example.be';
+
+  beforeEach(() => setFlag('true'));
+
+  it.each([
+    ['INACTIVE shareholder', 'inactive-1', 'inactive@example.be'],
+    ['PENDING shareholder', 'pending-1', 'pending@example.be'],
+    ['deceased shareholder', 'deceased-1', 'deceased@example.be'],
+    ['guardian of a deceased minor', 'dguardian-1', 'dguardian@example.be'],
+  ])('%s is refused on the tenant host', async (_label, userId, email) => {
+    const h = await buildHarness();
+
+    const regErr = await caught(h.service.generateRegistrationOptions(userId, HOST));
+    expect(regErr).toBeInstanceOf(ForbiddenException);
+    expect((regErr as ForbiddenException).getResponse()).not.toEqual(
+      expect.objectContaining({ code: PLATFORM_ROLE_ON_TENANT_HOST }),
+    );
+    expect(genReg).not.toHaveBeenCalled();
+
+    h.redis.store.set(`webauthn:reg:host:${HOST}:${userId}`, CHALLENGE);
+    await expect(
+      h.service.verifyRegistration(userId, REG_RESPONSE, undefined, HOST),
+    ).rejects.toThrow(ForbiddenException);
+    expect(h.prisma.webAuthnCredential.create).not.toHaveBeenCalled();
+
+    await h.service.generateAuthenticationOptions(email, HOST);
+    expect(genAuth.mock.calls[0][0].allowCredentials).toBeUndefined();
+
+    await expect(h.service.verifyAuthentication(authResponse(userId), HOST)).rejects.toThrow(
+      new BadRequestException('Authentication verification failed'),
+    );
+    expect(h.prisma.webAuthnCredential.update).not.toHaveBeenCalled();
+  });
+
+  it.each(['inactive-1', 'pending-1', 'deceased-1', 'dguardian-1'])(
+    '%s still uses passkeys on the platform host',
+    async (userId) => {
+      const h = await buildHarness();
+
+      await h.service.generateRegistrationOptions(userId, 'opencoop.be');
+      expect(genReg).toHaveBeenCalledTimes(1);
+    },
+  );
 });
 
 // ---------------------------------------------------------------------------

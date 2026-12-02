@@ -6,7 +6,8 @@ import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import helmet from 'helmet';
 import { AppModule } from './app.module';
 import { cloudflareClientIp } from './common/http/client-ip.middleware';
-import { RequestHostService } from './modules/hosts/request-host.service';
+import { customDomainsEnabledFromEnv } from './common/urls/custom-domains-flag';
+import { RequestHostService, varyOnOrigin } from './modules/hosts/request-host.service';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, { rawBody: true });
@@ -29,8 +30,11 @@ async function bootstrap() {
   app.use(helmet());
 
   // CORS. Flag off: the platform origin only, as before. Flag on: platform origins plus
-  // hosts the resolver maps to a coop; any other origin gets no CORS headers (CD-6).
-  app.enableCors(app.get(RequestHostService).corsOptions());
+  // hosts the resolver maps to a coop; any other origin gets no CORS headers (CD-6), and
+  // every response varies on Origin so a cache never reuses an answer across origins.
+  const requestHost = app.get(RequestHostService);
+  if (customDomainsEnabledFromEnv()) app.use(varyOnOrigin);
+  app.enableCors(requestHost.corsOptions());
 
   // Global validation pipe
   app.useGlobalPipes(
