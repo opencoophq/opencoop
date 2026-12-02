@@ -13,7 +13,7 @@ const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 for (const { locale, yearly, vat } of CASES) {
   test(`pricing (${locale}) shows "${vat}" for monthly and yearly prices`, async ({ page }) => {
     await page.goto(`/${locale}/pricing`);
-    // Monthly: one mention per paid plan (Essentials, Professional), none for Free.
+    // Monthly: one mention per plan (Essentials, Professional).
     await expect(page.getByText(vat, { exact: true })).toHaveCount(2);
 
     await page.getByRole('button', { name: yearly, exact: true }).click();

@@ -61,7 +61,7 @@ test.describe('Login keeps the charge-cards deep link', () => {
 
 test.describe('[coopSlug] login redirect carries the query string', () => {
   // The [coopSlug] layout 404s unknown slugs, and the seeded coop "demo" is shadowed
-  // by the static /demo/login page. So this spec signs up its own coop (free plan)
+  // by the static /demo/login page. So this spec signs up its own coop (Essentials trial)
   // through the public onboarding API of the CI test database.
   const slug = `e2e-redirect-${Date.now().toString(36)}`;
 
@@ -73,7 +73,7 @@ test.describe('[coopSlug] login redirect carries the query string', () => {
         name: 'E2E Redirect',
         coopName: 'E2E Redirect Coop',
         coopSlug: slug,
-        plan: 'free',
+        plan: 'essentials',
         termsAccepted: true,
         dpaAccepted: true,
         preferredLanguage: 'nl',
