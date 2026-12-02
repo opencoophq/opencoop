@@ -21,6 +21,8 @@ original SemVer-style tags.
 
 - **Docs refresh.** The docs site (all four languages) has step-by-step procedures, Note/Tip/Important callouts, zoomable screenshots, and new pages for Volunteers and Charge cards; the Ecopower API page is no longer in the sidebar, and the billing page says the billing portal button appears once a checkout has started.
 
+## [2026.49.4] - 2026-12-02
+
 ### Added
 
 - **Read-only platform API key (EE-71).** A system admin can create an `oc_` key that spans all coops: `POST /system/api-keys` (name only; the raw key is returned once), `GET /system/api-keys`, `DELETE /system/api-keys/:id`. The key is always `READ_ONLY`: the API forces it, and migration `20261202120000_platform_api_keys` makes `api_keys.coopId` nullable and adds a CHECK that refuses a writable platform key. The key works only while its owner is a `SYSTEM_ADMIN`. It can call three new MCP tools only: `list_coops_overview`, `get_platform_stats` and `get_registration_activity` (plans, subscriptions, registration counts; no Stripe ids, e-mails or names). Every coop tool refuses it, and coop keys cannot call the platform tools. `GET /system/stats` keeps its response.
