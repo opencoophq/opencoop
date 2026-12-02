@@ -2,6 +2,7 @@ import { ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { SubscriptionGuard } from './subscription.guard';
 import { BillingService } from '../../modules/billing/billing.service';
+import { AppUrlService } from '../urls/app-url.service';
 
 function ctx(method: string, coopId = 'coop-1', role = 'COOP_ADMIN'): ExecutionContext {
   return {
@@ -19,7 +20,10 @@ describe('SubscriptionGuard with the real read-only rule', () => {
   const prisma = { coop: { findUnique: jest.fn() } };
   const reflector = { getAllAndOverride: jest.fn().mockReturnValue(false) } as unknown as Reflector;
   // Real BillingService: the guard result follows computeIsReadOnly on the stored row.
-  const guard = new SubscriptionGuard(reflector, new BillingService(prisma as never, null));
+  const guard = new SubscriptionGuard(
+    reflector,
+    new BillingService(prisma as never, null, new AppUrlService()),
+  );
 
   function coopRow(over: Record<string, unknown>) {
     return {
