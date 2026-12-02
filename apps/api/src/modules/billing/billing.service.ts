@@ -331,7 +331,15 @@ export class BillingService {
 
     const priceId = subscription.items.data[0]?.price.id;
     // Portal up/downgrades change the price; follow it onto the coop plan.
-    const plan = planForPriceId(priceId);
+    // Never for a FREE or invoiced coop: only a completed checkout moves a FREE
+    // coop to a paid plan, so a renewal webhook on an old subscription row
+    // cannot turn Bronsgroen or Billberge into a paying (and lockable) coop.
+    const coop = await this.prisma.coop.findUnique({
+      where: { id: existing.coopId },
+      select: { plan: true, billingMode: true },
+    });
+    const syncPlan = coop && coop.plan !== 'FREE' && coop.billingMode !== 'INVOICE';
+    const plan = syncPlan ? planForPriceId(priceId) : null;
 
     await this.prisma.$transaction([
       this.prisma.subscription.update({
@@ -382,7 +390,10 @@ export class BillingService {
       extendTrialDays?: number;
     },
   ) {
-    const coop = await this.prisma.coop.findUnique({ where: { id: coopId } });
+    const coop = await this.prisma.coop.findUnique({
+      where: { id: coopId },
+      include: { subscription: true },
+    });
     if (!coop) throw new NotFoundException('Cooperative not found');
 
     const updateData: Record<string, unknown> = {};
@@ -402,6 +413,23 @@ export class BillingService {
     } else if (data.extendTrialDays) {
       const base = coop.trialEndsAt && coop.trialEndsAt > new Date() ? coop.trialEndsAt : new Date();
       updateData.trialEndsAt = new Date(base.getTime() + data.extendTrialDays * 24 * 60 * 60 * 1000);
+    }
+
+    // A FREE coop moved to a paid plan must not land in read-only mode by
+    // accident (e.g. Bronsgroen set to PROFESSIONAL without billingMode INVOICE).
+    // Require INVOICE, an active subscription, or a trial that is still running.
+    if (coop.plan === 'FREE' && data.plan && data.plan !== 'FREE') {
+      const after = {
+        plan: data.plan,
+        billingMode: (updateData.billingMode as string | undefined) ?? coop.billingMode,
+        trialEndsAt: (updateData.trialEndsAt as Date | undefined) ?? coop.trialEndsAt,
+        subscription: coop.subscription,
+      };
+      if (computeIsReadOnly(after)) {
+        throw new BadRequestException(
+          'Moving a FREE coop to a paid plan would make it read-only now. Also send billingMode INVOICE, trialEndsAt or extendTrialDays.',
+        );
+      }
     }
 
     return this.prisma.coop.update({
