@@ -353,7 +353,13 @@ describe('ChannelsService.getPublicInfo — hideBranding (CD-11)', () => {
         }),
       },
     };
-    const service = new ChannelsService(prisma as never, {} as never, {} as never, {} as never);
+    const service = new ChannelsService(
+      prisma as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      { assertFeature: jest.fn() } as never,
+    );
     return { service, prisma };
   }
 

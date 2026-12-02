@@ -600,6 +600,7 @@ describe('CoopsService — existing coops keep a slug that is now reserved', () 
         {} as never,
         {} as never,
         { add: jest.fn() } as never,
+        { assertFeature: jest.fn() } as never,
       );
 
       await expect(service.findBySlug(slug)).resolves.toBe(coop);
@@ -709,6 +710,7 @@ describe('CoopsService — hideBranding (CD-11, Professional only)', () => {
       auditService,
       {} as never,
       { add: jest.fn() } as never,
+      { assertFeature: jest.fn() } as never,
     );
     return { service, prisma };
   }
@@ -798,6 +800,7 @@ describe('CoopsService.getPublicInfo — hideBranding', () => {
       {} as never,
       {} as never,
       { add: jest.fn() } as never,
+      { assertFeature: jest.fn() } as never,
     );
     return { service, prisma };
   }
