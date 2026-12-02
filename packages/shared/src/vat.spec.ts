@@ -1,6 +1,7 @@
 import {
   EU_COUNTRY_CODES,
   decideVatTreatment,
+  isReverseChargeApproved,
   isEuCountry,
   normalizeVatNumber,
   vatPrefixFor,
@@ -64,8 +65,19 @@ describe('decideVatTreatment', () => {
     expect(decideVatTreatment('be', false)).toEqual({ kind: 'DOMESTIC' });
   });
 
-  it('reverse charges an EU customer outside BE with a valid number', () => {
-    expect(decideVatTreatment('NL', true)).toEqual({ kind: 'REVERSE_CHARGE' });
+  it('reverse charges an EU customer outside BE with a valid, approved number', () => {
+    expect(decideVatTreatment('NL', true, true)).toEqual({ kind: 'REVERSE_CHARGE' });
+  });
+
+  it('keeps a valid but unapproved EU number pending at Belgian VAT (#366)', () => {
+    expect(decideVatTreatment('NL', true)).toEqual({ kind: 'EU_PENDING_APPROVAL' });
+    expect(decideVatTreatment('DE', true, false)).toEqual({ kind: 'EU_PENDING_APPROVAL' });
+  });
+
+  it('never reverse charges on approval alone: VIES must still say valid', () => {
+    expect(decideVatTreatment('NL', false, true)).toEqual({ kind: 'EU_NO_VALID_VAT' });
+    expect(decideVatTreatment('BE', true, true)).toEqual({ kind: 'DOMESTIC' });
+    expect(decideVatTreatment('US', true, true)).toEqual({ kind: 'NON_EU' });
   });
 
   it('charges Belgian VAT to an EU customer without a valid number', () => {
@@ -75,5 +87,20 @@ describe('decideVatTreatment', () => {
   it('marks a customer outside the EU', () => {
     expect(decideVatTreatment('US', true)).toEqual({ kind: 'NON_EU' });
     expect(decideVatTreatment('GB', false)).toEqual({ kind: 'NON_EU' });
+  });
+});
+
+describe('isReverseChargeApproved (#366)', () => {
+  it('approves only the exact normalised number', () => {
+    expect(isReverseChargeApproved('NL123456789B01', 'NL123456789B01')).toBe(true);
+    expect(isReverseChargeApproved('NL123456789B01', 'NL999999999B01')).toBe(false);
+  });
+
+  it('is false when either side is missing', () => {
+    expect(isReverseChargeApproved(null, 'NL123456789B01')).toBe(false);
+    expect(isReverseChargeApproved(undefined, 'NL123456789B01')).toBe(false);
+    expect(isReverseChargeApproved('', 'NL123456789B01')).toBe(false);
+    expect(isReverseChargeApproved('NL123456789B01', null)).toBe(false);
+    expect(isReverseChargeApproved(null, null)).toBe(false);
   });
 });

@@ -291,6 +291,15 @@ model Coop {
   vatNumber               String?
   logoUrl                 String?
 
+  // EU reverse charge (#366). VIES proves a VAT number exists, not that it is
+  // this coop's. A system admin approves one normalised number; only a checkout
+  // with that exact number gets 0% reverse charge.
+  reverseChargeRequestedVat String?
+  reverseChargeRequestedAt  DateTime?
+  reverseChargeApprovedVat  String?
+  reverseChargeApprovedAt   DateTime?
+  reverseChargeApprovedById String? // User id of the approving SYSTEM_ADMIN, no FK
+
   // Relations
   channels         Channel[]
   admins           CoopAdmin[]

@@ -3,7 +3,10 @@
  *
  * OpenCoop is a Belgian supplier with fixed Stripe tax rates (no Stripe Tax):
  * - BE customer: Belgian VAT (21%).
- * - EU customer outside BE with a VIES-valid VAT number: reverse charge (0%).
+ * - EU customer outside BE with a VIES-valid VAT number that a system admin
+ *   approved for this coop: reverse charge (0%) (#366).
+ * - EU customer outside BE with a VIES-valid VAT number not yet approved:
+ *   Belgian VAT (21%) until a system admin approves it.
  * - EU customer without a valid VAT number: Belgian VAT (21%).
  * - Customer outside the EU: not supported yet, checkout is refused.
  */
@@ -89,16 +92,36 @@ export function normalizeVatNumber(country: string, raw: unknown): string | null
 export type VatTreatment =
   | { kind: 'DOMESTIC' }
   | { kind: 'EU_NO_VALID_VAT' }
+  | { kind: 'EU_PENDING_APPROVAL' }
   | { kind: 'REVERSE_CHARGE' }
   | { kind: 'NON_EU' };
 
 /**
- * The VAT treatment for a customer country and whether its VAT number is
- * VIES-valid. DOMESTIC and EU_NO_VALID_VAT both charge Belgian VAT.
+ * True when a system admin approved exactly this normalised VAT number for
+ * reverse charge (#366). VIES only proves the number exists, not that it
+ * belongs to the coop. Both values must be normalised, e.g. `NL123456789B01`.
  */
-export function decideVatTreatment(country: string, vatNumberValid: boolean): VatTreatment {
+export function isReverseChargeApproved(
+  approvedVat: string | null | undefined,
+  checkoutVat: string | null | undefined,
+): boolean {
+  return !!approvedVat && !!checkoutVat && approvedVat === checkoutVat;
+}
+
+/**
+ * The VAT treatment for a customer country, whether its VAT number is
+ * VIES-valid, and whether a system admin approved that number for reverse
+ * charge. DOMESTIC, EU_NO_VALID_VAT and EU_PENDING_APPROVAL all charge
+ * Belgian VAT.
+ */
+export function decideVatTreatment(
+  country: string,
+  vatNumberValid: boolean,
+  reverseChargeApproved = false,
+): VatTreatment {
   const code = country.trim().toUpperCase();
   if (code === SUPPLIER_VAT_COUNTRY) return { kind: 'DOMESTIC' };
   if (!isEuCountry(code)) return { kind: 'NON_EU' };
-  return vatNumberValid ? { kind: 'REVERSE_CHARGE' } : { kind: 'EU_NO_VALID_VAT' };
+  if (!vatNumberValid) return { kind: 'EU_NO_VALID_VAT' };
+  return reverseChargeApproved ? { kind: 'REVERSE_CHARGE' } : { kind: 'EU_PENDING_APPROVAL' };
 }

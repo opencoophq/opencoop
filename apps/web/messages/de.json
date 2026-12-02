@@ -1258,6 +1258,7 @@
       "vatHintDomestic": "Es gilt die belgische Mehrwertsteuer (21%).",
       "vatHintReverseCharge": "Bei gültiger USt-IdNr. gilt das Reverse-Charge-Verfahren (0% MwSt.).",
       "vatHintEuNoVat": "Ohne gültige USt-IdNr. gilt die belgische Mehrwertsteuer (21%).",
+      "vatHintPendingApproval": "OpenCoop muss diese USt-IdNr. noch für das Reverse-Charge-Verfahren bestätigen. Wenn Sie jetzt bezahlen, wird dieses Abonnement mit 21 % belgischer MwSt. berechnet. Wenn Sie das Reverse-Charge-Verfahren (0 %) wünschen, können Sie zuerst die Bestätigung abwarten.",
       "errorVatInvalid": "Diese USt-IdNr. ist ungültig. Prüfen Sie die Nummer, oder lassen Sie das Feld leer, um mit 21% belgischer MwSt. fortzufahren.",
       "errorVatCheckUnavailable": "Wir konnten die USt-IdNr. gerade nicht prüfen. Versuchen Sie es später erneut, oder lassen Sie das Feld leer, um mit 21% belgischer MwSt. fortzufahren.",
       "errorCountryNotSupported": "Abonnements sind vorerst nur in der EU verfügbar. Schreiben Sie uns gerne an support@opencoop.be, wenn Sie trotzdem starten möchten.",

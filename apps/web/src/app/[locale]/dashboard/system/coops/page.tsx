@@ -48,6 +48,11 @@ interface Coop {
   shareholdersCount: number;
   totalCapital: number;
   createdAt: string;
+  reverseChargeRequestedVat?: string | null;
+  reverseChargeRequestedAt?: string | null;
+  reverseChargeApprovedVat?: string | null;
+  reverseChargeApprovedAt?: string | null;
+  reverseChargeApprovedById?: string | null;
 }
 
 const coopSchema = z.object({
@@ -163,6 +168,48 @@ export default function CoopsManagementPage() {
     }
   };
 
+  const [rcBusyId, setRcBusyId] = useState<string | null>(null);
+
+  const approveReverseCharge = async (coop: Coop) => {
+    if (!coop.reverseChargeRequestedVat) return;
+    const confirmed = window.confirm(
+      `Approve reverse charge (0% VAT) for ${coop.name} with ${coop.reverseChargeRequestedVat}? ` +
+        'Only approve after you checked that this VAT number belongs to this coop.',
+    );
+    if (!confirmed) return;
+    setRcBusyId(coop.id);
+    setError(null);
+    setSuccess(null);
+    try {
+      await api(`/system/coops/${coop.id}/reverse-charge-approval`, {
+        method: 'PUT',
+        body: { vatNumber: coop.reverseChargeRequestedVat },
+      });
+      setSuccess(t('common.success'));
+      await fetchCoops();
+    } catch {
+      setError(t('common.error'));
+    } finally {
+      setRcBusyId(null);
+    }
+  };
+
+  const revokeReverseCharge = async (coop: Coop) => {
+    if (!window.confirm(`Revoke reverse charge approval for ${coop.name}?`)) return;
+    setRcBusyId(coop.id);
+    setError(null);
+    setSuccess(null);
+    try {
+      await api(`/system/coops/${coop.id}/reverse-charge-approval`, { method: 'DELETE' });
+      setSuccess(t('common.success'));
+      await fetchCoops();
+    } catch {
+      setError(t('common.error'));
+    } finally {
+      setRcBusyId(null);
+    }
+  };
+
   const fmtCurrency = (amount: number) => formatCurrency(amount, locale);
 
   return (
@@ -217,7 +264,50 @@ export default function CoopsManagementPage() {
               <TableBody>
                 {coops.map((coop) => (
                   <TableRow key={coop.id}>
-                    <TableCell className="font-medium">{coop.name}</TableCell>
+                    <TableCell className="font-medium">
+                      {coop.name}
+                      {(coop.reverseChargeRequestedVat || coop.reverseChargeApprovedVat) && (
+                        <div className="mt-1 space-y-1 text-xs font-normal text-muted-foreground">
+                          {coop.reverseChargeRequestedVat && (
+                            <p>
+                              Reverse charge requested: {coop.reverseChargeRequestedVat}
+                              {coop.reverseChargeRequestedAt &&
+                                ` (${formatDate(coop.reverseChargeRequestedAt, locale)})`}
+                            </p>
+                          )}
+                          {coop.reverseChargeApprovedVat && (
+                            <p>
+                              Reverse charge approved: {coop.reverseChargeApprovedVat}
+                              {coop.reverseChargeApprovedAt &&
+                                ` (${formatDate(coop.reverseChargeApprovedAt, locale)})`}
+                            </p>
+                          )}
+                          <div className="flex gap-2">
+                            {coop.reverseChargeRequestedVat &&
+                              coop.reverseChargeRequestedVat !== coop.reverseChargeApprovedVat && (
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  disabled={rcBusyId === coop.id}
+                                  onClick={() => approveReverseCharge(coop)}
+                                >
+                                  Approve
+                                </Button>
+                              )}
+                            {coop.reverseChargeApprovedVat && (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                disabled={rcBusyId === coop.id}
+                                onClick={() => revokeReverseCharge(coop)}
+                              >
+                                Revoke
+                              </Button>
+                            )}
+                          </div>
+                        </div>
+                      )}
+                    </TableCell>
                     <TableCell>
                       <code className="text-sm bg-muted px-1 rounded">{coop.slug}</code>
                     </TableCell>

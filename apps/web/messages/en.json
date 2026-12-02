@@ -1260,6 +1260,7 @@
       "vatHintDomestic": "Belgian VAT (21%) applies.",
       "vatHintReverseCharge": "If the VAT number is valid, reverse charge applies (0% VAT).",
       "vatHintEuNoVat": "Without a valid VAT number, Belgian VAT (21%) applies.",
+      "vatHintPendingApproval": "OpenCoop still has to confirm this VAT number for reverse charge. If you pay now, this subscription is charged 21% Belgian VAT. If you want reverse charge (0%) instead, you can wait for the confirmation first.",
       "errorVatInvalid": "This VAT number is not valid. Check it, or leave the field empty to continue with 21% Belgian VAT.",
       "errorVatCheckUnavailable": "We could not check the VAT number right now. Try again later, or leave the field empty to continue with 21% Belgian VAT.",
       "errorCountryNotSupported": "Subscriptions are currently available in the EU only. Please write to us at support@opencoop.be if you still want to get started.",

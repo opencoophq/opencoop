@@ -1260,6 +1260,7 @@
       "vatHintDomestic": "Er geldt 21% Belgische btw.",
       "vatHintReverseCharge": "Als het btw-nummer geldig is, geldt btw-verlegging (0% btw).",
       "vatHintEuNoVat": "Zonder geldig btw-nummer geldt 21% Belgische btw.",
+      "vatHintPendingApproval": "OpenCoop moet dit btw-nummer nog bevestigen voor btw-verlegging. Als u nu betaalt, betaalt u voor dit abonnement 21% Belgische btw. Wilt u btw-verlegging (0%), dan kunt u eerst op de bevestiging wachten.",
       "errorVatInvalid": "Dit btw-nummer is niet geldig. Controleer het, of laat het veld leeg om verder te gaan met 21% btw.",
       "errorVatCheckUnavailable": "We konden het btw-nummer nu niet controleren. Probeer het later opnieuw, of laat het veld leeg om verder te gaan met 21% btw.",
       "errorCountryNotSupported": "Abonnementen zijn voorlopig alleen beschikbaar in de EU. Schrijf ons gerust via support@opencoop.be als u toch wilt starten.",

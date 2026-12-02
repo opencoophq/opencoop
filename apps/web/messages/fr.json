@@ -1258,6 +1258,7 @@
       "vatHintDomestic": "La TVA belge (21 %) s'applique.",
       "vatHintReverseCharge": "Si le numéro de TVA est valide, l'autoliquidation s'applique (0 % de TVA).",
       "vatHintEuNoVat": "Sans numéro de TVA valide, la TVA belge (21 %) s'applique.",
+      "vatHintPendingApproval": "OpenCoop doit encore confirmer ce numéro de TVA pour l'autoliquidation. Si vous payez maintenant, cet abonnement est facturé avec 21 % de TVA belge. Si vous souhaitez l'autoliquidation (0 %), vous pouvez d'abord attendre la confirmation.",
       "errorVatInvalid": "Ce numéro de TVA n'est pas valide. Vérifiez-le, ou laissez le champ vide pour continuer avec 21 % de TVA belge.",
       "errorVatCheckUnavailable": "Nous n'avons pas pu vérifier le numéro de TVA pour le moment. Réessayez plus tard, ou laissez le champ vide pour continuer avec 21 % de TVA belge.",
       "errorCountryNotSupported": "Les abonnements sont pour l'instant disponibles uniquement dans l'UE. Écrivez-nous à support@opencoop.be si vous souhaitez tout de même commencer.",
