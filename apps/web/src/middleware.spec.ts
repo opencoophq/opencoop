@@ -2,7 +2,7 @@
 import { NextRequest } from 'next/server';
 import createMiddleware from 'next-intl/middleware';
 import { routing } from './i18n/routing';
-import middleware from './middleware';
+import middleware, { config } from './middleware';
 
 const SECRET = 'test-resolver-secret-0123456789abcdef';
 const API = 'http://api.internal:3001';
@@ -161,6 +161,60 @@ describe('flag on, resolved tenant host', () => {
     expect(res.headers.get('location')).toBeNull();
   });
 
+  it.each([
+    '/%6e%6c/other-coop/login',
+    '/%6E%6C/other-coop',
+    '/%4EL/other-coop',
+    '//nl/other-coop/login',
+    '//nl/other-coop',
+    '/%6e%6c/other-coop/x.y/login',
+    '/%6e%6c/other-coop/x.y',
+    '/%ff',
+    '/nl/other-coop/%2e%2e/%2e%2e/en/other-coop',
+  ])('refuses %s, which next-intl or Next would decode into another coop', async (path) => {
+    const res = await middleware(req(HOST, path, { 'accept-language': 'nl' }));
+    const rewrite = res.headers.get('x-middleware-rewrite');
+    const location = res.headers.get('location');
+    if (rewrite) {
+      // A rewrite is only acceptable when it stays inside the resolved coop.
+      expect(new URL(rewrite).host).toBe(HOST);
+      expect(new URL(rewrite).pathname).toMatch(/^\/(nl|en|fr|de)\/bronsgroen(\/|$)/);
+    } else if (location) {
+      // A locale redirect is acceptable on the same host: the next request is
+      // routed (and nested under the resolved coop) by this middleware again.
+      expect(res.status).toBe(307);
+      expect(new URL(location).host).toBe(HOST);
+    } else {
+      expect(res.status).toBe(404);
+      expect(res.headers.get('x-middleware-next')).toBeNull();
+    }
+  });
+
+  it.each([
+    ['/nl/other-coop/x.y/login', '/nl/bronsgroen/other-coop/x.y/login'],
+    ['/nl/bronsgroen/x.y', '/nl/bronsgroen/x.y'],
+  ])('dotted %s still goes through the tenant rewrite (%s)', async (path, target) => {
+    const res = await middleware(req(HOST, path));
+    expect(res.headers.get('x-middleware-rewrite')).toBe(`https://${HOST}${target}`);
+  });
+
+  it.each(['/logo.png', '/robots.txt', '/marketing/hero.webp', '/legal/dpa.pdf'])(
+    'passes the static file %s on after resolving the host',
+    async (path) => {
+      const res = await middleware(req(HOST, path));
+      expect(res.headers.get('x-middleware-next')).toBe('1');
+      expect(res.headers.get('x-middleware-rewrite')).toBeNull();
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it('refuses a redirect that would leave the tenant host', async () => {
+    const res = await middleware(req(HOST, '//evil.example/x'));
+    const location = res.headers.get('location');
+    if (location) expect(new URL(location).host).toBe(HOST);
+    else expect(res.status).toBe(404);
+  });
+
   it('refuses a path next-intl cannot decode instead of passing it through', async () => {
     const res = await middleware(req(HOST, '/nl/%E0%A4%A'));
     expect(res.status).toBe(404);
@@ -186,6 +240,47 @@ describe('flag on, resolver says not found', () => {
       }
     },
   );
+});
+
+describe('paths the old matcher skipped', () => {
+  const LEGACY = ['/logo.png', '/robots.txt', '/api/health', '/nl/bronsgroen/x.y/login'];
+
+  it.each([[undefined], ['true']])(
+    'pass on untouched on platform hosts (flag %p)',
+    async (flag) => {
+      if (flag) enable();
+      for (const host of ['opencoop.be', 'acc.opencoop.be', 'localhost:3002']) {
+        for (const path of LEGACY) {
+          const res = await middleware(req(host, path));
+          expect(snapshot(res)).toEqual({ status: 200, location: null, rewrite: null, next: '1' });
+        }
+      }
+      expect(fetchMock).not.toHaveBeenCalled();
+    },
+  );
+
+  it('pass on untouched for any host with the flag off', async () => {
+    for (const path of LEGACY) {
+      const res = await middleware(req('leden.bronsgroen.be', path));
+      expect(snapshot(res)).toEqual({ status: 200, location: null, rewrite: null, next: '1' });
+    }
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it.each(LEGACY)('get a 404 on an unknown tenant host: %s', async (path) => {
+    enable();
+    resolverReturns(404);
+    const res = await middleware(req('unknown.opencoop.be', path));
+    expect(res.status).toBe(404);
+    expect(res.headers.get('x-middleware-next')).toBeNull();
+  });
+
+  it.each(LEGACY)('get a 503 while the resolver is down: %s', async (path) => {
+    enable();
+    resolverReturns(500);
+    const res = await middleware(req('leden.bronsgroen.be', path));
+    expect(res.status).toBe(503);
+  });
 });
 
 describe('flag on, resolver unavailable', () => {
@@ -293,4 +388,20 @@ describe('flag on, host header handling', () => {
     expect((init.headers as Record<string, string>)['x-opencoop-resolver-secret']).toBe(SECRET);
     expect(init.cache).toBe('no-store');
   });
+});
+
+describe('matcher', () => {
+  // Next compiles the matcher with path-to-regexp; this plain RegExp is close
+  // enough to show which paths reach the middleware at all.
+  const matches = (path: string) =>
+    config.matcher.some((pattern) => new RegExp(`^${pattern}$`).test(path));
+
+  it.each(['/', '/nl', '/logo.png', '/nl/other-coop/x.y/login', '/api/health', '/%6e%6c/x'])(
+    'lets %s in, so a tenant host can check it',
+    (path) => expect(matches(path)).toBe(true),
+  );
+
+  it.each(['/_next/static/chunks/a.js', '/_vercel/insights/script.js'])('keeps %s out', (path) =>
+    expect(matches(path)).toBe(false),
+  );
 });

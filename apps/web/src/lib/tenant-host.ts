@@ -87,6 +87,30 @@ export function isAllowedTenantTarget(
   return match[2] === coopSlug || TENANT_PASSTHROUGH_SEGMENTS.includes(match[2]);
 }
 
+/**
+ * Paths the middleware matcher skipped before CD-5: `/api...`, `/_next...`,
+ * `/_vercel...` and any path with a dot. The matcher now lets them in so a
+ * tenant host can refuse them; with the flag off and on platform hosts the
+ * middleware passes them straight on, as before.
+ */
+export function isLegacySkippedPath(pathname: string): boolean {
+  return /^\/(?:api|_next|_vercel|.*\.)/.test(pathname);
+}
+
+/**
+ * A plain static file on a tenant host: `/logo.png`, `/robots.txt`,
+ * `/marketing/x.svg`. Only letters, digits, `.`, `_` and `-` in non-empty
+ * segments, a dot somewhere, and a first segment that is not a locale. With
+ * no `%` and no empty segment, Next cannot decode or collapse it into a
+ * `/<locale>/...` page route, so it never reaches a coop page.
+ */
+export function isTenantStaticPath(pathname: string, locales: readonly string[]): boolean {
+  if (!/^(?:\/[A-Za-z0-9._-]+)+$/.test(pathname) || !pathname.includes('.')) return false;
+  const segments = pathname.split('/').slice(1);
+  if (segments.some((segment) => /^\.+$/.test(segment))) return false;
+  return !locales.includes(segments[0]);
+}
+
 export type TenantResolution =
   | { status: 'found'; coopSlug: string; kind: 'custom' | 'alias' }
   | { status: 'not-found' }

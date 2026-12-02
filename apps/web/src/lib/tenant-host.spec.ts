@@ -1,5 +1,7 @@
 /** @jest-environment node */
 import {
+  isLegacySkippedPath,
+  isTenantStaticPath,
   TENANT_PASSTHROUGH_SEGMENTS,
   customDomainsEnabled,
   isAllowedTenantTarget,
@@ -295,4 +297,39 @@ describe('error pages', () => {
     });
     expect(body).not.toMatch(/(src|href)=/);
   });
+});
+
+describe('isLegacySkippedPath', () => {
+  it.each([
+    '/api',
+    '/api/x',
+    '/apiary',
+    '/_next/static/a.js',
+    '/_vercel/x',
+    '/logo.png',
+    '/nl/a/b.c/d',
+  ])('%s was skipped by the old matcher', (path) => expect(isLegacySkippedPath(path)).toBe(true));
+  it.each(['/', '/nl', '/nl/bronsgroen/login', '/dashboard', '/xapi'])('%s was not', (path) =>
+    expect(isLegacySkippedPath(path)).toBe(false),
+  );
+});
+
+describe('isTenantStaticPath', () => {
+  const LOCALES = ['nl', 'en', 'fr', 'de'];
+  it.each(['/logo.png', '/robots.txt', '/sitemap.xml', '/marketing/hero.webp', '/legal/a_b-c.pdf'])(
+    '%s is a static file',
+    (path) => expect(isTenantStaticPath(path, LOCALES)).toBe(true),
+  );
+  it.each([
+    '/nl/other-coop/x.y',
+    '/nl/logo.png',
+    '/%6e%6c/other-coop/x.y',
+    '//nl/other-coop/x.y',
+    '/a//b.png',
+    '/../nl/x.y',
+    '/./x.png',
+    '/logo',
+    '/',
+    '/NL%2Fother/x.y',
+  ])('%s is not', (path) => expect(isTenantStaticPath(path, LOCALES)).toBe(false));
 });
