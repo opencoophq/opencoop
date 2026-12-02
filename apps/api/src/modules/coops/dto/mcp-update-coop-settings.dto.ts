@@ -41,6 +41,11 @@ export class UpdateCoopSettingsDto extends PickType(UpdateCoopDto, [
   'coopWebsite',
   'vatNumber',
   'coopAddress',
+  'votingCapEnabled',
+  'votingCapPercent',
+  'votingCapBasis',
+  'votingCapIncludesProxies',
+  'suspendVotesOnUnpaidCall',
 ] as const) {
   @ApiProperty({
     required: false,

@@ -1,10 +1,18 @@
 'use client';
 
-import { useEffect, useState, useCallback, useMemo } from 'react';
+import { useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import { useParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/routing';
 import { api, apiFetch } from '@/lib/api';
+import {
+  buildVoteSubmission,
+  initialBallot,
+  isRowChanged,
+  rebaseBallot,
+  resetRow,
+  type Ballot,
+} from '@/lib/vote-ballot';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -19,15 +27,38 @@ import {
 } from '@/components/ui/dialog';
 import { useAdmin } from '@/contexts/admin-context';
 import { ArrowLeft, Download } from 'lucide-react';
+import {
+  ResolutionVotesList,
+  RulesSummary,
+  VoteWeightsCard,
+  useVoteNumber,
+} from '../../_components/voting-rules';
 import type {
   AgendaItemDto,
   MajorityType,
   MeetingDto,
+  ResolutionBallotStateDto,
   VoteChoice,
+  VotingWeightsPreviewDto,
 } from '@opencoop/shared';
 
 interface MeetingDetail extends MeetingDto {
   agendaItems?: AgendaItemDto[];
+}
+
+interface ProxyPerson {
+  firstName?: string | null;
+  lastName?: string | null;
+  companyName?: string | null;
+}
+
+interface MeetingProxy {
+  id: string;
+  grantorShareholderId: string;
+  delegateShareholderId: string;
+  revokedAt?: string | null;
+  grantor?: ProxyPerson | null;
+  delegate?: ProxyPerson | null;
 }
 
 interface AttendanceRow {
@@ -64,10 +95,18 @@ export default function VotingPage() {
   const [attendance, setAttendance] = useState<AttendanceRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const fmtVotes = useVoteNumber();
+  const [weights, setWeights] = useState<VotingWeightsPreviewDto | null>(null);
+  const [votesRefresh, setVotesRefresh] = useState(0);
+  const [proxies, setProxies] = useState<MeetingProxy[]>([]);
   const [closingId, setClosingId] = useState<string | null>(null);
 
   const [dialogResolutionId, setDialogResolutionId] = useState<string | null>(null);
-  const [ballot, setBallot] = useState<Record<string, VoteChoice>>({});
+  const [ballot, setBallot] = useState<Ballot>({});
+  const [initialState, setInitialState] = useState<Ballot>({});
+  const [votedIds, setVotedIds] = useState<Set<string>>(new Set());
+  const [ballotStatus, setBallotStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [dialogError, setDialogError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   const [ballotQuantity, setBallotQuantity] = useState<number | ''>('');
@@ -102,13 +141,35 @@ export default function VotingPage() {
     try {
       const [m, a] = await Promise.all([
         api<MeetingDetail>(`/admin/coops/${selectedCoop.id}/meetings/${meetingId}`),
-        api<AttendanceRow[]>(
-          `/admin/coops/${selectedCoop.id}/meetings/${meetingId}/attendance`,
-        ),
+        api<AttendanceRow[]>(`/admin/coops/${selectedCoop.id}/meetings/${meetingId}/attendance`),
       ]);
       setMeeting(m);
       setAttendance(a);
       setError(null);
+      // Statutory voting rules: optional. A failure (e.g. 404) means nothing extra is shown.
+      let preview: VotingWeightsPreviewDto | null = null;
+      try {
+        preview = await api<VotingWeightsPreviewDto>(
+          `/admin/coops/${selectedCoop.id}/meetings/${meetingId}/voting-weights`,
+        );
+      } catch {
+        preview = null;
+      }
+      setWeights(preview);
+      // Proxy grantors can only vote through their delegate when the rules are active.
+      let proxyList: MeetingProxy[] = [];
+      if (preview?.active) {
+        try {
+          const list = await api<MeetingProxy[]>(
+            `/admin/coops/${selectedCoop.id}/meetings/${meetingId}/proxies`,
+          );
+          proxyList = Array.isArray(list) ? list : [];
+        } catch {
+          proxyList = [];
+        }
+      }
+      setProxies(proxyList);
+      setVotesRefresh((n) => n + 1);
     } catch {
       setError(t('meetings.detail.loadError'));
     } finally {
@@ -125,40 +186,126 @@ export default function VotingPage() {
     return items.filter((i) => i.type !== 'INFORMATIONAL' && i.resolution);
   }, [meeting]);
 
-  const checkedIn = useMemo(
-    () => attendance.filter((a) => !!a.checkedInAt),
-    [attendance],
-  );
+  const rulesActive = !!weights?.active;
+
+  const checkedIn = useMemo(() => attendance.filter((a) => !!a.checkedInAt), [attendance]);
 
   const shName = (sh: AttendanceRow['shareholder']) => {
     if (sh.companyName) return sh.companyName;
     return `${sh.firstName ?? ''} ${sh.lastName ?? ''}`.trim() || '—';
   };
 
-  const openVoteDialog = (resolutionId: string) => {
-    setDialogResolutionId(resolutionId);
-    // Default all to ABSTAIN
-    const initial: Record<string, VoteChoice> = {};
-    for (const a of checkedIn) initial[a.shareholderId] = 'ABSTAIN';
-    setBallot(initial);
+  const personName = (p?: ProxyPerson | null) => {
+    if (!p) return '—';
+    if (p.companyName) return p.companyName;
+    return `${p.firstName ?? ''} ${p.lastName ?? ''}`.trim() || '—';
   };
+
+  // Grantors who vote through a checked-in delegate (only when the rules are active).
+  const proxyGrantors = useMemo(() => {
+    if (!rulesActive) return [];
+    const present = new Set(checkedIn.map((a) => a.shareholderId));
+    const seen = new Set<string>();
+    return proxies.filter((p) => {
+      if (p.revokedAt || !present.has(p.delegateShareholderId)) return false;
+      if (present.has(p.grantorShareholderId) || seen.has(p.grantorShareholderId)) return false;
+      seen.add(p.grantorShareholderId);
+      return true;
+    });
+  }, [rulesActive, proxies, checkedIn]);
+
+  const voteRows = useMemo(
+    () => [
+      ...checkedIn.map((a) => ({
+        id: a.shareholderId,
+        name: shName(a.shareholder),
+        memberNumber: a.shareholder.memberNumber,
+        viaProxyOf: null as string | null,
+      })),
+      ...proxyGrantors.map((p) => ({
+        id: p.grantorShareholderId,
+        name: personName(p.grantor),
+        memberNumber: null,
+        viaProxyOf: personName(p.delegate),
+      })),
+    ],
+    // shName and personName are pure helpers
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [checkedIn, proxyGrantors],
+  );
+  const rowIds = useMemo(() => voteRows.map((r) => r.id), [voteRows]);
+
+  const ballotStateUrl = (resolutionId: string) =>
+    `/admin/coops/${selectedCoop?.id}/meetings/${meetingId}/resolutions/${resolutionId}/ballot-state`;
+
+  // The resolution whose dialog is open; a late answer for another one is dropped.
+  const openResolutionRef = useRef<string | null>(null);
+
+  const openVoteDialog = async (resolutionId: string) => {
+    openResolutionRef.current = resolutionId;
+    setDialogResolutionId(resolutionId);
+    setBallot({});
+    setInitialState({});
+    setVotedIds(new Set());
+    setDialogError(null);
+    setBallotStatus('loading');
+    try {
+      const state = await api<ResolutionBallotStateDto>(ballotStateUrl(resolutionId));
+      if (openResolutionRef.current !== resolutionId) return;
+      const initial = initialBallot(rowIds, state?.ownVotes);
+      setInitialState(initial);
+      setBallot(initial);
+      setVotedIds(new Set(state?.votedShareholderIds ?? []));
+      setBallotStatus('ready');
+    } catch {
+      if (openResolutionRef.current !== resolutionId) return;
+      // Never fall back to a default ballot: saving stays blocked.
+      setBallotStatus('error');
+    }
+  };
+
+  const closeVoteDialog = () => {
+    openResolutionRef.current = null;
+    setDialogResolutionId(null);
+    setDialogError(null);
+  };
+
+  const submission = useMemo(() => {
+    const proxyByGrantor = new Map(proxyGrantors.map((p) => [p.grantorShareholderId, p.id]));
+    return buildVoteSubmission(rowIds, ballot, initialState, votedIds, proxyByGrantor);
+  }, [rowIds, ballot, initialState, votedIds, proxyGrantors]);
 
   const submitVotes = async () => {
     if (!selectedCoop || !meeting || !dialogResolutionId) return;
+    if (ballotStatus !== 'ready' || submission.length === 0) return;
     setSubmitting(true);
+    setDialogError(null);
     try {
-      const votes = Object.entries(ballot).map(([shareholderId, choice]) => ({
-        shareholderId,
-        choice,
-      }));
       await api(
         `/admin/coops/${selectedCoop.id}/meetings/${meeting.id}/resolutions/${dialogResolutionId}/votes`,
-        { method: 'POST', body: { votes } },
+        { method: 'POST', body: { votes: submission } },
       );
-      setDialogResolutionId(null);
+      closeVoteDialog();
       fetchAll();
-    } catch {
-      setError(t('meetings.voting.saveError'));
+    } catch (err) {
+      if ((err as { status?: number })?.status === 409) {
+        setDialogError(t('meetings.voting.voteConflict'));
+        try {
+          const state = await api<ResolutionBallotStateDto>(ballotStateUrl(dialogResolutionId));
+          if (openResolutionRef.current !== dialogResolutionId) return;
+          const initial = initialBallot(rowIds, state?.ownVotes);
+          const voted = new Set(state?.votedShareholderIds ?? []);
+          setBallot(rebaseBallot(ballot, initialState, initial, votedIds, voted));
+          setInitialState(initial);
+          setVotedIds(voted);
+        } catch {
+          if (openResolutionRef.current !== dialogResolutionId) return;
+          // The refresh failed: block saving rather than reuse stale markers.
+          setBallotStatus('error');
+        }
+      } else {
+        setDialogError(t('meetings.voting.saveError'));
+      }
     } finally {
       setSubmitting(false);
     }
@@ -228,9 +375,7 @@ export default function VotingPage() {
             min={3}
             step={3}
             value={ballotQuantity}
-            onChange={(e) =>
-              setBallotQuantity(e.target.value === '' ? '' : Number(e.target.value))
-            }
+            onChange={(e) => setBallotQuantity(e.target.value === '' ? '' : Number(e.target.value))}
             placeholder={t('meetings.voting.ballotQuantityPlaceholder')}
             className="w-36"
           />
@@ -246,6 +391,8 @@ export default function VotingPage() {
           <AlertDescription>{error}</AlertDescription>
         </Alert>
       )}
+
+      {rulesActive && weights && <VoteWeightsCard weights={weights} />}
 
       {resolutions.length === 0 ? (
         <Card>
@@ -269,7 +416,9 @@ export default function VotingPage() {
                       </CardTitle>
                       <div className="flex gap-2 mt-2">
                         <Badge variant="outline">
-                          {t(`meetings.voting.majority.${mKey}` as 'meetings.voting.majority.simple')}
+                          {t(
+                            `meetings.voting.majority.${mKey}` as 'meetings.voting.majority.simple',
+                          )}
                         </Badge>
                         {isClosed ? (
                           <Badge variant={r.passed ? 'default' : 'destructive'}>
@@ -291,17 +440,48 @@ export default function VotingPage() {
                     {r.proposedText}
                   </blockquote>
 
-                  <div className="flex gap-4 text-sm">
-                    <span>
-                      <strong>{r.votesFor}</strong> {t('meetings.voting.for')}
-                    </span>
-                    <span>
-                      <strong>{r.votesAgainst}</strong> {t('meetings.voting.against')}
-                    </span>
-                    <span>
-                      <strong>{r.votesAbstain}</strong> {t('meetings.voting.abstain')}
-                    </span>
-                  </div>
+                  {r.cappedVotesFor != null ? (
+                    <div className="space-y-2">
+                      <div className="flex gap-4 text-sm flex-wrap items-center">
+                        <span>
+                          <strong>{fmtVotes(r.cappedVotesFor)}</strong> {t('meetings.voting.for')}
+                        </span>
+                        <span>
+                          <strong>{fmtVotes(r.cappedVotesAgainst)}</strong>{' '}
+                          {t('meetings.voting.against')}
+                        </span>
+                        <span>
+                          <strong>{fmtVotes(r.cappedVotesAbstain)}</strong>{' '}
+                          {t('meetings.voting.abstain')}
+                        </span>
+                        <Badge variant={isClosed ? 'default' : 'secondary'}>
+                          {isClosed
+                            ? t('meetings.votingRules.final')
+                            : t('meetings.votingRules.provisional')}
+                        </Badge>
+                      </div>
+                      <p className="text-xs text-muted-foreground">
+                        {t('meetings.votingRules.beforeCap', {
+                          for: fmtVotes(r.votesFor),
+                          against: fmtVotes(r.votesAgainst),
+                          abstain: fmtVotes(r.votesAbstain),
+                        })}
+                      </p>
+                      {r.votingRules && <RulesSummary rules={r.votingRules} />}
+                    </div>
+                  ) : (
+                    <div className="flex gap-4 text-sm">
+                      <span>
+                        <strong>{r.votesFor}</strong> {t('meetings.voting.for')}
+                      </span>
+                      <span>
+                        <strong>{r.votesAgainst}</strong> {t('meetings.voting.against')}
+                      </span>
+                      <span>
+                        <strong>{r.votesAbstain}</strong> {t('meetings.voting.abstain')}
+                      </span>
+                    </div>
+                  )}
 
                   {!isClosed && (
                     <div className="flex gap-2 flex-wrap">
@@ -325,6 +505,15 @@ export default function VotingPage() {
                       </Button>
                     </div>
                   )}
+
+                  {(rulesActive || r.cappedVotesFor != null) && (
+                    <ResolutionVotesList
+                      coopId={selectedCoop.id}
+                      meetingId={meeting.id}
+                      resolutionId={r.id}
+                      refreshKey={votesRefresh}
+                    />
+                  )}
                 </CardContent>
               </Card>
             );
@@ -335,12 +524,26 @@ export default function VotingPage() {
       {/* Bulk vote entry dialog */}
       <Dialog
         open={dialogResolutionId !== null}
-        onOpenChange={(open) => !open && setDialogResolutionId(null)}
+        onOpenChange={(open) => !open && closeVoteDialog()}
       >
         <DialogContent className="max-w-2xl max-h-[80vh] flex flex-col">
           <DialogHeader>
             <DialogTitle>{t('meetings.voting.enterVotes')}</DialogTitle>
           </DialogHeader>
+
+          {ballotStatus === 'loading' && (
+            <p className="text-sm text-muted-foreground">{t('common.loading')}</p>
+          )}
+          {ballotStatus === 'error' && (
+            <Alert variant="destructive">
+              <AlertDescription>{t('meetings.voting.ballotStateError')}</AlertDescription>
+            </Alert>
+          )}
+          {dialogError && (
+            <Alert variant="destructive">
+              <AlertDescription>{dialogError}</AlertDescription>
+            </Alert>
+          )}
 
           <div className="flex-1 overflow-y-auto">
             {checkedIn.length === 0 ? (
@@ -351,41 +554,58 @@ export default function VotingPage() {
               <table className="w-full text-sm tabular-nums">
                 <thead className="sticky top-0 bg-popover">
                   <tr className="border-b">
-                    <th className="text-left py-2">
-                      {t('meetings.voting.columns.shareholder')}
-                    </th>
-                    <th className="text-center py-2 w-20">
-                      {t('meetings.voting.for')}
-                    </th>
-                    <th className="text-center py-2 w-20">
-                      {t('meetings.voting.against')}
-                    </th>
-                    <th className="text-center py-2 w-20">
-                      {t('meetings.voting.abstain')}
-                    </th>
+                    <th className="text-left py-2">{t('meetings.voting.columns.shareholder')}</th>
+                    <th className="text-center py-2 w-20">{t('meetings.voting.for')}</th>
+                    <th className="text-center py-2 w-20">{t('meetings.voting.against')}</th>
+                    <th className="text-center py-2 w-20">{t('meetings.voting.abstain')}</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {checkedIn.map((a) => (
-                    <tr key={a.shareholderId} className="border-b last:border-0">
+                  {voteRows.map((a) => (
+                    <tr key={a.id} className="border-b last:border-0">
                       <td className="py-2">
-                        <div className="font-medium">{shName(a.shareholder)}</div>
-                        {a.shareholder.memberNumber && (
+                        <div className="font-medium">{a.name}</div>
+                        {a.memberNumber && (
+                          <div className="text-xs text-muted-foreground">#{a.memberNumber}</div>
+                        )}
+                        {a.viaProxyOf && (
                           <div className="text-xs text-muted-foreground">
-                            #{a.shareholder.memberNumber}
+                            {t('meetings.votingRules.viaProxyOf', { name: a.viaProxyOf })}
                           </div>
+                        )}
+                        {ballotStatus === 'ready' && initialState[a.id] !== undefined && (
+                          <div className="text-xs text-muted-foreground">
+                            {t('meetings.voting.ownEarlierVote')}
+                          </div>
+                        )}
+                        {ballotStatus === 'ready' &&
+                          votedIds.has(a.id) &&
+                          initialState[a.id] === undefined && (
+                            <div className="text-xs text-muted-foreground">
+                              {t('meetings.voting.alreadyVoted')}
+                            </div>
+                          )}
+                        {isRowChanged(a.id, ballot, initialState) && (
+                          <button
+                            type="button"
+                            className="text-xs underline text-muted-foreground hover:text-foreground"
+                            onClick={() => setBallot((prev) => resetRow(prev, a.id, initialState))}
+                          >
+                            {t('meetings.voting.clearChoice')}
+                          </button>
                         )}
                       </td>
                       {(['FOR', 'AGAINST', 'ABSTAIN'] as VoteChoice[]).map((choice) => (
                         <td key={choice} className="text-center py-2">
                           <input
                             type="radio"
-                            name={`vote-${a.shareholderId}`}
-                            checked={ballot[a.shareholderId] === choice}
+                            name={`vote-${a.id}`}
+                            checked={ballot[a.id] === choice}
+                            disabled={ballotStatus !== 'ready'}
                             onChange={() =>
                               setBallot((prev) => ({
                                 ...prev,
-                                [a.shareholderId]: choice,
+                                [a.id]: choice,
                               }))
                             }
                             className="h-4 w-4"
@@ -400,12 +620,22 @@ export default function VotingPage() {
           </div>
 
           <DialogFooter>
-            <Button variant="outline" onClick={() => setDialogResolutionId(null)}>
+            {ballotStatus === 'ready' && submission.length === 0 && (
+              <p className="text-xs text-muted-foreground sm:mr-auto self-center">
+                {t('meetings.voting.nothingToSave')}
+              </p>
+            )}
+            <Button variant="outline" onClick={closeVoteDialog}>
               {t('meetings.voting.cancel')}
             </Button>
             <Button
               onClick={submitVotes}
-              disabled={submitting || checkedIn.length === 0}
+              disabled={
+                submitting ||
+                checkedIn.length === 0 ||
+                ballotStatus !== 'ready' ||
+                submission.length === 0
+              }
             >
               {submitting ? t('common.loading') : t('meetings.voting.submitVotes')}
             </Button>

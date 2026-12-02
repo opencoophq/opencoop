@@ -165,6 +165,14 @@ model Coop {
   // extracts and reports. Register entries are written for every coop regardless.
   formalRegisterEnabled Boolean @default(false)
 
+  // Statutory voting rules for the general meeting (docs/meetings/voting-cap.md).
+  // Active when votingCapEnabled or suspendVotesOnUnpaidCall is on; both need the register.
+  votingCapEnabled         Boolean        @default(false)
+  votingCapPercent         Decimal        @default(10) @db.Decimal(5, 2)
+  votingCapBasis           VotingCapBasis @default(PRESENT_OR_REPRESENTED)
+  votingCapIncludesProxies Boolean        @default(true)
+  suspendVotesOnUnpaidCall Boolean        @default(false)
+
   // Ecopower integration
   ecoPowerEnabled          Boolean                @default(false)
   ecoPowerMinThresholdType EcoPowerThresholdType?
@@ -1481,6 +1489,18 @@ enum VotingWeight {
   PER_SHARE
 }
 
+enum VotingCapBasis {
+  PRESENT_OR_REPRESENTED
+  ALL_VOTES
+}
+
+enum VoteWeightReason {
+  NOT_A_MEMBER
+  NO_VOTING_CLASS
+  UNPAID_CALL
+  CAPPED
+}
+
 enum AgendaType {
   INFORMATIONAL
   RESOLUTION
@@ -1531,6 +1551,7 @@ model Meeting {
   customBody           String?               @db.Text // HTML; overrides default intro paragraph when set
   reminderDaysBefore   Int[]                 @default([3])
   remindersSent        Json?                 @default("{}")
+  recordDate           DateTime?             @db.Date // peildatum; null = Brussels day of scheduledAt
   documentsSubject     String?
   documentsIntro       String?               @db.Text
   documentsEmailSentAt DateTime?
@@ -1588,19 +1609,29 @@ model Resolution {
   closedAt       DateTime?
   votes          Vote[]
 
+  // Statutory voting rules (docs/meetings/voting-cap.md). null = the rules were off.
+  cappedVotesFor     Decimal?  @db.Decimal(18, 6)
+  cappedVotesAgainst Decimal?  @db.Decimal(18, 6)
+  cappedVotesAbstain Decimal?  @db.Decimal(18, 6)
+  votingRules        Json? // VotingRulesSnapshotDto of the last computation
+  weightsKnownAt     DateTime?
+
   @@map("resolutions")
 }
 
 model Vote {
-  id             String      @id @default(cuid())
+  id             String             @id @default(cuid())
   resolutionId   String
-  resolution     Resolution  @relation(fields: [resolutionId], references: [id], onDelete: Cascade)
+  resolution     Resolution         @relation(fields: [resolutionId], references: [id], onDelete: Cascade)
   shareholderId  String
-  shareholder    Shareholder @relation(fields: [shareholderId], references: [id])
+  shareholder    Shareholder        @relation(fields: [shareholderId], references: [id])
   choice         VoteChoice
   castViaProxyId String?
-  weight         Int         @default(1)
-  castAt         DateTime    @default(now())
+  weight         Int                @default(1)
+  castAt         DateTime           @default(now())
+  rawWeight      Int? // before art. 6:41 suspension; null = rules were off
+  cappedWeight   Decimal?           @db.Decimal(18, 6)
+  weightReasons  VoteWeightReason[] @default([])
 
   @@unique([resolutionId, shareholderId])
   @@map("votes")

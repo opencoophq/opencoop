@@ -24,6 +24,7 @@ jest.mock('../../meetings/votes.service', () => ({
 }));
 
 import { Test } from '@nestjs/testing';
+import { ConflictException } from '@nestjs/common';
 import { McpError } from '@modelcontextprotocol/sdk/types.js';
 import { BillingService } from '../../billing/billing.service';
 import { CoopPermissionsService } from '../../../common/utils/coop-permissions';
@@ -381,6 +382,66 @@ describe('McpMeetingTools', () => {
       sent: 0,
       failures: [{ to: '***', error: 'Mailbox unavailable' }],
     });
+  });
+
+  it('passes recordDate through create and update, including null', async () => {
+    await tools.createMeeting({
+      type: 'ANNUAL',
+      title: 'Annual meeting',
+      scheduledAt: '2026-05-09T10:00:00+02:00',
+      format: 'PHYSICAL',
+      recordDate: '2026-05-01',
+    });
+    await tools.updateMeeting({ meetingId: 'meeting-1', recordDate: null });
+
+    expect(meetings.create).toHaveBeenCalledWith(
+      'coop-from-auth',
+      expect.objectContaining({ recordDate: '2026-05-01' }),
+    );
+    expect(meetings.update).toHaveBeenCalledWith(
+      'coop-from-auth',
+      'meeting-1',
+      expect.objectContaining({ recordDate: null }),
+    );
+    expect(
+      updateMeetingParameters.safeParse({ meetingId: 'm', recordDate: '2026-02-30' }).success,
+    ).toBe(false);
+  });
+
+  it('passes replaceExisting through and surfaces a 409 VOTE_EXISTS as a readable error', async () => {
+    await tools.recordVotes({
+      resolutionId: 'resolution-1',
+      votes: [{ shareholderId: 'shareholder-1', choice: 'ABSTAIN', replaceExisting: true }],
+    });
+    expect(votes.recordVotes).toHaveBeenCalledWith('coop-from-auth', 'resolution-1', [
+      { shareholderId: 'shareholder-1', choice: 'ABSTAIN', replaceExisting: true },
+    ]);
+
+    votes.recordVotes.mockRejectedValueOnce(
+      new ConflictException({
+        statusCode: 409,
+        code: 'VOTE_EXISTS',
+        message: 'A vote already exists for shareholder(s) shareholder-1.',
+        shareholderIds: ['shareholder-1'],
+      }),
+    );
+    const error = await tools
+      .recordVotes({
+        resolutionId: 'resolution-1',
+        votes: [{ shareholderId: 'shareholder-1', choice: 'ABSTAIN' }],
+      })
+      .catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(McpError);
+    expect((error as McpError).message).toBe(
+      'A vote already exists for shareholder(s) shareholder-1.',
+    );
+
+    expect(
+      recordVotesParameters.safeParse({
+        resolutionId: 'resolution-1',
+        votes: [{ shareholderId: 'shareholder-1', choice: 'FOR', replaceExisting: 'yes' }],
+      }).success,
+    ).toBe(false);
   });
 
   it('validates non-trivial tool input with the zod schemas', () => {

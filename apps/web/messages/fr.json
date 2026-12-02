@@ -2376,7 +2376,13 @@
       },
       "downloadBallots": "Stembiljetten downloaden",
       "ballotQuantityPlaceholder": "Aantal (auto)",
-      "ballotQuantityHelp": "Laat leeg om aantal automatisch te bepalen op basis van RSVPs."
+      "ballotQuantityHelp": "Laat leeg om aantal automatisch te bepalen op basis van RSVPs.",
+      "ballotStateError": "Les votes précédents n'ont pas pu être chargés. L'enregistrement est bloqué pour ne pas écraser un vote existant. Fermez la fenêtre et réessayez.",
+      "alreadyVoted": "Vote enregistré — laissez vide pour le conserver",
+      "ownEarlierVote": "Votre vote précédent",
+      "clearChoice": "Effacer",
+      "nothingToSave": "Choisissez un vote pour au moins un membre",
+      "voteConflict": "Quelqu'un a entre-temps enregistré un vote pour l'un de ces membres. La liste est actualisée. Vérifiez vos choix et enregistrez à nouveau."
     },
     "minutes": {
       "heading": "Procès-verbal",
@@ -2521,6 +2527,74 @@
       "backToMeeting": "Terug naar vergadering",
       "filterPlaceholder": "Filter",
       "statusSummary": "{total} ontvangers — {sent} verstuurd, {failed} mislukt, {opened} geopend, {downloaded} gedownload"
+    },
+    "votingRules": {
+      "settings": {
+        "title": "Assemblée générale : règles de vote légales",
+        "description": "Règles issues des statuts ou de la loi qui déterminent comment les voix sont comptées à l'assemblée générale. Le poids de chaque voix provient du registre formel des parts à la date d'enregistrement : le registre formel doit donc être activé. Les deux règles sont désactivées par défaut.",
+        "capEnabled": "Appliquer un plafond de vote",
+        "capHelp": "Par défaut, nul ne dispose de plus de 10 % des voix présentes ou représentées, voix propres et procurations confondues.",
+        "capPercent": "Plafond (% des voix)",
+        "capBasis": "Le plafond est un pourcentage des",
+        "includesProxies": "Additionner les procurations aux voix propres",
+        "includesProxiesHelp": "Activé : les voix exprimées par procuration comptent dans le plafond de la personne.",
+        "suspendUnpaid": "Suspendre le vote des parts non libérées (art. 6:41 CSA)",
+        "suspendUnpaidHelp": "Les parts dont l'apport appelé n'est pas versé n'ont pas de droit de vote. Dans OpenCoop, toute partie impayée d'une part est considérée comme appelée.",
+        "percentInvalid": "Le plafond doit être supérieur à 0 et au plus égal à 100 %.",
+        "needsRegister": "Activez d'abord le registre formel des parts : les règles de vote y puisent le poids des voix.",
+        "registerInUse": "Le registre formel des parts ne peut pas être désactivé tant qu'une règle de vote est active. Désactivez d'abord les règles de vote. Rien n'a été enregistré."
+      },
+      "recordDate": {
+        "label": "Date d'enregistrement",
+        "help": "Vide = le jour de l'assemblée. Le poids des voix provient du registre des parts à cette date.",
+        "invalid": "La date d'enregistrement doit être une date valide (JJ/MM/AAAA)."
+      },
+      "basis": {
+        "PRESENT_OR_REPRESENTED": "voix présentes ou représentées",
+        "ALL_VOTES": "toutes les voix de la coopérative"
+      },
+      "reason": {
+        "NOT_A_MEMBER": "Non associé",
+        "NO_VOTING_CLASS": "Pas de catégorie votante",
+        "UNPAID_CALL": "Appel impayé",
+        "CAPPED": "Plafonné"
+      },
+      "reasonHelp": {
+        "NOT_A_MEMBER": "Ne détenait aucune part à la date d'enregistrement.",
+        "NO_VOTING_CLASS": "Associé, mais sans part dans une catégorie avec droit de vote.",
+        "UNPAID_CALL": "Les voix des parts dont l'apport appelé n'est pas versé sont suspendues (art. 6:41 CSA).",
+        "CAPPED": "Les voix de ce détenteur dépassent le plafond et ont été réduites."
+      },
+      "weightsTitle": "Poids des voix",
+      "weightsHelp": "Poids à la date d'enregistrement, selon le registre formel des parts. Provisoire jusqu'à la clôture de la résolution.",
+      "recordDay": "Date d'enregistrement",
+      "basisLabel": "Base du plafond",
+      "capPercent": "Plafond",
+      "capOff": "Désactivé",
+      "denominator": "Voix (D)",
+      "limit": "Limite par détenteur (L)",
+      "noRows": "Aucun associé présent ou représenté pour l'instant.",
+      "yes": "Oui",
+      "no": "Non",
+      "columns": {
+        "shareholder": "Associé",
+        "present": "Présent",
+        "heldBy": "Détenu par",
+        "raw": "Brut",
+        "eligible": "Votant",
+        "capped": "Plafonné",
+        "reasons": "Motifs",
+        "counted": "Compté"
+      },
+      "provisional": "Provisoire",
+      "final": "Définitif",
+      "beforeCap": "Avant plafond : {for} pour, {against} contre, {abstain} abstentions",
+      "weightsPerMember": "Poids par membre",
+      "weightsOnlyHelp": "Poids uniquement. Cette liste n'indique pas comment un membre a voté ; les totaux par choix figurent ci-dessus.",
+      "noVotes": "Aucun vote enregistré.",
+      "loadError": "Impossible de charger les votes.",
+      "viaProxy": "par procuration",
+      "viaProxyOf": "par procuration de {name}"
     }
   },
   "emancipation": {

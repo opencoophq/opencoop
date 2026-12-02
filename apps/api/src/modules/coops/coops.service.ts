@@ -398,6 +398,11 @@ export class CoopsService {
         chargeCardsEnabled: true,
         volunteersEnabled: true,
         formalRegisterEnabled: true,
+        votingCapEnabled: true,
+        votingCapPercent: true,
+        votingCapBasis: true,
+        votingCapIncludesProxies: true,
+        suspendVotesOnUnpaidCall: true,
         volunteerInterests: true,
         chargeCardFee: true,
         chargeCardReplacementFee: true,
@@ -568,6 +573,55 @@ export class CoopsService {
       !coop.registerInitialisedAt
     ) {
       throw new ConflictException('Register not initialised for this coop; run the backfill first');
+    }
+
+    // Statutory voting rules weigh votes from the register; without it every weight is 0.
+    const registerOn = updateCoopDto.formalRegisterEnabled ?? coop.formalRegisterEnabled;
+    const rulesOn =
+      (updateCoopDto.votingCapEnabled ?? coop.votingCapEnabled) ||
+      (updateCoopDto.suspendVotesOnUnpaidCall ?? coop.suspendVotesOnUnpaidCall);
+    if (rulesOn && !registerOn) {
+      throw new ConflictException(
+        'Statutory voting rules need the formal share register; turn the register on first',
+      );
+    }
+
+    // "Initialised" is the marker, not the switch: a register that never had its backfill
+    // weighs every vote 0. Refused only when a rule is turned on, like the switch above.
+    const ruleTurnedOn =
+      (updateCoopDto.votingCapEnabled === true && !coop.votingCapEnabled) ||
+      (updateCoopDto.suspendVotesOnUnpaidCall === true && !coop.suspendVotesOnUnpaidCall);
+    if (ruleTurnedOn && !coop.registerInitialisedAt) {
+      throw new ConflictException('Register not initialised for this coop; run the backfill first');
+    }
+
+    // Open votes are recomputed until close; changing the rules in between would mix two
+    // rule sets in one result. Only a real change of value is refused.
+    const ruleChanged =
+      (updateCoopDto.votingCapEnabled !== undefined &&
+        updateCoopDto.votingCapEnabled !== coop.votingCapEnabled) ||
+      (updateCoopDto.votingCapPercent !== undefined &&
+        updateCoopDto.votingCapPercent !== Number(coop.votingCapPercent.toString())) ||
+      (updateCoopDto.votingCapBasis !== undefined &&
+        updateCoopDto.votingCapBasis !== coop.votingCapBasis) ||
+      (updateCoopDto.votingCapIncludesProxies !== undefined &&
+        updateCoopDto.votingCapIncludesProxies !== coop.votingCapIncludesProxies) ||
+      (updateCoopDto.suspendVotesOnUnpaidCall !== undefined &&
+        updateCoopDto.suspendVotesOnUnpaidCall !== coop.suspendVotesOnUnpaidCall);
+    if (ruleChanged) {
+      const openVote = await this.prisma.resolution.findFirst({
+        where: {
+          closedAt: null,
+          votes: { some: {} },
+          agendaItem: { meeting: { coopId: id } },
+        },
+        select: { id: true },
+      });
+      if (openVote) {
+        throw new ConflictException(
+          'Close the open resolutions with votes before changing the voting rules',
+        );
+      }
     }
 
     const data: Record<string, unknown> = { ...updateCoopDto };

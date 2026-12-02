@@ -258,6 +258,27 @@ describe('McpCoopTools', () => {
     ).toBe(false);
   });
 
+  it('accepts the statutory voting rule settings and validates them', () => {
+    expect(
+      updateCoopSettingsParameters.safeParse({
+        votingCapEnabled: true,
+        votingCapPercent: 33.33,
+        votingCapBasis: 'ALL_VOTES',
+        votingCapIncludesProxies: false,
+        suspendVotesOnUnpaidCall: true,
+      }).success,
+    ).toBe(true);
+    for (const bad of [
+      { votingCapPercent: 0 },
+      { votingCapPercent: 100.5 },
+      { votingCapPercent: 10.001 },
+      { votingCapBasis: 'PRESENT' },
+      { votingCapEnabled: 'yes' },
+    ]) {
+      expect(updateCoopSettingsParameters.safeParse(bad).success).toBe(false);
+    }
+  });
+
   it('passes volunteerInterests to the coop update for the authenticated coop', async () => {
     coops.getSettings.mockResolvedValue({
       id: 'coop-from-auth',

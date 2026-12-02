@@ -15,6 +15,11 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Response } from 'express';
+import type {
+  ResolutionBallotStateDto,
+  ResolutionVotesDto,
+  VotingWeightsPreviewDto,
+} from '@opencoop/shared';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiTags, ApiBearerAuth, ApiConsumes, ApiBody, ApiOperation } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
@@ -28,6 +33,7 @@ import { MeetingsService } from './meetings.service';
 import { AgendaService } from './agenda.service';
 import { ProxiesService } from './proxies.service';
 import { VotesService } from './votes.service';
+import { VotingRulesService } from './voting-rules.service';
 import { ConvocationService } from './convocation.service';
 import { KioskService } from './kiosk.service';
 import { AttendanceService } from './attendance.service';
@@ -52,6 +58,11 @@ import { RsvpUpdateDto } from './dto/rsvp-update.dto';
 import { CancelMeetingDto } from './dto/cancel-meeting.dto';
 import { UpdateMinutesDto } from './dto/update-minutes.dto';
 
+/** Same rule as the admin shareholder endpoints: names hidden only on an explicit false. */
+function canViewPII(user: CurrentUserData, coopId: string): boolean {
+  return user.role === 'SYSTEM_ADMIN' || user.coopPermissions?.[coopId]?.canViewPII !== false;
+}
+
 @ApiTags('Meetings')
 @ApiBearerAuth()
 @Controller('admin/coops/:coopId/meetings')
@@ -71,6 +82,7 @@ export class MeetingsController {
     private pdf: MeetingPdfService,
     private documents: MeetingDocumentsService,
     private rsvp: RsvpService,
+    private votingRules: VotingRulesService,
   ) {}
 
   @Post()
@@ -169,6 +181,40 @@ export class MeetingsController {
     @Body() dto: BulkRecordVotesDto,
   ) {
     return this.votes.recordVotes(coopId, resId, dto.votes);
+  }
+
+  @Get(':id/resolutions/:resId/votes')
+  @ApiOperation({ summary: 'Votes of one resolution with raw, counted and capped weight' })
+  resolutionVotes(
+    @Param('coopId') coopId: string,
+    @Param('id') id: string,
+    @Param('resId') resId: string,
+    @CurrentUser() user: CurrentUserData,
+  ): Promise<ResolutionVotesDto> {
+    return this.votingRules.resolutionVotes(coopId, id, resId, canViewPII(user, coopId));
+  }
+
+  @Get(':id/resolutions/:resId/ballot-state')
+  @ApiOperation({
+    summary: "Which members have a vote (no choices), plus the signed-in user's own choices",
+  })
+  ballotState(
+    @Param('coopId') coopId: string,
+    @Param('id') id: string,
+    @Param('resId') resId: string,
+    @CurrentUser() user: CurrentUserData,
+  ): Promise<ResolutionBallotStateDto> {
+    return this.votes.ballotState(coopId, id, resId, user.id);
+  }
+
+  @Get(':id/voting-weights')
+  @ApiOperation({ summary: 'Vote weights under the statutory voting rules (cap, art. 6:41)' })
+  votingWeights(
+    @Param('coopId') coopId: string,
+    @Param('id') id: string,
+    @CurrentUser() user: CurrentUserData,
+  ): Promise<VotingWeightsPreviewDto> {
+    return this.votingRules.preview(coopId, id, canViewPII(user, coopId));
   }
 
   @Post(':id/resolutions/:resId/close')

@@ -619,3 +619,239 @@ describe('CoopsService.update — formalRegisterEnabled needs an initialised reg
     expect(prisma.coop.update.mock.calls[0][0].data.formalRegisterEnabled).toBe(false);
   });
 });
+
+describe('CoopsService.update — statutory voting rules need the register', () => {
+  type CoopState = {
+    formalRegisterEnabled: boolean;
+    registerInitialisedAt: Date | null;
+    votingCapEnabled: boolean;
+    suspendVotesOnUnpaidCall: boolean;
+  };
+  // The register is initialised (Coop.registerInitialisedAt), but not switched on.
+  const OFF: CoopState = {
+    formalRegisterEnabled: false,
+    registerInitialisedAt: new Date('2026-11-29T10:00:00Z'),
+    votingCapEnabled: false,
+    suspendVotesOnUnpaidCall: false,
+  };
+  // The other rule columns are NOT NULL with these defaults.
+  const DEFAULTS = {
+    votingCapPercent: { toString: () => '10' },
+    votingCapBasis: 'PRESENT_OR_REPRESENTED',
+    votingCapIncludesProxies: true,
+  };
+
+  function build(coop: Partial<CoopState>) {
+    const prisma = {
+      coop: {
+        findUnique: jest.fn().mockResolvedValue({ id: 'c1', ...DEFAULTS, ...OFF, ...coop }),
+        update: jest.fn(async ({ data }: { data: Record<string, unknown> }) => ({
+          id: 'c1',
+          ...data,
+        })),
+      },
+      // No open resolution with votes: the mid-vote guard lets these saves through.
+      resolution: { findFirst: jest.fn().mockResolvedValue(null) },
+    };
+    const auditService = { diff: jest.fn().mockReturnValue([]), log: jest.fn() };
+    const service = new CoopsService(
+      prisma as never,
+      {} as never,
+      {} as never,
+      auditService as never,
+      {} as never,
+      { add: jest.fn() } as never,
+    );
+    return { service, prisma };
+  }
+
+  it.each(['votingCapEnabled', 'suspendVotesOnUnpaidCall'])(
+    'refuses to turn %s on while the register is off and saves nothing',
+    async (field) => {
+      const { service, prisma } = build({});
+
+      const result = service.update('c1', { [field]: true, name: 'X' } as never);
+
+      await expect(result).rejects.toBeInstanceOf(ConflictException);
+      expect(prisma.coop.update).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(['votingCapEnabled', 'suspendVotesOnUnpaidCall'])(
+    'refuses to turn the register off while %s is on',
+    async (field) => {
+      const { service, prisma } = build({ formalRegisterEnabled: true, [field]: true });
+
+      const result = service.update('c1', { formalRegisterEnabled: false } as never);
+
+      await expect(result).rejects.toBeInstanceOf(ConflictException);
+      expect(prisma.coop.update).not.toHaveBeenCalled();
+    },
+  );
+
+  it('turns the cap on while the register is on', async () => {
+    const { service, prisma } = build({ formalRegisterEnabled: true });
+
+    await service.update('c1', {
+      votingCapEnabled: true,
+      votingCapPercent: 10,
+      votingCapBasis: 'ALL_VOTES',
+    } as never);
+
+    expect(prisma.coop.update.mock.calls[0][0].data).toMatchObject({
+      votingCapEnabled: true,
+      votingCapPercent: 10,
+      votingCapBasis: 'ALL_VOTES',
+    });
+  });
+
+  it('turns the register and the rules on together', async () => {
+    const { service, prisma } = build({});
+
+    await service.update('c1', {
+      formalRegisterEnabled: true,
+      suspendVotesOnUnpaidCall: true,
+    } as never);
+
+    expect(prisma.coop.update).toHaveBeenCalled();
+  });
+
+  it.each(['votingCapEnabled', 'suspendVotesOnUnpaidCall'])(
+    'refuses to turn the register and %s on together before the backfill',
+    async (field) => {
+      const { service, prisma } = build({ registerInitialisedAt: null });
+
+      const result = service.update('c1', { formalRegisterEnabled: true, [field]: true } as never);
+
+      await expect(result).rejects.toBeInstanceOf(ConflictException);
+      expect(prisma.coop.update).not.toHaveBeenCalled();
+    },
+  );
+
+  // A coop can have the switch on without the marker (set outside the app). The rules
+  // would then weigh every vote 0, so turning one on is refused until the backfill ran.
+  it.each(['votingCapEnabled', 'suspendVotesOnUnpaidCall'])(
+    'refuses to turn %s on while the register is on but not initialised',
+    async (field) => {
+      const { service, prisma } = build({
+        formalRegisterEnabled: true,
+        registerInitialisedAt: null,
+      });
+
+      const result = service.update('c1', { [field]: true } as never);
+
+      await expect(result).rejects.toBeInstanceOf(ConflictException);
+      expect(prisma.coop.update).not.toHaveBeenCalled();
+    },
+  );
+
+  it('turns the rules and the register off together', async () => {
+    const { service, prisma } = build({ formalRegisterEnabled: true, votingCapEnabled: true });
+
+    await service.update('c1', { formalRegisterEnabled: false, votingCapEnabled: false } as never);
+
+    expect(prisma.coop.update).toHaveBeenCalled();
+  });
+
+  it('lets the cap settings change while the rules stay off', async () => {
+    const { service, prisma } = build({});
+
+    await service.update('c1', { votingCapPercent: 25, votingCapIncludesProxies: false } as never);
+
+    expect(prisma.coop.update).toHaveBeenCalled();
+  });
+});
+
+describe('CoopsService.update — no voting rule change while a vote is open', () => {
+  const CURRENT = {
+    formalRegisterEnabled: true,
+    registerInitialisedAt: new Date('2026-11-29T10:00:00Z'),
+    votingCapEnabled: true,
+    // Prisma returns Decimal; the service compares its numeric value.
+    votingCapPercent: { toString: () => '10' },
+    votingCapBasis: 'PRESENT_OR_REPRESENTED',
+    votingCapIncludesProxies: true,
+    suspendVotesOnUnpaidCall: false,
+  };
+  const MESSAGE = 'Close the open resolutions with votes before changing the voting rules';
+
+  function build(openResolution: { id: string } | null) {
+    const prisma = {
+      coop: {
+        findUnique: jest.fn().mockResolvedValue({ id: 'c1', ...CURRENT }),
+        update: jest.fn(async ({ data }: { data: Record<string, unknown> }) => ({
+          id: 'c1',
+          ...data,
+        })),
+      },
+      resolution: { findFirst: jest.fn().mockResolvedValue(openResolution) },
+    };
+    const auditService = { diff: jest.fn().mockReturnValue([]), log: jest.fn() };
+    const service = new CoopsService(
+      prisma as never,
+      {} as never,
+      {} as never,
+      auditService as never,
+      {} as never,
+      { add: jest.fn() } as never,
+    );
+    return { service, prisma };
+  }
+
+  it.each([
+    ['votingCapEnabled', false],
+    ['votingCapPercent', 12.5],
+    ['votingCapBasis', 'ALL_VOTES'],
+    ['votingCapIncludesProxies', false],
+    ['suspendVotesOnUnpaidCall', true],
+  ])('refuses to change %s while a resolution with votes is open', async (field, value) => {
+    const { service, prisma } = build({ id: 'r1' });
+
+    const result = service.update('c1', { [field]: value } as never);
+
+    await expect(result).rejects.toBeInstanceOf(ConflictException);
+    await expect(result).rejects.toThrow(MESSAGE);
+    expect(prisma.resolution.findFirst).toHaveBeenCalledWith({
+      where: {
+        closedAt: null,
+        votes: { some: {} },
+        agendaItem: { meeting: { coopId: 'c1' } },
+      },
+      select: { id: true },
+    });
+    expect(prisma.coop.update).not.toHaveBeenCalled();
+  });
+
+  it('lets a save with unchanged rule values through', async () => {
+    const { service, prisma } = build({ id: 'r1' });
+
+    await service.update('c1', {
+      name: 'X',
+      votingCapEnabled: true,
+      votingCapPercent: 10,
+      votingCapBasis: 'PRESENT_OR_REPRESENTED',
+      votingCapIncludesProxies: true,
+      suspendVotesOnUnpaidCall: false,
+    } as never);
+
+    expect(prisma.resolution.findFirst).not.toHaveBeenCalled();
+    expect(prisma.coop.update).toHaveBeenCalled();
+  });
+
+  it('lets other settings change while a vote is open', async () => {
+    const { service, prisma } = build({ id: 'r1' });
+
+    await service.update('c1', { name: 'X' } as never);
+
+    expect(prisma.resolution.findFirst).not.toHaveBeenCalled();
+    expect(prisma.coop.update).toHaveBeenCalled();
+  });
+
+  it('changes the rules when no open resolution has votes', async () => {
+    const { service, prisma } = build(null);
+
+    await service.update('c1', { votingCapPercent: 25 } as never);
+
+    expect(prisma.coop.update.mock.calls[0][0].data.votingCapPercent).toBe(25);
+  });
+});
