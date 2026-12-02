@@ -1,6 +1,7 @@
 import { Processor, Process } from '@nestjs/bull';
 import { Logger } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import { AppUrlService } from '../../common/urls/app-url.service';
 import { EmailService } from '../email/email.service';
 import { MeetingStatus, RSVPStatus } from '@opencoop/database';
 import { resolveShareholderEmail } from '../shareholders/shareholder-email.resolver';
@@ -12,6 +13,7 @@ export class ReminderProcessor {
   constructor(
     private prisma: PrismaService,
     private email: EmailService,
+    private readonly urls: AppUrlService,
   ) {}
 
   @Process('tick')
@@ -80,7 +82,10 @@ export class ReminderProcessor {
                   meetingTitle: meeting.title,
                   meetingDate: meeting.scheduledAt.toISOString(),
                   daysUntil,
-                  rsvpUrl: `${process.env.FRONTEND_URL || 'http://localhost:3002'}/meetings/rsvp/${primaryA.rsvpToken}`,
+                  rsvpUrl: this.urls.link(
+                    { id: meeting.coopId },
+                    `/meetings/rsvp/${primaryA.rsvpToken}`,
+                  ),
                 },
               });
               sent++;

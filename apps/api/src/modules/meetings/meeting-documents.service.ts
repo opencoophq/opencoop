@@ -4,6 +4,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { randomUUID } from 'crypto';
 import { PrismaService } from '../../prisma/prisma.service';
+import { AppUrlService } from '../../common/urls/app-url.service';
 import { EmailService } from '../email/email.service';
 import { EmailProcessor } from '../email/email.processor';
 import { resolveShareholderEmail } from '../shareholders/shareholder-email.resolver';
@@ -33,6 +34,7 @@ export class MeetingDocumentsService {
     private emails: EmailService,
     private emailProcessor: EmailProcessor,
     private config: ConfigService,
+    private readonly urls: AppUrlService,
   ) {}
 
   async upload(
@@ -329,7 +331,7 @@ export class MeetingDocumentsService {
       select: { id: true, fileName: true },
     });
 
-    const baseUrl = this.config.get<string>('FRONTEND_URL') || 'http://localhost:3002';
+    const baseUrl = this.urls.forCoop({ id: coopId });
     const apiBase = this.config.get<string>('API_PUBLIC_URL') || `${baseUrl}/api`;
     const sampleToken = 'preview-token-not-real';
 
@@ -388,7 +390,7 @@ export class MeetingDocumentsService {
       return;
     }
 
-    const baseUrl = this.config.get<string>('FRONTEND_URL') || 'http://localhost:3002';
+    const baseUrl = this.urls.forCoop({ id: meeting.coopId });
     const apiBase = this.config.get<string>('API_PUBLIC_URL') || `${baseUrl}/api`;
 
     const downloadBase = `${apiBase}/public/meetings/rsvp/${recipient.rsvpToken}/documents`;

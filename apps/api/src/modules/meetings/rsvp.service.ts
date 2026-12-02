@@ -9,6 +9,7 @@ import {
 import * as fs from 'fs';
 import * as path from 'path';
 import { PrismaService } from '../../prisma/prisma.service';
+import { AppUrlService, CoopUrlRef } from '../../common/urls/app-url.service';
 import { EmailService } from '../email/email.service';
 import { ProxiesService } from './proxies.service';
 import { IcsService } from './ics.service';
@@ -25,6 +26,7 @@ export class RsvpService {
     private proxies: ProxiesService,
     private email: EmailService,
     private ics: IcsService,
+    private readonly urls: AppUrlService,
   ) {}
 
   async resolveToken(token: string) {
@@ -233,9 +235,12 @@ export class RsvpService {
         meetingLocation: attendance.meeting.location ?? '',
         rsvpStatus: status,
         delegateName,
-        rsvpUrl: `${process.env.FRONTEND_URL || 'http://localhost:3002'}/meetings/rsvp/${attendance.rsvpToken}`,
+        rsvpUrl: this.urls.link(
+          attendance.meeting.coop,
+          `/meetings/rsvp/${attendance.rsvpToken}`,
+        ),
         coopName: attendance.meeting.coop.name,
-        coopLogoUrl: this.toAbsoluteUrl(attendance.meeting.coop.logoUrl),
+        coopLogoUrl: this.toAbsoluteUrl(attendance.meeting.coop, attendance.meeting.coop.logoUrl),
         coopPrimaryColor: defaultChannel?.primaryColor ?? undefined,
         language,
       },
@@ -250,10 +255,10 @@ export class RsvpService {
    * URL — the message is rendered standalone in the inbox. Always prepend
    * FRONTEND_URL when the input doesn't already include a scheme.
    */
-  private toAbsoluteUrl(maybeRelative: string | null | undefined): string {
+  private toAbsoluteUrl(coop: CoopUrlRef, maybeRelative: string | null | undefined): string {
     if (!maybeRelative) return '';
     if (/^https?:\/\//i.test(maybeRelative)) return maybeRelative;
-    const base = process.env.FRONTEND_URL || 'http://localhost:3002';
+    const base = this.urls.forCoop(coop);
     return `${base.replace(/\/$/, '')}${maybeRelative.startsWith('/') ? '' : '/'}${maybeRelative}`;
   }
 

@@ -7,6 +7,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { EmailService } from '../email/email.service';
 import { EmailProcessor } from '../email/email.processor';
 import { MeetingPdfService } from './pdf.service';
+import { AppUrlService } from '../../common/urls/app-url.service';
 
 // Stub fs so the service's write-to-UPLOAD_DIR side-effect doesn't actually
 // touch the filesystem during unit tests.
@@ -75,6 +76,7 @@ describe('ConvocationService', () => {
     const moduleRef = await Test.createTestingModule({
       providers: [
         ConvocationService,
+        AppUrlService,
         { provide: PrismaService, useValue: prisma },
         { provide: EmailService, useValue: emailService },
         { provide: EmailProcessor, useValue: emailProcessor },
@@ -255,6 +257,76 @@ describe('ConvocationService', () => {
       expect(failures[0].to).toBe('a@x.com');
       // All-fail → meeting NOT marked CONVOKED so admin can retry.
       expect(prisma.meeting.update).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('link URLs', () => {
+    const ORIGINAL_FRONTEND_URL = process.env.FRONTEND_URL;
+    afterEach(() => {
+      if (ORIGINAL_FRONTEND_URL === undefined) delete process.env.FRONTEND_URL;
+      else process.env.FRONTEND_URL = ORIGINAL_FRONTEND_URL;
+    });
+
+    it('builds the RSVP link and absolute logo URL from FRONTEND_URL, byte for byte', async () => {
+      // Trailing slash kept on purpose: the RSVP link never trimmed it, the logo helper does.
+      process.env.FRONTEND_URL = 'https://opencoop.test/';
+      prisma.coop.findUnique.mockResolvedValue({ logoUrl: '/uploads/logos/x.png' });
+      prisma.meeting.findUnique.mockResolvedValue(makeMeeting());
+      prisma.shareholder.findMany.mockResolvedValue([
+        { id: 's1', email: 'a@x.com', user: null, firstName: 'A', lastName: 'X' },
+      ]);
+      prisma.meetingAttendance.findMany.mockResolvedValue([
+        { shareholderId: 's1', rsvpToken: 'persisted-token', convocationSentAt: null },
+      ]);
+
+      await service.processSend('c1', 'm1', {});
+
+      const data = emailService.send.mock.calls[0][0].templateData;
+      expect(data.rsvpUrl).toBe('https://opencoop.test//meetings/rsvp/persisted-token');
+      expect(data.coopLogoUrl).toBe('https://opencoop.test/uploads/logos/x.png');
+    });
+
+    it('prepends a slash to a logo path without one and keeps absolute logo URLs', async () => {
+      process.env.FRONTEND_URL = 'https://opencoop.test';
+      prisma.meeting.findUnique.mockResolvedValue(makeMeeting());
+      prisma.shareholder.findMany.mockResolvedValue([
+        { id: 's1', email: 'a@x.com', user: null, firstName: 'A', lastName: 'X' },
+      ]);
+      prisma.meetingAttendance.findMany.mockResolvedValue([
+        { shareholderId: 's1', rsvpToken: 'tok', convocationSentAt: null },
+      ]);
+
+      prisma.coop.findUnique.mockResolvedValue({ logoUrl: 'uploads/x.png' });
+      await service.processSend('c1', 'm1', {});
+      expect(emailService.send.mock.calls[0][0].templateData.coopLogoUrl).toBe(
+        'https://opencoop.test/uploads/x.png',
+      );
+      expect(emailService.send.mock.calls[0][0].templateData.rsvpUrl).toBe(
+        'https://opencoop.test/meetings/rsvp/tok',
+      );
+    });
+
+    it('uses the local default when FRONTEND_URL is unset (reminder now)', async () => {
+      delete process.env.FRONTEND_URL;
+      prisma.meeting.findUnique.mockResolvedValue({
+        id: 'm1',
+        coopId: 'c1',
+        title: 'AGM 2026',
+        scheduledAt: FAR_FUTURE,
+      });
+      prisma.meetingAttendance.findMany.mockResolvedValue([
+        {
+          rsvpToken: 'token-s1',
+          shareholderId: 's1',
+          shareholder: { email: 'jan@x.com', user: null, firstName: 'Jan', lastName: 'A' },
+        },
+      ]);
+
+      await service.sendReminderNow('c1', 'm1');
+
+      expect(emailService.send.mock.calls[0][0].templateData.rsvpUrl).toBe(
+        'http://localhost:3002/meetings/rsvp/token-s1',
+      );
     });
   });
 

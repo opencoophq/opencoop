@@ -1,5 +1,6 @@
 import { MeetingStatus, RSVPStatus } from '@opencoop/database';
 import { ReminderProcessor } from './reminder.processor';
+import { AppUrlService } from '../../common/urls/app-url.service';
 
 describe('ReminderProcessor', () => {
   let prisma: any;
@@ -14,7 +15,7 @@ describe('ReminderProcessor', () => {
       },
     };
     email = { send: jest.fn().mockResolvedValue(undefined) };
-    processor = new ReminderProcessor(prisma, email);
+    processor = new ReminderProcessor(prisma, email, new AppUrlService());
   });
 
   it('sends scheduled meeting reminders in the user preferred language', async () => {
@@ -79,6 +80,39 @@ describe('ReminderProcessor', () => {
         where: { id: 'm1' },
       }),
     );
+  });
+
+  it('links the reminder to the RSVP page under FRONTEND_URL', async () => {
+    const original = process.env.FRONTEND_URL;
+    process.env.FRONTEND_URL = 'https://opencoop.test';
+    try {
+      prisma.meeting.findMany.mockResolvedValue([
+        {
+          id: 'm1',
+          coopId: 'c1',
+          title: 'AGM 2026',
+          scheduledAt: new Date(Date.now() + 2.5 * 24 * 3600 * 1000),
+          remindersSent: null,
+          reminderDaysBefore: [3],
+          attendances: [
+            {
+              rsvpToken: 'token-s1',
+              shareholderId: 's1',
+              shareholder: { email: 'jan@example.com', user: null, firstName: 'Jan', lastName: 'P' },
+            },
+          ],
+        },
+      ]);
+
+      await processor.tick();
+
+      expect(email.send.mock.calls[0][0].templateData.rsvpUrl).toBe(
+        'https://opencoop.test/meetings/rsvp/token-s1',
+      );
+    } finally {
+      if (original === undefined) delete process.env.FRONTEND_URL;
+      else process.env.FRONTEND_URL = original;
+    }
   });
 
   it('falls back to Dutch when the user has no preferred language', async () => {

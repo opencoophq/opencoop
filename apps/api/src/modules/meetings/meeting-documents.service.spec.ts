@@ -8,6 +8,7 @@ import { MeetingDocumentsService } from './meeting-documents.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { EmailService } from '../email/email.service';
 import { EmailProcessor } from '../email/email.processor';
+import { AppUrlService } from '../../common/urls/app-url.service';
 
 describe('MeetingDocumentsService', () => {
   let service: MeetingDocumentsService;
@@ -33,19 +34,21 @@ describe('MeetingDocumentsService', () => {
     };
     shareholder: { findUnique: jest.Mock };
   };
+  let configService: { get: jest.Mock };
   let tmpUploadDir: string;
   const ORIGINAL_UPLOAD_DIR = process.env.UPLOAD_DIR;
+  const ORIGINAL_FRONTEND_URL = process.env.FRONTEND_URL;
 
   beforeEach(async () => {
     tmpUploadDir = fs.mkdtempSync(path.join(os.tmpdir(), 'opencoop-test-'));
     process.env.UPLOAD_DIR = tmpUploadDir;
+    process.env.FRONTEND_URL = 'https://opencoop.be';
 
     emailService = { queueDocumentsEmail: jest.fn().mockResolvedValue(undefined) };
     emailProcessor = { renderTemplate: jest.fn().mockReturnValue('<html>preview</html>') };
 
-    const configService = {
+    configService = {
       get: jest.fn().mockImplementation((k: string) => {
-        if (k === 'FRONTEND_URL') return 'https://opencoop.be';
         if (k === 'API_PUBLIC_URL') return 'https://opencoop.be/api';
         return null;
       }),
@@ -74,6 +77,7 @@ describe('MeetingDocumentsService', () => {
     const moduleRef = await Test.createTestingModule({
       providers: [
         MeetingDocumentsService,
+        AppUrlService,
         { provide: PrismaService, useValue: prisma },
         { provide: EmailService, useValue: emailService },
         { provide: EmailProcessor, useValue: emailProcessor },
@@ -86,6 +90,8 @@ describe('MeetingDocumentsService', () => {
   afterEach(() => {
     fs.rmSync(tmpUploadDir, { recursive: true, force: true });
     process.env.UPLOAD_DIR = ORIGINAL_UPLOAD_DIR;
+    if (ORIGINAL_FRONTEND_URL === undefined) delete process.env.FRONTEND_URL;
+    else process.env.FRONTEND_URL = ORIGINAL_FRONTEND_URL;
   });
 
   describe('upload', () => {
@@ -492,6 +498,15 @@ describe('MeetingDocumentsService', () => {
         expect.objectContaining({ meetingTitle: 'AV' }),
         'TestCoop',
       );
+      const data = emailProcessor.renderTemplate.mock.calls[0][1];
+      expect(data.rsvpUrl).toBe('https://opencoop.be/meetings/rsvp/preview-token-not-real');
+      expect(data.documents).toEqual([
+        {
+          fileName: 'A.pdf',
+          downloadUrl:
+            'https://opencoop.be/api/public/meetings/rsvp/preview-token-not-real/documents/d1',
+        },
+      ]);
     });
 
     it('uses the user account email when the shareholder has none', async () => {
@@ -578,10 +593,38 @@ describe('MeetingDocumentsService', () => {
 
       expect(result.enqueued).toBe(2);
       expect(emailService.queueDocumentsEmail).toHaveBeenCalledTimes(2);
+      const firstData = emailService.queueDocumentsEmail.mock.calls[0][0].templateData;
+      expect(firstData.rsvpUrl).toBe('https://opencoop.be/meetings/rsvp/t1');
+      expect(firstData.documents).toEqual([
+        {
+          fileName: 'A.pdf',
+          downloadUrl: 'https://opencoop.be/api/public/meetings/rsvp/t1/documents/d1',
+        },
+      ]);
       expect(prisma.meeting.update).toHaveBeenCalledWith({
         where: { id: 'm1' },
         data: { documentsEmailSentAt: expect.any(Date) },
       });
+    });
+
+    it('builds the API base from FRONTEND_URL when API_PUBLIC_URL is unset', async () => {
+      process.env.FRONTEND_URL = 'https://acc.opencoop.be';
+      configService.get.mockReturnValue(null);
+      prisma.meeting.findUnique.mockResolvedValue({ ...baseMeeting, title: 'AV' });
+      prisma.meetingDocument.findMany.mockResolvedValue([{ id: 'd1', fileName: 'A.pdf' }]);
+      prisma.meetingAttendance.findMany.mockResolvedValue([
+        { id: 'a1', shareholderId: 's1', rsvpToken: 't1' },
+      ]);
+      prisma.shareholder.findUnique.mockResolvedValue({ email: 'x@y.be', firstName: 'Jan' });
+
+      await service.sendEmail('c1', 'm1', 'admin1');
+
+      const data = emailService.queueDocumentsEmail.mock.calls[0][0].templateData;
+      expect(data.rsvpUrl).toBe('https://acc.opencoop.be/meetings/rsvp/t1');
+      expect(data.pixelUrl).toBe('https://acc.opencoop.be/api/public/meetings/rsvp/t1/pixel.gif');
+      expect(data.documents[0].downloadUrl).toBe(
+        'https://acc.opencoop.be/api/public/meetings/rsvp/t1/documents/d1',
+      );
     });
 
     it('sends to the user account email when the shareholder has no email of their own', async () => {
