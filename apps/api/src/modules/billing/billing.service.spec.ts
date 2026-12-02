@@ -185,6 +185,36 @@ describe('BillingService Stripe subscription state', () => {
     expect(prisma.coop.update).not.toHaveBeenCalled();
   });
 
+  it('clears the cancel flags of an earlier subscription on a re-subscribe', async () => {
+    prisma.coop.findUnique.mockResolvedValue({ plan: 'ESSENTIALS', billingMode: 'STRIPE' });
+    prisma.subscription.findUnique.mockResolvedValue({
+      id: 'row-1',
+      stripeSubscriptionId: 'sub_old',
+      status: 'CANCELED',
+      lapsedAt: new Date('2026-02-01T00:00:00.000Z'),
+      cancelAtPeriodEnd: true,
+      canceledAt: new Date('2026-02-01T00:00:00.000Z'),
+    });
+    stripe.subscriptions.retrieve.mockResolvedValue(subscriptionEvent('active'));
+
+    await service.handleCheckoutCompleted({
+      metadata: { coopId: 'coop-1' },
+      subscription: 'sub_1',
+      customer: 'cus_1',
+    } as any);
+
+    expect(prisma.subscription.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        update: expect.objectContaining({
+          stripeSubscriptionId: 'sub_1',
+          status: 'ACTIVE',
+          cancelAtPeriodEnd: false,
+          canceledAt: null,
+        }),
+      }),
+    );
+  });
+
   it('activates the coop subscription when checkout completes', async () => {
     stripe.subscriptions.retrieve.mockResolvedValue(subscriptionEvent('active'));
 
@@ -206,31 +236,99 @@ describe('BillingService Stripe subscription state', () => {
     );
   });
 
+  const invoiceFor = (sub = 'sub_1') =>
+    ({ parent: { subscription_details: { subscription: sub } } }) as any;
+
   it('marks the subscription past due and stamps the lapse once', async () => {
     prisma.subscription.findUnique.mockResolvedValue({ id: 'row-1', lapsedAt: null });
+    stripe.subscriptions.retrieve.mockResolvedValue(subscriptionEvent('past_due'));
 
-    await service.handleInvoicePaymentFailed({
-      parent: { subscription_details: { subscription: 'sub_1' } },
-    } as any);
+    await service.handleInvoicePaymentFailed(invoiceFor());
 
+    expect(stripe.subscriptions.retrieve).toHaveBeenCalledWith('sub_1');
     expect(prisma.subscription.update).toHaveBeenCalledWith({
       where: { id: 'row-1' },
-      data: { status: 'PAST_DUE', lapsedAt: expect.any(Date) },
+      data: expect.objectContaining({ status: 'PAST_DUE', lapsedAt: expect.any(Date) }),
     });
   });
 
   it('does not restart the lapse clock when a later failure arrives', async () => {
     const lapsedAt = new Date('2026-02-01T00:00:00.000Z');
     prisma.subscription.findUnique.mockResolvedValue({ id: 'row-1', lapsedAt });
+    stripe.subscriptions.retrieve.mockResolvedValue(subscriptionEvent('past_due'));
 
-    await service.handleInvoicePaymentFailed({
-      parent: { subscription_details: { subscription: 'sub_1' } },
-    } as any);
+    await service.handleInvoicePaymentFailed(invoiceFor());
 
     expect(prisma.subscription.update).toHaveBeenCalledWith({
       where: { id: 'row-1' },
-      data: { status: 'PAST_DUE', lapsedAt },
+      data: expect.objectContaining({ status: 'PAST_DUE', lapsedAt }),
     });
+  });
+
+  it('stores PAST_DUE for a failed invoice while Stripe still calls the subscription active', async () => {
+    prisma.subscription.findUnique.mockResolvedValue({ id: 'row-1', lapsedAt: null });
+    stripe.subscriptions.retrieve.mockResolvedValue(subscriptionEvent('active'));
+
+    await service.handleInvoicePaymentFailed(invoiceFor());
+
+    expect(prisma.subscription.update).toHaveBeenCalledWith({
+      where: { id: 'row-1' },
+      data: expect.objectContaining({ status: 'PAST_DUE', lapsedAt: expect.any(Date) }),
+    });
+  });
+
+  it('a late payment_failed on a canceled Stripe subscription keeps the row CANCELED', async () => {
+    const lapsedAt = new Date('2026-02-01T00:00:00.000Z');
+    prisma.subscription.findUnique.mockResolvedValue({ id: 'row-1', lapsedAt });
+    stripe.subscriptions.retrieve.mockResolvedValue({
+      ...subscriptionEvent('canceled'),
+      canceled_at: 1_700_050_000,
+    });
+
+    await service.handleInvoicePaymentFailed(invoiceFor());
+
+    const data = prisma.subscription.update.mock.calls[0][0].data;
+    expect(data.status).toBe('CANCELED');
+    expect(data.lapsedAt).toBe(lapsedAt);
+    expect(data.canceledAt).toEqual(new Date(1_700_050_000 * 1000));
+  });
+
+  it('marks a paid invoice ACTIVE and clears the lapse when Stripe says active', async () => {
+    prisma.subscription.findUnique.mockResolvedValue({
+      id: 'row-1',
+      lapsedAt: new Date('2026-02-01T00:00:00.000Z'),
+    });
+    stripe.subscriptions.retrieve.mockResolvedValue(subscriptionEvent('active'));
+
+    await service.handleInvoicePaid(invoiceFor());
+
+    expect(prisma.subscription.update).toHaveBeenCalledWith({
+      where: { id: 'row-1' },
+      data: expect.objectContaining({ status: 'ACTIVE', lapsedAt: null }),
+    });
+  });
+
+  it('a late invoice.paid on a canceled Stripe subscription does not make the row ACTIVE', async () => {
+    const lapsedAt = new Date('2026-02-01T00:00:00.000Z');
+    prisma.subscription.findUnique.mockResolvedValue({ id: 'row-1', lapsedAt });
+    stripe.subscriptions.retrieve.mockResolvedValue({
+      ...subscriptionEvent('canceled'),
+      canceled_at: 1_700_050_000,
+    });
+
+    await service.handleInvoicePaid(invoiceFor());
+
+    const data = prisma.subscription.update.mock.calls[0][0].data;
+    expect(data.status).toBe('CANCELED');
+    expect(data.lapsedAt).toBe(lapsedAt);
+    expect(
+      computeIsReadOnly({
+        plan: 'ESSENTIALS',
+        billingMode: 'STRIPE',
+        trialEndsAt: null,
+        subscription: { status: data.status, lapsedAt: data.lapsedAt },
+      }),
+    ).toBe(true);
   });
 
   it('does nothing when a failed invoice has no subscription', async () => {

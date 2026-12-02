@@ -691,6 +691,9 @@ export class BillingService {
       stripePriceId: stripeSub.items.data[0]?.price.id,
       currentPeriodStart: period.start,
       currentPeriodEnd: period.end,
+      // A re-subscribe must not keep the flags of the previous subscription.
+      cancelAtPeriodEnd: stripeSub.cancel_at_period_end ?? false,
+      canceledAt: stripeSub.canceled_at ? new Date(stripeSub.canceled_at * 1000) : null,
       ...(billingPeriod ? { billingPeriod } : {}),
     };
 
@@ -714,29 +717,22 @@ export class BillingService {
   }
 
   async handleInvoicePaid(invoice: Stripe.Invoice) {
-    const subscriptionId = getSubscriptionIdFromInvoice(invoice);
-    if (!subscriptionId) return;
-
-    const subscription = await this.prisma.subscription.findUnique({
-      where: { stripeSubscriptionId: subscriptionId },
-    });
-    if (!subscription) return;
-
-    const stripeSub = await this.requireStripe().subscriptions.retrieve(subscriptionId);
-    const period = getItemPeriod(stripeSub);
-
-    await this.prisma.subscription.update({
-      where: { id: subscription.id },
-      data: {
-        status: 'ACTIVE',
-        lapsedAt: null,
-        currentPeriodStart: period.start,
-        currentPeriodEnd: period.end,
-      },
-    });
+    await this.syncFromInvoice(invoice, 'paid');
   }
 
   async handleInvoicePaymentFailed(invoice: Stripe.Invoice) {
+    await this.syncFromInvoice(invoice, 'failed');
+  }
+
+  /**
+   * Invoice events carry no subscription status, and they can arrive after
+   * `customer.subscription.deleted`. Read the subscription fresh from Stripe,
+   * as `handleSubscriptionUpdated` does: a late `invoice.paid` on a canceled
+   * subscription stays CANCELED, and a late `invoice.payment_failed` cannot
+   * turn a canceled row back into PAST_DUE. A failed invoice on a subscription
+   * Stripe still calls active is PAST_DUE, as after a failed async checkout.
+   */
+  private async syncFromInvoice(invoice: Stripe.Invoice, kind: 'paid' | 'failed') {
     const subscriptionId = getSubscriptionIdFromInvoice(invoice);
     if (!subscriptionId) return;
 
@@ -745,12 +741,21 @@ export class BillingService {
     });
     if (!existing) return;
 
+    const stripeSub = await this.requireStripe().subscriptions.retrieve(subscriptionId);
+    const mapped = mapStripeSubscriptionStatus(stripeSub.status);
+    const status = kind === 'failed' && mapped === 'ACTIVE' ? 'PAST_DUE' : mapped;
+    const period = getItemPeriod(stripeSub);
     const now = new Date();
+
     await this.prisma.subscription.update({
       where: { id: existing.id },
       data: {
-        status: 'PAST_DUE',
-        lapsedAt: nextLapsedAt('PAST_DUE', existing.lapsedAt, now),
+        status: status as SubscriptionStatus,
+        lapsedAt: nextLapsedAt(status, existing.lapsedAt, now),
+        cancelAtPeriodEnd: stripeSub.cancel_at_period_end,
+        canceledAt: stripeSub.canceled_at ? new Date(stripeSub.canceled_at * 1000) : null,
+        currentPeriodStart: period.start,
+        currentPeriodEnd: period.end,
       },
     });
   }
