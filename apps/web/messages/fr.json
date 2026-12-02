@@ -1686,13 +1686,13 @@
     },
     "faq": {
       "title": "Questions fréquemment posées",
-      "q1": "Que faire si j'ai besoin de plus de classes de parts ou de distributions de dividendes ?",
+      "q1": "Que faire si j'ai besoin de plus de classes de parts ou de distributions de dividendes ?",
       "a1": "Passez à Professional à tout moment. Vos données et paramètres sont conservés, aucune migration n'est nécessaire.",
-      "q2": "Puis-je passer d'une facturation mensuelle à annuelle ?",
+      "q2": "Puis-je passer d'une facturation mensuelle à annuelle ?",
       "a2": "Oui, vous pouvez changer à tout moment. Lors du passage à la facturation annuelle, vous recevrez un crédit au prorata pour votre période de facturation en cours.",
-      "q3": "Que comprend le support prioritaire ?",
+      "q3": "Que comprend le support prioritaire ?",
       "a3": "Le support prioritaire inclut des délais de réponse plus rapides par e-mail et une aide pour la configuration, l'importation de données et les questions générales sur la plateforme.",
-      "q4": "Puis-je migrer de l'auto-hébergement vers la plateforme SaaS ?",
+      "q4": "Puis-je migrer de l'auto-hébergement vers la plateforme SaaS ?",
       "a4": "Oui. Contactez-nous et nous vous aiderons à migrer vos données depuis votre instance auto-hébergée vers la plateforme gérée.",
       "q5": "Faut-il une carte de crédit pour l'essai ?",
       "a5": "Non. Vous créez votre coopérative avec une adresse e-mail et un mot de passe. Vous saisissez vos données de paiement seulement lorsque vous choisissez une formule après l'essai.",
@@ -1700,7 +1700,7 @@
       "a6": "Vous choisissez Essentials ou Professional, au mois ou à l'année. Vous pouvez aussi le faire pendant l'essai. Si vous ne choisissez pas, votre coopérative passe en mode lecture seule : vous voyez toujours vos données, mais vous ne pouvez rien modifier. Dès que vous choisissez une formule, tout fonctionne à nouveau comme avant."
     },
     "cta": {
-      "title": "Prêt à commencer ?",
+      "title": "Prêt à commencer ?",
       "subtitle": "Créez votre coopérative en quelques minutes et essayez Essentials gratuitement pendant 30 jours.",
       "primary": "Commencer l'essai",
       "secondary": "Voir sur GitHub"
