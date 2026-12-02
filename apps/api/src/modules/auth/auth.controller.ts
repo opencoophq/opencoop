@@ -47,6 +47,7 @@ import { Public } from '../../common/decorators/public.decorator';
 import { CurrentUser, CurrentUserData } from '../../common/decorators/current-user.decorator';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { WebAuthnService } from './webauthn.service';
+import { requestHostHeader } from '../hosts/request-host.service';
 import { GoogleAuthGuard } from './guards/google-auth.guard';
 import { AppleAuthGuard } from './guards/apple-auth.guard';
 import { OAuthCallbackExceptionFilter } from './filters/oauth-callback.filter';
@@ -347,8 +348,8 @@ export class AuthController {
   @Post('webauthn/register-options')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Generate WebAuthn registration options' })
-  async webauthnRegisterOptions(@CurrentUser() user: CurrentUserData) {
-    return this.webAuthnService.generateRegistrationOptions(user.id);
+  async webauthnRegisterOptions(@CurrentUser() user: CurrentUserData, @Req() req: Request) {
+    return this.webAuthnService.generateRegistrationOptions(user.id, requestHostHeader(req));
   }
 
   @UseGuards(JwtAuthGuard)
@@ -358,19 +359,24 @@ export class AuthController {
   async webauthnRegisterVerify(
     @CurrentUser() user: CurrentUserData,
     @Body() body: WebAuthnRegisterVerifyDto,
+    @Req() req: Request,
   ) {
     return this.webAuthnService.verifyRegistration(
       user.id,
       body.response as any,
       body.friendlyName,
+      requestHostHeader(req),
     );
   }
 
   @Public()
   @Post('webauthn/authenticate-options')
   @ApiOperation({ summary: 'Generate WebAuthn authentication options' })
-  async webauthnAuthenticateOptions(@Body() body: WebAuthnAuthenticateOptionsDto) {
-    return this.webAuthnService.generateAuthenticationOptions(body.email);
+  async webauthnAuthenticateOptions(
+    @Body() body: WebAuthnAuthenticateOptionsDto,
+    @Req() req: Request,
+  ) {
+    return this.webAuthnService.generateAuthenticationOptions(body.email, requestHostHeader(req));
   }
 
   @Public()
@@ -381,7 +387,10 @@ export class AuthController {
     @Body() body: WebAuthnAuthenticateVerifyDto,
     @Req() req: Request,
   ) {
-    const user = await this.webAuthnService.verifyAuthentication(body.response as any);
+    const user = await this.webAuthnService.verifyAuthentication(
+      body.response as any,
+      requestHostHeader(req),
+    );
     await this.auditService.log({
       entity: 'Auth',
       entityId: user.id,

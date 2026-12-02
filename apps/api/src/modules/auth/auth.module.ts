@@ -23,6 +23,7 @@ import { UsersModule } from '../users/users.module';
 import { EmailModule } from '../email/email.module';
 import { CoopsModule } from '../coops/coops.module';
 import { CoopAdminsModule } from '../coop-admins/coop-admins.module';
+import { HostsModule } from '../hosts/hosts.module';
 
 // Only register OAuth strategies if credentials are configured
 const conditionalProviders: any[] = [];
@@ -41,6 +42,7 @@ if (resolveAppleLogin()) {
     EmailModule,
     CoopsModule,
     CoopAdminsModule,
+    HostsModule,
     ConfigModule,
     JwtModule.registerAsync({
       imports: [ConfigModule],
