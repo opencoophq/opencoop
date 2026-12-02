@@ -43,6 +43,8 @@ describeDb('HostResolverService (database)', () => {
         customDomainStatus: 'ACTIVE',
         aliasEnabled: false,
         active: true,
+        plan: 'PROFESSIONAL',
+        country: 'BE',
       },
     });
     await prisma.coop.update({
@@ -52,6 +54,8 @@ describeDb('HostResolverService (database)', () => {
         customDomainStatus: 'ACTIVE',
         aliasEnabled: false,
         active: true,
+        plan: 'PROFESSIONAL',
+        country: 'BE',
       },
     });
   });
@@ -86,6 +90,25 @@ describeDb('HostResolverService (database)', () => {
     },
   );
 
+  it.each(['ESSENTIALS', 'FREE'] as const)(
+    'returns null for an ACTIVE custom domain on a %s coop',
+    async (plan) => {
+      await prisma.coop.update({ where: { id: coopA.id }, data: { plan } });
+      await expect(service.resolve(hostA)).resolves.toBeNull();
+      await expect(service.resolve(hostB)).resolves.toEqual({
+        coopSlug: coopB.slug,
+        kind: 'custom',
+      });
+    },
+  );
+
+  it('resolves an ACTIVE custom domain on a PROFESSIONAL coop', async () => {
+    await expect(service.resolve(hostA)).resolves.toEqual({
+      coopSlug: coopA.slug,
+      kind: 'custom',
+    });
+  });
+
   it('returns null for an inactive coop', async () => {
     await prisma.coop.update({ where: { id: coopA.id }, data: { active: false } });
     await expect(service.resolve(hostA)).resolves.toBeNull();
@@ -103,14 +126,12 @@ describeDb('HostResolverService (database)', () => {
     await expect(service.resolve(hostA)).resolves.toBeNull();
   });
 
-  it('resolves aliases on both zones, plain and acc-, only while aliasEnabled', async () => {
-    const hosts = [
-      `${coopA.slug}.opencoop.be`,
-      `${coopA.slug}.opencoop.eu`,
-      `acc-${coopA.slug}.opencoop.be`,
-      `acc-${coopA.slug}.opencoop.eu`,
-    ];
-    for (const host of hosts) await expect(service.resolve(host)).resolves.toBeNull();
+  it('resolves a BE alias on opencoop.be, plain and acc-, only while aliasEnabled', async () => {
+    const hosts = [`${coopA.slug}.opencoop.be`, `acc-${coopA.slug}.opencoop.be`];
+    const otherZone = [`${coopA.slug}.opencoop.eu`, `acc-${coopA.slug}.opencoop.eu`];
+    for (const host of [...hosts, ...otherZone]) {
+      await expect(service.resolve(host)).resolves.toBeNull();
+    }
 
     await prisma.coop.update({ where: { id: coopA.id }, data: { aliasEnabled: true } });
     await service.invalidateCoop(coopA.id);
@@ -120,6 +141,8 @@ describeDb('HostResolverService (database)', () => {
         kind: 'alias',
       });
     }
+    // A BE coop has no alias on opencoop.eu.
+    for (const host of otherZone) await expect(service.resolve(host)).resolves.toBeNull();
     // B keeps its alias off.
     await expect(service.resolve(`${coopB.slug}.opencoop.be`)).resolves.toBeNull();
 
@@ -127,6 +150,31 @@ describeDb('HostResolverService (database)', () => {
     await service.invalidateCoop(coopA.id);
     for (const host of hosts) await expect(service.resolve(host)).resolves.toBeNull();
   });
+
+  it('resolves an NL alias on opencoop.eu only', async () => {
+    await prisma.coop.update({
+      where: { id: coopA.id },
+      data: { aliasEnabled: true, country: 'NL' },
+    });
+    for (const host of [`${coopA.slug}.opencoop.eu`, `acc-${coopA.slug}.opencoop.eu`]) {
+      await expect(service.resolve(host)).resolves.toEqual({
+        coopSlug: coopA.slug,
+        kind: 'alias',
+      });
+    }
+    for (const host of [`${coopA.slug}.opencoop.be`, `acc-${coopA.slug}.opencoop.be`]) {
+      await expect(service.resolve(host)).resolves.toBeNull();
+    }
+  });
+
+  it.each(['ESSENTIALS', 'FREE'] as const)(
+    'returns null for a downgraded %s coop that kept aliasEnabled',
+    async (plan) => {
+      await prisma.coop.update({ where: { id: coopA.id }, data: { aliasEnabled: true, plan } });
+      await expect(service.resolve(`${coopA.slug}.opencoop.be`)).resolves.toBeNull();
+      await expect(service.resolve(`acc-${coopA.slug}.opencoop.be`)).resolves.toBeNull();
+    },
+  );
 
   it('resolves a retired slug to the current slug', async () => {
     const retired = `${coopA.slug}-old`;
@@ -138,10 +186,16 @@ describeDb('HostResolverService (database)', () => {
       coopSlug: coopA.slug,
       kind: 'alias',
     });
-    await expect(service.resolve(`acc-${retired}.opencoop.eu`)).resolves.toEqual({
+    await expect(service.resolve(`acc-${retired}.opencoop.be`)).resolves.toEqual({
       coopSlug: coopA.slug,
       kind: 'alias',
     });
+    // The zone comes from the current coop.
+    await expect(service.resolve(`acc-${retired}.opencoop.eu`)).resolves.toBeNull();
+    // A downgrade stops the retired slug too.
+    await prisma.coop.update({ where: { id: coopA.id }, data: { plan: 'ESSENTIALS' } });
+    await service.invalidateCoop(coopA.id);
+    await expect(service.resolve(`${retired}.opencoop.be`)).resolves.toBeNull();
   });
 
   it('returns null for an unknown slug', async () => {

@@ -4,6 +4,7 @@ import {
   ALIAS_ZONES,
   aliasHostFor,
   classifyRequestHost,
+  aliasZoneFor,
   cnameTargetFor,
   isPlatformHost,
   normalizeRequestHost,
@@ -166,6 +167,34 @@ describe('parseAliasHost', () => {
     '',
   ])('rejects %j', (host) => {
     expect(parseAliasHost(host)).toBeNull();
+  });
+});
+
+describe('aliasZoneFor', () => {
+  it('returns be for a Belgian coop', () => {
+    expect(aliasZoneFor('BE')).toBe('be');
+    expect(aliasZoneFor(' be ')).toBe('be');
+  });
+
+  it('returns be for a missing or invalid country', () => {
+    expect(aliasZoneFor(undefined)).toBe('be');
+    expect(aliasZoneFor(null)).toBe('be');
+    expect(aliasZoneFor('')).toBe('be');
+    expect(aliasZoneFor('XX')).toBe('be');
+    expect(aliasZoneFor('Belgium')).toBe('be');
+    expect(aliasZoneFor('B')).toBe('be');
+  });
+
+  it('returns eu for any other valid country', () => {
+    expect(aliasZoneFor('NL')).toBe('eu');
+    expect(aliasZoneFor('de')).toBe('eu');
+    expect(aliasZoneFor(' fr ')).toBe('eu');
+  });
+
+  it('agrees with cnameTargetFor', () => {
+    for (const country of ['BE', 'NL', null, 'XX', 'de']) {
+      expect(cnameTargetFor('x', country)).toBe(aliasHostFor('x', aliasZoneFor(country)));
+    }
   });
 });
 

@@ -96,15 +96,22 @@ export function parseAliasHost(host: string): ParsedAliasHost | null {
 }
 
 /**
- * The host a coop's custom domain CNAMEs to, chosen by `Coop.country`:
- * `<slug>.opencoop.be` for BE, `<slug>.opencoop.eu` for any other valid
- * ISO 3166-1 alpha-2 code. A missing, empty or invalid country falls back to
- * opencoop.be, the zone of the platform's home market. Case and surrounding
- * spaces do not matter.
+ * The one zone a coop's alias lives on, chosen by `Coop.country`: `be` for BE,
+ * `eu` for any other valid ISO 3166-1 alpha-2 code. A missing, empty or invalid
+ * country falls back to `be`, the zone of the platform's home market. Case and
+ * surrounding spaces do not matter.
+ */
+export function aliasZoneFor(country?: string | null): AliasZone {
+  const code = normalizeCountryCode(country);
+  return code === null || code === 'BE' ? 'be' : 'eu';
+}
+
+/**
+ * The host a coop's custom domain CNAMEs to: its alias on its own zone
+ * (`aliasZoneFor`), so `<slug>.opencoop.be` or `<slug>.opencoop.eu`.
  */
 export function cnameTargetFor(slug: string, country?: string | null): string {
-  const code = normalizeCountryCode(country);
-  return aliasHostFor(slug, code === null || code === 'BE' ? 'be' : 'eu');
+  return aliasHostFor(slug, aliasZoneFor(country));
 }
 
 /** DNS limits, without the trailing dot. */

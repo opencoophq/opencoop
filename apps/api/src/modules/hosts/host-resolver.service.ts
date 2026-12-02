@@ -3,30 +3,45 @@ import {
   ALIAS_ZONES,
   accAliasHostFor,
   aliasHostFor,
+  aliasZoneFor,
   isPlatformHost,
   normalizeRequestHost,
   parseAliasHost,
 } from '@opencoop/shared';
 import { isUnderPlatformZone } from '../../common/urls/custom-domains-flag';
+// The file, not the module index: the index re-exports Nest modules.
+import { effectiveAliasEnabled } from '../custom-domains/coop-alias';
+import { isProEntitled } from '../custom-domains/pro-entitlement';
 import { PrismaService } from '../../prisma/prisma.service';
 import { HostResolverCache } from './host-resolver.cache';
 import type { HostResolution } from './host-resolver.types';
 
 export type { HostResolution } from './host-resolver.types';
 
-type CoopGate = { slug: string; active: boolean; aliasEnabled: boolean };
+type CoopGate = {
+  slug: string;
+  active: boolean;
+  aliasEnabled: boolean;
+  plan: string;
+  country: string | null;
+};
 
 /**
  * Maps a request host to the coop that owns it (CD-5, #323).
  *
  * Fails closed: an invalid host, a platform host, an unknown host, an inactive coop, a
- * custom domain that is not ACTIVE, or a disabled alias all return null. It never falls
- * back to a default coop.
+ * custom domain that is not ACTIVE or whose coop is not Pro, or an alias that is not in
+ * effect all return null. It never falls back to a default coop.
  *
  * - A host under opencoop.be / opencoop.eu is only ever an alias (`<slug>.` or
- *   `acc-<slug>.`), never a custom domain. A retired slug resolves to the coop's current
- *   slug (slugs are permanent aliases, design 3.8).
- * - Any other host is a custom domain and must match `coops.customDomain` exactly.
+ *   `acc-<slug>.`), never a custom domain. An alias is Pro-only: it resolves only while
+ *   `effectiveAliasEnabled(coop)` is true (the stored `aliasEnabled` survives a downgrade).
+ *   It lives on the coop's own zone only (`aliasZoneFor(coop.country)`: opencoop.be for
+ *   BE, opencoop.eu otherwise); the same slug on the other zone returns null (404).
+ *   A retired slug resolves to the coop's current slug (slugs are permanent aliases,
+ *   design 3.8), under the same Pro and zone rules, taken from the current coop.
+ * - Any other host is a custom domain and must match `coops.customDomain` exactly. It
+ *   resolves only while the coop is ACTIVE on that domain and Pro (`isProEntitled`).
  */
 @Injectable()
 export class HostResolverService {
@@ -99,7 +114,13 @@ export class HostResolverService {
   private async resolveAlias(host: string): Promise<HostResolution | null> {
     const parsed = parseAliasHost(host);
     if (!parsed) return null;
-    const select = { slug: true, active: true, aliasEnabled: true } as const;
+    const select = {
+      slug: true,
+      active: true,
+      aliasEnabled: true,
+      plan: true,
+      country: true,
+    } as const;
     let coop: CoopGate | null = await this.prisma.coop.findUnique({
       where: { slug: parsed.slug },
       select,
@@ -111,16 +132,18 @@ export class HostResolverService {
       });
       coop = history?.coop ?? null;
     }
-    if (!coop || coop.active !== true || coop.aliasEnabled !== true) return null;
+    if (!coop || coop.active !== true || !effectiveAliasEnabled(coop)) return null;
+    if (parsed.zone !== aliasZoneFor(coop.country)) return null;
     return { coopSlug: coop.slug, kind: 'alias' };
   }
 
   private async resolveCustom(host: string): Promise<HostResolution | null> {
     const coop = await this.prisma.coop.findUnique({
       where: { customDomain: host },
-      select: { slug: true, active: true, customDomainStatus: true },
+      select: { slug: true, active: true, customDomainStatus: true, plan: true },
     });
     if (!coop || coop.active !== true || coop.customDomainStatus !== 'ACTIVE') return null;
+    if (!isProEntitled(coop)) return null;
     return { coopSlug: coop.slug, kind: 'custom' };
   }
 }

@@ -9,6 +9,8 @@ interface FakeCoop {
   slug: string;
   active: boolean;
   aliasEnabled: boolean;
+  plan: 'FREE' | 'ESSENTIALS' | 'PROFESSIONAL';
+  country: string | null;
   customDomain: string | null;
   customDomainStatus: Status;
 }
@@ -77,6 +79,8 @@ function coop(overrides: Partial<FakeCoop> & { id: string; slug: string }): Fake
   return {
     active: true,
     aliasEnabled: false,
+    plan: 'PROFESSIONAL',
+    country: 'BE',
     customDomain: null,
     customDomainStatus: 'NONE',
     ...overrides,
@@ -159,6 +163,27 @@ describe('HostResolverService', () => {
       },
     );
 
+    it.each(['ESSENTIALS', 'FREE'] as const)(
+      'returns null for an ACTIVE custom domain on a %s coop',
+      async (plan) => {
+        const { service } = setup([{ ...COOP_A, plan }, COOP_B]);
+        await expect(service.resolve('leden.alpha.be')).resolves.toBeNull();
+        // The Pro tenant is unaffected.
+        await expect(service.resolve('leden.bravo.be')).resolves.toEqual({
+          coopSlug: 'bravo',
+          kind: 'custom',
+        });
+      },
+    );
+
+    it('resolves an ACTIVE custom domain on a PROFESSIONAL coop', async () => {
+      const { service } = setup([{ ...COOP_A, plan: 'PROFESSIONAL' }]);
+      await expect(service.resolve('leden.alpha.be')).resolves.toEqual({
+        coopSlug: 'alpha',
+        kind: 'custom',
+      });
+    });
+
     it('returns null for an inactive coop', async () => {
       const { service } = setup([{ ...COOP_A, active: false }]);
       await expect(service.resolve('leden.alpha.be')).resolves.toBeNull();
@@ -237,20 +262,63 @@ describe('HostResolverService', () => {
 
   describe('aliases', () => {
     const ALIAS = coop({ id: 'coop-c', slug: 'charlie', aliasEnabled: true });
+    const NL_ALIAS = coop({ id: 'coop-n', slug: 'november', aliasEnabled: true, country: 'NL' });
 
-    it.each([
-      'charlie.opencoop.be',
-      'charlie.opencoop.eu',
-      'acc-charlie.opencoop.be',
-      'acc-charlie.opencoop.eu',
-      'Charlie.OpenCoop.BE.',
-    ])('resolves %s', async (host) => {
-      const { service } = setup([ALIAS]);
-      await expect(service.resolve(host)).resolves.toEqual({
+    it.each(['charlie.opencoop.be', 'acc-charlie.opencoop.be', 'Charlie.OpenCoop.BE.'])(
+      'resolves %s for a BE coop',
+      async (host) => {
+        const { service } = setup([ALIAS]);
+        await expect(service.resolve(host)).resolves.toEqual({
+          coopSlug: 'charlie',
+          kind: 'alias',
+        });
+      },
+    );
+
+    it.each(['charlie.opencoop.eu', 'acc-charlie.opencoop.eu'])(
+      'returns null for %s: a BE coop has no alias on opencoop.eu',
+      async (host) => {
+        const { service } = setup([ALIAS]);
+        await expect(service.resolve(host)).resolves.toBeNull();
+      },
+    );
+
+    it.each(['november.opencoop.eu', 'acc-november.opencoop.eu'])(
+      'resolves %s for an NL coop',
+      async (host) => {
+        const { service } = setup([NL_ALIAS]);
+        await expect(service.resolve(host)).resolves.toEqual({
+          coopSlug: 'november',
+          kind: 'alias',
+        });
+      },
+    );
+
+    it.each(['november.opencoop.be', 'acc-november.opencoop.be'])(
+      'returns null for %s: an NL coop has no alias on opencoop.be',
+      async (host) => {
+        const { service } = setup([NL_ALIAS]);
+        await expect(service.resolve(host)).resolves.toBeNull();
+      },
+    );
+
+    it.each([null, '', 'XX', 'Belgium'])('treats country %p as BE', async (country) => {
+      const { service } = setup([{ ...ALIAS, country }]);
+      await expect(service.resolve('charlie.opencoop.be')).resolves.toEqual({
         coopSlug: 'charlie',
         kind: 'alias',
       });
+      await expect(service.resolve('acc-charlie.opencoop.eu')).resolves.toBeNull();
     });
+
+    it.each(['ESSENTIALS', 'FREE'] as const)(
+      'returns null for a downgraded %s coop that kept aliasEnabled',
+      async (plan) => {
+        const { service } = setup([{ ...ALIAS, plan }]);
+        await expect(service.resolve('charlie.opencoop.be')).resolves.toBeNull();
+        await expect(service.resolve('acc-charlie.opencoop.be')).resolves.toBeNull();
+      },
+    );
 
     it('returns null when aliasEnabled is false', async () => {
       const { service } = setup([{ ...ALIAS, aliasEnabled: false }]);
@@ -280,10 +348,36 @@ describe('HostResolverService', () => {
         coopSlug: 'charlie',
         kind: 'alias',
       });
+      await expect(service.resolve('acc-old-charlie.opencoop.be')).resolves.toEqual({
+        coopSlug: 'charlie',
+        kind: 'alias',
+      });
+      await expect(service.resolve('old-charlie.opencoop.eu')).resolves.toBeNull();
+      await expect(service.resolve('acc-old-charlie.opencoop.eu')).resolves.toBeNull();
+    });
+
+    it('takes the zone of a retired slug from the current coop', async () => {
+      const { service } = setup(
+        [{ ...ALIAS, country: 'NL' }],
+        [{ slug: 'old-charlie', coopId: 'coop-c', retiredAt: new Date('2026-01-01') }],
+      );
+      await expect(service.resolve('old-charlie.opencoop.eu')).resolves.toEqual({
+        coopSlug: 'charlie',
+        kind: 'alias',
+      });
       await expect(service.resolve('acc-old-charlie.opencoop.eu')).resolves.toEqual({
         coopSlug: 'charlie',
         kind: 'alias',
       });
+      await expect(service.resolve('old-charlie.opencoop.be')).resolves.toBeNull();
+    });
+
+    it('returns null for a retired slug whose coop was downgraded', async () => {
+      const { service } = setup(
+        [{ ...ALIAS, plan: 'ESSENTIALS' }],
+        [{ slug: 'old-charlie', coopId: 'coop-c', retiredAt: new Date('2026-01-01') }],
+      );
+      await expect(service.resolve('old-charlie.opencoop.be')).resolves.toBeNull();
     });
 
     it('returns null for a retired slug whose coop has aliasEnabled false', async () => {
