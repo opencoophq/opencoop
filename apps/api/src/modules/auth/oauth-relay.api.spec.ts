@@ -68,6 +68,10 @@ class FakeProviderStrategy extends (passport as any).Strategy {
       return (this as any).redirect(`https://provider.test/authorize${state}`);
     }
     providerExchanges.push(code);
+    if (code === 'noemail') {
+      const { email: _email, ...withoutEmail } = this.profile;
+      return (this as any).success(withoutEmail);
+    }
     if (code !== 'good') {
       return (this as any).error(new Error('Failed to obtain access token'));
     }
@@ -140,7 +144,7 @@ describe('OAuth relay for coop hosts (API level)', () => {
       user: { id: 'u1' },
     })),
     resolveOAuthUser: jest.fn(async () => ({ id: 'u1' })),
-    issueForUserId: jest.fn(async (userId: string) => ({
+    issueRelaySession: jest.fn(async ({ userId }: { userId: string }) => ({
       accessToken: ACCESS_TOKEN,
       refreshToken: REFRESH_TOKEN,
       user: { id: userId },
@@ -408,7 +412,7 @@ describe('OAuth relay for coop hosts (API level)', () => {
         expect.anything(),
         undefined,
       );
-      expect(oauthService.issueForUserId).not.toHaveBeenCalled();
+      expect(oauthService.issueRelaySession).not.toHaveBeenCalled();
 
       const reply = await exchange(code);
       expect(reply.status).toBe(200);
@@ -417,7 +421,11 @@ describe('OAuth relay for coop hosts (API level)', () => {
         refreshToken: REFRESH_TOKEN,
         user: { id: 'u1' },
       });
-      expect(oauthService.issueForUserId).toHaveBeenCalledWith('u1');
+      expect(oauthService.issueRelaySession).toHaveBeenCalledWith({
+        userId: 'u1',
+        host: ALPHA,
+        coopId: 'coop-alpha',
+      });
     });
 
     it('Apple: the POST callback relays the same way', async () => {
@@ -642,7 +650,7 @@ describe('OAuth relay for coop hosts (API level)', () => {
       expect((await exchange(code)).status).toBe(200);
       const again = await exchange(code);
       expect(again.status).toBe(400);
-      expect(oauthService.issueForUserId).toHaveBeenCalledTimes(1);
+      expect(oauthService.issueRelaySession).toHaveBeenCalledTimes(1);
     });
 
     it('expires after 60 seconds', async () => {
@@ -650,13 +658,13 @@ describe('OAuth relay for coop hosts (API level)', () => {
       const now = Date.now();
       jest.spyOn(Date, 'now').mockReturnValue(now + 61_000);
       expect((await exchange(code)).status).toBe(400);
-      expect(oauthService.issueForUserId).not.toHaveBeenCalled();
+      expect(oauthService.issueRelaySession).not.toHaveBeenCalled();
     });
 
     it('minted for host A cannot be redeemed on host B (other coop)', async () => {
       const code = await relayCode();
       expect((await exchange(code, BETA)).status).toBe(400);
-      expect(oauthService.issueForUserId).not.toHaveBeenCalled();
+      expect(oauthService.issueRelaySession).not.toHaveBeenCalled();
     });
 
     it('minted for the custom host cannot be redeemed on the same coop alias', async () => {
@@ -679,7 +687,7 @@ describe('OAuth relay for coop hosts (API level)', () => {
       const code = await relayCode();
       expect((await exchange(code, ALPHA, 'w'.repeat(43))).status).toBe(400);
       expect((await exchange(code)).status).toBe(400);
-      expect(oauthService.issueForUserId).not.toHaveBeenCalled();
+      expect(oauthService.issueRelaySession).not.toHaveBeenCalled();
     });
 
     it('a failed host check burns the code too', async () => {
@@ -719,7 +727,7 @@ describe('OAuth relay for coop hosts (API level)', () => {
       const back = await googleCallback(state as string);
       expect(back.location?.startsWith(`https://${PLATFORM}/oauth-confirm?ticket=`)).toBe(true);
       expect(oauthService.resolveOAuthUser).not.toHaveBeenCalled();
-      expect(oauthService.issueForUserId).not.toHaveBeenCalled();
+      expect(oauthService.issueRelaySession).not.toHaveBeenCalled();
       expect([...redis.store.keys()].some((key) => key.startsWith('oauth-relay:code:'))).toBe(
         false,
       );
@@ -796,6 +804,39 @@ describe('OAuth relay for coop hosts (API level)', () => {
       ['non-string', 42],
     ])('%s ticket is a 400', async (_label, ticket) => {
       expect((await ticketCall('confirm', ticket)).status).toBe(400);
+    });
+
+    it('a provider without an email: no ticket, no account work, the platform page explains', async () => {
+      const { state } = await start('google', BETA);
+      const back = await googleCallback(state as string, 'noemail');
+      expect(back.location).toBe(`https://${PLATFORM}/oauth-confirm?error=missing_email`);
+      expect([...redis.store.keys()].some((key) => key.startsWith('oauth-relay:ticket:'))).toBe(
+        false,
+      );
+      expect(oauthService.resolveOAuthUser).not.toHaveBeenCalled();
+    });
+
+    it('a stored ticket without an email is a clean 400, never a login', async () => {
+      const { createHash: hash } = jest.requireActual('crypto');
+      const ticket = 'e'.repeat(43);
+      const key = `oauth-relay:ticket:${hash('sha256').update(ticket).digest('base64url')}`;
+      await redis.setChallenge(
+        key,
+        JSON.stringify({ v: 1, p: 'google', h: BETA, c: 'coop-beta', k: CHALLENGE, pid: 'g1' }),
+        300,
+      );
+      expect((await ticketCall('ticket', ticket)).status).toBe(400);
+      expect((await ticketCall('confirm', ticket)).status).toBe(400);
+      expect(oauthService.resolveOAuthUser).not.toHaveBeenCalled();
+    });
+
+    it('refusals are logged at info with the reason only', async () => {
+      const { state } = await start('google');
+      await googleCallback(state as string); // uses the state
+      logged.length = 0;
+      await googleCallback(state as string); // replay
+      expect(logged).toContain('OAuth relay refused on GET /auth/google/callback: replayed');
+      expect(logged.join('\n')).not.toContain(state as string);
     });
 
     it('Redis holds the ticket only as a hash', async () => {

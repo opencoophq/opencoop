@@ -16,7 +16,7 @@ export class OAuthRelayStartFilter implements ExceptionFilter {
 
   catch(exception: OAuthRelayError, host: ArgumentsHost) {
     const res = host.switchToHttp().getResponse();
-    this.logger.warn(`OAuth relay start refused: ${exception.reason}`);
+    this.logger.log(`OAuth relay start refused: ${exception.reason}`);
     if (res.headersSent) return;
     res.redirect(`${this.urls.platformBaseUrl()}/login?error=oauth`);
   }

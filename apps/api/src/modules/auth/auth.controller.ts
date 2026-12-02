@@ -623,10 +623,10 @@ export class AuthController {
   @Throttle({ default: { ttl: 60000, limit: 10 } })
   @ApiOperation({ summary: 'Redeem a one-time OAuth relay code on a coop host' })
   async oauthRelayExchange(@Body() body: OAuthRelayExchangeDto, @Req() req: any) {
-    const userId = await this.relayCall('Invalid or expired login code', req, () =>
+    const redeemed = await this.relayCall('Invalid or expired login code', req, () =>
       this.oauthRelay.redeemCode(body.code, body.verifier, req.headers?.host),
     );
-    return this.oauthService.issueForUserId(userId);
+    return this.oauthService.issueRelaySession(redeemed);
   }
 
   /** Platform host: what the confirmation page shows. Does not use the ticket up. */
@@ -676,7 +676,8 @@ export class AuthController {
     }
     const user = await this.oauthService.resolveOAuthUser(
       ticket.provider,
-      { providerId: profile.providerId, email: profile.email as string, name: profile.name },
+      // mintTicket refuses a profile without an email, so this is always set.
+      { providerId: profile.providerId, email: profile.email!, name: profile.name },
       req.ip,
       req.headers['user-agent'],
     );
@@ -730,13 +731,22 @@ export class AuthController {
    */
   private async finishRelayedLogin(provider: OAuthProvider, state: RelayState, req: any, res: any) {
     const providerId = provider === 'google' ? req.user.googleId : req.user.appleId;
-    const ticket = await this.oauthRelay.mintTicket(state, {
-      providerId,
-      email: req.user.email,
-      name: req.user.name,
-      firstName: req.user.firstName,
-      lastName: req.user.lastName,
-    });
+    let ticket: string;
+    try {
+      ticket = await this.oauthRelay.mintTicket(state, {
+        providerId,
+        email: req.user.email,
+        name: req.user.name,
+        firstName: req.user.firstName,
+        lastName: req.user.lastName,
+      });
+    } catch (err) {
+      // No email from the provider: nothing is stored, and the confirmation page explains it.
+      if (err instanceof OAuthRelayError && err.reason === 'missing_email') {
+        return res.redirect(this.oauthRelay.confirmErrorUrl('missing_email'));
+      }
+      throw err;
+    }
     return res.redirect(this.oauthRelay.confirmUrl(ticket));
   }
 

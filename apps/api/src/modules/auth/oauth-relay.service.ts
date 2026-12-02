@@ -63,6 +63,7 @@ export type OAuthRelayFailure =
   | 'host_mismatch'
   | 'bad_code'
   | 'bad_ticket'
+  | 'missing_email'
   | 'not_platform_host'
   | 'bad_verifier';
 
@@ -109,6 +110,13 @@ export interface RelayProfile {
   name?: string;
   firstName?: string;
   lastName?: string;
+}
+
+/** What a redeemed code is bound to; the session for it is minted from this. */
+export interface RedeemedRelayCode {
+  userId: string;
+  host: string;
+  coopId: string;
 }
 
 /** A ticket that the user confirmed (or cancelled), as `takeTicket` returns it. */
@@ -280,6 +288,11 @@ export class OAuthRelayService {
     if (typeof profile?.providerId !== 'string' || !profile.providerId) {
       throw new OAuthRelayError('bad_request');
     }
+    // Accounts are keyed by email, and the confirmation page names it. A provider that
+    // sends none (Apple can, after the first consent) cannot use the relay.
+    if (typeof profile.email !== 'string' || !profile.email.includes('@')) {
+      throw new OAuthRelayError('missing_email');
+    }
     const ticket = randomBytes(32).toString('base64url');
     const record: TicketRecord = {
       v: 1,
@@ -309,10 +322,10 @@ export class OAuthRelayService {
   async describeTicket(
     ticket: unknown,
     rawHost: unknown,
-  ): Promise<{ host: string; email: string | null }> {
+  ): Promise<{ host: string; email: string }> {
     this.requirePlatformHost(rawHost);
     const record = await this.readTicket(ticket, false);
-    return { host: record.h, email: record.em ?? null };
+    return { host: record.h, email: record.em as string };
   }
 
   /**
@@ -341,6 +354,11 @@ export class OAuthRelayService {
         ...(record.ln !== undefined ? { lastName: record.ln } : {}),
       },
     };
+  }
+
+  /** The confirmation page on the platform host, showing a fixed error instead of a ticket. */
+  confirmErrorUrl(error: 'missing_email'): string {
+    return `${this.urls.platformBaseUrl()}/oauth-confirm?error=${error}`;
   }
 
   /** The confirmation page URL on the platform host. */
@@ -377,7 +395,7 @@ export class OAuthRelayService {
    * Redeems a one-time code on the host it was minted for. The code is deleted on the
    * first attempt, whether or not the rest of the checks pass. Returns the user id.
    */
-  async redeemCode(code: unknown, verifier: unknown, rawHost: unknown): Promise<string> {
+  async redeemCode(code: unknown, verifier: unknown, rawHost: unknown): Promise<RedeemedRelayCode> {
     if (!this.isEnabled()) throw new OAuthRelayError('disabled');
     if (typeof code !== 'string' || !B64URL_32.test(code)) throw new OAuthRelayError('bad_code');
     const stored = await this.redis.getChallenge(hashedKey(CODE_KEY_PREFIX, code));
@@ -400,7 +418,7 @@ export class OAuthRelayService {
     if (!safeEqual(base64UrlSha256(verifier), record.k)) {
       throw new OAuthRelayError('bad_verifier');
     }
-    return record.u;
+    return { userId: record.u, host: record.h, coopId: record.c };
   }
 
   /** `https://<coop host><path>`. The host comes from a verified state or ticket only. */
@@ -501,7 +519,7 @@ function isTicketRecord(value: unknown): value is TicketRecord {
     typeof r.pid === 'string' &&
     r.pid.length > 0 &&
     (r.r === undefined || isSafeRelayPath(r.r)) &&
-    optionalString(r.em) &&
+    typeof r.em === 'string' &&
     optionalString(r.nm) &&
     optionalString(r.fn) &&
     optionalString(r.ln)

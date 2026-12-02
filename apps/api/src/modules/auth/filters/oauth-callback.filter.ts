@@ -2,6 +2,7 @@ import { ArgumentsHost, Catch, ExceptionFilter, Logger } from '@nestjs/common';
 import * as Sentry from '@sentry/nestjs';
 import { AppUrlService } from '../../../common/urls/app-url.service';
 import { verifiedRelayState } from '../guards/oauth-relay.guard-helper';
+import { OAuthRelayError } from '../oauth-relay.service';
 
 /**
  * Applied to the Google/Apple OAuth start and callback routes. A failed code exchange
@@ -24,12 +25,18 @@ export class OAuthCallbackExceptionFilter implements ExceptionFilter {
   catch(exception: unknown, host: ArgumentsHost) {
     const req = host.switchToHttp().getRequest();
     const res = host.switchToHttp().getResponse();
-    const message = exception instanceof Error ? exception.message : String(exception);
     const path = typeof req?.url === 'string' ? req.url.split('?')[0] : req?.url;
-    this.logger.warn(`OAuth login failed on ${req?.method} ${path}: ${message}`);
-    // A disabled provider was already reported once at boot; don't flood GlitchTip per click.
-    if (!(exception instanceof Error && exception.name === 'AppleLoginDisabledError')) {
-      Sentry.captureException(exception);
+    if (exception instanceof OAuthRelayError) {
+      // An expected refusal (expired, replayed, tampered...): the reason only, at info,
+      // and no GlitchTip event.
+      this.logger.log(`OAuth relay refused on ${req?.method} ${path}: ${exception.reason}`);
+    } else {
+      const message = exception instanceof Error ? exception.message : String(exception);
+      this.logger.warn(`OAuth login failed on ${req?.method} ${path}: ${message}`);
+      // A disabled provider was already reported once at boot; don't flood GlitchTip per click.
+      if (!(exception instanceof Error && exception.name === 'AppleLoginDisabledError')) {
+        Sentry.captureException(exception);
+      }
     }
 
     if (res.headersSent) return;

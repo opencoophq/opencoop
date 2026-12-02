@@ -133,6 +133,14 @@ export class OAuthService {
     return { ...newUser, coopAdminOf: [] };
   }
 
+  /**
+   * The one place that mints the session for a redeemed OAuth relay code (CD-7). The
+   * code is bound to `host` and `coopId`; the host-scoped session (#349) is wired here.
+   */
+  async issueRelaySession(redeemed: { userId: string; host: string; coopId: string }) {
+    return this.issueForUserId(redeemed.userId);
+  }
+
   /** Session tokens (or the MFA step) for a user that `resolveOAuthUser` returned earlier. */
   async issueForUserId(userId: string) {
     const user = await this.prisma.user.findUnique({
