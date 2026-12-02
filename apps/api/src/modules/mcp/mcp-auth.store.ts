@@ -4,7 +4,8 @@ import { AsyncLocalStorage } from 'async_hooks';
 
 interface McpAuthContext {
   userId: string;
-  coopId: string;
+  /** Null for a platform key. McpToolkit refuses coop tools for it. */
+  coopId: string | null;
   apiKeyId: string;
   scope: ApiKeyScope;
 }
@@ -17,7 +18,7 @@ export class McpAuthStore {
     return this.storage.run(context, fn);
   }
 
-  getCoopId(): string {
+  getCoopId(): string | null {
     const ctx = this.storage.getStore();
     if (!ctx) throw new Error('No MCP auth context — is the request authenticated?');
     return ctx.coopId;

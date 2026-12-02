@@ -59,7 +59,7 @@ describe('McpAuthMiddleware', () => {
     const req = { headers: { authorization: 'Bearer oc_valid_key' } } as any;
     const res = {} as any;
 
-    let capturedCoopId: string | undefined;
+    let capturedCoopId: string | null | undefined;
     let capturedUserId: string | undefined;
     let capturedApiKeyId: string | undefined;
     let capturedScope: string | undefined;

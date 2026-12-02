@@ -66,6 +66,8 @@ import { McpTransactionTools } from './tools/mcp-transaction.tools';
 import { McpShareTransferTools } from './tools/mcp-share-transfer.tools';
 import { McpChargeCardTools } from './tools/mcp-charge-card.tools';
 import { McpFeedbackTools } from './tools/mcp-feedback.tools';
+import { McpPlatformTools } from './tools/mcp-platform.tools';
+import { PlatformStatsService } from '../system/platform-stats.service';
 import { FeedbackService } from './feedback/feedback.service';
 import { ChargeCardsAdminService } from '../charge-cards/charge-cards-admin.service';
 import { AgendaService } from '../meetings/agenda.service';
@@ -211,10 +213,21 @@ const EXISTING_TOOL_NAMES = [
   'update_volunteer_interests',
   'list_charge_cards',
   'submit_feedback',
+  'list_coops_overview',
+  'get_platform_stats',
+  'get_registration_activity',
 ];
 
 const apiKeysService = {
   validate: jest.fn(async (rawKey: string) => {
+    if (rawKey === 'oc_platform') {
+      return {
+        userId: 'admin1',
+        coopId: null,
+        apiKeyId: 'key-platform',
+        scope: ApiKeyScope.READ_ONLY,
+      };
+    }
     const scope =
       rawKey === 'oc_read_only'
         ? ApiKeyScope.READ_ONLY
@@ -239,13 +252,16 @@ const coopPermissionsService = {
     role: 'COOP_ADMIN',
   })),
   has: jest.fn(async () => true),
+  userRole: jest.fn(async (userId: string) =>
+    userId === 'admin1' ? 'SYSTEM_ADMIN' : 'COOP_ADMIN',
+  ),
 };
 
 const billingService = {
   isReadOnly: jest.fn(async () => false),
 };
 
-const shareholdersService = { findAll: jest.fn(), findById: jest.fn() };
+const shareholdersService = { findAll: jest.fn(), findById: jest.fn(), create: jest.fn() };
 const householdService = {
   searchHouseholdCandidates: jest.fn(),
   linkShareholders: jest.fn(),
@@ -309,6 +325,14 @@ const attendanceService = {};
 const minutesService = {};
 const meetingDocumentsService = {};
 const feedbackService = { submit: jest.fn() };
+const platformStatsService = {
+  listCoopsOverview: jest.fn(async () => [
+    { slug: 'alpha', name: 'Alpha Energie', plan: 'PROFESSIONAL', subscriptionStatus: 'ACTIVE' },
+    { slug: 'beta', name: 'Beta Wind', plan: 'FREE', subscriptionStatus: 'NONE' },
+  ]),
+  getPlatformStats: jest.fn(),
+  getRegistrationActivity: jest.fn(),
+};
 
 @Injectable()
 class TestWriteTools {
@@ -339,6 +363,7 @@ const toolProviders = [
   McpVolunteerTools,
   McpChargeCardTools,
   McpFeedbackTools,
+  McpPlatformTools,
   TestWriteTools,
 ];
 
@@ -377,6 +402,7 @@ const toolProviders = [
     { provide: VolunteersService, useValue: {} },
     { provide: ChargeCardsAdminService, useValue: { list: jest.fn() } },
     { provide: FeedbackService, useValue: feedbackService },
+    { provide: PlatformStatsService, useValue: platformStatsService },
   ],
   exports: [McpAuthStore],
 })
@@ -569,6 +595,58 @@ describe('MCP HTTP transport', () => {
     expect(JSON.parse(readWriteResponse.body.result?.content?.[0].text ?? '{}')).toEqual({
       value: 'saved',
       scope: 'READ_WRITE',
+    });
+  });
+  describe('platform read-only key', () => {
+    const call = (id: number, name: string, args: Record<string, unknown>, key: string) =>
+      postMcp({ jsonrpc: '2.0', id, method: 'tools/call', params: { name, arguments: args } }, key);
+
+    it('calls list_coops_overview', async () => {
+      const response = await call(10, 'list_coops_overview', {}, 'oc_platform');
+
+      expect(response.status).toBe(200);
+      expect(response.body.error).toBeUndefined();
+      expect(response.body.result?.isError).not.toBe(true);
+      const coops = JSON.parse(response.body.result?.content?.[0].text ?? '[]');
+      expect(coops.map((coop: { slug: string }) => coop.slug)).toEqual(['alpha', 'beta']);
+      expect(coopPermissionsService.userRole).toHaveBeenCalledWith('admin1');
+    });
+
+    it('is refused create_shareholder', async () => {
+      const response = await call(
+        11,
+        'create_shareholder',
+        { type: 'INDIVIDUAL', firstName: 'Jan', lastName: 'Peeters', email: 'jan@example.invalid' },
+        'oc_platform',
+      );
+
+      expect(response.status).toBe(200);
+      expect(response.body.error).toEqual({ code: -32602, message: 'This API key is read-only' });
+      expect(shareholdersService.create).not.toHaveBeenCalled();
+    });
+
+    it('is refused a coop read tool', async () => {
+      prismaService.coop.findUniqueOrThrow.mockClear();
+
+      const response = await call(12, 'get_coop_info', {}, 'oc_platform');
+
+      expect(response.body.error).toEqual({
+        code: -32602,
+        message: 'This tool needs a coop API key. A platform API key can only call platform tools.',
+      });
+      expect(prismaService.coop.findUniqueOrThrow).not.toHaveBeenCalled();
+    });
+
+    it('refuses list_coops_overview for a coop key', async () => {
+      platformStatsService.listCoopsOverview.mockClear();
+
+      const response = await call(13, 'list_coops_overview', {}, 'oc_read_only');
+
+      expect(response.body.error).toEqual({
+        code: -32602,
+        message: 'This tool needs a platform API key. A coop API key cannot read other coops.',
+      });
+      expect(platformStatsService.listCoopsOverview).not.toHaveBeenCalled();
     });
   });
 });
