@@ -730,7 +730,9 @@ export class BillingService {
    * as `handleSubscriptionUpdated` does: a late `invoice.paid` on a canceled
    * subscription stays CANCELED, and a late `invoice.payment_failed` cannot
    * turn a canceled row back into PAST_DUE. A failed invoice on a subscription
-   * Stripe still calls active is PAST_DUE, as after a failed async checkout.
+   * Stripe still calls active is PAST_DUE, as after a failed async checkout,
+   * but only while that invoice is still unpaid and still the subscription's
+   * latest one: a late failure after the customer paid must not undo recovery.
    */
   private async syncFromInvoice(invoice: Stripe.Invoice, kind: 'paid' | 'failed') {
     const subscriptionId = getSubscriptionIdFromInvoice(invoice);
@@ -743,7 +745,12 @@ export class BillingService {
 
     const stripeSub = await this.requireStripe().subscriptions.retrieve(subscriptionId);
     const mapped = mapStripeSubscriptionStatus(stripeSub.status);
-    const status = kind === 'failed' && mapped === 'ACTIVE' ? 'PAST_DUE' : mapped;
+    const status =
+      kind === 'failed' &&
+      mapped === 'ACTIVE' &&
+      (await this.invoiceStillFailing(invoice, stripeSub))
+        ? 'PAST_DUE'
+        : mapped;
     const period = getItemPeriod(stripeSub);
     const now = new Date();
 
@@ -758,6 +765,21 @@ export class BillingService {
         currentPeriodEnd: period.end,
       },
     });
+  }
+
+  /**
+   * Whether a failed invoice still holds the subscription back, read fresh
+   * from Stripe: the event payload is a snapshot and is stale when delivered
+   * late. An older invoice, or one since paid or voided, does not. A failed
+   * invoice read throws, so Stripe retries the webhook instead of a guess.
+   */
+  private async invoiceStillFailing(
+    invoice: Stripe.Invoice,
+    stripeSub: Stripe.Subscription,
+  ): Promise<boolean> {
+    if (!invoice.id || stripeIdOf(stripeSub.latest_invoice) !== invoice.id) return false;
+    const fresh = await this.requireStripe().invoices.retrieve(invoice.id);
+    return fresh.status !== 'paid' && fresh.status !== 'void';
   }
 
   async handleSubscriptionUpdated(event: Stripe.Subscription) {

@@ -39,6 +39,7 @@ describe('BillingService Stripe subscription state', () => {
   };
   const stripe = {
     subscriptions: { retrieve: jest.fn() },
+    invoices: { retrieve: jest.fn() },
   };
   const service = new BillingService(
     prisma as any,
@@ -271,16 +272,87 @@ describe('BillingService Stripe subscription state', () => {
     });
   });
 
-  it('stores PAST_DUE for a failed invoice while Stripe still calls the subscription active', async () => {
+  /** A failed invoice event for `in_1` on `sub_1`, with the Stripe state read fresh. */
+  const failedInvoice = (id = 'in_1') => ({ ...invoiceFor(), id }) as any;
+  const activeWithLatest = (latest: unknown) => ({
+    ...subscriptionEvent('active'),
+    latest_invoice: latest,
+  });
+
+  async function expectLagPastDue(invoiceStatus: string) {
     prisma.subscription.findUnique.mockResolvedValue({ id: 'row-1', lapsedAt: null });
-    stripe.subscriptions.retrieve.mockResolvedValue(subscriptionEvent('active'));
+    stripe.subscriptions.retrieve.mockResolvedValue(activeWithLatest('in_1'));
+    stripe.invoices.retrieve.mockResolvedValue({ id: 'in_1', status: invoiceStatus });
 
-    await service.handleInvoicePaymentFailed(invoiceFor());
+    await service.handleInvoicePaymentFailed(failedInvoice());
 
+    expect(stripe.invoices.retrieve).toHaveBeenCalledWith('in_1');
     expect(prisma.subscription.update).toHaveBeenCalledWith({
       where: { id: 'row-1' },
       data: expect.objectContaining({ status: 'PAST_DUE', lapsedAt: expect.any(Date) }),
     });
+  }
+
+  it('stores PAST_DUE for a failed invoice while Stripe still calls the subscription active', () =>
+    expectLagPastDue('open'));
+
+  it('stores PAST_DUE for an uncollectible latest invoice while Stripe still calls the subscription active', () =>
+    expectLagPastDue('uncollectible'));
+
+  it('accepts an expanded latest_invoice object', async () => {
+    prisma.subscription.findUnique.mockResolvedValue({ id: 'row-1', lapsedAt: null });
+    stripe.subscriptions.retrieve.mockResolvedValue(
+      activeWithLatest({ id: 'in_1', status: 'open' }),
+    );
+    stripe.invoices.retrieve.mockResolvedValue({ id: 'in_1', status: 'open' });
+
+    await service.handleInvoicePaymentFailed(failedInvoice());
+
+    expect(prisma.subscription.update.mock.calls[0][0].data.status).toBe('PAST_DUE');
+  });
+
+  it.each(['paid', 'void'])(
+    'a late payment_failed after recovery keeps the row ACTIVE (invoice now %s)',
+    async (invoiceStatus) => {
+      // The row recovered: invoice.paid stored ACTIVE and cleared the lapse.
+      prisma.subscription.findUnique.mockResolvedValue({ id: 'row-1', lapsedAt: null });
+      stripe.subscriptions.retrieve.mockResolvedValue(activeWithLatest('in_1'));
+      stripe.invoices.retrieve.mockResolvedValue({ id: 'in_1', status: invoiceStatus });
+
+      // The event payload is the stale snapshot from when the payment failed.
+      await service.handleInvoicePaymentFailed({ ...failedInvoice(), status: 'open' });
+
+      expect(stripe.invoices.retrieve).toHaveBeenCalledWith('in_1');
+      expect(prisma.subscription.update).toHaveBeenCalledWith({
+        where: { id: 'row-1' },
+        data: expect.objectContaining({ status: 'ACTIVE', lapsedAt: null }),
+      });
+    },
+  );
+
+  it('a late payment_failed for an older invoice keeps the row ACTIVE', async () => {
+    prisma.subscription.findUnique.mockResolvedValue({ id: 'row-1', lapsedAt: null });
+    stripe.subscriptions.retrieve.mockResolvedValue(activeWithLatest('in_new'));
+    stripe.invoices.retrieve.mockResolvedValue({ id: 'in_old', status: 'uncollectible' });
+
+    await service.handleInvoicePaymentFailed(failedInvoice('in_old'));
+
+    expect(prisma.subscription.update).toHaveBeenCalledWith({
+      where: { id: 'row-1' },
+      data: expect.objectContaining({ status: 'ACTIVE', lapsedAt: null }),
+    });
+  });
+
+  it('rethrows when the fresh invoice cannot be read, and writes nothing', async () => {
+    prisma.subscription.findUnique.mockResolvedValue({ id: 'row-1', lapsedAt: null });
+    stripe.subscriptions.retrieve.mockResolvedValue(activeWithLatest('in_1'));
+    stripe.invoices.retrieve.mockRejectedValue(new Error('stripe down'));
+
+    // Stripe retries the webhook; a guess either way could be wrong.
+    await expect(service.handleInvoicePaymentFailed(failedInvoice())).rejects.toThrow(
+      'stripe down',
+    );
+    expect(prisma.subscription.update).not.toHaveBeenCalled();
   });
 
   it('a late payment_failed on a canceled Stripe subscription keeps the row CANCELED', async () => {
