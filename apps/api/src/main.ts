@@ -6,6 +6,7 @@ import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import helmet from 'helmet';
 import { AppModule } from './app.module';
 import { cloudflareClientIp } from './common/http/client-ip.middleware';
+import { AppUrlService } from './common/urls/app-url.service';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, { rawBody: true });
@@ -27,9 +28,12 @@ async function bootstrap() {
   // Security headers
   app.use(helmet());
 
-  // CORS
+  // CORS. A single origin is passed as a string, not a one-item array: the cors package
+  // then always echoes that origin, as before. Array mode would reflect or omit it per
+  // request and add `Vary: Origin`.
+  const origins = app.get(AppUrlService).allowedOrigins();
   app.enableCors({
-    origin: process.env.FRONTEND_URL || 'http://localhost:3002',
+    origin: origins.length === 1 ? origins[0] : origins,
     credentials: true,
     // The browser hides response headers unless they are listed. X-Session-Token
     // carries a replacement refresh token for clients that opted into rotation;

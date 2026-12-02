@@ -1,5 +1,6 @@
 import { ArgumentsHost, Catch, ExceptionFilter, Logger } from '@nestjs/common';
 import * as Sentry from '@sentry/nestjs';
+import { AppUrlService } from '../../../common/urls/app-url.service';
 
 /**
  * Applied to the Google/Apple OAuth start and callback routes. A failed code exchange
@@ -10,6 +11,8 @@ import * as Sentry from '@sentry/nestjs';
 @Catch()
 export class OAuthCallbackExceptionFilter implements ExceptionFilter {
   private readonly logger = new Logger(OAuthCallbackExceptionFilter.name);
+
+  constructor(private readonly urls: AppUrlService) {}
 
   catch(exception: unknown, host: ArgumentsHost) {
     const req = host.switchToHttp().getRequest();
@@ -22,7 +25,7 @@ export class OAuthCallbackExceptionFilter implements ExceptionFilter {
     }
 
     if (res.headersSent) return;
-    const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3002';
+    const frontendUrl = this.urls.platformBaseUrl();
     res.redirect(`${frontendUrl}/login?error=oauth`);
   }
 }

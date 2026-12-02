@@ -12,6 +12,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { EmailService } from '../email/email.service';
 import { AuditService } from '../audit/audit.service';
 import { AuthEmailService } from '../auth/auth-email.service';
+import { AppUrlService } from '../../common/urls/app-url.service';
 import { hashToken } from '../../common/crypto';
 import { activePendingEmail, CLEAR_PENDING_EMAIL } from '../auth/pending-email';
 import { CreateRoleDto } from './dto/create-role.dto';
@@ -29,6 +30,7 @@ export class CoopAdminsService {
     private emailService: EmailService,
     private auditService: AuditService,
     private authEmail: AuthEmailService,
+    private readonly urls: AppUrlService,
   ) {}
 
   // ==================== ROLES ====================
@@ -329,7 +331,7 @@ export class CoopAdminsService {
     coopName: string;
     roleNames: string[];
   }): Promise<void> {
-    const appUrl = process.env.FRONTEND_URL || 'http://localhost:3002';
+    const appUrl = this.urls.forCoop({ id: args.coopId });
     const inviteUrl = `${appUrl}/invite/${args.token}`;
     const rolesLabel = args.roleNames.join(', ') || '—';
 

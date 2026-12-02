@@ -42,6 +42,7 @@ import { UsersService } from '../users/users.service';
 import { CoopAdminsController } from './coop-admins.controller';
 import { CoopAdminsService } from './coop-admins.service';
 import { UpdateAdminUserDto } from './dto/update-admin-user.dto';
+import { AppUrlService } from '../../common/urls/app-url.service';
 
 /**
  * Account takeover through the team page: a coop admin rewrites another
@@ -403,6 +404,7 @@ describe('Team member login email over HTTP', () => {
       imports: [PassportModule, JwtModule.register({ secret: JWT_SECRET })],
       controllers: [CoopAdminsController, AuthController],
       providers: [
+        AppUrlService,
         JwtStrategy,
         RolesGuard,
         CoopGuard,

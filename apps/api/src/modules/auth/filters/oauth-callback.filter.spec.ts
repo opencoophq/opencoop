@@ -1,9 +1,12 @@
 jest.mock('@sentry/nestjs', () => ({ captureException: jest.fn() }));
 
-import { ArgumentsHost } from '@nestjs/common';
+import { ArgumentsHost, Controller, Get, UseFilters } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
 import * as Sentry from '@sentry/nestjs';
 import { OAuthCallbackExceptionFilter } from './oauth-callback.filter';
 import { AppleLoginDisabledError } from '../guards/apple-auth.guard';
+import { AppUrlService } from '../../../common/urls/app-url.service';
+import { AppUrlModule } from '../../../common/urls/app-url.module';
 
 function host(res: any): ArgumentsHost {
   return {
@@ -28,7 +31,7 @@ describe('OAuthCallbackExceptionFilter', () => {
     const res = { headersSent: false, redirect: jest.fn() };
     const err = Object.assign(new Error('Failed to obtain access token'), { name: 'InternalOAuthError' });
 
-    new OAuthCallbackExceptionFilter().catch(err, host(res));
+    new OAuthCallbackExceptionFilter(new AppUrlService()).catch(err, host(res));
 
     expect(res.redirect).toHaveBeenCalledWith('https://opencoop.test/login?error=oauth');
     expect(Sentry.captureException).toHaveBeenCalledWith(err);
@@ -36,14 +39,41 @@ describe('OAuthCallbackExceptionFilter', () => {
 
   it('does not try to redirect when a response was already sent', () => {
     const res = { headersSent: true, redirect: jest.fn() };
-    new OAuthCallbackExceptionFilter().catch(new Error('late'), host(res));
+    new OAuthCallbackExceptionFilter(new AppUrlService()).catch(new Error('late'), host(res));
     expect(res.redirect).not.toHaveBeenCalled();
   });
 
   it('redirects without a GlitchTip event per click when Apple login is disabled', () => {
     const res = { headersSent: false, redirect: jest.fn() };
-    new OAuthCallbackExceptionFilter().catch(new AppleLoginDisabledError(), host(res));
+    new OAuthCallbackExceptionFilter(new AppUrlService()).catch(new AppleLoginDisabledError(), host(res));
     expect(res.redirect).toHaveBeenCalledWith('https://opencoop.test/login?error=oauth');
     expect(Sentry.captureException).not.toHaveBeenCalled();
+  });
+
+  // @UseFilters(Class) makes Nest build the filter itself, so its AppUrlService must
+  // resolve from the global AppUrlModule, the same way it does in AppModule.
+  it('gets AppUrlService from the global module when bound with @UseFilters', async () => {
+    @Controller('oauth-test')
+    class ThrowingController {
+      @Get('callback')
+      @UseFilters(OAuthCallbackExceptionFilter)
+      callback() {
+        throw new Error('Failed to obtain access token');
+      }
+    }
+
+    const moduleRef = await Test.createTestingModule({
+      imports: [AppUrlModule],
+      controllers: [ThrowingController],
+    }).compile();
+    const app = moduleRef.createNestApplication();
+    await app.listen(0, '127.0.0.1');
+    try {
+      const res = await fetch(`${await app.getUrl()}/oauth-test/callback`, { redirect: 'manual' });
+      expect(res.status).toBe(302);
+      expect(res.headers.get('location')).toBe('https://opencoop.test/login?error=oauth');
+    } finally {
+      await app.close();
+    }
   });
 });

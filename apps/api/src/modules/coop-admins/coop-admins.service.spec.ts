@@ -1,5 +1,6 @@
 import { ForbiddenException } from '@nestjs/common';
 import { CoopAdminsService } from './coop-admins.service';
+import { AppUrlService } from '../../common/urls/app-url.service';
 
 function build() {
   const prisma = {
@@ -36,8 +37,9 @@ function build() {
     emailService as any,
     audit as any,
     authEmail as any,
+    new AppUrlService(),
   );
-  return { service, prisma, authEmail };
+  return { service, prisma, authEmail, emailService };
 }
 
 describe('CoopAdminsService.removeAdmin', () => {
@@ -89,6 +91,25 @@ describe('CoopAdminsService.inviteAdmin', () => {
     await service.inviteAdmin('coop-1', { email: 'ex@admin.com', roleIds: ['role-1'] } as any);
 
     expect(prisma.adminInvitation.delete).toHaveBeenCalledWith({ where: { id: 'inv-old' } });
+  });
+});
+
+describe('CoopAdminsService invitation link', () => {
+  const OLD = process.env.FRONTEND_URL;
+  afterEach(() => {
+    if (OLD === undefined) delete process.env.FRONTEND_URL;
+    else process.env.FRONTEND_URL = OLD;
+  });
+
+  it('links the invitation email to FRONTEND_URL/invite/<token>', async () => {
+    process.env.FRONTEND_URL = 'https://opencoop.be';
+    const { service, prisma, emailService } = build();
+
+    await service.inviteAdmin('coop-1', { email: 'new@admin.com', roleIds: ['role-1'] } as any);
+
+    const token = prisma.adminInvitation.create.mock.calls[0][0].data.token;
+    const mail = emailService.sendPlatformEmail.mock.calls[0][0];
+    expect(mail.html).toContain(`<a href="https://opencoop.be/invite/${token}"`);
   });
 });
 

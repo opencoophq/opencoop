@@ -53,6 +53,7 @@ import { OAuthCallbackExceptionFilter } from './filters/oauth-callback.filter';
 import { CoopAdminsService } from '../coop-admins/coop-admins.service';
 import { AuditService } from '../audit/audit.service';
 import { SESSION_ROTATION_REQUEST_HEADER } from './session-lifetime';
+import { AppUrlService } from '../../common/urls/app-url.service';
 
 function isSafeRedirectPath(path: string): boolean {
   return typeof path === 'string' && path.startsWith('/') && !path.startsWith('//');
@@ -71,6 +72,7 @@ export class AuthController {
     private readonly webAuthnService: WebAuthnService,
     private readonly coopAdminsService: CoopAdminsService,
     private readonly auditService: AuditService,
+    private readonly urls: AppUrlService,
   ) {}
 
   @Public()
@@ -441,7 +443,7 @@ export class AuthController {
   @UseFilters(OAuthCallbackExceptionFilter)
   @ApiOperation({ summary: 'Google OAuth callback' })
   async googleCallback(@Req() req: any, @Res() res: any) {
-    const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3002';
+    const frontendUrl = this.urls.platformBaseUrl();
 
     // Check for prefill mode via state parameter
     try {
@@ -503,7 +505,7 @@ export class AuthController {
   @UseFilters(OAuthCallbackExceptionFilter)
   @ApiOperation({ summary: 'Apple OAuth callback (POST)' })
   async appleCallback(@Req() req: any, @Res() res: any) {
-    const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3002';
+    const frontendUrl = this.urls.platformBaseUrl();
 
     // Check for prefill mode via state parameter (Apple sends state in POST body)
     try {

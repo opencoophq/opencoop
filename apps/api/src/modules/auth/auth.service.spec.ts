@@ -12,6 +12,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { EmailService } from '../email/email.service';
 import { AuthEmailService } from './auth-email.service';
 import { AuditService } from '../audit/audit.service';
+import { AppUrlService } from '../../common/urls/app-url.service';
 
 // ============================================================================
 // Shared fixtures
@@ -125,6 +126,7 @@ describe('MagicLinkService — requestMagicLink with household shareholders', ()
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
+        AppUrlService,
         MagicLinkService,
         { provide: PrismaService, useValue: prisma },
         { provide: EmailService, useValue: emailService },
@@ -329,6 +331,7 @@ describe('AuthService — getProfile hasChargeCards flag', () => {
       {} as any, // coopsService
       {} as any, // auditService
       {} as any, // tokenService
+      new AppUrlService(),
     );
   }
 
@@ -432,6 +435,7 @@ describe('AuthService — getProfile shareholderCoops.hasChargeCards flag', () =
       {} as any, // coopsService
       {} as any, // auditService
       {} as any, // tokenService
+      new AppUrlService(),
     );
   }
 

@@ -18,6 +18,7 @@ import { WebAuthnService } from './webauthn.service';
 import { CoopAdminsService } from '../coop-admins/coop-admins.service';
 import { AuditService } from '../audit/audit.service';
 import { MAGIC_LINK_SENT_MESSAGE } from './magic-link.constants';
+import { AppUrlService } from '../../common/urls/app-url.service';
 
 /**
  * The sign-in link is a frontend URL. Scanners still GET or HEAD whatever
@@ -38,6 +39,7 @@ describe('magic-link HTTP consumption and IP rate limit', () => {
       imports: [ThrottlerModule.forRoot([{ ttl: 60_000, limit: 100 }])],
       controllers: [AuthController],
       providers: [
+        AppUrlService,
         { provide: APP_GUARD, useClass: ThrottlerGuard },
         { provide: AuthService, useValue: {} },
         { provide: TokenService, useValue: {} },
