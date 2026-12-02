@@ -73,13 +73,16 @@ export function normalizeVatNumber(country: string, raw: unknown): string | null
   const prefix = vatPrefixFor(country);
   let value = raw.toUpperCase().replace(/[\s.\-/]/g, '');
   if (!value) return null;
-  if (/^[A-Z]{2}/.test(value)) {
-    if (!value.startsWith(prefix)) return null;
+  const pattern = VAT_BODY_PATTERN[prefix];
+  // A Belgian enterprise number written with 9 digits gets its leading 0 back.
+  const body = (v: string) => (prefix === 'BE' && /^\d{9}$/.test(v) ? `0${v}` : v);
+  // Strip our own prefix (GR is accepted for Greece too). Other leading letters
+  // stay: a French key can be two letters (FRAB123456789 or AB123456789).
+  const prefixes = prefix === 'EL' ? ['EL', 'GR'] : [prefix];
+  if (prefixes.some((p) => value.startsWith(p)) && pattern?.test(body(value.slice(2)))) {
     value = value.slice(2);
   }
-  // A Belgian enterprise number written with 9 digits gets its leading 0 back.
-  if (prefix === 'BE' && /^\d{9}$/.test(value)) value = `0${value}`;
-  const pattern = VAT_BODY_PATTERN[prefix];
+  value = body(value);
   return pattern && pattern.test(value) ? `${prefix}${value}` : null;
 }
 

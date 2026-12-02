@@ -236,6 +236,9 @@ export class BillingService {
     let stripeCustomerId: string;
     if (coop.subscription?.stripeCustomerId) {
       stripeCustomerId = coop.subscription.stripeCustomerId;
+      // VAT ID first: if Stripe rejects it, the customer is not left marked
+      // reverse charge without a VAT number.
+      await this.syncCustomerVatId(stripeCustomerId, vat.vatNumber);
       await this.requireStripe().customers.update(stripeCustomerId, customerFields);
     } else {
       const customer = await this.requireStripe().customers.create({
@@ -243,6 +246,7 @@ export class BillingService {
         metadata: { coopId: coop.id },
       });
       stripeCustomerId = customer.id;
+      await this.syncCustomerVatId(stripeCustomerId, vat.vatNumber);
 
       await this.prisma.subscription.upsert({
         where: { coopId },
@@ -257,8 +261,6 @@ export class BillingService {
         },
       });
     }
-
-    await this.syncCustomerVatId(stripeCustomerId, vat.vatNumber);
 
     const frontendUrl = this.urls.forCoop({ id: coopId });
     const metadata = {

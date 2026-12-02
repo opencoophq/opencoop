@@ -337,6 +337,8 @@ describe('BillingService checkout VAT treatment (#351)', () => {
       const err = await checkout({ country: 'BE', vatNumber: 'BE0123456789' }).catch((e) => e);
       expect(err.getResponse()).toEqual(expect.objectContaining({ code: 'VAT_NUMBER_INVALID' }));
       expect(stripe.checkout.sessions.create).not.toHaveBeenCalled();
+      // The customer is not left marked reverse charge without a VAT ID.
+      expect(stripe.customers.update).not.toHaveBeenCalled();
     });
   });
 
