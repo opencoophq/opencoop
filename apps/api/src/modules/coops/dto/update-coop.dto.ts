@@ -161,6 +161,15 @@ export class UpdateCoopDto {
   @MaxLength(40, { each: true })
   volunteerInterests?: string[];
 
+  @ApiProperty({
+    required: false,
+    description:
+      'Hide optional "Powered by OpenCoop" mentions. Professional plan only; false is always allowed.',
+  })
+  @IsOptional()
+  @IsBoolean()
+  hideBranding?: boolean;
+
   @ApiProperty({ required: false })
   @IsOptional()
   @IsBoolean()

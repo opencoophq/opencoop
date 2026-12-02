@@ -672,3 +672,178 @@ describe('CoopsService.update — formalRegisterEnabled needs an initialised reg
     expect(prisma.coop.update.mock.calls[0][0].data.formalRegisterEnabled).toBe(false);
   });
 });
+
+describe('CoopsService — hideBranding (CD-11, Professional only)', () => {
+  type CoopRow = { id: string; plan: string; hideBranding: boolean };
+
+  function build(coop: CoopRow) {
+    const prisma = {
+      coop: {
+        findUnique: jest.fn().mockResolvedValue(coop),
+        update: jest.fn(async ({ data }: { data: Record<string, unknown> }) => ({
+          ...coop,
+          ...data,
+        })),
+      },
+      auditLog: { create: jest.fn().mockResolvedValue({}) },
+    };
+    // Real AuditService: the audit entry must come from the existing diff + log path.
+    const auditService = new AuditService(prisma as unknown as PrismaService);
+    const service = new CoopsService(
+      prisma as never,
+      {} as never,
+      {} as never,
+      auditService,
+      {} as never,
+      { add: jest.fn() } as never,
+    );
+    return { service, prisma };
+  }
+
+  it('lets a Professional coop turn it on and writes a Coop UPDATE audit entry', async () => {
+    const { service, prisma } = build({ id: 'c1', plan: 'PROFESSIONAL', hideBranding: false });
+
+    await service.update('c1', { hideBranding: true } as never, 'user-1', '1.2.3.4', 'ua');
+
+    expect(prisma.coop.update.mock.calls[0][0].data.hideBranding).toBe(true);
+    expect(prisma.auditLog.create).toHaveBeenCalledTimes(1);
+    const entry = prisma.auditLog.create.mock.calls[0][0].data;
+    expect(entry).toMatchObject({
+      coopId: 'c1',
+      entity: 'Coop',
+      entityId: 'c1',
+      action: 'UPDATE',
+      actorId: 'user-1',
+    });
+    expect(entry.changes).toEqual([{ field: 'hideBranding', oldValue: false, newValue: true }]);
+  });
+
+  it.each(['ESSENTIALS', 'FREE'])('refuses a %s coop with 403 and saves nothing', async (plan) => {
+    const { service, prisma } = build({ id: 'c1', plan, hideBranding: false });
+
+    const result = service.update('c1', { hideBranding: true, name: 'X' } as never);
+
+    await expect(result).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(result).rejects.toThrow('Hiding OpenCoop branding requires the Professional plan');
+    expect(prisma.coop.update).not.toHaveBeenCalled();
+    expect(prisma.auditLog.create).not.toHaveBeenCalled();
+  });
+
+  it('always lets a non-Professional coop turn it off, with an audit entry', async () => {
+    const { service, prisma } = build({ id: 'c1', plan: 'FREE', hideBranding: true });
+
+    await service.update('c1', { hideBranding: false } as never);
+
+    expect(prisma.coop.update.mock.calls[0][0].data.hideBranding).toBe(false);
+    expect(prisma.auditLog.create.mock.calls[0][0].data.changes).toEqual([
+      { field: 'hideBranding', oldValue: true, newValue: false },
+    ]);
+  });
+
+  it('does not refuse a downgraded coop re-sending its unchanged stored value', async () => {
+    const { service, prisma } = build({ id: 'c1', plan: 'ESSENTIALS', hideBranding: true });
+
+    await service.update('c1', { hideBranding: true, name: 'X' } as never);
+
+    expect(prisma.coop.update).toHaveBeenCalled();
+    const changes = prisma.auditLog.create.mock.calls[0][0].data.changes as Array<{
+      field: string;
+    }>;
+    expect(changes.map((c) => c.field)).toEqual(['name']);
+  });
+
+  it('getSettings returns plan, the stored flag and the effective flag', async () => {
+    const { service, prisma } = build({ id: 'c1', plan: 'ESSENTIALS', hideBranding: true });
+
+    const r = await service.getSettings('c1');
+
+    const select = prisma.coop.findUnique.mock.calls[0][0].select;
+    expect(select).toMatchObject({ plan: true, hideBranding: true });
+    expect(r).toMatchObject({
+      plan: 'ESSENTIALS',
+      hideBranding: true,
+      hideBrandingEffective: false,
+    });
+  });
+
+  it('getSettings reports the effective flag true for Professional', async () => {
+    const { service } = build({ id: 'c1', plan: 'PROFESSIONAL', hideBranding: true });
+
+    const r = await service.getSettings('c1');
+
+    expect(r.hideBrandingEffective).toBe(true);
+  });
+});
+
+describe('CoopsService.getPublicInfo — hideBranding', () => {
+  function build(row: Record<string, unknown>) {
+    const prisma = { coop: { findUnique: jest.fn().mockResolvedValue(row) } };
+    const service = new CoopsService(
+      prisma as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      { add: jest.fn() } as never,
+    );
+    return { service, prisma };
+  }
+
+  const row = (plan: string, hideBranding: boolean) => ({
+    id: 'c1',
+    slug: 'demo',
+    name: 'Demo',
+    bankName: null,
+    bankIban: null,
+    bankBic: null,
+    plan,
+    hideBranding,
+    channels: [],
+    shareClasses: [],
+    projects: [],
+  });
+
+  it('selects only plan and hideBranding as new columns', async () => {
+    const { service, prisma } = build(row('PROFESSIONAL', true));
+
+    await service.getPublicInfo('demo');
+
+    const select = prisma.coop.findUnique.mock.calls[0][0].select;
+    expect(Object.keys(select).sort()).toEqual(
+      [
+        'id',
+        'slug',
+        'name',
+        'bankName',
+        'bankIban',
+        'bankBic',
+        'plan',
+        'hideBranding',
+        'channels',
+        'shareClasses',
+        'projects',
+      ].sort(),
+    );
+  });
+
+  it('returns the effective value and never the plan', async () => {
+    const { service } = build(row('PROFESSIONAL', true));
+
+    const r = await service.getPublicInfo('demo');
+
+    expect(r.hideBranding).toBe(true);
+    expect(r).not.toHaveProperty('plan');
+  });
+
+  it.each([
+    ['ESSENTIALS', true],
+    ['FREE', true],
+    ['PROFESSIONAL', false],
+  ])('returns false for plan %s with stored %s', async (plan, stored) => {
+    const { service } = build(row(plan, stored));
+
+    const r = await service.getPublicInfo('demo');
+
+    expect(r.hideBranding).toBe(false);
+  });
+});

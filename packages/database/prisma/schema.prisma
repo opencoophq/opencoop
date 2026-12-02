@@ -233,6 +233,9 @@ model Coop {
   customDomainRevision      Int                @default(0)
   // <slug>.opencoop.be alias (Pro only, #328). Off by default.
   aliasEnabled              Boolean            @default(false)
+  // Hide optional "Powered by OpenCoop" mentions (CD-11, #325). Off by default.
+  // Takes effect only while plan is PROFESSIONAL (see effectiveHideBranding).
+  hideBranding              Boolean            @default(false)
 
   // --- Email audience sync (Brevo) ---
   emailAudienceProvider String? // "brevo" | null (off). Drives cron + provider factory.

@@ -11,6 +11,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Input } from '@/components/ui/input';
 import { CheckCircle2, XCircle, UserCheck, MapPin, Calendar, Loader2 } from 'lucide-react';
 import { formatDateTime } from '@opencoop/shared';
+import { isBrandingHidden } from '@/lib/branding';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
 
@@ -47,14 +48,11 @@ interface RsvpDetails {
   };
   rsvpStatus: RsvpStatus;
   rsvpAt?: string | null;
+  /** Effective value: true only for a Professional coop that enabled it. */
+  hideBranding?: boolean;
 }
 
-type ProxyResolveError =
-  | 'not_found'
-  | 'ambiguous'
-  | 'cap_reached'
-  | 'rate_limited'
-  | 'generic';
+type ProxyResolveError = 'not_found' | 'ambiguous' | 'cap_reached' | 'rate_limited' | 'generic';
 
 interface ResolvedDelegate {
   delegateShareholderId: string;
@@ -105,10 +103,7 @@ export default function PublicRsvpPage() {
       .finally(() => setLoading(false));
   }, [token]);
 
-  const submitRsvp = async (
-    status: RsvpStatus,
-    delegateShareholderId?: string,
-  ) => {
+  const submitRsvp = async (status: RsvpStatus, delegateShareholderId?: string) => {
     setSubmitting(status);
     setSubmitError(null);
     try {
@@ -131,9 +126,7 @@ export default function PublicRsvpPage() {
       // the page renders the "Link verlopen" expired card even though the
       // PATCH above already succeeded.
       const localeSegment = (params?.locale as string) || locale || 'nl';
-      router.push(
-        `/${localeSegment}/meetings/rsvp/${token}/thanks?status=${status.toLowerCase()}`,
-      );
+      router.push(`/${localeSegment}/meetings/rsvp/${token}/thanks?status=${status.toLowerCase()}`);
     } catch {
       setSubmitError(t('meetings.publicRsvp.submitError'));
       setSubmitting(null);
@@ -158,17 +151,14 @@ export default function PublicRsvpPage() {
     setResolving(true);
     setProxyError(null);
     try {
-      const res = await fetch(
-        `${API_URL}/public/meetings/rsvp/${token}/proxy/resolve`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            firstName: proxyFirstName.trim(),
-            lastName: proxyLastName.trim(),
-          }),
-        },
-      );
+      const res = await fetch(`${API_URL}/public/meetings/rsvp/${token}/proxy/resolve`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          firstName: proxyFirstName.trim(),
+          lastName: proxyLastName.trim(),
+        }),
+      });
       if (res.ok) {
         const data = (await res.json()) as ResolvedDelegate;
         setResolved(data);
@@ -214,9 +204,7 @@ export default function PublicRsvpPage() {
         <Card className="max-w-md w-full">
           <CardContent className="pt-6 text-center space-y-4">
             <XCircle className="h-12 w-12 text-destructive mx-auto" />
-            <p className="text-sm text-muted-foreground">
-              {t('meetings.publicRsvp.loadError')}
-            </p>
+            <p className="text-sm text-muted-foreground">{t('meetings.publicRsvp.loadError')}</p>
           </CardContent>
         </Card>
       </div>
@@ -229,12 +217,8 @@ export default function PublicRsvpPage() {
         <Card className="max-w-md w-full">
           <CardContent className="pt-6 text-center space-y-4">
             <XCircle className="h-12 w-12 text-destructive mx-auto" />
-            <h2 className="text-xl font-semibold">
-              {t('meetings.publicRsvp.expiredTitle')}
-            </h2>
-            <p className="text-sm text-muted-foreground">
-              {t('meetings.publicRsvp.expiredBody')}
-            </p>
+            <h2 className="text-xl font-semibold">{t('meetings.publicRsvp.expiredTitle')}</h2>
+            <p className="text-sm text-muted-foreground">{t('meetings.publicRsvp.expiredBody')}</p>
           </CardContent>
         </Card>
       </div>
@@ -242,7 +226,8 @@ export default function PublicRsvpPage() {
   }
 
   const coopLogo = resolveLogoUrl(details.coop.logoUrl);
-  const shareholderName = `${details.shareholder.firstName ?? ''} ${details.shareholder.lastName ?? ''}`.trim();
+  const shareholderName =
+    `${details.shareholder.firstName ?? ''} ${details.shareholder.lastName ?? ''}`.trim();
   const hasResponded = details.rsvpStatus !== 'UNKNOWN';
 
   return (
@@ -277,7 +262,12 @@ export default function PublicRsvpPage() {
             <div className="space-y-2 text-sm text-muted-foreground">
               <div className="flex items-start gap-2">
                 <Calendar className="h-4 w-4 mt-0.5 flex-shrink-0" />
-                <span>{formatDateTime(details.meeting.scheduledAt, locale, { dateStyle: 'full', timeStyle: 'short' })}</span>
+                <span>
+                  {formatDateTime(details.meeting.scheduledAt, locale, {
+                    dateStyle: 'full',
+                    timeStyle: 'short',
+                  })}
+                </span>
               </div>
               {details.meeting.location && (
                 <div className="flex items-start gap-2">
@@ -314,10 +304,7 @@ export default function PublicRsvpPage() {
                   const isOpen = expandedAgenda.has(item.id);
                   const hasDescription = !!item.description;
                   return (
-                    <li
-                      key={item.id}
-                      className="border-l-2 border-muted pl-4 py-1"
-                    >
+                    <li key={item.id} className="border-l-2 border-muted pl-4 py-1">
                       <button
                         type="button"
                         disabled={!hasDescription}
@@ -352,9 +339,7 @@ export default function PublicRsvpPage() {
 
         {/* CTAs */}
         <div className="space-y-3">
-          <h2 className="text-lg font-semibold">
-            {t('meetings.publicRsvp.ctaHeading')}
-          </h2>
+          <h2 className="text-lg font-semibold">{t('meetings.publicRsvp.ctaHeading')}</h2>
           <Button
             size="lg"
             disabled={!!submitting}
@@ -398,9 +383,7 @@ export default function PublicRsvpPage() {
           <div ref={proxySectionRef}>
             <Card>
               <CardContent className="pt-6 space-y-4">
-                <h2 className="text-lg font-semibold">
-                  {t('meetings.publicRsvp.proxyHeading')}
-                </h2>
+                <h2 className="text-lg font-semibold">{t('meetings.publicRsvp.proxyHeading')}</h2>
 
                 {!resolved ? (
                   <>
@@ -460,15 +443,11 @@ export default function PublicRsvpPage() {
 
                     <Button
                       size="lg"
-                      disabled={
-                        resolving || !proxyFirstName.trim() || !proxyLastName.trim()
-                      }
+                      disabled={resolving || !proxyFirstName.trim() || !proxyLastName.trim()}
                       onClick={findDelegate}
                       className="w-full h-12"
                     >
-                      {resolving && (
-                        <Loader2 className="h-5 w-5 animate-spin mr-2" />
-                      )}
+                      {resolving && <Loader2 className="h-5 w-5 animate-spin mr-2" />}
                       {t('meetings.publicRsvp.proxyFindButton')}
                     </Button>
                   </>
@@ -496,9 +475,7 @@ export default function PublicRsvpPage() {
                       </Button>
                       <Button
                         className="flex-1 h-12"
-                        onClick={() =>
-                          submitRsvp('PROXY', resolved.delegateShareholderId)
-                        }
+                        onClick={() => submitRsvp('PROXY', resolved.delegateShareholderId)}
                         disabled={!!submitting}
                       >
                         {submitting === 'PROXY' && (
@@ -514,9 +491,11 @@ export default function PublicRsvpPage() {
           </div>
         )}
 
-        <p className="text-xs text-center text-muted-foreground py-4">
-          {t('meetings.publicRsvp.poweredBy')}
-        </p>
+        {!isBrandingHidden(details) && (
+          <p className="text-xs text-center text-muted-foreground py-4">
+            {t('meetings.publicRsvp.poweredBy')}
+          </p>
+        )}
       </main>
     </div>
   );

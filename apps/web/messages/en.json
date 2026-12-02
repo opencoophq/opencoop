@@ -1055,6 +1055,15 @@
         "copyConfig": "Copy Claude Config",
         "claudeConfig": "Claude MCP Configuration",
         "revoked": "API key revoked"
+      },
+      "hideBranding": {
+        "title": "Branding",
+        "description": "Hide the \"Powered by OpenCoop\" line on pages your members see, such as the meeting RSVP page, and \"via OpenCoop\" in the footer of emails sent by your cooperative. Legal notices and links stay.",
+        "enabled": "Hide OpenCoop branding",
+        "upgradeHint": "Hiding branding is part of the Professional plan.",
+        "upgradeLink": "View plans",
+        "inactiveNotice": "This was turned on earlier, but your plan no longer includes it. OpenCoop branding shows again until you upgrade. You can switch it off.",
+        "forbidden": "Hiding branding needs the Professional plan. No settings were saved."
       }
     },
     "branding": {

@@ -149,20 +149,25 @@ describe('ChannelsService.publicRegister — orphan-shareholder preflight', () =
       lapsedAt: new Date(Date.now() - LAPSED_SIGNUP_GRACE_MS),
     });
 
-    await expect(service.publicRegister('bronsgroen', 'default', dto as any)).rejects.toBeInstanceOf(
-      PublicSignupClosedException,
-    );
+    await expect(
+      service.publicRegister('bronsgroen', 'default', dto as any),
+    ).rejects.toBeInstanceOf(PublicSignupClosedException);
     expect(shareholdersService.create).not.toHaveBeenCalled();
     expect(registrationsService.createBuy).not.toHaveBeenCalled();
   });
 
   it('still accepts public signup during the lapse grace window', async () => {
     prisma.coop.findUnique.mockResolvedValue({ ...baseCoop, plan: 'PROFESSIONAL' });
-    prisma.subscription.findUnique.mockResolvedValue({ status: 'INCOMPLETE', lapsedAt: new Date() });
+    prisma.subscription.findUnique.mockResolvedValue({
+      status: 'INCOMPLETE',
+      lapsedAt: new Date(),
+    });
     prisma.shareholder.findFirst.mockResolvedValue(null);
     shareholdersService.create.mockResolvedValue({ id: 'sh-new' });
 
-    await expect(service.publicRegister('bronsgroen', 'default', dto as any)).resolves.toMatchObject({
+    await expect(
+      service.publicRegister('bronsgroen', 'default', dto as any),
+    ).resolves.toMatchObject({
       status: 'registered',
     });
   });
@@ -198,7 +203,10 @@ describe('ChannelsService admin share class and project ownership', () => {
       providers: [
         ChannelsService,
         { provide: PrismaService, useValue: prisma },
-        { provide: AuditService, useValue: { log: jest.fn(), diff: jest.fn().mockReturnValue([]) } },
+        {
+          provide: AuditService,
+          useValue: { log: jest.fn(), diff: jest.fn().mockReturnValue([]) },
+        },
         { provide: ShareholdersService, useValue: {} },
         { provide: RegistrationsService, useValue: {} },
       ],
@@ -304,5 +312,69 @@ describe('ChannelsService admin share class and project ownership', () => {
       expect(tx.channelShareClass.deleteMany).toHaveBeenCalled();
       expect(tx.channelShareClass.createMany).not.toHaveBeenCalled();
     });
+  });
+});
+
+describe('ChannelsService.getPublicInfo — hideBranding (CD-11)', () => {
+  function build(plan: string, hideBranding: boolean) {
+    const prisma = {
+      coop: {
+        findUnique: jest.fn().mockResolvedValue({
+          id: 'coop-1',
+          slug: 'demo',
+          bankName: null,
+          bankIban: null,
+          bankBic: null,
+          plan,
+          hideBranding,
+        }),
+      },
+      channel: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'ch-1',
+          slug: 'default',
+          name: 'Demo',
+          description: null,
+          logoUrl: null,
+          primaryColor: '#000000',
+          secondaryColor: '#ffffff',
+          termsUrl: null,
+          shareClasses: [],
+          projects: [],
+        }),
+      },
+    };
+    const service = new ChannelsService(prisma as never, {} as never, {} as never, {} as never);
+    return { service, prisma };
+  }
+
+  it('returns the effective value and never the plan', async () => {
+    const { service, prisma } = build('PROFESSIONAL', true);
+
+    const r = await service.getPublicInfo('demo', 'default');
+
+    expect(r.hideBranding).toBe(true);
+    expect(r).not.toHaveProperty('plan');
+    expect(prisma.coop.findUnique.mock.calls[0][0].select).toEqual({
+      id: true,
+      slug: true,
+      bankName: true,
+      bankIban: true,
+      bankBic: true,
+      plan: true,
+      hideBranding: true,
+    });
+  });
+
+  it.each([
+    ['PROFESSIONAL', false],
+    ['ESSENTIALS', true],
+    ['FREE', true],
+  ])('returns false for plan %s with stored %s', async (plan, stored) => {
+    const { service } = build(plan, stored);
+
+    const r = await service.getPublicInfo('demo', 'default');
+
+    expect(r.hideBranding).toBe(false);
   });
 });

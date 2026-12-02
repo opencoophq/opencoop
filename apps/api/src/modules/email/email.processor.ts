@@ -7,11 +7,10 @@ import * as nodemailer from 'nodemailer';
 import * as fs from 'fs';
 import { ClientSecretCredential } from '@azure/identity';
 import { Client } from '@microsoft/microsoft-graph-client';
-import {
-  TokenCredentialAuthenticationProvider,
-} from '@microsoft/microsoft-graph-client/authProviders/azureTokenCredentials';
+import { TokenCredentialAuthenticationProvider } from '@microsoft/microsoft-graph-client/authProviders/azureTokenCredentials';
 import { buildCopy, getCopy } from './email-copy';
 import { escapeHtml } from './escape-html';
+import { effectiveHideBranding } from '../coops/hide-branding';
 import { decryptStoredSecret } from '../../common/crypto/stored-secret';
 
 interface EmailJob {
@@ -98,7 +97,9 @@ export class EmailProcessor {
         }
 
         // Get email content from template
-        const html = this.renderTemplate(templateKey, templateData, coop.name);
+        const html = this.renderTemplate(templateKey, templateData, coop.name, {
+          hideBranding: effectiveHideBranding(coop),
+        });
 
         // Route to the appropriate email provider
         if (coop.emailProvider === 'graph' && coop.graphClientId) {
@@ -119,10 +120,12 @@ export class EmailProcessor {
         });
 
         if (job.data.meta?.kind === 'documents-email' && job.data.meta?.attendanceId) {
-          await this.prisma.meetingAttendance.update({
-            where: { id: job.data.meta.attendanceId },
-            data: { documentsEmailSentAt: new Date(), documentsEmailError: null },
-          }).catch(() => undefined);
+          await this.prisma.meetingAttendance
+            .update({
+              where: { id: job.data.meta.attendanceId },
+              data: { documentsEmailSentAt: new Date(), documentsEmailError: null },
+            })
+            .catch(() => undefined);
         }
       } catch (error) {
         Sentry.captureException(error);
@@ -138,10 +141,12 @@ export class EmailProcessor {
 
         if (job.data.meta?.kind === 'documents-email' && job.data.meta?.attendanceId) {
           const errMsg = error instanceof Error ? error.message : String(error);
-          await this.prisma.meetingAttendance.update({
-            where: { id: job.data.meta.attendanceId },
-            data: { documentsEmailError: errMsg.slice(0, 500) },
-          }).catch(() => undefined);
+          await this.prisma.meetingAttendance
+            .update({
+              where: { id: job.data.meta.attendanceId },
+              data: { documentsEmailError: errMsg.slice(0, 500) },
+            })
+            .catch(() => undefined);
         }
 
         throw error;
@@ -190,7 +195,15 @@ export class EmailProcessor {
   }
 
   private async sendViaSmtp(
-    coop: { smtpHost: string | null; smtpPort: number | null; smtpUser: string | null; smtpPass: string | null; smtpFrom: string | null; coopEmail: string | null; name: string },
+    coop: {
+      smtpHost: string | null;
+      smtpPort: number | null;
+      smtpUser: string | null;
+      smtpPass: string | null;
+      smtpFrom: string | null;
+      coopEmail: string | null;
+      name: string;
+    },
     to: string,
     subject: string,
     html: string,
@@ -204,9 +217,10 @@ export class EmailProcessor {
       host: coop.smtpHost,
       port: coop.smtpPort || 587,
       secure: coop.smtpPort === 465,
-      auth: coop.smtpUser && coop.smtpPass
-        ? { user: coop.smtpUser, pass: decryptStoredSecret(coop.smtpPass) }
-        : undefined,
+      auth:
+        coop.smtpUser && coop.smtpPass
+          ? { user: coop.smtpUser, pass: decryptStoredSecret(coop.smtpPass) }
+          : undefined,
     });
 
     await transporter.sendMail({
@@ -233,7 +247,12 @@ export class EmailProcessor {
     html: string,
     attachments?: Array<{ filename: string; path: string }>,
   ) {
-    if (!coop.graphClientId || !coop.graphClientSecret || !coop.graphTenantId || !coop.graphFromEmail) {
+    if (
+      !coop.graphClientId ||
+      !coop.graphClientSecret ||
+      !coop.graphTenantId ||
+      !coop.graphFromEmail
+    ) {
       throw new Error('Microsoft Graph not fully configured');
     }
 
@@ -285,6 +304,7 @@ export class EmailProcessor {
     templateKey: string,
     data: Record<string, unknown>,
     coopName: string,
+    options: { hideBranding?: boolean } = {},
   ): string {
     // Simple template rendering - in production, use a proper template engine
     const templates: Record<string, (data: Record<string, unknown>, coopName: string) => string> = {
@@ -306,13 +326,17 @@ export class EmailProcessor {
       <li>${s.totalAmount}: €${amount}</li>
     </ul>
 
-    ${d.bankIban || d.ogmCode ? `
+    ${
+      d.bankIban || d.ogmCode
+        ? `
     <h2>${s.paymentDetailsTitle}</h2>
     <p>${s.beneficiary}: <strong>${ecn}</strong></p>
     ${d.bankIban ? `<p>${s.iban}: <strong>${d.bankIban}</strong></p>` : ''}
     <p>${s.amount}: <strong>€${amount}</strong></p>
     ${d.ogmCode ? `<p>${s.ogm}: <strong>${d.ogmCode}</strong></p>` : ''}
-    ` : ''}
+    `
+        : ''
+    }
 
     <h2>${s.nextTitle}</h2>
     <ol>
@@ -339,7 +363,9 @@ export class EmailProcessor {
           <p>${s.dear}</p>
           <p>${s.received}</p>
           <p>${s.active}</p>
-          ${d.dashboardUrl ? `
+          ${
+            d.dashboardUrl
+              ? `
           <p style="text-align: center; margin: 30px 0;">
             <a href="${d.dashboardUrl}"
                style="background-color: #1e40af; color: white; padding: 12px 24px;
@@ -347,14 +373,19 @@ export class EmailProcessor {
               ${s.dashboard}
             </a>
           </p>
-          ` : ''}
+          `
+              : ''
+          }
           <p>${s.thanks}</p>
         `;
       },
       'charge-card-coop-notice': (d, cn) => {
         const lang = (d.language as string) || 'nl';
         const sn = escapeHtml(d.shareholderName);
-        const s = buildCopy('charge-card-coop-notice', lang, { coopName: escapeHtml(cn), shareholderName: sn });
+        const s = buildCopy('charge-card-coop-notice', lang, {
+          coopName: escapeHtml(cn),
+          shareholderName: sn,
+        });
         const reenable = d.kind === 'reenable';
         const amount = typeof d.amount === 'number' ? d.amount.toFixed(2) : '';
         return `
@@ -383,7 +414,9 @@ export class EmailProcessor {
       ${d.label ? `<li>${s.label}: ${escapeHtml(d.label)}</li>` : ''}
       <li>${s.cardNumber}: <strong>${escapeHtml(d.cardNumber)}</strong></li>
     </ul>
-    ${d.dashboardUrl ? `
+    ${
+      d.dashboardUrl
+        ? `
     <p style="text-align: center; margin: 30px 0;">
       <a href="${d.dashboardUrl}"
          style="background-color: #1e40af; color: white; padding: 12px 24px;
@@ -391,7 +424,9 @@ export class EmailProcessor {
         ${s.dashboard}
       </a>
     </p>
-    ` : ''}
+    `
+        : ''
+    }
     <p>${s.thanks}</p>
   `;
       },
@@ -550,11 +585,21 @@ export class EmailProcessor {
         const label = eventLabels[event] || event;
 
         const details: string[] = [];
-        if (data.shareholderName) details.push(`<li><strong>Shareholder:</strong> ${escapeHtml(data.shareholderName)}</li>`);
-        if (data.shareClassName) details.push(`<li><strong>Share class:</strong> ${escapeHtml(data.shareClassName)}</li>`);
+        if (data.shareholderName)
+          details.push(
+            `<li><strong>Shareholder:</strong> ${escapeHtml(data.shareholderName)}</li>`,
+          );
+        if (data.shareClassName)
+          details.push(`<li><strong>Share class:</strong> ${escapeHtml(data.shareClassName)}</li>`);
         if (data.quantity) details.push(`<li><strong>Quantity:</strong> ${data.quantity}</li>`);
-        if (data.totalAmount !== undefined) details.push(`<li><strong>Total amount:</strong> €${(data.totalAmount as number).toFixed(2)}</li>`);
-        if (data.paymentAmount !== undefined) details.push(`<li><strong>Payment amount:</strong> €${(data.paymentAmount as number).toFixed(2)}</li>`);
+        if (data.totalAmount !== undefined)
+          details.push(
+            `<li><strong>Total amount:</strong> €${(data.totalAmount as number).toFixed(2)}</li>`,
+          );
+        if (data.paymentAmount !== undefined)
+          details.push(
+            `<li><strong>Payment amount:</strong> €${(data.paymentAmount as number).toFixed(2)}</li>`,
+          );
 
         return `
           <h1>${label}</h1>
@@ -578,17 +623,22 @@ export class EmailProcessor {
           payment_received: 'Payment received',
         };
 
-        const rows = events.map((e) => {
-          const parts: string[] = [];
-          if (e.data.shareholderName) parts.push(`${escapeHtml(e.data.shareholderName)}`);
-          if (e.data.shareClassName) parts.push(`${e.data.quantity ?? ''} × ${escapeHtml(e.data.shareClassName)}`);
-          if (e.data.totalAmount !== undefined) parts.push(`€${(e.data.totalAmount as number).toFixed(2)}`);
-          if (e.data.paymentAmount !== undefined) parts.push(`€${(e.data.paymentAmount as number).toFixed(2)}`);
-          return `<tr>
+        const rows = events
+          .map((e) => {
+            const parts: string[] = [];
+            if (e.data.shareholderName) parts.push(`${escapeHtml(e.data.shareholderName)}`);
+            if (e.data.shareClassName)
+              parts.push(`${e.data.quantity ?? ''} × ${escapeHtml(e.data.shareClassName)}`);
+            if (e.data.totalAmount !== undefined)
+              parts.push(`€${(e.data.totalAmount as number).toFixed(2)}`);
+            if (e.data.paymentAmount !== undefined)
+              parts.push(`€${(e.data.paymentAmount as number).toFixed(2)}`);
+            return `<tr>
             <td style="padding: 8px; border-bottom: 1px solid #eee;">${eventLabels[e.event] || e.event}</td>
             <td style="padding: 8px; border-bottom: 1px solid #eee; color: #555;">${parts.join(' — ')}</td>
           </tr>`;
-        }).join('');
+          })
+          .join('');
 
         return `
           <h1>Your ${label} digest for ${escapeHtml(d.coopName)}</h1>
@@ -630,10 +680,14 @@ export class EmailProcessor {
           humanDate,
           meetingLocation: meetingLocation || locationTbd,
         });
-        const items = (d.agendaItems as Array<{ order: number; title: string; description?: string }>) || [];
+        const items =
+          (d.agendaItems as Array<{ order: number; title: string; description?: string }>) || [];
         const agendaHtml = items
           .sort((a, b) => a.order - b.order)
-          .map((i) => `<li><strong>${escapeHtml(i.title)}</strong>${i.description ? `<br><span style="color:#555;">${escapeHtml(i.description)}</span>` : ''}</li>`)
+          .map(
+            (i) =>
+              `<li><strong>${escapeHtml(i.title)}</strong>${i.description ? `<br><span style="color:#555;">${escapeHtml(i.description)}</span>` : ''}</li>`,
+          )
           .join('');
         const logoBlock = coopLogoUrl
           ? `<div style="text-align: center; margin-bottom: 24px;">
@@ -773,7 +827,9 @@ export class EmailProcessor {
         <p>Beste ${escapeHtml(d.referrerName)},</p>
         <p><strong>${escapeHtml(d.referredName)}</strong> heeft zich via jouw persoonlijke link aangemeld als coöperant bij ${escapeHtml(cn)}.</p>
         <p>Bedankt om ${escapeHtml(cn)} te helpen groeien! Deel je link gerust verder om meer mensen te bereiken.</p>
-        ${d.dashboardUrl ? `
+        ${
+          d.dashboardUrl
+            ? `
         <p style="text-align: center; margin: 30px 0;">
           <a href="${d.dashboardUrl}"
              style="background-color: #1e40af; color: white; padding: 12px 24px;
@@ -781,7 +837,9 @@ export class EmailProcessor {
             Bekijk je doorverwijzingen
           </a>
         </p>
-        ` : ''}
+        `
+            : ''
+        }
       `,
       'agenda-documents': (d, _cn) => {
         const introHtml = d.introHtml as string;
@@ -792,7 +850,11 @@ export class EmailProcessor {
         const pixelUrl = d.pixelUrl as string;
 
         const esc = (s: string) =>
-          s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+          s
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
 
         const docsList = documents
           .map(
@@ -909,7 +971,7 @@ export class EmailProcessor {
         ${content}
         <hr>
         <p style="color: #666; font-size: 12px;">
-          This email was sent by ${escapeHtml(coopName)} via OpenCoop.
+          This email was sent by ${escapeHtml(coopName)}${options.hideBranding ? '.' : ' via OpenCoop.'}
         </p>
       </body>
       </html>

@@ -1053,6 +1053,15 @@
         "copyConfig": "Copier la config Claude",
         "claudeConfig": "Configuration MCP Claude",
         "revoked": "Clé API révoquée"
+      },
+      "hideBranding": {
+        "title": "Image de marque",
+        "description": "Masquez la mention \"Powered by OpenCoop\" sur les pages que voient vos membres, comme la page de réponse aux assemblées, et \"via OpenCoop\" en bas des e-mails envoyés par votre coopérative. Les mentions légales et les liens restent.",
+        "enabled": "Masquer l'image de marque OpenCoop",
+        "upgradeHint": "Masquer l'image de marque fait partie de l'abonnement Professional.",
+        "upgradeLink": "Voir les abonnements",
+        "inactiveNotice": "Cette option était activée, mais votre abonnement ne l'inclut plus. L'image de marque OpenCoop réapparaît jusqu'à votre mise à niveau. Vous pouvez la désactiver.",
+        "forbidden": "Masquer l'image de marque nécessite l'abonnement Professional. Aucun paramètre n'a été enregistré."
       }
     },
     "branding": {

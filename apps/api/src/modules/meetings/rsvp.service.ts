@@ -47,6 +47,8 @@ export class RsvpService {
                 slug: true,
                 logoUrl: true,
                 coopEmail: true,
+                plan: true,
+                hideBranding: true,
               },
             },
             agendaItems: {
@@ -93,6 +95,8 @@ export class RsvpService {
                 slug: true,
                 logoUrl: true,
                 coopEmail: true,
+                plan: true,
+                hideBranding: true,
               },
             },
             agendaItems: {

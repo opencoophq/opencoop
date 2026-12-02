@@ -513,6 +513,32 @@ describe('MeetingDocumentsService', () => {
   });
 
   describe('previewEmail', () => {
+    it('renders the preview without the OpenCoop mention for a Pro coop hiding branding', async () => {
+      prisma.meeting.findUnique.mockResolvedValue({
+        id: 'm1',
+        coopId: 'c1',
+        title: 'AV',
+        documentsSubject: null,
+        documentsIntro: null,
+        scheduledAt: new Date('2026-05-09T10:00:00Z'),
+        coop: { name: 'TestCoop', plan: 'PROFESSIONAL', hideBranding: true },
+      });
+      prisma.shareholder.findUnique = jest.fn().mockResolvedValue({
+        id: 's1',
+        email: 'a@b.be',
+        firstName: 'Jan',
+        lastName: 'P',
+        coopId: 'c1',
+      });
+      prisma.meetingDocument.findMany.mockResolvedValue([]);
+
+      await service.previewEmail('c1', 'm1', 's1');
+
+      expect(emailProcessor.renderTemplate.mock.calls[0][3]).toEqual({ hideBranding: true });
+      const select = prisma.meeting.findUnique.mock.calls[0][0].include.coop.select;
+      expect(select).toEqual({ name: true, plan: true, hideBranding: true });
+    });
+
     it('returns rendered html, subject, and recipient', async () => {
       prisma.meeting.findUnique.mockResolvedValue({
         id: 'm1',
@@ -542,6 +568,7 @@ describe('MeetingDocumentsService', () => {
         'agenda-documents',
         expect.objectContaining({ meetingTitle: 'AV' }),
         'TestCoop',
+        { hideBranding: false },
       );
       const data = emailProcessor.renderTemplate.mock.calls[0][1];
       expect(data.rsvpUrl).toBe('https://opencoop.be/meetings/rsvp/preview-token-not-real');
