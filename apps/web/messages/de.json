@@ -1062,6 +1062,20 @@
         "upgradeLink": "Tarife ansehen",
         "inactiveNotice": "Das war früher aktiviert, aber Ihr Tarif enthält es nicht mehr. Das OpenCoop-Branding erscheint wieder, bis Sie upgraden. Sie können es ausschalten.",
         "forbidden": "Das Ausblenden des Brandings erfordert den Professional-Tarif. Es wurden keine Einstellungen gespeichert."
+      },
+      "alias": {
+        "title": "Webadresse der Genossenschaft",
+        "description": "Mitglieder erreichen Ihre Genossenschaft unter einer eigenen Adresse bei OpenCoop. Sie ist auch das CNAME-Ziel für eine eigene Domain. Adressen mit Pfad funktionieren weiterhin.",
+        "host": "Adresse",
+        "cnameTarget": "CNAME-Ziel",
+        "enabled": "Adresse der Genossenschaft einschalten",
+        "upgradeHint": "Die eigene Adresse ist Teil des Professional-Tarifs.",
+        "upgradeLink": "Tarife ansehen",
+        "inactiveNotice": "Dies war bereits eingeschaltet, aber Ihr Tarif enthält es nicht mehr. Die Adresse funktioniert erst nach einem Upgrade wieder. Sie können sie ausschalten.",
+        "forbidden": "Die eigene Adresse erfordert den Professional-Tarif. Es wurde nichts geändert.",
+        "error": "Die Adresse konnte nicht gespeichert werden. Bitte erneut versuchen.",
+        "loadError": "Die Adresse konnte nicht geladen werden.",
+        "subscriptionRequired": "Ihr Abonnement ist abgelaufen. Verlängern Sie es, um die Adresse einzuschalten. Es wurde nichts geändert."
       }
     },
     "branding": {

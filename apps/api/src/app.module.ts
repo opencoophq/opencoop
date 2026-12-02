@@ -43,6 +43,7 @@ import { ApiKeysModule } from './modules/api-keys/api-keys.module';
 import { McpToolsModule } from './modules/mcp/mcp.module';
 import { ChargeCardsModule } from './modules/charge-cards/charge-cards.module';
 import { VolunteersModule } from './modules/volunteers/volunteers.module';
+import { CoopAliasModule } from './modules/custom-domains/coop-alias.module';
 import { McpAuthMiddleware } from './modules/mcp/mcp-auth.middleware';
 import { MCP_SERVER_NAME, MCP_SERVER_VERSION } from './modules/mcp/feedback/feedback.service';
 
@@ -91,6 +92,7 @@ import { MCP_SERVER_NAME, MCP_SERVER_VERSION } from './modules/mcp/feedback/feed
     RegisterModule,
     ChargeCardsModule,
     VolunteersModule,
+    CoopAliasModule,
     DividendsModule,
     MeetingsModule,
     DocumentsModule,

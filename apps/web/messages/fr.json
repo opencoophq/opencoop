@@ -1062,6 +1062,20 @@
         "upgradeLink": "Voir les abonnements",
         "inactiveNotice": "Cette option était activée, mais votre abonnement ne l'inclut plus. L'image de marque OpenCoop réapparaît jusqu'à votre mise à niveau. Vous pouvez la désactiver.",
         "forbidden": "Masquer l'image de marque nécessite l'abonnement Professional. Aucun paramètre n'a été enregistré."
+      },
+      "alias": {
+        "title": "Adresse web de la coopérative",
+        "description": "Les membres accèdent à votre coopérative via sa propre adresse sur OpenCoop. C'est aussi la cible CNAME d'un domaine personnalisé. Les adresses avec chemin restent valables.",
+        "host": "Adresse",
+        "cnameTarget": "Cible CNAME",
+        "enabled": "Activer l'adresse de la coopérative",
+        "upgradeHint": "L'adresse de la coopérative fait partie de l'offre Professional.",
+        "upgradeLink": "Voir les offres",
+        "inactiveNotice": "Cette option était activée, mais votre offre ne l'inclut plus. L'adresse ne fonctionne pas tant que vous ne passez pas à l'offre supérieure. Vous pouvez la désactiver.",
+        "forbidden": "L'adresse de la coopérative nécessite l'offre Professional. Rien n'a été modifié.",
+        "error": "Impossible d'enregistrer l'adresse de la coopérative. Réessayez.",
+        "loadError": "Impossible de charger l'adresse de la coopérative.",
+        "subscriptionRequired": "Votre abonnement a expiré. Renouvelez-le pour activer l'adresse de la coopérative. Rien n'a été modifié."
       }
     },
     "branding": {

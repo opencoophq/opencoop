@@ -1064,6 +1064,20 @@
         "upgradeLink": "Bekijk de abonnementen",
         "inactiveNotice": "Dit stond eerder aan, maar je abonnement bevat het niet meer. De OpenCoop-branding verschijnt opnieuw tot je upgrade. Je kunt het uitzetten.",
         "forbidden": "Branding verbergen vereist het Professional-abonnement. Er zijn geen instellingen opgeslagen."
+      },
+      "alias": {
+        "title": "Webadres van de coöperatie",
+        "description": "Leden bereiken je coöperatie op een eigen adres bij OpenCoop. Het is ook het CNAME-doel voor een eigen domein. Adressen met een pad blijven werken.",
+        "host": "Adres",
+        "cnameTarget": "CNAME-doel",
+        "enabled": "Webadres van de coöperatie aanzetten",
+        "upgradeHint": "Het eigen webadres hoort bij het Professional-abonnement.",
+        "upgradeLink": "Bekijk abonnementen",
+        "inactiveNotice": "Dit stond eerder aan, maar je abonnement bevat het niet meer. Het adres werkt pas weer na een upgrade. Je kunt het uitzetten.",
+        "forbidden": "Het eigen webadres vraagt het Professional-abonnement. Er is niets gewijzigd.",
+        "error": "Het webadres kon niet worden opgeslagen. Probeer opnieuw.",
+        "loadError": "Het webadres kon niet worden geladen.",
+        "subscriptionRequired": "Je abonnement is verlopen. Verleng het om het webadres aan te zetten. Er is niets gewijzigd."
       }
     },
     "branding": {
