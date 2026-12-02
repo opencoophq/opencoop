@@ -50,6 +50,15 @@ export interface CoopPermissionsContext {
 export class CoopPermissionsService {
   constructor(private readonly prisma: PrismaService) {}
 
+  /** The user's live role, or undefined when the user is gone. */
+  async userRole(userId: string): Promise<string | undefined> {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { role: true },
+    });
+    return user?.role;
+  }
+
   async permissionsWithRole(userId: string, coopId: string): Promise<CoopPermissionsContext> {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },

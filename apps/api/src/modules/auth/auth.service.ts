@@ -670,6 +670,8 @@ export class AuthService {
                 },
               },
             },
+            // Newest year first, like the admin dividends list. A period is
+            // unique per coop and year, so this is one row per year per coop.
             dividendPayouts: {
               include: {
                 dividendPeriod: {
@@ -678,6 +680,7 @@ export class AuthService {
                   },
                 },
               },
+              orderBy: { dividendPeriod: { year: 'desc' } },
             },
             documents: {
               orderBy: { generatedAt: 'desc' },
@@ -712,6 +715,8 @@ export class AuthService {
                 },
               },
             },
+            // Newest year first, like the admin dividends list. A period is
+            // unique per coop and year, so this is one row per year per coop.
             dividendPayouts: {
               include: {
                 dividendPeriod: {
@@ -720,6 +725,7 @@ export class AuthService {
                   },
                 },
               },
+              orderBy: { dividendPeriod: { year: 'desc' } },
             },
             documents: {
               orderBy: { generatedAt: 'desc' },

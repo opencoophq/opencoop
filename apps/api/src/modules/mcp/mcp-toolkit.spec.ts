@@ -40,6 +40,7 @@ describe('McpToolkit', () => {
   const permissionService = {
     permissions: jest.fn(),
     permissionsWithRole: jest.fn(),
+    userRole: jest.fn(),
   };
   const billingService = {
     isReadOnly: jest.fn(),
@@ -134,6 +135,93 @@ describe('McpToolkit', () => {
     expect(error.code).toBe(ErrorCode.InvalidParams);
     expect(error.message).toBe('This API key is read-only');
     expect(billingService.isReadOnly).not.toHaveBeenCalled();
+  });
+
+  describe('platform keys and platform tools', () => {
+    const usePlatformKey = (role = 'SYSTEM_ADMIN') => {
+      auth.getCoopId.mockReturnValue(null);
+      auth.getScope.mockReturnValue('READ_ONLY');
+      permissionService.userRole.mockResolvedValue(role);
+    };
+
+    it('runs a platform tool for a platform key of a live SYSTEM_ADMIN, with PII masked', async () => {
+      usePlatformKey();
+      const fn = jest.fn(async () => ({ email: 'someone@example.be', count: 2 }));
+
+      const result = await toolkit.run({ platform: true }, undefined, fn);
+
+      expect(fn).toHaveBeenCalledWith(
+        { userId: 'user1', apiKeyId: 'key1', scope: 'READ_ONLY' },
+        undefined,
+      );
+      expect(result).toEqual({ email: '***', count: 2 });
+      expect(permissionService.userRole).toHaveBeenCalledWith('user1');
+      expect(permissionService.permissionsWithRole).not.toHaveBeenCalled();
+    });
+
+    it('refuses a platform tool for a coop key (403)', async () => {
+      permissionService.userRole.mockResolvedValue('SYSTEM_ADMIN');
+      const fn = jest.fn();
+
+      const error = await expectMcpError(toolkit.run({ platform: true }, undefined, fn));
+
+      expect(error.code).toBe(ErrorCode.InvalidParams);
+      expect(error.message).toBe(
+        'This tool needs a platform API key. A coop API key cannot read other coops.',
+      );
+      expect(fn).not.toHaveBeenCalled();
+    });
+
+    it('refuses a platform tool once the key owner is no longer SYSTEM_ADMIN', async () => {
+      usePlatformKey('COOP_ADMIN');
+      const fn = jest.fn();
+
+      const error = await expectMcpError(toolkit.run({ platform: true }, undefined, fn));
+
+      expect(error.message).toBe('Platform tools need a key owned by a system admin');
+      expect(fn).not.toHaveBeenCalled();
+    });
+
+    it('refuses a coop tool for a platform key (403)', async () => {
+      usePlatformKey();
+      const fn = jest.fn();
+
+      const error = await expectMcpError(toolkit.run({}, undefined, fn));
+
+      expect(error.code).toBe(ErrorCode.InvalidParams);
+      expect(error.message).toBe(
+        'This tool needs a coop API key. A platform API key can only call platform tools.',
+      );
+      expect(fn).not.toHaveBeenCalled();
+      expect(permissionService.permissionsWithRole).not.toHaveBeenCalled();
+    });
+
+    it('refuses a write tool for a platform key with the read-only error', async () => {
+      usePlatformKey();
+      const fn = jest.fn();
+
+      const error = await expectMcpError(
+        toolkit.run({ write: true, permission: 'canManageShareholders' }, undefined, fn),
+      );
+
+      expect(error.code).toBe(ErrorCode.InvalidParams);
+      expect(error.message).toBe('This API key is read-only');
+      expect(fn).not.toHaveBeenCalled();
+      expect(billingService.isReadOnly).not.toHaveBeenCalled();
+    });
+
+    it('never lets a platform tool write, at compile time or at run time', async () => {
+      usePlatformKey();
+      const fn = jest.fn();
+
+      const error = await expectMcpError(
+        // @ts-expect-error A platform tool can never write.
+        toolkit.run({ platform: true, write: true }, undefined, fn),
+      );
+
+      expect(error.message).toBe('This API key is read-only');
+      expect(fn).not.toHaveBeenCalled();
+    });
   });
 
   it('refuses a write when the subscription is read-only', async () => {

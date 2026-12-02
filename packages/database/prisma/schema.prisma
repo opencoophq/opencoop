@@ -422,8 +422,10 @@ model ApiKey {
   scope      ApiKeyScope @default(READ_ONLY)
   userId     String
   user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
-  coopId     String
-  coop       Coop        @relation(fields: [coopId], references: [id], onDelete: Cascade)
+  // Null = platform key: read-only, owner must stay SYSTEM_ADMIN, platform tools only.
+  // The DB refuses a writable platform key (CHECK api_keys_platform_read_only).
+  coopId     String?
+  coop       Coop?       @relation(fields: [coopId], references: [id], onDelete: Cascade)
   lastUsedAt DateTime?
   createdAt  DateTime    @default(now())
   revokedAt  DateTime?

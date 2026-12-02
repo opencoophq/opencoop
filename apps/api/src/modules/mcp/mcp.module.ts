@@ -15,6 +15,7 @@ import { McpVolunteerTools } from './tools/mcp-volunteer.tools';
 import { McpShareTransferTools } from './tools/mcp-share-transfer.tools';
 import { McpChargeCardTools } from './tools/mcp-charge-card.tools';
 import { McpFeedbackTools } from './tools/mcp-feedback.tools';
+import { McpPlatformTools } from './tools/mcp-platform.tools';
 import { FeedbackService } from './feedback/feedback.service';
 import {
   FEEDBACK_COUNTER_STORE,
@@ -40,6 +41,7 @@ import { PaymentsModule } from '../payments/payments.module';
 import { MeetingsModule } from '../meetings/meetings.module';
 import { VolunteersModule } from '../volunteers/volunteers.module';
 import { ChargeCardsModule } from '../charge-cards/charge-cards.module';
+import { SystemModule } from '../system/system.module';
 import { McpToolkit } from './mcp-toolkit';
 
 @Module({
@@ -60,6 +62,7 @@ import { McpToolkit } from './mcp-toolkit';
         McpShareTransferTools,
         McpChargeCardTools,
         McpFeedbackTools,
+        McpPlatformTools,
       ],
       'opencoop',
     ),
@@ -80,6 +83,7 @@ import { McpToolkit } from './mcp-toolkit';
     MeetingsModule,
     VolunteersModule,
     ChargeCardsModule,
+    SystemModule,
   ],
   providers: [
     McpAuthStore,
@@ -97,6 +101,7 @@ import { McpToolkit } from './mcp-toolkit';
     McpShareTransferTools,
     McpChargeCardTools,
     McpFeedbackTools,
+    McpPlatformTools,
     FeedbackService,
     FeedbackRateLimiter,
     GitHubFeedbackClient,

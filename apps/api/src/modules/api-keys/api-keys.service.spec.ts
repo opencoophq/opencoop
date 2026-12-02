@@ -14,6 +14,7 @@ describe('ApiKeysService', () => {
       findUnique: jest.fn(),
       findMany: jest.fn(),
       update: jest.fn(),
+      updateMany: jest.fn(),
     },
     coopAdmin: {
       findFirst: jest.fn(),
@@ -237,6 +238,99 @@ describe('ApiKeysService', () => {
       const result = await service.validate(rawKey);
 
       expect(result).toBeNull();
+    });
+  });
+
+  describe('platform keys', () => {
+    const platformKey = (role: string, scope: ApiKeyScope = ApiKeyScope.READ_ONLY) => ({
+      id: 'pkey1',
+      userId: 'admin1',
+      coopId: null,
+      scope,
+      revokedAt: null,
+      user: { id: 'admin1', role },
+    });
+
+    it('createPlatformKey always stores READ_ONLY with a null coopId', async () => {
+      mockPrisma.apiKey.create.mockResolvedValue({
+        id: 'pkey1',
+        prefix: 'oc_a1b2c3d',
+        name: 'Marcom',
+        scope: ApiKeyScope.READ_ONLY,
+        createdAt: new Date(),
+      });
+
+      const result = await service.createPlatformKey('admin1', 'Marcom');
+
+      expect(result.rawKey).toMatch(/^oc_[0-9a-f]{40}$/);
+      expect(mockPrisma.apiKey.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            userId: 'admin1',
+            coopId: null,
+            name: 'Marcom',
+            scope: ApiKeyScope.READ_ONLY,
+          }),
+        }),
+      );
+    });
+
+    it('validates a platform key while its owner is a SYSTEM_ADMIN', async () => {
+      mockPrisma.apiKey.findUnique.mockResolvedValue(platformKey('SYSTEM_ADMIN'));
+
+      await expect(service.validate('oc_platform')).resolves.toEqual({
+        userId: 'admin1',
+        coopId: null,
+        apiKeyId: 'pkey1',
+        scope: ApiKeyScope.READ_ONLY,
+      });
+    });
+
+    it('returns null once the owner is demoted from SYSTEM_ADMIN', async () => {
+      mockPrisma.apiKey.findUnique.mockResolvedValue(platformKey('SYSTEM_ADMIN'));
+      await expect(service.validate('oc_platform')).resolves.not.toBeNull();
+
+      mockPrisma.apiKey.findUnique.mockResolvedValue(platformKey('SHAREHOLDER'));
+      await expect(service.validate('oc_platform')).resolves.toBeNull();
+    });
+
+    it('returns null for a platform key owned by a COOP_ADMIN, without a membership lookup', async () => {
+      mockPrisma.apiKey.findUnique.mockResolvedValue(platformKey('COOP_ADMIN'));
+      mockPrisma.coopAdmin.findFirst.mockResolvedValue({ id: 'membership' });
+
+      await expect(service.validate('oc_platform')).resolves.toBeNull();
+      expect(mockPrisma.coopAdmin.findFirst).not.toHaveBeenCalled();
+    });
+
+    it('returns null for a revoked platform key', async () => {
+      mockPrisma.apiKey.findUnique.mockResolvedValue({
+        ...platformKey('SYSTEM_ADMIN'),
+        revokedAt: new Date(),
+      });
+
+      await expect(service.validate('oc_platform')).resolves.toBeNull();
+    });
+
+    it('lists live platform keys only, without the key hash', async () => {
+      mockPrisma.apiKey.findMany.mockResolvedValue([]);
+
+      await service.findPlatformKeys();
+
+      const args = mockPrisma.apiKey.findMany.mock.calls[0][0];
+      expect(args.where).toEqual({ coopId: null, revokedAt: null });
+      expect(args.select.keyHash).toBeUndefined();
+    });
+
+    it('revokes a platform key, and treats a coop key id as not found', async () => {
+      mockPrisma.apiKey.updateMany.mockResolvedValueOnce({ count: 1 });
+      await service.revokePlatformKey('pkey1');
+      expect(mockPrisma.apiKey.updateMany).toHaveBeenCalledWith({
+        where: { id: 'pkey1', coopId: null, revokedAt: null },
+        data: { revokedAt: expect.any(Date) },
+      });
+
+      mockPrisma.apiKey.updateMany.mockResolvedValueOnce({ count: 0 });
+      await expect(service.revokePlatformKey('coop-key')).rejects.toThrow(NotFoundException);
     });
   });
 
