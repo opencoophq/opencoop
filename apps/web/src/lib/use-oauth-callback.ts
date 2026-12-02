@@ -32,7 +32,8 @@ export interface OAuthCallbackDeps {
 /**
  * The /oauth-callback logic. It runs once per page load, guarded by a ref: stripping the
  * code from the address bar changes `useSearchParams`, and a re-run must not cancel or
- * repeat a redeem that already issued tokens.
+ * repeat a redeem that already issued tokens. The code is stripped before the redeem
+ * starts, never after `onSession` (which navigates).
  *
  * - `?relay=<code>` (CD-7): redeem the one-time code with this tab's verifier. Without a
  *   verifier the code is still sent, so the server uses it up, and the login fails.
@@ -75,11 +76,14 @@ export function useOAuthCallback(deps: OAuthCallbackDeps): {
 
     const relayCode = searchParams.get('relay');
     if (relayCode) {
+      // Strip the code now, before any navigation. Next 15 turns a replaceState into a
+      // history restore that drops a router.push still in flight, so stripping after
+      // onSession would leave the user on this page.
+      stripQuery();
       const verifier = takeRelayVerifier(storage) ?? '';
       exchange(relayCode, verifier)
         .then((result) => (verifier ? accept(result) : setFailed(true)))
-        .catch(() => setFailed(true))
-        .finally(stripQuery);
+        .catch(() => setFailed(true));
       return;
     }
 

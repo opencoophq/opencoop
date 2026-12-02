@@ -79,13 +79,54 @@ describe('useOAuthCallback: relay code (CD-7)', () => {
     expect(latest.failed).toBe(false);
   });
 
-  it('strips the code from the address bar only after the redeem settles', async () => {
+  it('strips the code once, before the redeem starts and before any navigation', async () => {
+    const calls: string[] = [];
     const pending = deferred<OAuthResult>();
-    const deps = makeDeps({ query: 'relay=CODE', exchange: jest.fn(() => pending.promise) });
+    const deps = makeDeps({
+      query: 'relay=CODE',
+      exchange: jest.fn(() => {
+        calls.push('exchange');
+        return pending.promise;
+      }),
+      onSession: jest.fn(() => calls.push('onSession')),
+      stripQuery: jest.fn(() => calls.push('stripQuery')),
+    });
     await render(deps);
-    expect(deps.stripQuery).not.toHaveBeenCalled();
+    expect(calls).toEqual(['stripQuery', 'exchange']);
     await act(async () => pending.resolve(SESSION));
-    expect(deps.stripQuery).toHaveBeenCalledTimes(1);
+    expect(calls).toEqual(['stripQuery', 'exchange', 'onSession']);
+  });
+
+  /**
+   * Models the Next 15 app router: `history.replaceState` is patched into a history
+   * restore that drops a `router.push` still in flight (app-router-instance ACTION_RESTORE).
+   * With the old order (strip after onSession) the user stayed on /oauth-callback.
+   */
+  it('lands on /dashboard with a router that drops a pending push on replaceState', async () => {
+    const router = {
+      path: '/nl/oauth-callback',
+      pending: null as string | null,
+      push(path: string) {
+        this.pending = path;
+      },
+      replaceState() {
+        this.pending = null;
+      },
+      settle() {
+        if (this.pending) this.path = this.pending;
+        this.pending = null;
+      },
+    };
+    const deps = makeDeps({
+      query: 'relay=CODE',
+      onSession: jest.fn(() => router.push('/dashboard')),
+      stripQuery: jest.fn(() => router.replaceState()),
+    });
+    await render(deps);
+    await act(async () => undefined);
+    router.settle();
+    expect(deps.onSession).toHaveBeenCalledWith(SESSION);
+    expect(router.path).toBe('/dashboard');
   });
 
   it('uses the verifier once', async () => {
