@@ -14,6 +14,7 @@ import { AdminNotificationsService } from '../admin-notifications/admin-notifica
 import { ShareholderStatusService } from '../shareholder-status/shareholder-status.service';
 import { OgmService } from '../ogm/ogm.service';
 import { RegisterSyncService } from '../register/register-sync.service';
+import { AppUrlService } from '../../common/urls/app-url.service';
 
 /**
  * Behavioural specs for the registration state machine:
@@ -58,6 +59,7 @@ describe('RegistrationsService — lifecycle', () => {
 
     const moduleRef = await Test.createTestingModule({
       providers: [
+        AppUrlService,
         RegistrationsService,
         { provide: PrismaService, useValue: prisma },
         { provide: EmailService, useValue: {} },

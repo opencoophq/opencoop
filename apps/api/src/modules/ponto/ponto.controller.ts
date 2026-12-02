@@ -20,6 +20,7 @@ import { createHmac, timingSafeEqual } from 'crypto';
 import { Public } from '../../common/decorators/public.decorator';
 import { PontoService } from './ponto.service';
 import { PontoWebhookPayload } from './dto/ponto-webhook.dto';
+import { AppUrlService } from '../../common/urls/app-url.service';
 
 @ApiTags('ponto')
 @Controller('ponto')
@@ -29,6 +30,7 @@ export class PontoController {
   constructor(
     private readonly pontoService: PontoService,
     @InjectQueue('ponto') private readonly pontoQueue: Queue,
+    private readonly urls: AppUrlService,
   ) {}
 
   // ==================== OAuth Callback ====================
@@ -42,7 +44,7 @@ export class PontoController {
     @Query('error') error: string,
     @Res() res: Response,
   ) {
-    const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3002';
+    const frontendUrl = this.urls.platformBaseUrl();
 
     if (error) {
       this.logger.warn(`Ponto OAuth error: ${error}`);

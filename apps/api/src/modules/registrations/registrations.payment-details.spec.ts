@@ -5,6 +5,7 @@ jest.mock('../documents/documents.service', () => ({
 
 import { NotFoundException } from '@nestjs/common';
 import { RegistrationsService } from './registrations.service';
+import { AppUrlService } from '../../common/urls/app-url.service';
 
 /** GET registrations/:id/payment-details and canViewPII. */
 describe('RegistrationsService.getPaymentDetails and canViewPII', () => {
@@ -49,6 +50,7 @@ describe('RegistrationsService.getPaymentDetails and canViewPII', () => {
       {} as any,
       {} as any,
       {} as any,
+      new AppUrlService(),
     );
     return { service, prisma };
   }

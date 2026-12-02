@@ -1,5 +1,6 @@
 import { BadRequestException } from '@nestjs/common';
 import { BillingService } from './billing.service';
+import { AppUrlService } from '../../common/urls/app-url.service';
 
 function subscriptionEvent(status: string) {
   return {
@@ -30,7 +31,7 @@ describe('BillingService Stripe subscription state', () => {
   const stripe = {
     subscriptions: { retrieve: jest.fn() },
   };
-  const service = new BillingService(prisma as any, stripe as any);
+  const service = new BillingService(prisma as any, stripe as any, new AppUrlService());
 
   beforeEach(() => {
     jest.clearAllMocks();
@@ -151,7 +152,7 @@ describe('BillingService.createCheckoutSession VAT', () => {
     customers: { create: jest.fn() },
     checkout: { sessions: { create: jest.fn() } },
   };
-  const service = new BillingService(prisma as any, stripe as any);
+  const service = new BillingService(prisma as any, stripe as any, new AppUrlService());
 
   beforeAll(() => {
     for (const key of ENV_KEYS) savedEnv[key] = process.env[key];
@@ -221,4 +222,60 @@ describe('BillingService.createCheckoutSession VAT', () => {
       expect(prisma.subscription.upsert).not.toHaveBeenCalled();
     },
   );
+});
+
+describe('BillingService Stripe return URLs', () => {
+  const saved = {
+    FRONTEND_URL: process.env.FRONTEND_URL,
+    STRIPE_TAX_RATE_ID: process.env.STRIPE_TAX_RATE_ID,
+    STRIPE_ESSENTIALS_YEARLY_PRICE_ID: process.env.STRIPE_ESSENTIALS_YEARLY_PRICE_ID,
+  };
+  const prisma = {
+    coop: { findUnique: jest.fn() },
+    subscription: { upsert: jest.fn(), findUnique: jest.fn() },
+  };
+  const stripe = {
+    checkout: { sessions: { create: jest.fn() } },
+    billingPortal: { sessions: { create: jest.fn() } },
+  };
+  const service = new BillingService(prisma as any, stripe as any, new AppUrlService());
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    process.env.FRONTEND_URL = 'https://opencoop.be';
+    process.env.STRIPE_TAX_RATE_ID = 'txr_test_btw21';
+    process.env.STRIPE_ESSENTIALS_YEARLY_PRICE_ID = 'price_ess_yearly';
+    prisma.coop.findUnique.mockResolvedValue({
+      id: 'coop_1',
+      name: 'Coop',
+      subscription: { stripeCustomerId: 'cus_1' },
+    });
+    prisma.subscription.findUnique.mockResolvedValue({ stripeCustomerId: 'cus_1' });
+    stripe.checkout.sessions.create.mockResolvedValue({ url: 'https://checkout.test/s' });
+    stripe.billingPortal.sessions.create.mockResolvedValue({ url: 'https://portal.test/s' });
+  });
+
+  afterAll(() => {
+    for (const [key, value] of Object.entries(saved)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  });
+
+  it('sends checkout back to the billing page on FRONTEND_URL', async () => {
+    await service.createCheckoutSession('coop_1', 'ESSENTIALS', 'YEARLY');
+
+    const payload = stripe.checkout.sessions.create.mock.calls[0][0];
+    expect(payload.success_url).toBe('https://opencoop.be/dashboard/admin/billing?success=true');
+    expect(payload.cancel_url).toBe('https://opencoop.be/dashboard/admin/billing?canceled=true');
+  });
+
+  it('sends the billing portal back to the billing page on FRONTEND_URL', async () => {
+    await service.createPortalSession('coop_1');
+
+    expect(stripe.billingPortal.sessions.create).toHaveBeenCalledWith({
+      customer: 'cus_1',
+      return_url: 'https://opencoop.be/dashboard/admin/billing',
+    });
+  });
 });

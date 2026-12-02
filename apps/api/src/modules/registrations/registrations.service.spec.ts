@@ -15,6 +15,7 @@ import { ShareholderStatusService } from '../shareholder-status/shareholder-stat
 import { OgmService } from '../ogm/ogm.service';
 import { RegisterSyncService } from '../register/register-sync.service';
 import { generateOgmCode } from '@opencoop/shared';
+import { AppUrlService } from '../../common/urls/app-url.service';
 
 describe('RegistrationsService', () => {
   let service: RegistrationsService;
@@ -41,6 +42,7 @@ describe('RegistrationsService', () => {
 
     const moduleRef = await Test.createTestingModule({
       providers: [
+        AppUrlService,
         RegistrationsService,
         { provide: PrismaService, useValue: prisma },
         { provide: EmailService, useValue: emailService },
@@ -282,6 +284,50 @@ describe('RegistrationsService', () => {
           quantity: 10,
           totalValue: 1000,
         }),
+      );
+    });
+  });
+
+  describe('onRegistrationCompleted — payment confirmation link', () => {
+    const OLD = process.env.FRONTEND_URL;
+    afterEach(() => {
+      if (OLD === undefined) delete process.env.FRONTEND_URL;
+      else process.env.FRONTEND_URL = OLD;
+    });
+
+    it('links the payment confirmation to FRONTEND_URL/<language>/dashboard', async () => {
+      process.env.FRONTEND_URL = 'https://opencoop.be';
+      const documentsService = service['documentsService'];
+      documentsService.generateCertificateForRegistration = jest
+        .fn()
+        .mockResolvedValue({ filePath: '/path/to/cert.pdf' });
+      prisma.registration.findUnique.mockResolvedValue({
+        id: 'reg1',
+        coopId: 'c1',
+        isGift: false,
+        giftCode: null,
+        type: 'BUY',
+        totalAmount: '250',
+        shareholderId: 'sh1',
+        shareholder: {
+          id: 'sh1',
+          type: 'INDIVIDUAL',
+          firstName: 'Jan',
+          lastName: 'Peeters',
+          companyName: null,
+          email: 'jan@x.com',
+          user: { preferredLanguage: 'fr', email: 'jan@x.com' },
+        },
+        shareClass: { id: 'sc1', name: 'Class A' },
+        coop: { id: 'c1', slug: 'demo', name: 'Test Coop' },
+      });
+
+      await service.onRegistrationCompleted('reg1');
+
+      expect(emailService.sendPaymentConfirmation).toHaveBeenCalledWith(
+        'c1',
+        'jan@x.com',
+        expect.objectContaining({ dashboardUrl: 'https://opencoop.be/fr/dashboard' }),
       );
     });
   });

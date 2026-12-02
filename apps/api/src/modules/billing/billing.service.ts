@@ -11,6 +11,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { computeIsReadOnly } from '../auth/compute-readonly';
 import { nextLapsedAt } from './signup-grace';
 import { STRIPE_CLIENT } from './stripe.provider';
+import { AppUrlService } from '../../common/urls/app-url.service';
 
 /** Stripe price ID for a plan and period, read from the environment at call time. */
 function priceIdFor(key: string): string | undefined {
@@ -75,6 +76,7 @@ export class BillingService {
   constructor(
     private prisma: PrismaService,
     @Inject(STRIPE_CLIENT) @Optional() private stripe: Stripe | null,
+    private readonly urls: AppUrlService,
   ) {}
 
   private requireStripe(): Stripe {
@@ -133,7 +135,7 @@ export class BillingService {
       });
     }
 
-    const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3002';
+    const frontendUrl = this.urls.forCoop({ id: coopId });
 
     const session = await this.requireStripe().checkout.sessions.create({
       customer: stripeCustomerId,
@@ -163,7 +165,7 @@ export class BillingService {
       throw new NotFoundException('No subscription found for this cooperative');
     }
 
-    const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3002';
+    const frontendUrl = this.urls.forCoop({ id: coopId });
 
     const session = await this.requireStripe().billingPortal.sessions.create({
       customer: subscription.stripeCustomerId,

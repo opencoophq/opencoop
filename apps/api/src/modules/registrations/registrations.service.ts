@@ -16,6 +16,7 @@ import { ShareholderStatusService } from '../shareholder-status/shareholder-stat
 import { OgmService } from '../ogm/ogm.service';
 import { maskedShareholderName } from '../../common/utils/mask-pii';
 import { RegisterSyncService } from '../register/register-sync.service';
+import { AppUrlService } from '../../common/urls/app-url.service';
 
 @Injectable()
 export class RegistrationsService {
@@ -28,6 +29,7 @@ export class RegistrationsService {
     private shareholderStatus: ShareholderStatusService,
     private ogm: OgmService,
     private registerSync: RegisterSyncService,
+    private readonly urls: AppUrlService,
   ) {}
 
   private readonly defaultInclude = {
@@ -969,7 +971,7 @@ export class RegistrationsService {
         console.error('Failed to generate share certificate for payment confirmation:', err);
       }
 
-      const appUrl = process.env.FRONTEND_URL || 'http://localhost:3002';
+      const appUrl = this.urls.forCoop({ id: registration.coopId, slug: registration.coop.slug });
       const dashboardUrl = `${appUrl}/${language}/dashboard`;
 
       try {
