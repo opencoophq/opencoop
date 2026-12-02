@@ -34,6 +34,8 @@ import * as codeModule from '../auth/magic-link-code';
 import { MfaService } from '../auth/mfa.service';
 import { OAuthService } from '../auth/oauth.service';
 import { JwtStrategy } from '../auth/strategies/jwt.strategy';
+import { HostSessionScopeService } from '../auth/host-session-scope';
+import { RequestHostService } from '../hosts/request-host.service';
 import { TokenService } from '../auth/token.service';
 import { WebAuthnService } from '../auth/webauthn.service';
 import { CoopsService } from '../coops/coops.service';
@@ -406,6 +408,9 @@ describe('Team member login email over HTTP', () => {
       providers: [
         AppUrlService,
         JwtStrategy,
+        // Flag off here: unscoped tokens pass the host-scope check without a lookup (CD-6).
+        HostSessionScopeService,
+        { provide: RequestHostService, useValue: {} },
         RolesGuard,
         CoopGuard,
         PermissionGuard,
