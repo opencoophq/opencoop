@@ -16,6 +16,20 @@ test.describe('Pricing trial (nl)', () => {
     await expect(page.getByText('Gratis tijdens de early access periode')).toHaveCount(0);
   });
 
+  test('both plans show the same dividend line, with no per-year or unlimited claim', async ({
+    page,
+  }) => {
+    await page.goto('/nl/pricing');
+
+    // Every plan has the same dividend feature; the database allows one period per year for all plans.
+    await expect(
+      page.getByText('Dividenduitkering met automatische roerende voorheffing', { exact: true }),
+    ).toHaveCount(2);
+    await expect(page.getByText('Onbeperkt dividenduitkeringen')).toHaveCount(0);
+    await expect(page.getByText('1 dividenduitkering per jaar')).toHaveCount(0);
+    await expect(page.getByText('Wat als ik meer aandelenklassen nodig heb?')).toBeVisible();
+  });
+
   test('every trial button links to onboarding with plan=essentials', async ({ page }) => {
     await page.goto('/nl/pricing');
 

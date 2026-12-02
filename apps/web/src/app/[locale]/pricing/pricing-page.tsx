@@ -37,7 +37,7 @@ const ESSENTIALS_FEATURES = [
   'unlimitedShareholders',
   'shareholders',
   'oneShareClass',
-  'oneDividendRun',
+  'dividendWithholding',
   'documents',
   'emailNotifications',
 ] as const;
@@ -46,7 +46,7 @@ const PROFESSIONAL_FEATURES = [
   'unlimitedShareholders',
   'shareholders',
   'unlimitedShareClasses',
-  'unlimitedDividends',
+  'dividendWithholding',
   'banking',
   'documents',
   'branding',

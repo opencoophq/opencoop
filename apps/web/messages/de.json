@@ -1667,8 +1667,7 @@
       "unlimitedShareholders": "Unbegrenzte Anteilseigner",
       "oneShareClass": "1 Anteilsklasse",
       "unlimitedShareClasses": "Unbegrenzte Anteilsklassen",
-      "oneDividendRun": "1 Dividendenausschüttung pro Jahr",
-      "unlimitedDividends": "Unbegrenzte Dividendenausschüttungen",
+      "dividendWithholding": "Dividendenausschüttung mit automatischer Quellensteuer",
       "banking": "Bankimport & OGM-Abgleich",
       "documents": "PDF-Dokumentenerstellung",
       "branding": "Eigenes Branding",
@@ -1686,7 +1685,7 @@
     },
     "faq": {
       "title": "Häufig gestellte Fragen",
-      "q1": "Was ist, wenn ich mehr Anteilsklassen oder Dividendenausschüttungen benötige?",
+      "q1": "Was ist, wenn ich mehr Anteilsklassen benötige?",
       "a1": "Upgraden Sie jederzeit auf Professional. Ihre Daten und Einstellungen bleiben erhalten, eine Migration ist nicht nötig.",
       "q2": "Kann ich zwischen monatlicher und jährlicher Abrechnung wechseln?",
       "a2": "Ja, Sie können jederzeit wechseln. Beim Wechsel zur jährlichen Abrechnung erhalten Sie eine anteilige Gutschrift für Ihren aktuellen Abrechnungszeitraum.",
@@ -1695,7 +1694,7 @@
       "q4": "Kann ich von selbst gehostet zur SaaS-Plattform migrieren?",
       "a4": "Ja. Kontaktieren Sie uns und wir helfen Ihnen bei der Migration Ihrer Daten von Ihrer selbst gehosteten Instanz zur verwalteten Plattform.",
       "q5": "Brauche ich für die Testphase eine Kreditkarte?",
-      "a5": "Nein. Sie legen Ihre Genossenschaft mit einer E-Mail-Adresse und einem Passwort an. Zahlungsdaten geben Sie erst ein, wenn Sie nach der Testphase einen Tarif wählen.",
+      "a5": "Nein. Sie legen Ihre Genossenschaft mit einer E-Mail-Adresse und einem Passwort an. Zahlungsdaten geben Sie erst ein, wenn Sie während oder nach der Testphase einen Tarif wählen. Die Zahlung beginnt dann sofort.",
       "q6": "Was passiert nach 30 Tagen?",
       "a6": "Sie wählen Essentials oder Professional, monatlich oder jährlich. Das können Sie auch schon während der Testphase. Wenn Sie nicht wählen, wechselt Ihre Genossenschaft in den Lesemodus: Sie sehen Ihre Daten weiterhin, können aber nichts ändern. Sobald Sie einen Tarif wählen, funktioniert alles wieder wie zuvor."
     },
