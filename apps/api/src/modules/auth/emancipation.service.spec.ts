@@ -229,7 +229,9 @@ describe('EmancipationService', () => {
 
       expect(result.user.id).toBe('new-user');
       expect(txCreate).toHaveBeenCalledWith(
-        expect.objectContaining({ data: expect.objectContaining({ email: 'newuser@example.com' }) }),
+        expect.objectContaining({
+          data: expect.objectContaining({ email: 'newuser@example.com' }),
+        }),
       );
       expect(txShUpdate).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -248,7 +250,11 @@ describe('EmancipationService', () => {
       });
 
       await expect(
-        service.consumeEmancipation({ token: 'used-token', email: 'a@b.com', password: 'Pw1pass!' }),
+        service.consumeEmancipation({
+          token: 'used-token',
+          email: 'a@b.com',
+          password: 'Pw1pass!',
+        }),
       ).rejects.toThrow(BadRequestException);
     });
 
@@ -259,7 +265,11 @@ describe('EmancipationService', () => {
       });
 
       await expect(
-        service.consumeEmancipation({ token: 'expired-token', email: 'a@b.com', password: 'Pw1pass!' }),
+        service.consumeEmancipation({
+          token: 'expired-token',
+          email: 'a@b.com',
+          password: 'Pw1pass!',
+        }),
       ).rejects.toThrow(BadRequestException);
     });
 
@@ -268,7 +278,11 @@ describe('EmancipationService', () => {
       prisma.user.findUnique.mockResolvedValue({ id: 'existing-user' });
 
       await expect(
-        service.consumeEmancipation({ token: 'valid-token', email: 'taken@example.com', password: 'Pw1pass!' }),
+        service.consumeEmancipation({
+          token: 'valid-token',
+          email: 'taken@example.com',
+          password: 'Pw1pass!',
+        }),
       ).rejects.toThrow(ConflictException);
     });
 

@@ -36,11 +36,7 @@ export class BirthdaySchedulerService {
     this.logger.log('Checking for minor shareholders turning 18...');
 
     const today = new Date();
-    const eighteenYearsAgo = new Date(
-      today.getFullYear() - 18,
-      today.getMonth(),
-      today.getDate(),
-    );
+    const eighteenYearsAgo = new Date(today.getFullYear() - 18, today.getMonth(), today.getDate());
 
     // Find all minors who have turned 18
     const minorsTurning18 = await this.prisma.shareholder.findMany({
@@ -87,7 +83,9 @@ export class BirthdaySchedulerService {
     coop: { name: string };
     registeredBy: { email: string } | null;
   }) {
-    this.logger.log(`Auto-converting minor ${minor.firstName} ${minor.lastName} to INDIVIDUAL (has email: ${minor.email})`);
+    this.logger.log(
+      `Auto-converting minor ${minor.firstName} ${minor.lastName} to INDIVIDUAL (has email: ${minor.email})`,
+    );
 
     // Update shareholder type to INDIVIDUAL
     await this.prisma.shareholder.update({
@@ -99,16 +97,12 @@ export class BirthdaySchedulerService {
     });
 
     // Send notification email to the (now adult) shareholder
-    await this.emailService.sendMinorTurnedAdultNotification(
-      minor.coopId,
-      minor.email,
-      {
-        firstName: minor.firstName || '',
-        lastName: minor.lastName || '',
-        coopName: minor.coop.name,
-        loginUrl: this.urls.link({ id: minor.coopId }, '/login'),
-      },
-    );
+    await this.emailService.sendMinorTurnedAdultNotification(minor.coopId, minor.email, {
+      firstName: minor.firstName || '',
+      lastName: minor.lastName || '',
+      coopName: minor.coop.name,
+      loginUrl: this.urls.link({ id: minor.coopId }, '/login'),
+    });
 
     // Also notify the parent if available
     if (minor.registeredBy?.email) {
@@ -139,7 +133,11 @@ export class BirthdaySchedulerService {
     today: Date,
   ) {
     // Check if already has a valid, unused token
-    if (minor.emancipationToken && !minor.emancipationToken.usedAt && minor.emancipationToken.expiresAt > today) {
+    if (
+      minor.emancipationToken &&
+      !minor.emancipationToken.usedAt &&
+      minor.emancipationToken.expiresAt > today
+    ) {
       this.logger.log(`Minor ${minor.id} already has active emancipation token, skipping`);
       return;
     }
@@ -147,7 +145,9 @@ export class BirthdaySchedulerService {
     // Get parent's email before delegating — log a warning if missing
     const parentEmail = minor.registeredBy?.email;
     if (!parentEmail) {
-      this.logger.warn(`No parent email found for minor ${minor.id} (${minor.firstName} ${minor.lastName})`);
+      this.logger.warn(
+        `No parent email found for minor ${minor.id} (${minor.firstName} ${minor.lastName})`,
+      );
       return;
     }
 
@@ -157,7 +157,9 @@ export class BirthdaySchedulerService {
       reason: 'MINOR_COMING_OF_AGE',
     });
 
-    this.logger.log(`Sent emancipation notification for ${minor.firstName} ${minor.lastName} to ${parentEmail}`);
+    this.logger.log(
+      `Sent emancipation notification for ${minor.firstName} ${minor.lastName} to ${parentEmail}`,
+    );
   }
 
   // ============================================================================
@@ -168,16 +170,8 @@ export class BirthdaySchedulerService {
     this.logger.log('Checking for minor shareholders turning 16...');
 
     const today = new Date();
-    const sixteenYearsAgo = new Date(
-      today.getFullYear() - 16,
-      today.getMonth(),
-      today.getDate(),
-    );
-    const seventeenYearsAgo = new Date(
-      today.getFullYear() - 17,
-      today.getMonth(),
-      today.getDate(),
-    );
+    const sixteenYearsAgo = new Date(today.getFullYear() - 16, today.getMonth(), today.getDate());
+    const seventeenYearsAgo = new Date(today.getFullYear() - 17, today.getMonth(), today.getDate());
 
     // Find minors who are 16 (born between 17 and 16 years ago),
     // don't have an email set, and haven't received a reminder yet
@@ -186,7 +180,7 @@ export class BirthdaySchedulerService {
         type: 'MINOR',
         birthDate: {
           gt: seventeenYearsAgo, // Younger than 17
-          lte: sixteenYearsAgo,  // At least 16
+          lte: sixteenYearsAgo, // At least 16
         },
         email: null,
         emailReminderSentAt: null,
@@ -207,24 +201,22 @@ export class BirthdaySchedulerService {
           continue;
         }
 
-        await this.emailService.sendSetMinorEmailReminder(
-          minor.coopId,
-          parentEmail,
-          {
-            minorFirstName: minor.firstName || '',
-            minorLastName: minor.lastName || '',
-            coopName: minor.coop.name,
-            dashboardUrl: this.urls.link({ id: minor.coopId, slug: minor.coop.slug }, '/dashboard'),
-            yearsUntil18: 2,
-          },
-        );
+        await this.emailService.sendSetMinorEmailReminder(minor.coopId, parentEmail, {
+          minorFirstName: minor.firstName || '',
+          minorLastName: minor.lastName || '',
+          coopName: minor.coop.name,
+          dashboardUrl: this.urls.link({ id: minor.coopId, slug: minor.coop.slug }, '/dashboard'),
+          yearsUntil18: 2,
+        });
 
         await this.prisma.shareholder.update({
           where: { id: minor.id },
           data: { emailReminderSentAt: new Date() },
         });
 
-        this.logger.log(`Sent email setup reminder for ${minor.firstName} ${minor.lastName} to ${parentEmail}`);
+        this.logger.log(
+          `Sent email setup reminder for ${minor.firstName} ${minor.lastName} to ${parentEmail}`,
+        );
       } catch (error) {
         Sentry.captureException(error);
         this.logger.error(`Failed to send reminder for minor ${minor.id}: ${error.message}`);
@@ -243,24 +235,16 @@ export class BirthdaySchedulerService {
     const oneYearAgo = new Date(today);
     oneYearAgo.setFullYear(oneYearAgo.getFullYear() - 1);
 
-    const eighteenYearsAgo = new Date(
-      today.getFullYear() - 18,
-      today.getMonth(),
-      today.getDate(),
-    );
-    const sixteenYearsAgo = new Date(
-      today.getFullYear() - 16,
-      today.getMonth(),
-      today.getDate(),
-    );
+    const eighteenYearsAgo = new Date(today.getFullYear() - 18, today.getMonth(), today.getDate());
+    const sixteenYearsAgo = new Date(today.getFullYear() - 16, today.getMonth(), today.getDate());
 
     // Find minors who are 16-17, don't have email, and last reminder was over a year ago
     const minorsNeedingReminder = await this.prisma.shareholder.findMany({
       where: {
         type: 'MINOR',
         birthDate: {
-          gt: eighteenYearsAgo,  // Younger than 18
-          lte: sixteenYearsAgo,  // At least 16
+          gt: eighteenYearsAgo, // Younger than 18
+          lte: sixteenYearsAgo, // At least 16
         },
         email: null,
         emailReminderSentAt: {
@@ -285,17 +269,13 @@ export class BirthdaySchedulerService {
         const age = today.getFullYear() - birthDate.getFullYear();
         const yearsUntil18 = 18 - age;
 
-        await this.emailService.sendSetMinorEmailReminder(
-          minor.coopId,
-          parentEmail,
-          {
-            minorFirstName: minor.firstName || '',
-            minorLastName: minor.lastName || '',
-            coopName: minor.coop.name,
-            dashboardUrl: this.urls.link({ id: minor.coopId, slug: minor.coop.slug }, '/dashboard'),
-            yearsUntil18: yearsUntil18 > 0 ? yearsUntil18 : 1,
-          },
-        );
+        await this.emailService.sendSetMinorEmailReminder(minor.coopId, parentEmail, {
+          minorFirstName: minor.firstName || '',
+          minorLastName: minor.lastName || '',
+          coopName: minor.coop.name,
+          dashboardUrl: this.urls.link({ id: minor.coopId, slug: minor.coop.slug }, '/dashboard'),
+          yearsUntil18: yearsUntil18 > 0 ? yearsUntil18 : 1,
+        });
 
         await this.prisma.shareholder.update({
           where: { id: minor.id },
@@ -351,7 +331,9 @@ export class BirthdaySchedulerService {
           const parentEmail = tokenRecord.shareholder.registeredBy?.email;
           if (!parentEmail) continue;
 
-          const daysRemaining = Math.ceil((tokenRecord.expiresAt.getTime() - Date.now()) / (1000 * 60 * 60 * 24));
+          const daysRemaining = Math.ceil(
+            (tokenRecord.expiresAt.getTime() - Date.now()) / (1000 * 60 * 60 * 24),
+          );
           const upgradeUrl = this.urls.link(
             { id: tokenRecord.shareholder.coopId, slug: tokenRecord.shareholder.coop.slug },
             `/emancipate/${tokenRecord.token}`,
@@ -375,7 +357,9 @@ export class BirthdaySchedulerService {
           });
         } catch (error) {
           Sentry.captureException(error);
-          this.logger.error(`Failed to send reminder for token ${tokenRecord.id}: ${error.message}`);
+          this.logger.error(
+            `Failed to send reminder for token ${tokenRecord.id}: ${error.message}`,
+          );
         }
       }
     });

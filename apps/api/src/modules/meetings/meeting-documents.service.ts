@@ -1,4 +1,9 @@
-import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import * as fs from 'fs';
 import * as path from 'path';
@@ -14,7 +19,7 @@ const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
 const ALLOWED_MIME_TYPES = new Set([
   'application/pdf',
   'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', // .xlsx
-  'application/vnd.ms-excel',                                          // .xls
+  'application/vnd.ms-excel', // .xls
 ]);
 
 const EXTENSION_BY_MIME: Record<string, string> = {
@@ -45,7 +50,8 @@ export class MeetingDocumentsService {
     userId: string,
   ) {
     if (!file?.buffer) throw new BadRequestException('No file provided');
-    if (!ALLOWED_MIME_TYPES.has(file.mimetype)) throw new BadRequestException('Only PDF and Excel files allowed');
+    if (!ALLOWED_MIME_TYPES.has(file.mimetype))
+      throw new BadRequestException('Only PDF and Excel files allowed');
     if (file.size > MAX_FILE_SIZE) throw new BadRequestException('File exceeds 10MB limit');
 
     await this.assertMeetingInCoop(coopId, meetingId);
@@ -104,7 +110,8 @@ export class MeetingDocumentsService {
   private async assertMeetingInCoop(coopId: string, meetingId: string) {
     const meeting = await this.prisma.meeting.findUnique({ where: { id: meetingId } });
     if (!meeting) throw new NotFoundException('Meeting not found');
-    if (meeting.coopId !== coopId) throw new ForbiddenException('Meeting belongs to different coop');
+    if (meeting.coopId !== coopId)
+      throw new ForbiddenException('Meeting belongs to different coop');
     return meeting;
   }
 
@@ -209,9 +216,7 @@ export class MeetingDocumentsService {
     }
 
     const recipients = await this.prisma.meetingAttendance.findMany({
-      where: isRetry
-        ? { meetingId, documentsEmailError: { not: null } }
-        : { meetingId },
+      where: isRetry ? { meetingId, documentsEmailError: { not: null } } : { meetingId },
     });
 
     if (isRetry) {
@@ -293,24 +298,23 @@ export class MeetingDocumentsService {
     });
     // Always succeed silently for the GIF response; only update DB if valid + first hit.
     if (attendance && !attendance.documentsEmailOpenedAt) {
-      await this.prisma.meetingAttendance.update({
-        where: { id: attendance.id },
-        data: { documentsEmailOpenedAt: new Date() },
-      }).catch(() => undefined);
+      await this.prisma.meetingAttendance
+        .update({
+          where: { id: attendance.id },
+          data: { documentsEmailOpenedAt: new Date() },
+        })
+        .catch(() => undefined);
     }
   }
 
-  async previewEmail(
-    coopId: string,
-    meetingId: string,
-    shareholderId: string,
-  ) {
+  async previewEmail(coopId: string, meetingId: string, shareholderId: string) {
     const meeting = await this.prisma.meeting.findUnique({
       where: { id: meetingId },
       include: { coop: { select: { name: true } } },
     });
     if (!meeting) throw new NotFoundException('Meeting not found');
-    if (meeting.coopId !== coopId) throw new ForbiddenException('Meeting belongs to different coop');
+    if (meeting.coopId !== coopId)
+      throw new ForbiddenException('Meeting belongs to different coop');
 
     const sh = await this.prisma.shareholder.findUnique({
       where: { id: shareholderId },
@@ -345,18 +349,22 @@ export class MeetingDocumentsService {
       downloadUrl: `${apiBase}/public/meetings/rsvp/${sampleToken}/documents/${d.id}`,
     }));
 
-    const html = this.emailProcessor.renderTemplate('agenda-documents', {
-      introHtml,
-      documents,
-      meetingTitle: meeting.title,
-      meetingScheduledAt: meeting.scheduledAt.toLocaleString('nl-BE', {
-        dateStyle: 'long',
-        timeStyle: 'short',
-        timeZone: 'Europe/Brussels',
-      }),
-      rsvpUrl: `${baseUrl}/meetings/rsvp/${sampleToken}`,
-      pixelUrl: `${apiBase}/public/meetings/rsvp/${sampleToken}/pixel.gif`,
-    }, meeting.coop.name);
+    const html = this.emailProcessor.renderTemplate(
+      'agenda-documents',
+      {
+        introHtml,
+        documents,
+        meetingTitle: meeting.title,
+        meetingScheduledAt: meeting.scheduledAt.toLocaleString('nl-BE', {
+          dateStyle: 'long',
+          timeStyle: 'short',
+          timeZone: 'Europe/Brussels',
+        }),
+        rsvpUrl: `${baseUrl}/meetings/rsvp/${sampleToken}`,
+        pixelUrl: `${apiBase}/public/meetings/rsvp/${sampleToken}/pixel.gif`,
+      },
+      meeting.coop.name,
+    );
 
     const recipientEmail = resolveShareholderEmail(sh);
     const shareholderName = `${sh.firstName ?? ''} ${sh.lastName ?? ''}`.trim();

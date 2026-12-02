@@ -98,7 +98,12 @@ describe('ReminderProcessor', () => {
             {
               rsvpToken: 'token-s1',
               shareholderId: 's1',
-              shareholder: { email: 'jan@example.com', user: null, firstName: 'Jan', lastName: 'P' },
+              shareholder: {
+                email: 'jan@example.com',
+                user: null,
+                firstName: 'Jan',
+                lastName: 'P',
+              },
             },
           ],
         },

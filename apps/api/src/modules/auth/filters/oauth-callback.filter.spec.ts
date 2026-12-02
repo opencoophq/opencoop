@@ -29,7 +29,9 @@ describe('OAuthCallbackExceptionFilter', () => {
 
   it('redirects to /login?error=oauth and reports the error when the token exchange fails', () => {
     const res = { headersSent: false, redirect: jest.fn() };
-    const err = Object.assign(new Error('Failed to obtain access token'), { name: 'InternalOAuthError' });
+    const err = Object.assign(new Error('Failed to obtain access token'), {
+      name: 'InternalOAuthError',
+    });
 
     new OAuthCallbackExceptionFilter(new AppUrlService()).catch(err, host(res));
 
@@ -45,7 +47,10 @@ describe('OAuthCallbackExceptionFilter', () => {
 
   it('redirects without a GlitchTip event per click when Apple login is disabled', () => {
     const res = { headersSent: false, redirect: jest.fn() };
-    new OAuthCallbackExceptionFilter(new AppUrlService()).catch(new AppleLoginDisabledError(), host(res));
+    new OAuthCallbackExceptionFilter(new AppUrlService()).catch(
+      new AppleLoginDisabledError(),
+      host(res),
+    );
     expect(res.redirect).toHaveBeenCalledWith('https://opencoop.test/login?error=oauth');
     expect(Sentry.captureException).not.toHaveBeenCalled();
   });

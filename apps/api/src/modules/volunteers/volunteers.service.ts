@@ -714,12 +714,7 @@ export class VolunteersService {
     return coop;
   }
 
-  private pageUrl(
-    coopId: string,
-    locale: string,
-    action: 'bevestig' | 'afmelden',
-    token: string,
-  ) {
+  private pageUrl(coopId: string, locale: string, action: 'bevestig' | 'afmelden', token: string) {
     const base = this.urls.forCoop({ id: coopId }, { trimTrailingSlash: true });
     const safeLocale = LOCALES.has(locale) ? locale : 'nl';
     return `${base}/${safeLocale}/vrijwilligers/${action}/${token}`;

@@ -36,7 +36,12 @@ describe('PontoController OAuth callback redirects', () => {
 
   it('passes the provider error on, url-encoded', async () => {
     const r = res();
-    await controller.handleCallback(undefined as never, undefined as never, 'access denied', r as never);
+    await controller.handleCallback(
+      undefined as never,
+      undefined as never,
+      'access denied',
+      r as never,
+    );
     expect(r.redirect).toHaveBeenCalledWith(`${settings}?ponto=error&reason=access%20denied`);
   });
 

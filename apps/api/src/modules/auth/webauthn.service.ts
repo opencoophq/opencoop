@@ -67,7 +67,11 @@ export class WebAuthnService {
     return options;
   }
 
-  async verifyRegistration(userId: string, response: RegistrationResponseJSON, friendlyName?: string) {
+  async verifyRegistration(
+    userId: string,
+    response: RegistrationResponseJSON,
+    friendlyName?: string,
+  ) {
     const expectedChallenge = await this.redisService.getChallenge(`webauthn:reg:${userId}`);
     if (!expectedChallenge) {
       throw new BadRequestException('Registration challenge expired');
@@ -126,7 +130,11 @@ export class WebAuthnService {
     });
 
     // Store challenge keyed by its value for lookup during verification
-    await this.redisService.setChallenge(`webauthn:auth:${options.challenge}`, options.challenge, 300);
+    await this.redisService.setChallenge(
+      `webauthn:auth:${options.challenge}`,
+      options.challenge,
+      300,
+    );
     return options;
   }
 
@@ -155,7 +163,9 @@ export class WebAuthnService {
     }
 
     // Extract challenge from clientDataJSON to look up stored challenge
-    const clientDataStr = Buffer.from(response.response.clientDataJSON, 'base64url').toString('utf-8');
+    const clientDataStr = Buffer.from(response.response.clientDataJSON, 'base64url').toString(
+      'utf-8',
+    );
     const challengeMatch = clientDataStr.match(/"challenge"\s*:\s*"([^"]+)"/);
     const challenge = challengeMatch?.[1] ?? '';
     const expectedChallenge = await this.redisService.getChallenge(`webauthn:auth:${challenge}`);

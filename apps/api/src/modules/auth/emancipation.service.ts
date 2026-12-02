@@ -51,7 +51,9 @@ export class EmancipationService {
     }
 
     if (reason === 'MINOR_COMING_OF_AGE' && shareholder.type !== 'MINOR') {
-      throw new BadRequestException('MINOR_COMING_OF_AGE emancipation requires a MINOR shareholder');
+      throw new BadRequestException(
+        'MINOR_COMING_OF_AGE emancipation requires a MINOR shareholder',
+      );
     }
 
     // Resolve the recipient based on the reason

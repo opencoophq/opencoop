@@ -81,9 +81,12 @@ describe('magic-link HTTP consumption and IP rate limit', () => {
       method: 'HEAD',
     });
     const getCode = await fetch(`${baseUrl}/auth/magic-link/code?email=a@example.com&code=123456`);
-    const headCode = await fetch(`${baseUrl}/auth/magic-link/code?email=a@example.com&code=123456`, {
-      method: 'HEAD',
-    });
+    const headCode = await fetch(
+      `${baseUrl}/auth/magic-link/code?email=a@example.com&code=123456`,
+      {
+        method: 'HEAD',
+      },
+    );
 
     expect(getVerify.status).toBe(404);
     expect(headVerify.status).toBe(404);

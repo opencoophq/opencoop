@@ -96,7 +96,9 @@ export class ConvocationService {
    * platform default blue if no default channel is configured. Cached per
    * send() invocation by the caller.
    */
-  private async resolveCoopBranding(coopId: string): Promise<{ logoUrl?: string; primaryColor?: string }> {
+  private async resolveCoopBranding(
+    coopId: string,
+  ): Promise<{ logoUrl?: string; primaryColor?: string }> {
     const coop = await this.prisma.coop.findUnique({
       where: { id: coopId },
       select: { logoUrl: true },
@@ -361,7 +363,13 @@ export class ConvocationService {
           subject: this.buildSubject(meeting, coopForTemplate.name),
           templateKey: 'meeting-convocation',
           templateData: {
-            ...this.buildTemplateData(meeting, coopForTemplate, shareholderName, primaryToken, coopId),
+            ...this.buildTemplateData(
+              meeting,
+              coopForTemplate,
+              shareholderName,
+              primaryToken,
+              coopId,
+            ),
             language: group[0].user?.preferredLanguage ?? 'nl',
           },
           attachments: attachments.length ? attachments : undefined,
@@ -387,7 +395,9 @@ export class ConvocationService {
         data: {
           status: MeetingStatus.CONVOKED,
           convocationSentAt: meeting.convocationSentAt ?? new Date(),
-          convocationFailures: failures.length ? (failures as unknown as Prisma.InputJsonValue) : Prisma.JsonNull,
+          convocationFailures: failures.length
+            ? (failures as unknown as Prisma.InputJsonValue)
+            : Prisma.JsonNull,
         },
       });
     } else {
@@ -582,7 +592,8 @@ export class ConvocationService {
           templateKey: 'meeting-reminder',
           templateData: {
             language: primaryAtt.shareholder.user?.preferredLanguage ?? 'nl',
-            shareholderName: `${primaryAtt.shareholder.firstName ?? ''} ${primaryAtt.shareholder.lastName ?? ''}`.trim(),
+            shareholderName:
+              `${primaryAtt.shareholder.firstName ?? ''} ${primaryAtt.shareholder.lastName ?? ''}`.trim(),
             meetingTitle: meeting.title,
             meetingDate: meeting.scheduledAt.toISOString(),
             daysUntil: Math.max(

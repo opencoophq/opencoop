@@ -67,9 +67,9 @@ describe('ConvocationService', () => {
       },
       meetingAttendance: {
         findMany: jest.fn().mockResolvedValue([]),
-        upsert: jest.fn().mockImplementation(({ create }) =>
-          Promise.resolve({ rsvpToken: create.rsvpToken }),
-        ),
+        upsert: jest
+          .fn()
+          .mockImplementation(({ create }) => Promise.resolve({ rsvpToken: create.rsvpToken })),
         updateMany: jest.fn().mockResolvedValue({ count: 0 }),
       },
     };
@@ -394,9 +394,7 @@ describe('ConvocationService', () => {
 
     it('passes the whole days until the meeting to the template', async () => {
       const in3Days = new Date(Date.now() + 2.5 * 86_400_000);
-      prisma.meeting.findUnique.mockResolvedValue(
-        makeMeetingForReminder({ scheduledAt: in3Days }),
-      );
+      prisma.meeting.findUnique.mockResolvedValue(makeMeetingForReminder({ scheduledAt: in3Days }));
       prisma.meetingAttendance.findMany.mockResolvedValue([
         {
           rsvpToken: 't1',
@@ -437,9 +435,30 @@ describe('ConvocationService', () => {
     it('sends one email per distinct User when multiple shareholders share a User', async () => {
       prisma.meeting.findUnique.mockResolvedValue(makeMeeting());
       prisma.shareholder.findMany.mockResolvedValue([
-        { id: 's1', email: null, user: { email: 'jan@x.com' }, firstName: 'Jan', lastName: 'A', coopId: 'c1' },
-        { id: 's2', email: null, user: { email: 'jan@x.com' }, firstName: 'Jan', lastName: 'B', coopId: 'c1' },
-        { id: 's3', email: null, user: { email: 'piet@x.com' }, firstName: 'Piet', lastName: 'C', coopId: 'c1' },
+        {
+          id: 's1',
+          email: null,
+          user: { email: 'jan@x.com' },
+          firstName: 'Jan',
+          lastName: 'A',
+          coopId: 'c1',
+        },
+        {
+          id: 's2',
+          email: null,
+          user: { email: 'jan@x.com' },
+          firstName: 'Jan',
+          lastName: 'B',
+          coopId: 'c1',
+        },
+        {
+          id: 's3',
+          email: null,
+          user: { email: 'piet@x.com' },
+          firstName: 'Piet',
+          lastName: 'C',
+          coopId: 'c1',
+        },
       ]);
 
       const result = await service.processSend('c1', 'm1', { confirmShortNotice: true });
@@ -461,8 +480,22 @@ describe('ConvocationService', () => {
     it('attaches a per-shareholder PDF for each member of an inbox group', async () => {
       prisma.meeting.findUnique.mockResolvedValue(makeMeeting());
       prisma.shareholder.findMany.mockResolvedValue([
-        { id: 's1', email: null, user: { email: 'jan@x.com' }, firstName: 'Jan', lastName: 'A', coopId: 'c1' },
-        { id: 's2', email: null, user: { email: 'jan@x.com' }, firstName: 'Jan', lastName: 'B', coopId: 'c1' },
+        {
+          id: 's1',
+          email: null,
+          user: { email: 'jan@x.com' },
+          firstName: 'Jan',
+          lastName: 'A',
+          coopId: 'c1',
+        },
+        {
+          id: 's2',
+          email: null,
+          user: { email: 'jan@x.com' },
+          firstName: 'Jan',
+          lastName: 'B',
+          coopId: 'c1',
+        },
       ]);
 
       await service.processSend('c1', 'm1', { confirmShortNotice: true });
@@ -542,9 +575,23 @@ describe('ConvocationService', () => {
     it('skips attendees whose shareholders have no resolvable email (postal-only)', async () => {
       prisma.meeting.findUnique.mockResolvedValue(makeMeeting());
       prisma.shareholder.findMany.mockResolvedValue([
-        { id: 's1', email: 'real@x.com', user: null, firstName: 'Real', lastName: 'Person', coopId: 'c1' },
+        {
+          id: 's1',
+          email: 'real@x.com',
+          user: null,
+          firstName: 'Real',
+          lastName: 'Person',
+          coopId: 'c1',
+        },
         { id: 's2', email: null, user: null, firstName: 'Postal', lastName: 'Only', coopId: 'c1' },
-        { id: 's3', email: null, user: { email: null }, firstName: 'Also', lastName: 'Postal', coopId: 'c1' },
+        {
+          id: 's3',
+          email: null,
+          user: { email: null },
+          firstName: 'Also',
+          lastName: 'Postal',
+          coopId: 'c1',
+        },
       ]);
 
       const result = await service.processSend('c1', 'm1', { confirmShortNotice: true });

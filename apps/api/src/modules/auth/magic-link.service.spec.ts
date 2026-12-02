@@ -180,7 +180,10 @@ describe('MagicLinkService one-time code', () => {
         AppUrlService,
         { provide: PrismaService, useValue: prisma },
         { provide: EmailService, useValue: emailService },
-        { provide: AuthEmailService, useValue: new AuthEmailService({} as EmailService, new AppUrlService()) },
+        {
+          provide: AuthEmailService,
+          useValue: new AuthEmailService({} as EmailService, new AppUrlService()),
+        },
         { provide: AuditService, useValue: { log: jest.fn().mockResolvedValue(undefined) } },
         { provide: TokenService, useValue: tokenService },
       ],

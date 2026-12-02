@@ -235,10 +235,7 @@ export class RsvpService {
         meetingLocation: attendance.meeting.location ?? '',
         rsvpStatus: status,
         delegateName,
-        rsvpUrl: this.urls.link(
-          attendance.meeting.coop,
-          `/meetings/rsvp/${attendance.rsvpToken}`,
-        ),
+        rsvpUrl: this.urls.link(attendance.meeting.coop, `/meetings/rsvp/${attendance.rsvpToken}`),
         coopName: attendance.meeting.coop.name,
         coopLogoUrl: this.toAbsoluteUrl(attendance.meeting.coop, attendance.meeting.coop.logoUrl),
         coopPrimaryColor: defaultChannel?.primaryColor ?? undefined,

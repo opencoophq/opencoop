@@ -59,7 +59,9 @@ describe('AppUrlService', () => {
 
     it('passes the trailing-slash option through', () => {
       setUrl('https://opencoop.be/');
-      expect(service.forCoop({ id: 'c1' }, { trimTrailingSlash: true })).toBe('https://opencoop.be');
+      expect(service.forCoop({ id: 'c1' }, { trimTrailingSlash: true })).toBe(
+        'https://opencoop.be',
+      );
       expect(service.forCoop({ id: 'c1' })).toBe('https://opencoop.be/');
     });
 

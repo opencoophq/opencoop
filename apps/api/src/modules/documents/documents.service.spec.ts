@@ -121,11 +121,7 @@ describe('DocumentsService', () => {
     };
 
     const moduleRef = await Test.createTestingModule({
-      providers: [
-        DocumentsService,
-        AppUrlService,
-        { provide: PrismaService, useValue: prisma },
-      ],
+      providers: [DocumentsService, AppUrlService, { provide: PrismaService, useValue: prisma }],
     }).compile();
 
     service = moduleRef.get(DocumentsService);
