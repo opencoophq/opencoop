@@ -29,7 +29,10 @@ export class BillingController {
     @Param('coopId') coopId: string,
     @Body() dto: CreateCheckoutDto,
   ) {
-    return this.billingService.createCheckoutSession(coopId, dto.plan, dto.billingPeriod);
+    return this.billingService.createCheckoutSession(coopId, dto.plan, dto.billingPeriod, {
+      country: dto.country,
+      vatNumber: dto.vatNumber,
+    });
   }
 
   @Post('portal')

@@ -12,3 +12,47 @@ describe.each(Object.entries({ nl, en, fr, de }))('admin.billing buttons (%s)', 
     }
   });
 });
+
+const VAT_KEYS = [
+  'billingDetailsTitle',
+  'billingCountry',
+  'billingCountryOutsideEu',
+  'vatNumber',
+  'vatNumberPlaceholder',
+  'vatHintDomestic',
+  'vatHintReverseCharge',
+  'vatHintEuNoVat',
+  'errorVatInvalid',
+  'errorVatCheckUnavailable',
+  'errorCountryNotSupported',
+  'errorCheckoutFailed',
+] as const;
+const OLAF_KEYS = [
+  'errorVatInvalid',
+  'errorVatCheckUnavailable',
+  'errorCountryNotSupported',
+  'errorCheckoutFailed',
+] as const;
+
+describe.each(Object.entries({ nl, en, fr, de }))('admin.billing VAT copy (%s)', (_locale, m) => {
+  const billing = m.admin.billing as Record<string, unknown>;
+
+  it('has every VAT key as a non-empty string', () => {
+    for (const key of VAT_KEYS) {
+      expect(typeof billing[key]).toBe('string');
+      expect((billing[key] as string).length).toBeGreaterThan(0);
+    }
+  });
+
+  it('marks the error placeholders for the copywriter', () => {
+    for (const key of OLAF_KEYS) {
+      expect(billing[key] as string).toMatch(/^\[Olaf\] /);
+    }
+  });
+
+  it('has no en or em dashes', () => {
+    for (const key of VAT_KEYS) {
+      expect(billing[key] as string).not.toMatch(/[–—]/);
+    }
+  });
+});

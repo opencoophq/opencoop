@@ -1,15 +1,25 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useAdmin } from '@/contexts/admin-context';
 import { api } from '@/lib/api';
 import { useLocale } from '@/contexts/locale-context';
+import { EU_COUNTRY_CODES, isEuCountry, normalizeVatNumber } from '@opencoop/shared';
 import { PLAN_PRICES } from '@/lib/plan-pricing';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { ErrorState } from '@/components/ui/error-state';
 import { CreditCard, Check, Clock, AlertTriangle, ExternalLink, Loader2 } from 'lucide-react';
@@ -20,6 +30,7 @@ interface BillingInfo {
   isReadOnly: boolean;
   /** 'INVOICE' for coops billed by invoice outside Stripe. */
   billingMode?: string | null;
+  billingDetails?: { country: string; vatNumber: string | null };
   subscription?: {
     id: string;
     status: string;
@@ -30,6 +41,14 @@ interface BillingInfo {
     canceledAt?: string;
   };
 }
+
+const OUTSIDE_EU = 'OTHER';
+
+const CHECKOUT_ERROR_KEYS: Record<string, string> = {
+  BILLING_COUNTRY_NOT_SUPPORTED: 'errorCountryNotSupported',
+  VAT_NUMBER_INVALID: 'errorVatInvalid',
+  VAT_CHECK_UNAVAILABLE: 'errorVatCheckUnavailable',
+};
 
 export default function BillingPage() {
   const t = useTranslations('admin.billing');
@@ -42,6 +61,16 @@ export default function BillingPage() {
   const [error, setError] = useState<string | null>(null);
   const [checkoutLoading, setCheckoutLoading] = useState(false);
   const [portalLoading, setPortalLoading] = useState(false);
+  const [country, setCountry] = useState('BE');
+  const [vatNumber, setVatNumber] = useState('');
+  const [checkoutError, setCheckoutError] = useState<string | null>(null);
+
+  const countryOptions = useMemo(() => {
+    const names = new Intl.DisplayNames([locale], { type: 'region' });
+    return EU_COUNTRY_CODES.map((code) => ({ code, name: names.of(code) ?? code })).sort((a, b) =>
+      a.name.localeCompare(b.name, locale),
+    );
+  }, [locale]);
 
   const success = searchParams.get('success');
   const canceled = searchParams.get('canceled');
@@ -51,7 +80,14 @@ export default function BillingPage() {
     setLoading(true);
     setError(null);
     api<BillingInfo>(`/admin/coops/${selectedCoop.id}/billing`)
-      .then(setBilling)
+      .then((data) => {
+        setBilling(data);
+        const details = data.billingDetails ?? { country: 'BE', vatNumber: null };
+        const code = (details.country ?? 'BE').trim().toUpperCase();
+        setCountry(isEuCountry(code) ? code : OUTSIDE_EU);
+        setVatNumber(details.vatNumber ?? '');
+        setCheckoutError(null);
+      })
       .catch((e) => setError(e instanceof Error ? e.message : 'Failed to load'))
       .finally(() => setLoading(false));
   }, [selectedCoop]);
@@ -63,14 +99,17 @@ export default function BillingPage() {
   const handleCheckout = async (plan: 'ESSENTIALS' | 'PROFESSIONAL', billingPeriod: 'MONTHLY' | 'YEARLY') => {
     if (!selectedCoop) return;
     setCheckoutLoading(true);
+    setCheckoutError(null);
     try {
+      const trimmedVat = vatNumber.trim();
       const result = await api<{ url: string }>(`/admin/coops/${selectedCoop.id}/billing/checkout`, {
         method: 'POST',
-        body: { plan, billingPeriod },
+        body: { plan, billingPeriod, country, ...(trimmedVat ? { vatNumber: trimmedVat } : {}) },
       });
       window.location.href = result.url;
-    } catch {
-      // Error handled by api helper
+    } catch (e) {
+      const code = e instanceof Error ? (e as Error & { code?: string }).code : undefined;
+      setCheckoutError(t((code && CHECKOUT_ERROR_KEYS[code]) || 'errorCheckoutFailed'));
     } finally {
       setCheckoutLoading(false);
     }
@@ -115,6 +154,18 @@ export default function BillingPage() {
     : 0;
 
   const isInvoiced = billing.billingMode === 'INVOICE';
+
+  const isOutsideEu = country === OUTSIDE_EU;
+  const trimmedVatNumber = vatNumber.trim();
+  const vatMalformed =
+    !isOutsideEu && trimmedVatNumber !== '' && normalizeVatNumber(country, trimmedVatNumber) === null;
+  const checkoutBlocked = checkoutLoading || isOutsideEu || vatMalformed;
+  const vatHintKey =
+    country === 'BE'
+      ? 'vatHintDomestic'
+      : trimmedVatNumber
+        ? 'vatHintReverseCharge'
+        : 'vatHintEuNoVat';
 
   const statusBadge = () => {
     if (isInvoiced) {
@@ -204,7 +255,66 @@ export default function BillingPage() {
             <CardTitle>{t('subscribe')}</CardTitle>
             <CardDescription>{t('subscribeDescription')}</CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="space-y-6">
+            <div className="space-y-3">
+              <h3 className="font-semibold">{t('billingDetailsTitle')}</h3>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-2">
+                  <Label htmlFor="billing-country">{t('billingCountry')}</Label>
+                  <Select
+                    value={country}
+                    onValueChange={(v) => {
+                      setCountry(v);
+                      setCheckoutError(null);
+                    }}
+                  >
+                    <SelectTrigger id="billing-country">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {countryOptions.map((option) => (
+                        <SelectItem key={option.code} value={option.code}>
+                          {option.name}
+                        </SelectItem>
+                      ))}
+                      <SelectItem value={OUTSIDE_EU}>{t('billingCountryOutsideEu')}</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="billing-vat-number">{t('vatNumber')}</Label>
+                  <Input
+                    id="billing-vat-number"
+                    value={vatNumber}
+                    placeholder={t('vatNumberPlaceholder')}
+                    aria-invalid={vatMalformed}
+                    aria-describedby="billing-vat-hint"
+                    disabled={isOutsideEu}
+                    onChange={(e) => {
+                      setVatNumber(e.target.value);
+                      setCheckoutError(null);
+                    }}
+                  />
+                </div>
+              </div>
+              <div id="billing-vat-hint" aria-live="polite" className="text-sm">
+                {isOutsideEu ? (
+                  <p className="text-yellow-800">{t('errorCountryNotSupported')}</p>
+                ) : vatMalformed ? (
+                  <p className="text-destructive">{t('errorVatInvalid')}</p>
+                ) : (
+                  <p className="text-muted-foreground">{t(vatHintKey)}</p>
+                )}
+              </div>
+            </div>
+
+            {checkoutError && (
+              <Alert variant="destructive">
+                <AlertTriangle className="h-4 w-4" />
+                <AlertDescription>{checkoutError}</AlertDescription>
+              </Alert>
+            )}
+
             <div className="grid gap-4 sm:grid-cols-2">
               <Card className="border-2">
                 <CardContent className="pt-6">
@@ -213,7 +323,7 @@ export default function BillingPage() {
                   <div className="space-y-2">
                     <Button
                       className="w-full"
-                      disabled={checkoutLoading}
+                      disabled={checkoutBlocked}
                       onClick={() => handleCheckout('ESSENTIALS', 'YEARLY')}
                     >
                       {checkoutLoading && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
@@ -222,7 +332,7 @@ export default function BillingPage() {
                     <Button
                       variant="outline"
                       className="w-full"
-                      disabled={checkoutLoading}
+                      disabled={checkoutBlocked}
                       onClick={() => handleCheckout('ESSENTIALS', 'MONTHLY')}
                     >
                       {`${t('subscribeMonthly', { price: PLAN_PRICES.ESSENTIALS.monthly })} ${tCommon('exclVat')}`}
@@ -237,7 +347,7 @@ export default function BillingPage() {
                   <div className="space-y-2">
                     <Button
                       className="w-full"
-                      disabled={checkoutLoading}
+                      disabled={checkoutBlocked}
                       onClick={() => handleCheckout('PROFESSIONAL', 'YEARLY')}
                     >
                       {checkoutLoading && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
@@ -246,7 +356,7 @@ export default function BillingPage() {
                     <Button
                       variant="outline"
                       className="w-full"
-                      disabled={checkoutLoading}
+                      disabled={checkoutBlocked}
                       onClick={() => handleCheckout('PROFESSIONAL', 'MONTHLY')}
                     >
                       {`${t('subscribeMonthly', { price: PLAN_PRICES.PROFESSIONAL.monthly })} ${tCommon('exclVat')}`}
