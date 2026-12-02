@@ -651,6 +651,27 @@ export class EmailProcessor {
           }
         `;
       },
+      'payment-action-required': (d, cn) => {
+        const lang = (d.language as string) || 'nl';
+        const s = buildCopy('payment-action-required', lang, { coopName: escapeHtml(cn) });
+        return `
+          <h1>${s.heading}</h1>
+          <p>${s.body}</p>
+          ${
+            d.actionUrl
+              ? `
+          <p style="text-align: center; margin: 30px 0;">
+            <a href="${escapeHtml(d.actionUrl)}"
+               style="background-color: #1e40af; color: white; padding: 12px 24px;
+                      text-decoration: none; border-radius: 6px; display: inline-block;">
+              ${s.button}
+            </a>
+          </p>
+          `
+              : ''
+          }
+        `;
+      },
       'admin-message-notification': (d, cn) => `
         <h1>Nieuw bericht ontvangen</h1>
         <p>Beste ${escapeHtml(d.adminName)},</p>

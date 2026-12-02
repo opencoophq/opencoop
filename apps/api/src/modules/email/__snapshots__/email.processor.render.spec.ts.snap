@@ -3456,6 +3456,142 @@ exports[`EmailProcessor render snapshots (byte-exact baseline) template "parent-
     "
 `;
 
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "payment-action-required" renders in de 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+          <h1>[Olaf] Ihre Zahlung muss bestätigt werden.</h1>
+          <p>[Olaf] Ihre Bank verlangt eine zusätzliche Bestätigung für die Abonnementzahlung von Coöp &amp; Co. Bestätigen Sie die Zahlung, damit das Abonnement aktiv bleibt.</p>
+          
+          <p style="text-align: center; margin: 30px 0;">
+            <a href="https://invoice.stripe.test/i/acct_1?s=ap&amp;locale=nl"
+               style="background-color: #1e40af; color: white; padding: 12px 24px;
+                      text-decoration: none; border-radius: 6px; display: inline-block;">
+              [Olaf] Zahlung bestätigen
+            </a>
+          </p>
+          
+        
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "payment-action-required" renders in en 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+          <h1>[Olaf] Your payment needs confirmation.</h1>
+          <p>[Olaf] Your bank asks for an extra confirmation of the subscription payment for Coöp &amp; Co. Confirm the payment to keep the subscription active.</p>
+          
+          <p style="text-align: center; margin: 30px 0;">
+            <a href="https://invoice.stripe.test/i/acct_1?s=ap&amp;locale=nl"
+               style="background-color: #1e40af; color: white; padding: 12px 24px;
+                      text-decoration: none; border-radius: 6px; display: inline-block;">
+              [Olaf] Confirm payment
+            </a>
+          </p>
+          
+        
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "payment-action-required" renders in fr 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+          <h1>[Olaf] Votre paiement doit être confirmé.</h1>
+          <p>[Olaf] Votre banque demande une confirmation supplémentaire pour le paiement de l'abonnement de Coöp &amp; Co. Confirmez le paiement pour garder l'abonnement actif.</p>
+          
+          <p style="text-align: center; margin: 30px 0;">
+            <a href="https://invoice.stripe.test/i/acct_1?s=ap&amp;locale=nl"
+               style="background-color: #1e40af; color: white; padding: 12px 24px;
+                      text-decoration: none; border-radius: 6px; display: inline-block;">
+              [Olaf] Confirmer le paiement
+            </a>
+          </p>
+          
+        
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "payment-action-required" renders in nl 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+          <h1>[Olaf] Uw betaling wacht op bevestiging.</h1>
+          <p>[Olaf] Uw bank vraagt een extra bevestiging voor de betaling van het abonnement van Coöp &amp; Co. Bevestig de betaling om het abonnement actief te houden.</p>
+          
+          <p style="text-align: center; margin: 30px 0;">
+            <a href="https://invoice.stripe.test/i/acct_1?s=ap&amp;locale=nl"
+               style="background-color: #1e40af; color: white; padding: 12px 24px;
+                      text-decoration: none; border-radius: 6px; display: inline-block;">
+              [Olaf] Betaling bevestigen
+            </a>
+          </p>
+          
+        
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
 exports[`EmailProcessor render snapshots (byte-exact baseline) template "payment-confirmed" renders in de 1`] = `
 "
       <!DOCTYPE html>

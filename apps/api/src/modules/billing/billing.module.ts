@@ -9,6 +9,7 @@ import { PlanLimitsService } from './plan-limits.service';
 import { ViesService } from './vies.service';
 import { TrialReminderService } from './trial-reminder.service';
 import { TrialReminderScheduler } from './trial-reminder.scheduler';
+import { RedisStripeEventDedup, STRIPE_EVENT_DEDUP } from './stripe-event-dedup';
 
 @Module({
   imports: [PrismaModule, EmailModule],
@@ -20,6 +21,7 @@ import { TrialReminderScheduler } from './trial-reminder.scheduler';
     ViesService,
     TrialReminderService,
     TrialReminderScheduler,
+    { provide: STRIPE_EVENT_DEDUP, useClass: RedisStripeEventDedup },
   ],
   exports: [BillingService, PlanLimitsService],
 })

@@ -140,5 +140,11 @@
     "titleEnded": "Your trial has ended.",
     "bodyEnded": "The trial of {coopName} ended on {date}. All your data stays visible and nothing is lost, but you cannot change anything until you choose a plan.",
     "cta": "Choose a plan"
+  },
+  "payment-action-required": {
+    "subject": "[Olaf] {coopName}: confirm your payment",
+    "heading": "[Olaf] Your payment needs confirmation.",
+    "body": "[Olaf] Your bank asks for an extra confirmation of the subscription payment for {coopName}. Confirm the payment to keep the subscription active.",
+    "button": "[Olaf] Confirm payment"
   }
 }

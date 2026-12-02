@@ -2,6 +2,8 @@ export interface BillingActionsInput {
   plan?: string | null;
   billingMode?: string | null;
   subscription?: { status?: string | null } | null;
+  /** False when the user lacks canManageSettings: every action is hidden. Default true. */
+  canManage?: boolean;
 }
 
 export interface BillingActions {
@@ -28,7 +30,7 @@ const NONE: BillingActions = {
  * INVOICE coops see nothing; FREE coops see no subscribe or upgrade.
  */
 export function getBillingActions(billing: BillingActionsInput | null | undefined): BillingActions {
-  if (!billing || billing.billingMode === 'INVOICE') return NONE;
+  if (!billing || billing.billingMode === 'INVOICE' || billing.canManage === false) return NONE;
   const status = billing.subscription?.status ?? null;
   const hasSubscription = !!billing.subscription;
   const isFree = billing.plan === 'FREE';

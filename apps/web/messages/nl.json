@@ -1282,7 +1282,10 @@
       "upgradeButton": "Overstappen naar Professional",
       "upgradeConfirm": "Wilt u nu overstappen naar Professional? Het verschil voor de lopende periode wordt vandaag aangerekend.",
       "upgradeRequested": "Uw upgrade is aangevraagd. Professional wordt zo actief.",
-      "checkoutConflict": "U hebt al een abonnement. U hoeft geen nieuw abonnement te starten. Een betaling aanpassen kan via het facturatieportaal."
+      "checkoutConflict": "U hebt al een abonnement. U hoeft geen nieuw abonnement te starten. Een betaling aanpassen kan via het facturatieportaal.",
+      "paymentProcessing": "[Olaf] Uw betaling wordt verwerkt. Even geduld.",
+      "paymentProcessingTimeout": "[Olaf] Uw betaling wordt nog verwerkt. Vernieuw deze pagina over enkele minuten.",
+      "billingNoPermission": "[Olaf] U hebt geen toestemming om de facturatie te beheren. Vraag het aan een beheerder met toegang tot de instellingen."
     }
   },
   "system": {

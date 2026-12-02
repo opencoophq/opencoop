@@ -140,5 +140,11 @@
     "titleEnded": "Votre période d'essai est terminée.",
     "bodyEnded": "La période d'essai de {coopName} s'est terminée le {date}. Toutes vos données restent visibles et rien n'est perdu, mais vous ne pouvez rien modifier tant que vous n'avez pas choisi de formule.",
     "cta": "Choisir une formule"
+  },
+  "payment-action-required": {
+    "subject": "[Olaf] {coopName} : confirmez votre paiement",
+    "heading": "[Olaf] Votre paiement doit être confirmé.",
+    "body": "[Olaf] Votre banque demande une confirmation supplémentaire pour le paiement de l'abonnement de {coopName}. Confirmez le paiement pour garder l'abonnement actif.",
+    "button": "[Olaf] Confirmer le paiement"
   }
 }

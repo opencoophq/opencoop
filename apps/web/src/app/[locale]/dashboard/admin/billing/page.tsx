@@ -7,8 +7,10 @@ import { useAdmin } from '@/contexts/admin-context';
 import { api } from '@/lib/api';
 import { useLocale } from '@/contexts/locale-context';
 import { EU_COUNTRY_CODES, isEuCountry, normalizeVatNumber } from '@opencoop/shared';
+import { usePermissions } from '@/contexts/permissions-context';
 import { PLAN_PRICES } from '@/lib/plan-pricing';
 import { getBillingActions } from '@/lib/billing-actions';
+import { pollBillingUntilActive, showTrialLine, trialDaysLeft } from '@/lib/billing-page';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -56,6 +58,7 @@ export default function BillingPage() {
   const tCommon = useTranslations('common');
   const { locale } = useLocale();
   const { selectedCoop } = useAdmin();
+  const { hasPermission } = usePermissions();
   const searchParams = useSearchParams();
   const [billing, setBilling] = useState<BillingInfo | null>(null);
   const [loading, setLoading] = useState(true);
@@ -74,6 +77,8 @@ export default function BillingPage() {
   }, [locale]);
   const [upgradeLoading, setUpgradeLoading] = useState(false);
   const [notice, setNotice] = useState<{ kind: 'success' | 'error'; text: string } | null>(null);
+
+  const [payment, setPayment] = useState<'processing' | 'confirmed' | 'timeout'>('processing');
 
   const success = searchParams.get('success');
   const canceled = searchParams.get('canceled');
@@ -98,6 +103,30 @@ export default function BillingPage() {
   useEffect(() => {
     loadBilling();
   }, [loadBilling]);
+
+  // After Stripe checkout the webhook may lag: poll until the subscription is ACTIVE.
+  // The cleanup cancels a stale poll; a re-run (new coop, StrictMode) starts a fresh one.
+  const coopId = selectedCoop?.id;
+  useEffect(() => {
+    if (!success || !coopId) return;
+    let cancelled = false;
+    setPayment('processing');
+    let last: BillingInfo | null = null;
+    pollBillingUntilActive<BillingInfo>({
+      fetchBilling: () => api<BillingInfo>(`/admin/coops/${coopId}/billing`),
+      onFetched: (value) => {
+        last = value;
+      },
+      isCancelled: () => cancelled,
+    }).then((result) => {
+      if (cancelled) return;
+      if (result === 'active' && last) setBilling(last);
+      setPayment(result === 'active' ? 'confirmed' : 'timeout');
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [success, coopId]);
 
   const handleCheckout = async (
     plan: 'ESSENTIALS' | 'PROFESSIONAL',
@@ -180,15 +209,13 @@ export default function BillingPage() {
 
   if (!billing) return null;
 
-  const trialDaysLeft = billing.trialEndsAt
-    ? Math.max(
-        0,
-        Math.ceil((new Date(billing.trialEndsAt).getTime() - Date.now()) / (1000 * 60 * 60 * 24)),
-      )
-    : 0;
+  const now = new Date();
+  const daysLeft = trialDaysLeft(billing, now);
+  const trialVisible = showTrialLine(billing, now);
+  const canManage = hasPermission('canManageSettings');
 
   const isInvoiced = billing.billingMode === 'INVOICE';
-  const actions = getBillingActions(billing);
+  const actions = getBillingActions({ ...billing, canManage });
 
   const isOutsideEu = country === OUTSIDE_EU;
   const trimmedVatNumber = vatNumber.trim();
@@ -217,11 +244,9 @@ export default function BillingPage() {
     if (billing.subscription?.status === 'PAST_DUE') {
       return <Badge variant="destructive">{t('statusPastDue')}</Badge>;
     }
-    if (trialDaysLeft > 0) {
+    if (trialVisible) {
       return (
-        <Badge className="bg-blue-100 text-blue-700">
-          {t('statusTrial', { days: trialDaysLeft })}
-        </Badge>
+        <Badge className="bg-blue-100 text-blue-700">{t('statusTrial', { days: daysLeft })}</Badge>
       );
     }
     if (billing.isReadOnly) {
@@ -234,10 +259,22 @@ export default function BillingPage() {
     <div className="space-y-6">
       <h1 className="text-2xl font-bold">{t('title')}</h1>
 
-      {success && (
+      {success && payment === 'processing' && (
+        <Alert>
+          <Loader2 className="h-4 w-4 animate-spin" />
+          <AlertDescription>{t('paymentProcessing')}</AlertDescription>
+        </Alert>
+      )}
+      {success && payment === 'confirmed' && (
         <Alert>
           <Check className="h-4 w-4" />
           <AlertDescription>{t('checkoutSuccess')}</AlertDescription>
+        </Alert>
+      )}
+      {success && payment === 'timeout' && (
+        <Alert>
+          <Clock className="h-4 w-4" />
+          <AlertDescription>{t('paymentProcessingTimeout')}</AlertDescription>
         </Alert>
       )}
 
@@ -273,7 +310,7 @@ export default function BillingPage() {
             {statusBadge()}
           </div>
 
-          {billing.trialEndsAt && trialDaysLeft > 0 && (
+          {trialVisible && billing.trialEndsAt && (
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
               <Clock className="h-4 w-4" />
               {t('trialEnds', { date: new Date(billing.trialEndsAt).toLocaleDateString(locale) })}
@@ -305,7 +342,9 @@ export default function BillingPage() {
           </CardContent>
         </Card>
       )}
-      {/* #358 (PR c) adds the trial line, success polling and permission guard here; keep this block small for that rebase. */}
+      {!canManage && !isInvoiced && (
+        <p className="text-sm text-muted-foreground">{t('billingNoPermission')}</p>
+      )}
       {actions.showFixPayment && (
         <Card className="border-red-300">
           <CardHeader>

@@ -5,11 +5,13 @@ import {
   NotFoundException,
   BadRequestException,
   ConflictException,
+  Logger,
   ServiceUnavailableException,
   UnprocessableEntityException,
-  Logger,
 } from '@nestjs/common';
+import * as Sentry from '@sentry/nestjs';
 import Stripe from 'stripe';
+import type { BillingPeriod, SubscriptionStatus } from '@opencoop/database';
 import { PrismaService } from '../../prisma/prisma.service';
 import { computeIsReadOnly } from '../auth/compute-readonly';
 import { nextLapsedAt } from './signup-grace';
@@ -26,6 +28,8 @@ import {
 } from '@opencoop/shared';
 import { ViesService } from './vies.service';
 import { REVERSE_CHARGE_CUSTOM_FIELD, REVERSE_CHARGE_FOOTER } from './reverse-charge';
+import { EmailService } from '../email/email.service';
+import { DEMO_COOP_SLUG } from './plan-entitlements';
 
 /** Billing country and VAT number the admin confirmed before checkout (#351). */
 export interface CheckoutBillingDetails {
@@ -68,6 +72,32 @@ export function prefillVatNumber(vatNumber: string | null | undefined, country: 
   const raw = vatNumber?.trim();
   if (!raw) return null;
   return normalizeVatNumber(country, raw) ?? raw;
+}
+
+/** Which checkout webhook is being handled. */
+export type CheckoutOutcome = 'completed' | 'async_succeeded' | 'async_failed';
+
+const SECOND_CHECKOUT_MESSAGE =
+  'This cooperative already has a subscription. Use the billing portal to change it.';
+
+/** Stripe subscription statuses that no longer bill anyone. */
+const ENDED_STRIPE_STATUSES = new Set(['canceled', 'incomplete_expired']);
+
+/** The id of an expandable Stripe reference (`cus_...` string or expanded object). */
+function stripeIdOf(ref: string | { id: string } | null | undefined): string | null {
+  if (!ref) return null;
+  return typeof ref === 'string' ? ref : ref.id;
+}
+
+/**
+ * Our status after a checkout webhook. Stripe's subscription status, read
+ * fresh, is the only source of truth; `handleSubscriptionUpdated` reads the
+ * same. The checkout's `payment_status` is not used. One exception: a failed
+ * delayed payment (e.g. SEPA) never stays ACTIVE.
+ */
+export function checkoutStatus(outcome: CheckoutOutcome, mappedStripeStatus: string): string {
+  if (outcome === 'async_failed' && mappedStripeStatus === 'ACTIVE') return 'PAST_DUE';
+  return mappedStripeStatus;
 }
 
 /** Stripe price ID for a plan and period, read from the environment at call time. */
@@ -140,8 +170,11 @@ export function mapStripeSubscriptionStatus(status: string): string {
     case 'unpaid':
       return 'UNPAID';
     case 'incomplete':
-    case 'incomplete_expired':
       return 'INCOMPLETE';
+    case 'incomplete_expired':
+      // Ended in Stripe: the first payment never succeeded. CANCELED, so the
+      // coop can start a new checkout (INCOMPLETE would block it for good).
+      return 'CANCELED';
     case 'trialing':
       return 'ACTIVE';
     default:
@@ -168,6 +201,7 @@ export class BillingService {
     @Inject(STRIPE_CLIENT) @Optional() private stripe: Stripe | null,
     private readonly urls: AppUrlService,
     private readonly vies: ViesService,
+    private readonly emailService: EmailService,
   ) {}
 
   private requireStripe(): Stripe {
@@ -204,9 +238,7 @@ export class BillingService {
     // A second checkout would start a second subscription and bill the coop
     // twice. Plan and payment changes go through the billing portal (#355).
     if (hasLiveStripeSubscription(coop.subscription)) {
-      throw new ConflictException(
-        'This cooperative already has a subscription. Use the billing portal to change it.',
-      );
+      throw new ConflictException(SECOND_CHECKOUT_MESSAGE);
     }
 
     const priceKey = `${plan}_${billingPeriod}`;
@@ -251,6 +283,7 @@ export class BillingService {
     let stripeCustomerId: string;
     if (coop.subscription?.stripeCustomerId) {
       stripeCustomerId = coop.subscription.stripeCustomerId;
+      await this.refuseSecondSubscription(stripeCustomerId);
       // VAT ID first: if Stripe rejects it, the customer is not left marked
       // reverse charge without a VAT number.
       await this.syncCustomerVatId(stripeCustomerId, vat.vatNumber);
@@ -378,6 +411,32 @@ export class BillingService {
       } catch (err) {
         if (err instanceof Stripe.errors.StripeInvalidRequestError) throw vatInvalid();
         throw err;
+      }
+    }
+  }
+
+  /**
+   * Our row can lag behind Stripe: a checkout paid before its webhook arrived
+   * leaves only the TRIALING placeholder. Ask Stripe itself, and expire every
+   * open checkout, so at most one checkout for this customer can be paid.
+   */
+  private async refuseSecondSubscription(customer: string): Promise<void> {
+    const stripe = this.requireStripe();
+    const subscriptions = await stripe.subscriptions.list({ customer, status: 'all', limit: 10 });
+    if (subscriptions.data.some((sub) => !ENDED_STRIPE_STATUSES.has(sub.status))) {
+      throw new ConflictException(SECOND_CHECKOUT_MESSAGE);
+    }
+    const openSessions = await stripe.checkout.sessions.list({
+      customer,
+      status: 'open',
+      limit: 10,
+    });
+    for (const session of openSessions.data) {
+      try {
+        await stripe.checkout.sessions.expire(session.id);
+      } catch {
+        // Most likely paid a moment ago: a new checkout would be a second subscription.
+        throw new ConflictException(SECOND_CHECKOUT_MESSAGE);
       }
     }
   }
@@ -516,14 +575,19 @@ export class BillingService {
   // WEBHOOK HANDLERS
   // ============================================================================
 
-  async handleCheckoutCompleted(session: Stripe.Checkout.Session) {
+  /**
+   * `checkout.session.completed` and the two async payment results.
+   * The status follows Stripe's fresh subscription, never the payload alone.
+   * The coop plan changes only when the result is ACTIVE.
+   */
+  async handleCheckoutCompleted(
+    session: Stripe.Checkout.Session,
+    outcome: CheckoutOutcome = 'completed',
+  ) {
     const coopId = session.metadata?.coopId;
     if (!coopId) return;
 
-    const subscriptionId =
-      typeof session.subscription === 'string'
-        ? session.subscription
-        : (session.subscription as Stripe.Subscription | null)?.id;
+    const subscriptionId = stripeIdOf(session.subscription);
     if (!subscriptionId) return;
 
     // VAT was decided from the country confirmed before checkout. Checkout
@@ -537,31 +601,64 @@ export class BillingService {
       );
     }
 
-    const stripeSub = await this.requireStripe().subscriptions.retrieve(subscriptionId);
+    // A coop deleted since checkout: an upsert would fail on the foreign key and
+    // Stripe would retry for 3 days. Nothing to record.
+    const coop = await this.prisma.coop.findUnique({
+      where: { id: coopId },
+      select: { plan: true, billingMode: true },
+    });
+    if (!coop) return;
+
+    const existing = await this.prisma.subscription.findUnique({ where: { coopId } });
+    // Two checkouts paid before the first webhook would leave two live Stripe
+    // subscriptions (#363). Never overwrite the live one: alert instead, so a
+    // human refunds and cancels the duplicate.
+    if (
+      existing?.stripeSubscriptionId &&
+      existing.stripeSubscriptionId !== subscriptionId &&
+      existing.status !== 'CANCELED'
+    ) {
+      const message = `Duplicate Stripe subscription for coop ${coopId}: stored ${existing.stripeSubscriptionId}, checkout ${subscriptionId}. Not overwritten.`;
+      this.logger.error(message);
+      Sentry.captureMessage(message, 'error');
+      return;
+    }
+
+    const stripe = this.requireStripe();
+    const stripeSub = await stripe.subscriptions.retrieve(subscriptionId);
+    const stripeCustomerId = stripeIdOf(session.customer) ?? stripeIdOf(stripeSub.customer);
+    if (!existing && !stripeCustomerId) return;
+
+    const status = checkoutStatus(outcome, mapStripeSubscriptionStatus(stripeSub.status));
+    const now = new Date();
     const period = getItemPeriod(stripeSub);
+    const metaPeriod = session.metadata?.billingPeriod;
+    const billingPeriod: BillingPeriod | undefined =
+      metaPeriod === 'MONTHLY' || metaPeriod === 'YEARLY' ? metaPeriod : undefined;
+    const fields = {
+      stripeSubscriptionId: subscriptionId,
+      status: status as SubscriptionStatus,
+      lapsedAt: nextLapsedAt(status, existing?.lapsedAt ?? null, now),
+      stripePriceId: stripeSub.items.data[0]?.price.id,
+      currentPeriodStart: period.start,
+      currentPeriodEnd: period.end,
+      ...(billingPeriod ? { billingPeriod } : {}),
+    };
 
     // The plan the customer paid for. A trial coop is on ESSENTIALS; without
     // this a coop that buys Professional would stay limited. Never for a FREE
     // or invoiced coop: a checkout opened before checkout was refused for them
     // must not turn Bronsgroen, Billberge or demo into a paying, lockable coop.
-    const coop = await this.prisma.coop.findUnique({
-      where: { id: coopId },
-      select: { plan: true, billingMode: true },
-    });
-    const syncPlan = coop && coop.plan !== 'FREE' && coop.billingMode !== 'INVOICE';
+    const syncPlan = status === 'ACTIVE' && coop.plan !== 'FREE' && coop.billingMode !== 'INVOICE';
     const plan = syncPlan ? paidPlanFrom(session.metadata?.plan) : null;
 
     await this.prisma.$transaction([
-      this.prisma.subscription.update({
+      // Upsert: a missing placeholder row must not throw and leave Stripe retrying.
+      this.prisma.subscription.upsert({
         where: { coopId },
-        data: {
-          stripeSubscriptionId: subscriptionId,
-          status: 'ACTIVE',
-          lapsedAt: null,
-          stripePriceId: stripeSub.items.data[0]?.price.id,
-          currentPeriodStart: period.start,
-          currentPeriodEnd: period.end,
-        },
+        // `existing` is null only when a customer id was found above.
+        create: { coopId, stripeCustomerId: stripeCustomerId as string, ...fields },
+        update: fields,
       }),
       ...(plan ? [this.prisma.coop.update({ where: { id: coopId }, data: { plan } })] : []),
     ]);
@@ -609,11 +706,15 @@ export class BillingService {
     });
   }
 
-  async handleSubscriptionUpdated(subscription: Stripe.Subscription) {
+  async handleSubscriptionUpdated(event: Stripe.Subscription) {
     const existing = await this.prisma.subscription.findUnique({
-      where: { stripeSubscriptionId: subscription.id },
+      where: { stripeSubscriptionId: event.id },
     });
     if (!existing) return;
+
+    // Stripe does not deliver events in order. Read the subscription as it is
+    // now, so an older event that arrives late cannot overwrite a newer state.
+    const subscription = await this.requireStripe().subscriptions.retrieve(event.id);
 
     const period = getItemPeriod(subscription);
     const status = mapStripeSubscriptionStatus(subscription.status);
@@ -648,6 +749,63 @@ export class BillingService {
         ? [this.prisma.coop.update({ where: { id: existing.coopId }, data: { plan } })]
         : []),
     ]);
+  }
+
+  /**
+   * Stripe needs the customer to confirm a payment (3-D Secure, SCA). Email
+   * every coop admin a link to confirm it. Never for FREE, invoiced or demo coops.
+   */
+  async handleInvoicePaymentActionRequired(invoice: Stripe.Invoice) {
+    const subscriptionId = getSubscriptionIdFromInvoice(invoice);
+    if (!subscriptionId) return;
+
+    const subscription = await this.prisma.subscription.findUnique({
+      where: { stripeSubscriptionId: subscriptionId },
+      select: { coopId: true },
+    });
+    if (!subscription) return;
+
+    const coop = await this.prisma.coop.findUnique({
+      where: { id: subscription.coopId },
+      select: {
+        id: true,
+        name: true,
+        slug: true,
+        plan: true,
+        billingMode: true,
+        active: true,
+        customDomain: true,
+        customDomainStatus: true,
+      },
+    });
+    if (!coop) return;
+    if (coop.plan === 'FREE' || coop.billingMode === 'INVOICE' || coop.slug === DEMO_COOP_SLUG) {
+      return;
+    }
+
+    const admins = await this.prisma.coopAdmin.findMany({
+      where: { coopId: coop.id },
+      select: { user: { select: { email: true, preferredLanguage: true } } },
+    });
+    const baseUrl = this.urls.forCoop(coop, { trimTrailingSlash: true });
+
+    for (const admin of admins) {
+      const email = admin.user?.email;
+      if (!email) continue;
+      const language = admin.user.preferredLanguage || 'nl';
+      try {
+        await this.emailService.sendPaymentActionRequired(coop.id, email, {
+          language,
+          coopName: coop.name,
+          actionUrl: invoice.hosted_invoice_url || `${baseUrl}/${language}/dashboard/admin/billing`,
+        });
+      } catch (error) {
+        // One bad address must not stop the other admins, nor make Stripe retry
+        // and email the admins who already got it.
+        Sentry.captureException(error);
+        this.logger.error(`Payment action email for coop ${coop.id} failed`);
+      }
+    }
   }
 
   async handleSubscriptionDeleted(subscription: Stripe.Subscription) {

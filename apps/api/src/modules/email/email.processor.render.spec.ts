@@ -211,6 +211,9 @@ describe('EmailProcessor render snapshots (byte-exact baseline)', () => {
       billingUrl: 'https://opencoop.test/nl/dashboard/admin/billing',
       trialEndsAt: '2026-12-09T08:00:00.000Z',
     },
+    'payment-action-required': {
+      actionUrl: 'https://invoice.stripe.test/i/acct_1?s=ap&locale=nl',
+    },
     'agenda-documents': {
       introHtml: '<p>Beste aandeelhouder, hier zijn de documenten.</p>',
       documents: [
