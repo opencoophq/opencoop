@@ -363,7 +363,7 @@
       "failed": "Échoué"
     },
     "ogmCode": "Communication structurée",
-    "qrInEmailHint": "Vous trouverez aussi le code QR de paiement dans votre e-mail de confirmation.",
+    "qrInEmailHint": "Vous trouverez aussi le code QR de paiement dans l'e-mail de confirmation.",
     "bankDetails": "Coordonnées bancaires",
     "iban": "IBAN",
     "bic": "BIC",

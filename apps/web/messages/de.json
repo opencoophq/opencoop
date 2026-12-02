@@ -363,7 +363,7 @@
       "failed": "Fehlgeschlagen"
     },
     "ogmCode": "Strukturierte Mitteilung",
-    "qrInEmailHint": "Den QR-Code zum Bezahlen finden Sie auch in Ihrer Bestätigungs-E-Mail.",
+    "qrInEmailHint": "Den QR-Code zum Bezahlen finden Sie auch in der Bestätigungs-E-Mail.",
     "bankDetails": "Bankverbindung",
     "iban": "IBAN",
     "bic": "BIC",

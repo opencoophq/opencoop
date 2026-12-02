@@ -691,7 +691,7 @@ exports[`EmailProcessor render snapshots (byte-exact baseline) share-purchase EP
 
     
     <h2>Payment details</h2>
-    <img src="cid:epc-qr@opencoop" alt="Payment QR code" width="200" height="200" style="display:block;width:200px;height:200px;border:0;margin:8px 0 4px;">
+    <img src="cid:epc-qr@opencoop" alt="QR code for the payment" width="200" height="200" style="display:block;width:200px;height:200px;border:0;margin:8px 0 4px;">
     <p style="margin:0 0 16px;font-size:13px;color:#555;">Scan this QR code with your banking app to pay.</p>
     <p>Beneficiary: <strong>Coöp &amp; Co</strong></p>
     <p>IBAN: <strong>BE68 5390 0754 7034</strong></p>
@@ -744,7 +744,7 @@ exports[`EmailProcessor render snapshots (byte-exact baseline) share-purchase EP
 
     
     <h2>Détails de paiement</h2>
-    <img src="cid:epc-qr@opencoop" alt="Code QR de paiement" width="200" height="200" style="display:block;width:200px;height:200px;border:0;margin:8px 0 4px;">
+    <img src="cid:epc-qr@opencoop" alt="Code QR pour le paiement" width="200" height="200" style="display:block;width:200px;height:200px;border:0;margin:8px 0 4px;">
     <p style="margin:0 0 16px;font-size:13px;color:#555;">Scannez ce code QR avec votre application bancaire pour payer.</p>
     <p>Bénéficiaire: <strong>Coöp &amp; Co</strong></p>
     <p>IBAN: <strong>BE68 5390 0754 7034</strong></p>
@@ -784,11 +784,11 @@ exports[`EmailProcessor render snapshots (byte-exact baseline) share-purchase EP
       </head>
       <body>
         
-    <h1>Je bestelling is bevestigd</h1>
+    <h1>Uw bestelling is bevestigd</h1>
     <p>Beste Jan Peeters,</p>
-    <p>Bedankt voor je bestelling bij Coöp &amp; Co. We hebben deze goed ontvangen — je hoeft niets meer te doen op onze website. Onderstaande gegevens heb je nodig om het bedrag over te schrijven via je bank-app.</p>
+    <p>Bedankt voor uw bestelling bij Coöp &amp; Co. We hebben deze goed ontvangen — u hoeft niets meer te doen op onze website. Onderstaande gegevens hebt u nodig om het bedrag over te schrijven via uw bank-app.</p>
 
-    <h2>Je bestelling</h2>
+    <h2>Uw bestelling</h2>
     <ul>
       <li>Aandelenklasse: Aandeel A</li>
       <li>Aantal: 3</li>
@@ -798,7 +798,7 @@ exports[`EmailProcessor render snapshots (byte-exact baseline) share-purchase EP
     
     <h2>Betalingsgegevens</h2>
     <img src="cid:epc-qr@opencoop" alt="QR-code voor de betaling" width="200" height="200" style="display:block;width:200px;height:200px;border:0;margin:8px 0 4px;">
-    <p style="margin:0 0 16px;font-size:13px;color:#555;">Scan deze QR-code met uw bank-app om te betalen.</p>
+    <p style="margin:0 0 16px;font-size:13px;color:#555;">Scan deze QR-code met uw bankapp om te betalen.</p>
     <p>Begunstigde: <strong>Coöp &amp; Co</strong></p>
     <p>IBAN: <strong>BE68 5390 0754 7034</strong></p>
     <p>Bedrag: <strong>€75.00</strong></p>
@@ -807,11 +807,11 @@ exports[`EmailProcessor render snapshots (byte-exact baseline) share-purchase EP
 
     <h2>Wat gebeurt er nu?</h2>
     <ol>
-      <li>Je bestelling is geregistreerd</li>
-      <li>Schrijf het bedrag over via je bank-app met de bovenstaande gegevens</li>
-      <li>Je ontvangt een tweede e-mail zodra we je betaling gematcht hebben (doorgaans binnen 1 à 2 werkdagen). Pas daarna zijn je aandelen actief.</li>
+      <li>Uw bestelling is geregistreerd</li>
+      <li>Schrijf het bedrag over via uw bank-app met de bovenstaande gegevens</li>
+      <li>U ontvangt een tweede e-mail zodra we uw betaling gematcht hebben (doorgaans binnen 1 à 2 werkdagen). Pas daarna zijn uw aandelen actief.</li>
     </ol>
-    <p><em>Er is geen haast bij — je kunt nog steeds betalen wanneer het jou uitkomt.</em></p>
+    <p><em>Er is geen haast bij — u kunt nog steeds betalen wanneer het u uitkomt.</em></p>
 
     <p>Bedankt om te investeren in Coöp &amp; Co!</p>
   
@@ -3906,11 +3906,11 @@ exports[`EmailProcessor render snapshots (byte-exact baseline) template "share-p
       </head>
       <body>
         
-    <h1>Je bestelling is bevestigd</h1>
+    <h1>Uw bestelling is bevestigd</h1>
     <p>Beste Jan Peeters,</p>
-    <p>Bedankt voor je bestelling bij Coöp &amp; Co. We hebben deze goed ontvangen — je hoeft niets meer te doen op onze website. Onderstaande gegevens heb je nodig om het bedrag over te schrijven via je bank-app.</p>
+    <p>Bedankt voor uw bestelling bij Coöp &amp; Co. We hebben deze goed ontvangen — u hoeft niets meer te doen op onze website. Onderstaande gegevens hebt u nodig om het bedrag over te schrijven via uw bank-app.</p>
 
-    <h2>Je bestelling</h2>
+    <h2>Uw bestelling</h2>
     <ul>
       <li>Aandelenklasse: Aandeel A</li>
       <li>Aantal: 3</li>
@@ -3927,11 +3927,11 @@ exports[`EmailProcessor render snapshots (byte-exact baseline) template "share-p
 
     <h2>Wat gebeurt er nu?</h2>
     <ol>
-      <li>Je bestelling is geregistreerd</li>
-      <li>Schrijf het bedrag over via je bank-app met de bovenstaande gegevens</li>
-      <li>Je ontvangt een tweede e-mail zodra we je betaling gematcht hebben (doorgaans binnen 1 à 2 werkdagen). Pas daarna zijn je aandelen actief.</li>
+      <li>Uw bestelling is geregistreerd</li>
+      <li>Schrijf het bedrag over via uw bank-app met de bovenstaande gegevens</li>
+      <li>U ontvangt een tweede e-mail zodra we uw betaling gematcht hebben (doorgaans binnen 1 à 2 werkdagen). Pas daarna zijn uw aandelen actief.</li>
     </ol>
-    <p><em>Er is geen haast bij — je kunt nog steeds betalen wanneer het jou uitkomt.</em></p>
+    <p><em>Er is geen haast bij — u kunt nog steeds betalen wanneer het u uitkomt.</em></p>
 
     <p>Bedankt om te investeren in Coöp &amp; Co!</p>
   

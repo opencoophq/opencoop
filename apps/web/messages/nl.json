@@ -515,7 +515,7 @@
       "sendError": "We konden de inlogcode nu niet versturen. Probeer het zo opnieuw."
     },
     "scanToPay": "Scan met je bankapp om te betalen",
-    "scanDesktopHint": "Scan met de camera van je bank-app op je telefoon",
+    "scanDesktopHint": "Scan met de camera van uw bank-app op uw telefoon",
     "confirmationHeadline": "Je bestelling is bevestigd",
     "emailSentTo": "We hebben deze gegevens ook gemaild naar {email} — je kunt rustig later betalen.",
     "emailSentNoAddress": "We hebben deze gegevens ook per e-mail naar je verstuurd — je kunt rustig later betalen.",
