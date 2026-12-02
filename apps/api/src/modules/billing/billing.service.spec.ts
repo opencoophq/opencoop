@@ -322,7 +322,13 @@ describe('BillingService.createCheckoutSession trial_end and second subscription
     subscription: { upsert: jest.fn() },
   };
   const stripe = {
-    customers: { create: jest.fn() },
+    customers: {
+      create: jest.fn(),
+      update: jest.fn(),
+      listTaxIds: jest.fn(),
+      createTaxId: jest.fn(),
+      deleteTaxId: jest.fn(),
+    },
     checkout: { sessions: { create: jest.fn() } },
   };
   const service = new BillingService(prisma as any, stripe as any, new AppUrlService(), {
@@ -355,6 +361,7 @@ describe('BillingService.createCheckoutSession trial_end and second subscription
     process.env.STRIPE_TAX_RATE_ID = 'txr_test_btw21';
     process.env.STRIPE_ESSENTIALS_MONTHLY_PRICE_ID = 'price_ess_monthly';
     stripe.checkout.sessions.create.mockResolvedValue({ url: 'https://checkout.test/s' });
+    stripe.customers.listTaxIds.mockResolvedValue({ data: [] });
   });
 
   afterEach(() => jest.useRealTimers());
@@ -371,7 +378,13 @@ describe('BillingService.createCheckoutSession trial_end and second subscription
         mode: 'subscription',
         line_items: [{ price: 'price_ess_monthly', quantity: 1, tax_rates: ['txr_test_btw21'] }],
         subscription_data: {
-          metadata: { coopId: 'coop_1', plan: 'ESSENTIALS', billingPeriod: 'MONTHLY' },
+          metadata: {
+            coopId: 'coop_1',
+            plan: 'ESSENTIALS',
+            billingPeriod: 'MONTHLY',
+            taxCountry: 'BE',
+            vatTreatment: 'DOMESTIC',
+          },
           default_tax_rates: ['txr_test_btw21'],
           trial_end: Math.floor(trialEndsAt.getTime() / 1000),
         },
@@ -390,7 +403,13 @@ describe('BillingService.createCheckoutSession trial_end and second subscription
 
     const payload = stripe.checkout.sessions.create.mock.calls[0][0];
     expect(payload.subscription_data).toEqual({
-      metadata: { coopId: 'coop_1', plan: 'ESSENTIALS', billingPeriod: 'MONTHLY' },
+      metadata: {
+        coopId: 'coop_1',
+        plan: 'ESSENTIALS',
+        billingPeriod: 'MONTHLY',
+        taxCountry: 'BE',
+        vatTreatment: 'DOMESTIC',
+      },
       default_tax_rates: ['txr_test_btw21'],
     });
     expect('trial_end' in payload.subscription_data).toBe(false);
