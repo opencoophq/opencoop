@@ -218,7 +218,7 @@ compose_up() {
 
 newest_container() {
   local svc="$1"
-  local cids cid created newest="" newest_created=""
+  local cids cid info oneoff created newest="" newest_created=""
   cids=$(docker compose ps -aq "$svc" </dev/null) || return 1
   if [ -z "$cids" ]; then
     echo "::error::no container for service ${svc}" >&2
@@ -226,7 +226,14 @@ newest_container() {
   fi
   while IFS= read -r cid; do
     [ -n "$cid" ] || continue
-    created=$(docker inspect --format '{{.Created}}' "$cid" </dev/null) || return 1
+    # Skip one-off containers: a `docker compose run` leftover carries the service
+    # label too, and can be newer than the service container.
+    info=$(docker inspect --format '{{index .Config.Labels "com.docker.compose.oneoff"}} {{.Created}}' "$cid" </dev/null) || return 1
+    oneoff=${info%% *}
+    created=${info#* }
+    if [ "$oneoff" = True ]; then
+      continue
+    fi
     if [ -z "$newest_created" ] || [ "$created" \> "$newest_created" ]; then
       newest=$cid
       newest_created=$created

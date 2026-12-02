@@ -26,15 +26,47 @@ inputs:
   pull_services:
     description: Services for `docker compose pull`. App deploys use `migrate api web` so postgres, redis, and docs are not pulled. Docs deploys use `docs`.
     required: false
-    default: "migrate api web"
+    default: 'migrate api web'
   up_services:
     description: Services for `docker compose up -d --no-deps`. App deploys use `migrate api web` (migrate finishes before api and web). Docs deploys use `docs`. Infra services are not recreated.
     required: false
-    default: "migrate api web"
+    default: 'migrate api web'
   health_url:
     description: Optional HTTP healthcheck. Run only after image verification.
     required: false
-    default: ""
+    default: ''
+  pull_max_attempts:
+    description: docker compose pull attempts. Empty uses the script default (5); deploy/remote-deploy.sh validates the value.
+    required: false
+    default: ''
+  pull_retry_delay_seconds:
+    description: First delay between pull attempts, doubled after each retry. Empty uses the script default (10); deploy/remote-deploy.sh validates the value.
+    required: false
+    default: ''
+  migrate_wait_attempts:
+    description: Polls while migrate runs, before it must have exited 0. Empty uses the script default (300); deploy/remote-deploy.sh validates the value.
+    required: false
+    default: ''
+  migrate_wait_delay_seconds:
+    description: Seconds between migrate polls. Empty uses the script default (2); deploy/remote-deploy.sh validates the value.
+    required: false
+    default: ''
+  db_wait_attempts:
+    description: Healthcheck polls for postgres and redis before migrate (app deploys). Empty uses the script default (30); deploy/remote-deploy.sh validates the value.
+    required: false
+    default: ''
+  db_wait_delay_seconds:
+    description: Seconds between postgres and redis healthcheck polls. Empty uses the script default (2); deploy/remote-deploy.sh validates the value.
+    required: false
+    default: ''
+  health_attempts:
+    description: HTTP healthcheck attempts. Empty uses the script default (30); deploy/remote-deploy.sh validates the value.
+    required: false
+    default: ''
+  health_delay_seconds:
+    description: Seconds between HTTP healthcheck attempts. Empty uses the script default (2); deploy/remote-deploy.sh validates the value.
+    required: false
+    default: ''
   command_timeout:
     description: Remote command timeout, including pull retries
     required: false
@@ -57,10 +89,18 @@ runs:
         DEPLOY_UP_SERVICES: ${{ inputs.up_services }}
         DEPLOY_VERIFY: ${{ inputs.verify }}
         DEPLOY_HEALTH_URL: ${{ inputs.health_url }}
+        PULL_MAX_ATTEMPTS: ${{ inputs.pull_max_attempts }}
+        PULL_RETRY_DELAY_SECONDS: ${{ inputs.pull_retry_delay_seconds }}
+        MIGRATE_WAIT_ATTEMPTS: ${{ inputs.migrate_wait_attempts }}
+        MIGRATE_WAIT_DELAY_SECONDS: ${{ inputs.migrate_wait_delay_seconds }}
+        DB_WAIT_ATTEMPTS: ${{ inputs.db_wait_attempts }}
+        DB_WAIT_DELAY_SECONDS: ${{ inputs.db_wait_delay_seconds }}
+        HEALTH_ATTEMPTS: ${{ inputs.health_attempts }}
+        HEALTH_DELAY_SECONDS: ${{ inputs.health_delay_seconds }}
       with:
         host: ${{ inputs.host }}
         username: ${{ inputs.username }}
         key: ${{ inputs.ssh_key }}
         command_timeout: ${{ inputs.command_timeout }}
         script_path: ${{ runner.temp }}/remote-deploy.sh
-        envs: DEPLOY_DIR,DEPLOY_TAG,DEPLOY_ENV_KEY,DEPLOY_PULL_SERVICES,DEPLOY_UP_SERVICES,DEPLOY_VERIFY,DEPLOY_HEALTH_URL
+        envs: DEPLOY_DIR,DEPLOY_TAG,DEPLOY_ENV_KEY,DEPLOY_PULL_SERVICES,DEPLOY_UP_SERVICES,DEPLOY_VERIFY,DEPLOY_HEALTH_URL,PULL_MAX_ATTEMPTS,PULL_RETRY_DELAY_SECONDS,MIGRATE_WAIT_ATTEMPTS,MIGRATE_WAIT_DELAY_SECONDS,DB_WAIT_ATTEMPTS,DB_WAIT_DELAY_SECONDS,HEALTH_ATTEMPTS,HEALTH_DELAY_SECONDS

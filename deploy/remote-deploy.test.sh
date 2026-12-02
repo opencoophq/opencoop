@@ -42,6 +42,7 @@ cleanup_case() {
   unset FAKE_BAD_CONTAINER_ID FAKE_API_STATUS FAKE_MIGRATE_STATUS FAKE_MIGRATE_CODE || true
   unset FAKE_MULTI_API FAKE_CONFIG_SUFFIX FAKE_CURL_FAIL FAKE_WEB_STATUS FAKE_DOCS_STATUS || true
   unset FAKE_POSTGRES_HEALTH FAKE_REDIS_HEALTH FAKE_POSTGRES_STARTING_POLLS FAKE_REDIS_STARTING_POLLS || true
+  unset FAKE_PS_EMPTY FAKE_ONEOFF_SVC || true
 }
 
 prepare_case() {
@@ -97,6 +98,7 @@ svc_from_cid() {
   local svc="${1#cid-}"
   svc="${svc%-old}"
   svc="${svc%-new}"
+  svc="${svc%-run}"
   printf '%s\n' "$svc"
 }
 
@@ -141,7 +143,12 @@ if [ "${1:-}" = compose ]; then
           *) svc="$arg" ;;
         esac
       done
-      if [ "$svc" = api ] && [ "${FAKE_MULTI_API:-0}" = 1 ]; then
+      if [ "$svc" = "${FAKE_PS_EMPTY:-}" ]; then
+        :
+      elif [ "$svc" = "${FAKE_ONEOFF_SVC:-}" ]; then
+        # A `docker compose run` leftover, newer than the service container.
+        printf '%s\n' "cid-${svc}-run" "cid-${svc}"
+      elif [ "$svc" = api ] && [ "${FAKE_MULTI_API:-0}" = 1 ]; then
         printf '%s\n' cid-api-old cid-api-new
       else
         printf '%s\n' "cid-${svc}"
@@ -161,11 +168,13 @@ if [ "${1:-}" = inspect ]; then
   log inspect "${format} ${cid}"
   svc=$(svc_from_cid "$cid")
   case "$format" in
-    '{{.Created}}')
+    '{{index .Config.Labels "com.docker.compose.oneoff"}} {{.Created}}')
       if [ "$cid" = cid-api-old ]; then
-        printf '%s\n' '2020-01-01T00:00:00.000000000Z'
+        printf '%s\n' 'False 2020-01-01T00:00:00.000000000Z'
+      elif [ "$cid" = "cid-${svc}-run" ]; then
+        printf '%s\n' 'True 2026-11-01T12:00:00.000000000Z'
       else
-        printf '%s\n' '2026-10-21T12:00:00.000000000Z'
+        printf '%s\n' 'False 2026-10-21T12:00:00.000000000Z'
       fi
       ;;
     '{{.Config.Image}}')
@@ -196,7 +205,12 @@ if [ "${1:-}" = inspect ]; then
       ;;
     '{{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}')
       # A stopped stack reports "starting" for FAKE_<SVC>_STARTING_POLLS polls
-      # after `up`, then FAKE_<SVC>_HEALTH (default healthy).
+      # after `up`, then FAKE_<SVC>_HEALTH (default healthy). A one-off run
+      # container has exited and has no healthcheck.
+      if [ "$cid" = "cid-${svc}-run" ]; then
+        printf '%s\n' none
+        exit 0
+      fi
       case "$svc" in
         postgres)
           health="${FAKE_POSTGRES_HEALTH:-healthy}"
@@ -856,6 +870,88 @@ EOF
   echo "ok mv failure does not publish TAG"
 }
 
+test_postgres_container_missing() {
+  prepare_case
+  # `docker compose ps` lists no postgres container at all.
+  export FAKE_PS_EMPTY=postgres
+  app_env acc
+  invoke bash
+  assert [ "$CODE" -eq 1 ]
+  assert_no_secrets
+  assert_mode_600 acc
+  assert [ "$(read_key TAG "$(env_file acc)")" = "$OLD_TAG" ]
+  assert grep -q '::error::no container for service postgres' "$LAST_TMP/stderr"
+  assert grep -q 'Restoring TAG' "$LAST_TMP/stdout"
+  assert [ ! -f "$LAST_TMP/state/health_polls_postgres" ]
+  assert [ ! -f "$LAST_TMP/state/health_polls_redis" ]
+  assert [ "$(count_log 'cmd=up ')" -eq 1 ]
+  assert [ "$(count_log 'args=-d --no-deps migrate')" -eq 0 ]
+  assert [ "$(count_log 'cmd=curl ')" -eq 0 ]
+  cleanup_case
+  echo "ok missing postgres container fails before migrate and restores TAG"
+}
+
+test_oneoff_run_container_ignored() {
+  prepare_case
+  # A newer `docker compose run postgres ...` leftover has exited and has no
+  # healthcheck. The wait must poll the service container, not the leftover.
+  export FAKE_ONEOFF_SVC=postgres
+  export FAKE_PULL_FAILURES=2
+  export DB_WAIT_ATTEMPTS=2
+  app_env acc
+  invoke bash
+  assert_app_success acc
+  assert [ "$(cat "$LAST_TMP/state/health_polls_postgres")" -eq 1 ]
+  if awk 'index($0, "cmd=inspect ") && index($0, "Health") && index($0, "cid-postgres-run") { bad=1 } END { exit !bad }' "$LAST_TMP/fake.log"; then
+    fail "health wait polled the one-off run container"
+  fi
+  cleanup_case
+  echo "ok one-off run container is ignored when waiting for postgres"
+}
+
+test_rejects_bad_db_wait() {
+  local value
+  for value in 0 abc '3 ' -1; do
+    prepare_case
+    app_env acc
+    export DB_WAIT_ATTEMPTS="$value"
+    invoke bash
+    assert [ "$CODE" -eq 1 ]
+    assert_no_secrets
+    assert [ "$(read_key TAG "$(env_file acc)")" = "$OLD_TAG" ]
+    assert [ "$(count_log 'cmd=pull ')" -eq 0 ]
+    if [ "$value" = 0 ]; then
+      assert grep -q '::error::DB_WAIT_ATTEMPTS must be >= 1' "$LAST_TMP/stdout"
+    else
+      assert grep -q '::error::DB_WAIT_ATTEMPTS must be a positive integer' "$LAST_TMP/stdout"
+    fi
+  done
+  prepare_case
+  app_env acc
+  export DB_WAIT_DELAY_SECONDS=x
+  invoke bash
+  assert [ "$CODE" -eq 1 ]
+  assert [ "$(count_log 'cmd=pull ')" -eq 0 ]
+  assert grep -q '::error::DB_WAIT_DELAY_SECONDS must be an integer' "$LAST_TMP/stdout"
+  cleanup_case
+  echo "ok bad DB_WAIT_* values are rejected before pull"
+}
+
+test_empty_knobs_use_defaults() {
+  prepare_case
+  # The action forwards an empty value when an input is not set.
+  export DB_WAIT_ATTEMPTS="" DB_WAIT_DELAY_SECONDS=""
+  export FAKE_PULL_FAILURES=2
+  export FAKE_POSTGRES_STARTING_POLLS=1
+  app_env acc
+  # One "starting" poll costs one sleep of the default 2 s.
+  invoke bash
+  assert_app_success acc
+  assert [ "$(cat "$LAST_TMP/state/health_polls_postgres")" -eq 2 ]
+  cleanup_case
+  echo "ok empty DB_WAIT_* values fall back to the script defaults"
+}
+
 test_rejects_bad_input_without_touching_env() {
   prepare_case
   app_env acc
@@ -944,6 +1040,16 @@ test_static_contracts() {
   assert grep -q 'docker compose up -d --no-deps migrate' "${ROOT}/deploy/remote-deploy.sh"
   assert grep -q 'docker compose up -d --no-build --pull never --no-recreate postgres redis' "${ROOT}/deploy/remote-deploy.sh"
   assert grep -q 'DB_WAIT_ATTEMPTS:-30' "${ROOT}/deploy/remote-deploy.sh"
+  assert grep -q 'com.docker.compose.oneoff' "${ROOT}/deploy/remote-deploy.sh"
+  local knob
+  for knob in PULL_MAX_ATTEMPTS PULL_RETRY_DELAY_SECONDS MIGRATE_WAIT_ATTEMPTS MIGRATE_WAIT_DELAY_SECONDS \
+    DB_WAIT_ATTEMPTS DB_WAIT_DELAY_SECONDS HEALTH_ATTEMPTS HEALTH_DELAY_SECONDS; do
+    # Forwarded by the action (env + envs list), with an empty default so the
+    # script default applies.
+    assert grep -qE "^ +${knob}: \\$\\{\\{ inputs\\.$(printf '%s' "$knob" | tr '[:upper:]' '[:lower:]') \\}\\}$" \
+      "${ROOT}/.github/actions/remote-deploy/action.yml"
+    assert grep -qE "^ +envs: .*[:,]${knob}(,|$)" "${ROOT}/.github/actions/remote-deploy/action.yml"
+  done
   assert grep -q 'docker compose up -d --no-deps api web' "${ROOT}/deploy/remote-deploy.sh"
   assert grep -qF 'docker compose up -d --no-deps "${services[@]}"' "${ROOT}/deploy/remote-deploy.sh"
   if awk '
@@ -983,6 +1089,10 @@ test_health_failure_keeps_tag
 test_stopped_stack_starts_data_first
 test_postgres_never_healthy
 test_redis_never_healthy
+test_postgres_container_missing
+test_oneoff_run_container_ignored
+test_rejects_bad_db_wait
+test_empty_knobs_use_defaults
 test_running_stack_prod
 test_docs_success
 test_mv_failure_does_not_publish_tag
