@@ -23,7 +23,10 @@ import { UpdateCoopDto } from '../coops/dto/update-coop.dto';
 import { UpdateUserRoleDto } from './dto/update-user-role.dto';
 import { UpdateCoopBillingDto } from './dto/update-coop-billing.dto';
 import { AuditService } from '../audit/audit.service';
+import { ApiKeysService } from '../api-keys/api-keys.service';
 import { PrismaService } from '../../prisma/prisma.service';
+import { CreatePlatformApiKeyDto } from './dto/create-platform-api-key.dto';
+import { PlatformStatsService } from './platform-stats.service';
 
 @ApiTags('system')
 @Controller('system')
@@ -35,6 +38,8 @@ export class SystemController {
     private coopsService: CoopsService,
     private billingService: BillingService,
     private auditService: AuditService,
+    private apiKeysService: ApiKeysService,
+    private platformStats: PlatformStatsService,
     private prisma: PrismaService,
   ) {}
 
@@ -79,10 +84,7 @@ export class SystemController {
 
   @Post('coops/:id/admins')
   @ApiOperation({ summary: 'Add a coop admin' })
-  async addCoopAdmin(
-    @Param('id') id: string,
-    @Body('userId') userId: string,
-  ) {
+  async addCoopAdmin(@Param('id') id: string, @Body('userId') userId: string) {
     // Only upgrade role if user is a regular shareholder (don't downgrade system admins)
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
     if (user && user.role === 'SHAREHOLDER') {
@@ -97,10 +99,7 @@ export class SystemController {
 
   @Delete('coops/:id/admins/:userId')
   @ApiOperation({ summary: 'Remove a coop admin' })
-  async removeCoopAdmin(
-    @Param('id') id: string,
-    @Param('userId') userId: string,
-  ) {
+  async removeCoopAdmin(@Param('id') id: string, @Param('userId') userId: string) {
     return this.coopsService.removeAdmin(id, userId);
   }
 
@@ -109,35 +108,33 @@ export class SystemController {
   @Get('stats')
   @ApiOperation({ summary: 'Get system statistics' })
   async getStats() {
-    const [totalCoops, totalUsers, totalShareholders] = await Promise.all([
-      this.prisma.coop.count(),
-      this.prisma.user.count(),
-      this.prisma.shareholder.count({ where: { status: 'ACTIVE' } }),
-    ]);
+    return this.platformStats.getSystemStats();
+  }
 
-    // Calculate total capital across all coops (sum of payments on buy registrations)
-    const payments = await this.prisma.payment.findMany({
-      where: {
-        registration: {
-          type: 'BUY',
-          status: { in: ['PENDING_PAYMENT', 'ACTIVE', 'COMPLETED'] },
-        },
-      },
-      select: { amount: true },
-    });
+  // ==================== PLATFORM API KEYS ====================
 
-    const totalCapital = payments.reduce(
-      (sum, p) => sum + Number(p.amount),
-      0,
-    );
+  @Get('api-keys')
+  @ApiOperation({ summary: 'List live platform API keys (read-only, all coops)' })
+  async listPlatformApiKeys() {
+    return this.apiKeysService.findPlatformKeys();
+  }
 
-    return {
-      totalCoops,
-      activeCoops: totalCoops, // All coops are active for now
-      totalUsers,
-      totalShareholders,
-      totalCapital,
-    };
+  @Post('api-keys')
+  @ApiOperation({
+    summary: 'Create a read-only platform API key for yourself. The raw key is returned once.',
+  })
+  async createPlatformApiKey(
+    @CurrentUser() user: CurrentUserData,
+    @Body() dto: CreatePlatformApiKeyDto,
+  ) {
+    return this.apiKeysService.createPlatformKey(user.id, dto.name);
+  }
+
+  @Delete('api-keys/:id')
+  @ApiOperation({ summary: 'Revoke a platform API key' })
+  async revokePlatformApiKey(@Param('id') id: string) {
+    await this.apiKeysService.revokePlatformKey(id);
+    return { success: true };
   }
 
   // ==================== USERS ====================
@@ -172,10 +169,7 @@ export class SystemController {
 
   @Put('users/:id/role')
   @ApiOperation({ summary: 'Update user role' })
-  async updateUserRole(
-    @Param('id') id: string,
-    @Body() updateUserRoleDto: UpdateUserRoleDto,
-  ) {
+  async updateUserRole(@Param('id') id: string, @Body() updateUserRoleDto: UpdateUserRoleDto) {
     return this.prisma.user.update({
       where: { id },
       data: { role: updateUserRoleDto.role as any },
@@ -191,10 +185,7 @@ export class SystemController {
 
   @Put('coops/:id/billing')
   @ApiOperation({ summary: 'Update coop billing (extend trial, change plan)' })
-  async updateCoopBilling(
-    @Param('id') id: string,
-    @Body() data: UpdateCoopBillingDto,
-  ) {
+  async updateCoopBilling(@Param('id') id: string, @Body() data: UpdateCoopBillingDto) {
     return this.billingService.adminUpdateBilling(id, data);
   }
 

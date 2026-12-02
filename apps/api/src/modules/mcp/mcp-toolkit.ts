@@ -76,6 +76,13 @@ export interface McpToolContext {
   };
 }
 
+/** Context of a platform tool: no coop, and nothing PII-shaped leaves unmasked. */
+export interface McpPlatformToolContext {
+  userId: string;
+  apiKeyId: string;
+  scope: 'READ_ONLY' | 'READ_WRITE';
+}
+
 interface McpToolOptions<D> {
   /** One permission, or several that must all be granted. SYSTEM_ADMIN bypasses, like PermissionGuard. */
   permission?: CoopPermissionKey | CoopPermissionKey[];
@@ -83,7 +90,23 @@ interface McpToolOptions<D> {
   anyPermission?: CoopPermissionKey[];
   write?: boolean;
   dto?: ClassConstructor<D>;
+  platform?: undefined;
 }
+
+/**
+ * A platform tool reads across all coops. It needs a platform key (null coopId) whose
+ * owner is a live SYSTEM_ADMIN, and it never writes.
+ */
+interface McpPlatformToolOptions<D> {
+  platform: true;
+  dto?: ClassConstructor<D>;
+}
+
+const PLATFORM_KEY_COOP_TOOL_MESSAGE =
+  'This tool needs a coop API key. A platform API key can only call platform tools.';
+const PLATFORM_TOOL_COOP_KEY_MESSAGE =
+  'This tool needs a platform API key. A coop API key cannot read other coops.';
+const PLATFORM_TOOL_OWNER_MESSAGE = 'Platform tools need a key owned by a system admin';
 
 @Injectable()
 export class McpToolkit {
@@ -96,15 +119,31 @@ export class McpToolkit {
   ) {}
 
   async run<D = undefined, R = unknown>(
+    opts: McpPlatformToolOptions<D>,
+    input: unknown,
+    fn: (ctx: McpPlatformToolContext, dto: D) => Promise<R>,
+  ): Promise<Record<string, unknown> | unknown[]>;
+  async run<D = undefined, R = unknown>(
     opts: McpToolOptions<D>,
     input: unknown,
     fn: (ctx: McpToolContext, dto: D) => Promise<R>,
+  ): Promise<Record<string, unknown> | unknown[]>;
+  async run<D, R>(
+    opts: McpToolOptions<D> | McpPlatformToolOptions<D>,
+    input: unknown,
+    fn: (ctx: never, dto: D) => Promise<R>,
   ): Promise<Record<string, unknown> | unknown[]> {
     try {
-      const context = await this.buildContext(opts);
+      // A platform tool always masks: it returns aggregates, never personal data.
+      const { context, maskPII } = opts.platform
+        ? { context: await this.buildPlatformContext(opts), maskPII: true }
+        : await this.buildContext(opts).then((ctx) => ({
+            context: ctx,
+            maskPII: !ctx.canViewPII,
+          }));
       const dto = await this.transformDto(opts.dto, input);
-      const result: unknown = await fn(context, dto);
-      const normalised = this.normalise(result, new WeakSet<object>(), !context.canViewPII);
+      const result: unknown = await fn(context as never, dto);
+      const normalised = this.normalise(result, new WeakSet<object>(), maskPII);
       // Rekog JSON-stringifies arrays and objects once, so bare arrays stay single-encoded.
       if (Array.isArray(normalised) || this.isPlainObject(normalised)) {
         return normalised;
@@ -115,11 +154,36 @@ export class McpToolkit {
     }
   }
 
+  private async buildPlatformContext<D>(
+    opts: McpPlatformToolOptions<D>,
+  ): Promise<McpPlatformToolContext> {
+    // The types forbid `write` on a platform tool; refuse it at run time as well.
+    if ('write' in opts && opts.write) {
+      throw new ForbiddenException('This API key is read-only');
+    }
+    const userId = this.auth.getUserId();
+    if (this.auth.getCoopId() !== null) {
+      throw new ForbiddenException(PLATFORM_TOOL_COOP_KEY_MESSAGE);
+    }
+    // ApiKeysService.validate checks this too; check it again per call, like coop permissions.
+    if ((await this.coopPermissions.userRole(userId)) !== 'SYSTEM_ADMIN') {
+      throw new ForbiddenException(PLATFORM_TOOL_OWNER_MESSAGE);
+    }
+    return { userId, apiKeyId: this.auth.getApiKeyId(), scope: this.auth.getScope() };
+  }
+
   private async buildContext<D>(opts: McpToolOptions<D>): Promise<McpToolContext> {
     const userId = this.auth.getUserId();
     const coopId = this.auth.getCoopId();
     const apiKeyId = this.auth.getApiKeyId();
     const scope = this.auth.getScope();
+    if (coopId === null) {
+      // A platform key is read-only, so a write tool gets the usual read-only answer.
+      if (opts.write && scope !== 'READ_WRITE') {
+        throw new ForbiddenException('This API key is read-only');
+      }
+      throw new ForbiddenException(PLATFORM_KEY_COOP_TOOL_MESSAGE);
+    }
     const { permissions, role } = await this.coopPermissions.permissionsWithRole(userId, coopId);
 
     // PermissionGuard lets SYSTEM_ADMIN through. canViewVolunteers is off on the

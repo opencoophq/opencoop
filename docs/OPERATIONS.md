@@ -255,6 +255,32 @@ Risk:
   `mcp-feedback` label. A fine-grained PAT with Issues: Read and write meets this when its owner
   is an `opencoophq` member with write access to the repository.
 
+## Platform API keys (read-only, all coops)
+
+A platform key is an `oc_` MCP key with no coop. It reads aggregates across all coops: plans,
+subscriptions, registration counts. It can call only the platform tools `list_coops_overview`,
+`get_platform_stats` and `get_registration_activity`. Every coop tool refuses it. There is no UI;
+a system admin uses the API with their own JWT.
+
+- **Create:** `POST /system/api-keys` with body `{ "name": "<label>" }` (JWT + `SYSTEM_ADMIN`).
+  The body takes a name only; the scope is always `READ_ONLY`. The response holds the raw key
+  (`rawKey`) **once**. OpenCoop stores only its hash and cannot show it again.
+- **List:** `GET /system/api-keys` returns the live platform keys (prefix, name, owner id, last use).
+- **Revoke:** `DELETE /system/api-keys/:id`.
+
+Rules:
+
+- The key is always `READ_ONLY`. The API forces it, and the database CHECK
+  `api_keys_platform_read_only` refuses a writable platform key.
+- The key works only while its owner is a live `SYSTEM_ADMIN`. Demote the owner and the key stops
+  working at once. Promote them again and it works again, so revoke the key when that matters.
+  Delete the owner and the key is deleted with them.
+- Never commit, log, paste into a ticket, or send the raw key in chat. Hand it over through
+  1Password or secret-broker, and store it there.
+- Do not make the person who uses the key (for example Marcom) a `SYSTEM_ADMIN`. A system admin
+  creates the key for them, owns it, and names it after them (for example `Marcom - <name>`).
+  That person gets the read-only key, not a system admin account.
+
 ## Newsletter signup (Brevo, Armlab account)
 
 The newsletter form in the site footer and under each guide posts to `POST /newsletter/subscriptions`.
@@ -266,12 +292,12 @@ Use the **Armlab** Brevo account. Never the Bronsgroen account, never a coop's `
 not `BREVO_API_KEY` (transactional mail). Without `NEWSLETTER_BREVO_API_KEY` the endpoint returns
 `503 {"status":"disabled"}` and calls nothing.
 
-| Variable | Value |
-| --- | --- |
-| `NEWSLETTER_BREVO_API_KEY` | Armlab Brevo API key. Server only. |
-| `NEWSLETTER_BREVO_LIST_ID` | Prod: `8` ("OpenCoop - Nieuwsbrief", also the default). Acc: a **test list** id. |
+| Variable                                                      | Value                                                                                                                                                                   |
+| ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `NEWSLETTER_BREVO_API_KEY`                                    | Armlab Brevo API key. Server only.                                                                                                                                      |
+| `NEWSLETTER_BREVO_LIST_ID`                                    | Prod: `8` ("OpenCoop - Nieuwsbrief", also the default). Acc: a **test list** id.                                                                                        |
 | `NEWSLETTER_BREVO_DOI_TEMPLATE_ID_NL` / `_EN` / `_FR` / `_DE` | Brevo double opt-in template per language, with the confirmation text from the newsletter copy, sender `OpenCoop <nieuws@opencoop.be>`, Reply-To `support@opencoop.be`. |
-| `FRONTEND_URL` | Already set. The confirmation link returns to `<FRONTEND_URL>/<locale>/nieuwsbrief/bevestigd`. |
+| `FRONTEND_URL`                                                | Already set. The confirmation link returns to `<FRONTEND_URL>/<locale>/nieuwsbrief/bevestigd`.                                                                          |
 
 Guard: list `8` works only when `FRONTEND_URL` is `https://opencoop.be`. On acc, or anywhere else,
 list 8 disables the signup, so acc tests cannot reach the production list.
