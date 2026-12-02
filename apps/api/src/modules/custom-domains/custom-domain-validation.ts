@@ -12,10 +12,11 @@
 import { isIP } from 'node:net';
 import type { PrismaClient } from '@prisma/client';
 import { parse } from 'tldts';
+import { PLATFORM_DOMAINS as PLATFORM_DOMAIN_BY_ZONE } from '@opencoop/shared';
 import { normalizeDomain } from '../email/sender-domain';
 
 /** Hosts OpenCoop runs on. A custom host is never one of these or under one. */
-const PLATFORM_DOMAINS = ['opencoop.be', 'opencoop.eu'];
+const PLATFORM_DOMAINS = Object.values(PLATFORM_DOMAIN_BY_ZONE);
 
 /** DNS limit for a full name, without the trailing dot. */
 const MAX_HOST_LENGTH = 253;
@@ -32,7 +33,7 @@ export type CustomDomainCheck =
   | { ok: true; host: string }
   | { ok: false; reason: CustomDomainRejection };
 
-function isPlatformHost(host: string): boolean {
+function isUnderPlatformDomain(host: string): boolean {
   return PLATFORM_DOMAINS.some((d) => host === d || host.endsWith(`.${d}`));
 }
 
@@ -52,9 +53,9 @@ export function checkCustomDomainShape(input: string | null | undefined): Custom
   const host = normalizeDomain(raw);
   if (!host) {
     // normalizeDomain also refuses OpenCoop hosts; name that case precisely.
-    return { ok: false, reason: isPlatformHost(raw) ? 'platform_domain' : 'invalid' };
+    return { ok: false, reason: isUnderPlatformDomain(raw) ? 'platform_domain' : 'invalid' };
   }
-  if (isPlatformHost(host)) return { ok: false, reason: 'platform_domain' };
+  if (isUnderPlatformDomain(host)) return { ok: false, reason: 'platform_domain' };
   // Punycode can make the ASCII form longer than the input.
   if (host.length > MAX_HOST_LENGTH) return { ok: false, reason: 'invalid' };
 

@@ -1198,6 +1198,8 @@
       "viewAdmins": "Gérer les administrateurs",
       "coopName": "Nom",
       "slug": "Slug",
+      "slugInvalid": "Utilisez uniquement des lettres minuscules, des chiffres et des tirets simples",
+      "slugReserved": "Ce slug est réservé par OpenCoop. Choisissez-en un autre.",
       "ogmPrefix": "Préfixe OGM",
       "ogmPrefixHelp": "Code unique à 3 chiffres pour les communications structurées de paiement (ex. 001)",
       "status": "Statut",
