@@ -1382,7 +1382,7 @@ describe('BillingService.handleInvoicePaymentActionRequired (#357)', () => {
     coopAdmin: { findMany: jest.fn() },
   };
   const emailService = { sendPaymentActionRequired: jest.fn() };
-  const service = new BillingService(prisma as any, null, new AppUrlService(), emailService as any);
+  const service = new BillingService(prisma as any, null, new AppUrlService(), { check: jest.fn() } as any, emailService as any);
   const invoice = (extra: Record<string, unknown> = {}) =>
     ({
       parent: { subscription_details: { subscription: 'sub_1' } },
