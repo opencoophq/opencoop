@@ -9,6 +9,7 @@ import {
   IsOptional,
 } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
+import { COOP_SLUG_PATTERN } from '@opencoop/shared';
 import { IsNotReservedCoopSlug } from '../../../common/decorators/is-not-reserved-coop-slug.decorator';
 
 export class OnboardingDto {
@@ -36,7 +37,7 @@ export class OnboardingDto {
   @IsString()
   @MinLength(3)
   @MaxLength(50)
-  @Matches(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, {
+  @Matches(COOP_SLUG_PATTERN, {
     message: 'Slug must be lowercase letters, numbers, and dashes only',
   })
   @IsNotReservedCoopSlug()

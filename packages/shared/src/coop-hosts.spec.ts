@@ -59,6 +59,11 @@ describe('isPlatformHost', () => {
     expect(isPlatformHost('opencoop.eu.')).toBe(true);
   });
 
+  it('is false for a non-ASCII look-alike', () => {
+    expect(isPlatformHost('\u212Aacc.opencoop.be')).toBe(false);
+    expect(isPlatformHost('www.opencoop.b\u0117')).toBe(false);
+  });
+
   it('is false for coop aliases and other domains', () => {
     expect(isPlatformHost('bronsgroen.opencoop.be')).toBe(false);
     expect(isPlatformHost('leden.bronsgroen.be')).toBe(false);
@@ -125,6 +130,14 @@ describe('parseAliasHost', () => {
     expect(parseAliasHost('acc-demo.opencoop.eu')).toEqual({ slug: 'demo', zone: 'eu', acc: true });
   });
 
+  it('accepts a trailing dot together with a port', () => {
+    expect(parseAliasHost('bronsgroen.opencoop.eu.:443')).toEqual({
+      slug: 'bronsgroen',
+      zone: 'eu',
+      acc: false,
+    });
+  });
+
   it('accepts a trailing dot', () => {
     expect(parseAliasHost('bronsgroen.opencoop.be.')).toEqual({
       slug: 'bronsgroen',
@@ -143,6 +156,11 @@ describe('parseAliasHost', () => {
     'bronsgroen.opencoop.be.evil.com',
     'leden.bronsgroen.be',
     '[::1]:3000',
+    '[::1]',
+    '::1',
+    'bronsgroen.opencoop.be..',
+    'mar\u212Aet.opencoop.be',
+    'bronsgroen.opencoop.b\u0117',
     '',
   ])('rejects %j', (host) => {
     expect(parseAliasHost(host)).toBeNull();

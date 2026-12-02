@@ -49,9 +49,15 @@ export function accAliasHostFor(slug: string, zone: AliasZone): string {
   return `${ACC_ALIAS_PREFIX}${slug}.${PLATFORM_DOMAINS[zone]}`;
 }
 
-/** Lower-cases, trims, drops a port and a trailing dot. */
+/**
+ * Trims, drops a port and one trailing dot, then lower-cases. Returns '' for a
+ * host with non-ASCII characters: lower-casing could turn one into ASCII (the
+ * Kelvin sign U+212A becomes `k`), and a real host arrives as punycode.
+ */
 function normalizeHost(host: string): string {
-  return host.trim().toLowerCase().replace(/:\d+$/, '').replace(/\.$/, '');
+  const trimmed = host.trim();
+  if (/[^\x00-\x7f]/.test(trimmed)) return '';
+  return trimmed.replace(/:\d+$/, '').replace(/\.$/, '').toLowerCase();
 }
 
 /** True for the apex and the platform hosts of either zone (any case, any port). */

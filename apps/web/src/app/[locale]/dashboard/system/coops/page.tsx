@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
+import { COOP_SLUG_PATTERN, isReservedCoopSlug } from '@opencoop/shared';
 import { Link } from '@/i18n/routing';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -49,7 +50,8 @@ interface Coop {
 
 const coopSchema = z.object({
   name: z.string().min(1),
-  slug: z.string().min(1).regex(/^[a-z0-9-]+$/),
+  // Shape and reserved names are checked on create in onSubmit (new slugs only).
+  slug: z.string().min(1),
   emailEnabled: z.boolean(),
   pontoEnabled: z.boolean(),
 });
@@ -117,13 +119,23 @@ export default function CoopsManagementPage() {
   };
 
   const onSubmit = async (data: CoopForm) => {
+    // New slugs only: an existing coop keeps its slug, even one reserved later.
+    if (!editingCoop) {
+      if (!COOP_SLUG_PATTERN.test(data.slug)) {
+        form.setError('slug', { message: t('system.coops.slugInvalid') });
+        return;
+      }
+      if (isReservedCoopSlug(data.slug)) {
+        form.setError('slug', { message: t('system.coops.slugReserved') });
+        return;
+      }
+    }
+
     setSaving(true);
     setError(null);
 
     try {
-      const url = editingCoop
-        ? `/system/coops/${editingCoop.id}`
-        : '/system/coops';
+      const url = editingCoop ? `/system/coops/${editingCoop.id}` : '/system/coops';
       await api(url, {
         method: editingCoop ? 'PUT' : 'POST',
         body: data,
@@ -139,7 +151,6 @@ export default function CoopsManagementPage() {
   };
 
   const fmtCurrency = (amount: number) => formatCurrency(amount, locale);
-
 
   return (
     <div className="space-y-6">
@@ -172,9 +183,7 @@ export default function CoopsManagementPage() {
               ))}
             </div>
           ) : coops.length === 0 ? (
-            <div className="text-center py-8 text-muted-foreground">
-              {t('common.noResults')}
-            </div>
+            <div className="text-center py-8 text-muted-foreground">{t('common.noResults')}</div>
           ) : (
             <Table>
               <TableHeader>
@@ -205,7 +214,9 @@ export default function CoopsManagementPage() {
                     </TableCell>
                     <TableCell>
                       {coop.subscriptionStatus ? (
-                        <Badge variant={coop.subscriptionStatus === 'ACTIVE' ? 'default' : 'secondary'}>
+                        <Badge
+                          variant={coop.subscriptionStatus === 'ACTIVE' ? 'default' : 'secondary'}
+                        >
                           {coop.subscriptionStatus}
                         </Badge>
                       ) : coop.trialEndsAt ? (

@@ -79,6 +79,21 @@ export const RESERVED_COOP_SLUGS: readonly string[] = [
   'ns2',
   'support',
   'help',
+  // Further platform and environment names (review of #341).
+  'wpad',
+  'dev',
+  'beta',
+  'preview',
+  'prod',
+  'ftp',
+  'pop',
+  'pop3',
+  'mx',
+  'news',
+  'newsletter',
+  'billing',
+  'account',
+  'secure',
 ];
 
 /**

@@ -66,6 +66,20 @@ describe('isReservedCoopSlug: platform host labels (CD-2)', () => {
     'webmail',
     'ns1',
     'support',
+    'wpad',
+    'dev',
+    'beta',
+    'preview',
+    'prod',
+    'ftp',
+    'pop',
+    'pop3',
+    'mx',
+    'news',
+    'newsletter',
+    'billing',
+    'account',
+    'secure',
   ])('reserves %s', (slug) => {
     expect(isReservedCoopSlug(slug)).toBe(true);
   });
@@ -77,12 +91,19 @@ describe('isReservedCoopSlug: platform host labels (CD-2)', () => {
     },
   );
 
-  it.each(['accountants', 'apiary', 'mcpherson', 'acca', 'wwwonen', 'my-acc', 'foo-api-bar'])(
-    'allows %s: the prefix needs its dash and must come first',
-    (slug) => {
-      expect(isReservedCoopSlug(slug)).toBe(false);
-    },
-  );
+  it.each([
+    'accountants',
+    'accounting',
+    'developers',
+    'apiary',
+    'mcpherson',
+    'acca',
+    'wwwonen',
+    'my-acc',
+    'foo-api-bar',
+  ])('allows %s: the prefix needs its dash and must come first', (slug) => {
+    expect(isReservedCoopSlug(slug)).toBe(false);
+  });
 
   it('lists prefixes that end in a dash', () => {
     for (const prefix of RESERVED_COOP_SLUG_PREFIXES) {

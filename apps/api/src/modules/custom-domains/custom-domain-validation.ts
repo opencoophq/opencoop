@@ -12,10 +12,11 @@
 import { isIP } from 'node:net';
 import type { PrismaClient } from '@prisma/client';
 import { parse } from 'tldts';
+import { PLATFORM_DOMAINS as PLATFORM_DOMAIN_BY_ZONE } from '@opencoop/shared';
 import { normalizeDomain } from '../email/sender-domain';
 
 /** Hosts OpenCoop runs on. A custom host is never one of these or under one. */
-const PLATFORM_DOMAINS = ['opencoop.be', 'opencoop.eu'];
+const PLATFORM_DOMAINS = Object.values(PLATFORM_DOMAIN_BY_ZONE);
 
 /** DNS limit for a full name, without the trailing dot. */
 const MAX_HOST_LENGTH = 253;
