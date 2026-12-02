@@ -13,6 +13,20 @@ const ALLOWLIST = {
   PORT: { reason: 'listen port fallback after API_PORT in main.ts' },
   API_PUBLIC_URL: { reason: 'optional; meeting documents fall back to FRONTEND_URL + /api' },
   API_URL: { reason: 'gift PDF logo falls back to localhost:3001, the API itself' },
+  // CD-8 (#324) inert client. Remove these three when CD-9 (#327) wires the module and
+  // deploy/docker-compose.yml forwards them.
+  CLOUDFLARE_SAAS_ENABLED: {
+    reason:
+      'inert client (#324), not imported by any module yet. Delete these entries in the PR that imports CustomDomainsModule (#327) and wires the vars into compose.',
+  },
+  CLOUDFLARE_SAAS_ZONE_ID: {
+    reason:
+      'inert client (#324), not imported by any module yet. Delete these entries in the PR that imports CustomDomainsModule (#327) and wires the vars into compose.',
+  },
+  CLOUDFLARE_SAAS_API_TOKEN: {
+    reason:
+      'inert client (#324), not imported by any module yet. Delete these entries in the PR that imports CustomDomainsModule (#327) and wires the vars into compose.',
+  },
   API_THROTTLE_LIMIT: { reason: 'Playwright-only override; default 100 in throttle-limit.ts' },
   EMAIL_LOG_RETENTION_DAYS: { reason: 'optional; retention.service.ts defaults to 180' },
   JWT_EXPIRES_IN: { reason: "optional; auth.module.ts defaults to '7d'" },
