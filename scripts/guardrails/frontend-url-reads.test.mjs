@@ -141,6 +141,14 @@ function tokenize(src) {
         else if (d === '/' && !inClass) break;
         j++;
       }
+      if (j >= n || src[j] !== '/') {
+        // No closing `/` on this line: it was a division (e.g. `n! / 2`), not a regex.
+        bare += '/';
+        i++;
+        lastSig = '/';
+        lastWord = '';
+        continue;
+      }
       j++;
       while (j < n && /[a-z]/i.test(src[j])) j++;
       bare += '/' + blank(src.slice(i + 1, j - 1)) + src.slice(j - 1, j);
@@ -216,6 +224,8 @@ test('the scanner recognises each way of reading FRONTEND_URL', () => {
     'const s = "a // b"; const t = env.FRONTEND_URL;',
     'const u = `/*`; const v = env.FRONTEND_URL; // */',
     'const w = /\\/*/.test(x); const y = env.FRONTEND_URL; /x*/.test(z);',
+    'const a = n! / 2; const b = env.FRONTEND_URL;',
+    'const a = n! / 2; const t = `x`;\nconst b = env.FRONTEND_URL;',
   ])
     assert.equal(violations(line), 1, line);
   for (const line of [
