@@ -86,6 +86,25 @@ describe('BillingService Stripe subscription state', () => {
     expect(prisma.$transaction).toHaveBeenCalledTimes(1);
   });
 
+  it.each([
+    [{ plan: 'FREE', billingMode: 'STRIPE' }],
+    [{ plan: 'PROFESSIONAL', billingMode: 'INVOICE' }],
+  ])(
+    'never moves a FREE or invoiced coop to a paid plan from a completed checkout (%p)',
+    async (coop) => {
+      prisma.coop.findUnique.mockResolvedValue(coop);
+      stripe.subscriptions.retrieve.mockResolvedValue(subscriptionEvent('active'));
+
+      await service.handleCheckoutCompleted({
+        metadata: { coopId: 'coop-1', plan: 'PROFESSIONAL', billingPeriod: 'YEARLY' },
+        subscription: 'sub_1',
+      } as any);
+
+      expect(prisma.subscription.update).toHaveBeenCalledTimes(1);
+      expect(prisma.coop.update).not.toHaveBeenCalled();
+    },
+  );
+
   it.each([undefined, 'FREE', 'ENTERPRISE'])(
     'leaves the coop plan alone when checkout metadata plan is %p',
     async (plan) => {

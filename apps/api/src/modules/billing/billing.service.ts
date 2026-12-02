@@ -266,8 +266,15 @@ export class BillingService {
     const period = getItemPeriod(stripeSub);
 
     // The plan the customer paid for. A trial coop is on ESSENTIALS; without
-    // this a coop that buys Professional would stay limited.
-    const plan = paidPlanFrom(session.metadata?.plan);
+    // this a coop that buys Professional would stay limited. Never for a FREE
+    // or invoiced coop: a checkout opened before checkout was refused for them
+    // must not turn Bronsgroen, Billberge or demo into a paying, lockable coop.
+    const coop = await this.prisma.coop.findUnique({
+      where: { id: coopId },
+      select: { plan: true, billingMode: true },
+    });
+    const syncPlan = coop && coop.plan !== 'FREE' && coop.billingMode !== 'INVOICE';
+    const plan = syncPlan ? paidPlanFrom(session.metadata?.plan) : null;
 
     await this.prisma.$transaction([
       this.prisma.subscription.update({
