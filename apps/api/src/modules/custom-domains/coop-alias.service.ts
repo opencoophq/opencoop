@@ -1,8 +1,10 @@
 import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
+import { HostResolverService } from '../hosts/host-resolver.service';
 import { coopAliasState, type CoopAliasState } from './coop-alias';
 import { customDomainAuditEntry } from './custom-domain-audit';
+import { invalidateCustomDomainHosts } from './custom-domain-host-cache';
 import { isProEntitled } from './pro-entitlement';
 
 const ALIAS_SELECT = { slug: true, country: true, plan: true, aliasEnabled: true } as const;
@@ -19,6 +21,7 @@ export class CoopAliasService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly hosts: HostResolverService,
   ) {}
 
   async get(coopId: string): Promise<CoopAliasState> {
@@ -29,10 +32,13 @@ export class CoopAliasService {
 
   /**
    * Switching on needs the Professional entitlement. Switching off is always
-   * allowed. An unchanged value writes nothing and logs nothing.
+   * allowed. An unchanged value writes nothing, logs nothing and leaves the
+   * host resolver cache alone. A change clears the coop's cached host results
+   * after the transaction commits, so the next lookup reads the new value
+   * (CD-5, #323).
    */
   async set(coopId: string, enabled: boolean, actor: AliasActor = {}): Promise<CoopAliasState> {
-    return this.prisma.$transaction(async (tx) => {
+    const { state, changed } = await this.prisma.$transaction(async (tx) => {
       const coop = await tx.coop.findUnique({ where: { id: coopId }, select: ALIAS_SELECT });
       if (!coop) throw new NotFoundException('Cooperative not found');
 
@@ -41,7 +47,7 @@ export class CoopAliasService {
           'The coop alias host requires the Professional plan. Upgrade to switch it on.',
         );
       }
-      if (coop.aliasEnabled === enabled) return coopAliasState(coop);
+      if (coop.aliasEnabled === enabled) return { state: coopAliasState(coop), changed: false };
 
       const updated = await tx.coop.update({
         where: { id: coopId },
@@ -57,7 +63,9 @@ export class CoopAliasService {
         },
         tx,
       );
-      return coopAliasState(updated);
+      return { state: coopAliasState(updated), changed: true };
     });
+    if (changed) await invalidateCustomDomainHosts(this.hosts, coopId);
+    return state;
   }
 }
