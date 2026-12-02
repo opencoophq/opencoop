@@ -8,7 +8,8 @@ export type OAuthConfirmStatus =
   | 'working'
   | 'cancelled'
   | 'failed'
-  | 'missingEmail';
+  | 'missingEmail'
+  | 'platformRole';
 
 /** Continue stays disabled this long after the page is ready, so a stray click cannot confirm. */
 export const CONFIRM_ARM_DELAY_MS = 1000;
@@ -96,7 +97,10 @@ export function useOAuthConfirm(deps: OAuthConfirmDeps) {
         }
         depsRef.current.navigate(redirectUrl);
       })
-      .catch(() => setStatus('failed'));
+      // 403 = PLATFORM_ROLE_ON_TENANT_HOST: a platform admin cannot get a coop-host session.
+      .catch((err: { status?: number }) =>
+        setStatus(err?.status === 403 ? 'platformRole' : 'failed'),
+      );
   }, []);
 
   const onCancel = useCallback(() => {

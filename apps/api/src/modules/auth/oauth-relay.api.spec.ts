@@ -29,6 +29,8 @@ import { MfaService } from './mfa.service';
 import { OAuthRelayService, RELAY_STATE_PREFIX } from './oauth-relay.service';
 import { OAuthService } from './oauth.service';
 import { RedisService } from './redis.service';
+import { HostSessionScopeService, PLATFORM_ROLE_ON_TENANT_HOST } from './host-session-scope';
+import { RequestHostService } from '../hosts/request-host.service';
 import { TokenService } from './token.service';
 import { WebAuthnService } from './webauthn.service';
 
@@ -133,7 +135,7 @@ describe('OAuth relay for coop hosts (API level)', () => {
   const prisma = {
     coop: {
       findUnique: jest.fn(async ({ where }: { where: { slug: string } }) =>
-        coopIds[where.slug] ? { id: coopIds[where.slug] } : null,
+        coopIds[where.slug] ? { id: coopIds[where.slug], slug: where.slug } : null,
       ),
     },
   };
@@ -144,6 +146,11 @@ describe('OAuth relay for coop hosts (API level)', () => {
       user: { id: 'u1' },
     })),
     resolveOAuthUser: jest.fn(async () => ({ id: 'u1' })),
+    findOAuthUserRole: jest.fn(
+      async (): Promise<{ role: string } | null> => ({
+        role: 'SHAREHOLDER',
+      }),
+    ),
     issueRelaySession: jest.fn(async ({ userId }: { userId: string }) => ({
       accessToken: ACCESS_TOKEN,
       refreshToken: REFRESH_TOKEN,
@@ -276,6 +283,8 @@ describe('OAuth relay for coop hosts (API level)', () => {
         { provide: HostResolverService, useValue: resolver },
         { provide: PrismaService, useValue: prisma },
         { provide: OAuthService, useValue: oauthService },
+        RequestHostService,
+        HostSessionScopeService,
         { provide: AuthService, useValue: {} },
         { provide: TokenService, useValue: {} },
         { provide: MfaService, useValue: {} },
@@ -421,11 +430,10 @@ describe('OAuth relay for coop hosts (API level)', () => {
         refreshToken: REFRESH_TOKEN,
         user: { id: 'u1' },
       });
-      expect(oauthService.issueRelaySession).toHaveBeenCalledWith({
-        userId: 'u1',
-        host: ALPHA,
-        coopId: 'coop-alpha',
-      });
+      expect(oauthService.issueRelaySession).toHaveBeenCalledWith(
+        { userId: 'u1', host: ALPHA, coopId: 'coop-alpha' },
+        { coopId: 'coop-alpha', host: ALPHA },
+      );
     });
 
     it('Apple: the POST callback relays the same way', async () => {
@@ -849,6 +857,69 @@ describe('OAuth relay for coop hosts (API level)', () => {
       for (const action of ['ticket', 'confirm', 'cancel'] as const) {
         expect((await ticketCall(action, 'z'.repeat(43))).status).toBe(404);
       }
+    });
+  });
+
+  describe('host-scoped session (CD-6)', () => {
+    it('a SYSTEM_ADMIN is refused at confirm, before any account work, with PLATFORM_ROLE_ON_TENANT_HOST', async () => {
+      oauthService.findOAuthUserRole.mockResolvedValueOnce({ role: 'SYSTEM_ADMIN' });
+      const { state } = await start('google');
+      const ticket = ticketFrom((await googleCallback(state as string)).location);
+      const reply = await ticketCall('confirm', ticket);
+      expect(reply.status).toBe(403);
+      expect(reply.body.code).toBe(PLATFORM_ROLE_ON_TENANT_HOST);
+      expect(oauthService.resolveOAuthUser).not.toHaveBeenCalled();
+      expect([...redis.store.keys()].some((key) => key.startsWith('oauth-relay:code:'))).toBe(
+        false,
+      );
+    });
+
+    it('a new account (no user yet) may continue; the session is scoped anyway', async () => {
+      oauthService.findOAuthUserRole.mockResolvedValueOnce(null);
+      const code = await relayCode();
+      expect((await exchange(code)).status).toBe(200);
+      expect(oauthService.issueRelaySession).toHaveBeenCalledWith(expect.anything(), {
+        coopId: 'coop-alpha',
+        host: ALPHA,
+      });
+    });
+
+    it('a refusal at exchange (platform role) is passed on, not turned into a session', async () => {
+      const { ForbiddenException } = jest.requireActual('@nestjs/common');
+      oauthService.issueRelaySession.mockRejectedValueOnce(
+        new ForbiddenException({ statusCode: 403, code: PLATFORM_ROLE_ON_TENANT_HOST }),
+      );
+      const code = await relayCode();
+      const reply = await exchange(code);
+      expect(reply.status).toBe(403);
+      expect(reply.body.code).toBe(PLATFORM_ROLE_ON_TENANT_HOST);
+    });
+
+    it('a relay token fits only its own coop host (real scope check)', async () => {
+      const scopes = app.get(HostSessionScopeService);
+      const token = { coopId: 'coop-alpha', host: ALPHA };
+      await expect(
+        scopes.assertTokenFitsRequest(token, { headers: { host: ALPHA }, path: '/auth/me' }),
+      ).resolves.toBeUndefined();
+      for (const req of [
+        { headers: { host: PLATFORM }, path: '/auth/me' },
+        { headers: { host: BETA }, path: '/auth/me' },
+        { headers: { host: ALPHA }, path: '/system/coops' },
+        { headers: { host: ALPHA }, path: '/admin/coops/x', params: { coopId: 'coop-beta' } },
+      ]) {
+        await expect(scopes.assertTokenFitsRequest(token, req)).rejects.toBeDefined();
+      }
+    });
+
+    it('with the flag off a scoped token is refused everywhere', async () => {
+      delete process.env.CUSTOM_DOMAINS_ENABLED;
+      const scopes = app.get(HostSessionScopeService);
+      await expect(
+        scopes.assertTokenFitsRequest(
+          { coopId: 'coop-alpha', host: ALPHA },
+          { headers: { host: ALPHA }, path: '/auth/me' },
+        ),
+      ).rejects.toBeDefined();
     });
   });
 

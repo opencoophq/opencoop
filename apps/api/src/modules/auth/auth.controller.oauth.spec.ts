@@ -20,6 +20,7 @@ describe('AuthController OAuth callback redirects', () => {
     {} as never,
     new AppUrlService(),
     {} as never,
+    {} as never,
   );
 
   beforeEach(() => {

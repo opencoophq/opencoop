@@ -141,6 +141,16 @@ describe('useOAuthConfirm (CD-7)', () => {
     expect(deps.stripQuery).toHaveBeenCalled();
   });
 
+  it('a 403 (platform admin on a coop host) shows its own message', async () => {
+    const deps = makeDeps({
+      confirm: jest.fn(async () => Promise.reject(Object.assign(new Error('x'), { status: 403 }))),
+    });
+    await renderArmed(deps);
+    await act(async () => latest.onConfirm());
+    expect(latest.status).toBe('platformRole');
+    expect(deps.navigate).not.toHaveBeenCalled();
+  });
+
   it('fails without a ticket', async () => {
     const deps = makeDeps({ searchParams: new URLSearchParams('') });
     await render(deps);

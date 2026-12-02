@@ -1432,7 +1432,8 @@
     "confirmCancelled": "Aanmelding geannuleerd. Je kunt deze pagina sluiten.",
     "confirmInvalid": "Deze aanmeldlink is ongeldig of verlopen. Begin opnieuw met aanmelden.",
     "confirmScope": "Deze sessie werkt alleen voor deze ene coöperatie op {host}. Ze geeft nergens anders toegang tot je OpenCoop-account.",
-    "confirmMissingEmail": "Je Google- of Apple-account gaf geen e-mailadres door, dus zo kunnen we je niet aanmelden. Ga terug en meld je aan met je e-mailadres."
+    "confirmMissingEmail": "Je Google- of Apple-account gaf geen e-mailadres door, dus zo kunnen we je niet aanmelden. Ga terug en meld je aan met je e-mailadres.",
+    "confirmPlatformRole": "Platformbeheerders kunnen niet aanmelden op de eigen site van een coöperatie. Meld je aan op opencoop.be."
   },
   "errors": {
     "generic": "Er is iets misgegaan",

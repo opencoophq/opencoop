@@ -31,13 +31,20 @@ export default function OAuthConfirmPage() {
     stripQuery: () => window.history.replaceState(null, '', window.location.pathname),
   });
 
-  if (status === 'failed' || status === 'cancelled' || status === 'missingEmail') {
+  if (
+    status === 'failed' ||
+    status === 'cancelled' ||
+    status === 'missingEmail' ||
+    status === 'platformRole'
+  ) {
     const message =
       status === 'cancelled'
         ? t('confirmCancelled')
         : status === 'missingEmail'
           ? t('confirmMissingEmail')
-          : t('confirmInvalid');
+          : status === 'platformRole'
+            ? t('confirmPlatformRole')
+            : t('confirmInvalid');
     return (
       <Card className="w-full max-w-md">
         <CardContent className="text-center py-8">

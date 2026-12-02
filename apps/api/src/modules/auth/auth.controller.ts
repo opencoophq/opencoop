@@ -53,6 +53,7 @@ import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { WebAuthnService } from './webauthn.service';
 import { requestHostHeader } from '../hosts/request-host.service';
 import {
+  assertNoPlatformRole,
   HostSessionScope,
   HostSessionScopeService,
   accountChangeOnPlatformOnly,
@@ -626,7 +627,16 @@ export class AuthController {
     const redeemed = await this.relayCall('Invalid or expired login code', req, () =>
       this.oauthRelay.redeemCode(body.code, body.verifier, req.headers?.host),
     );
-    return this.oauthService.issueRelaySession(redeemed);
+    // The session is scoped to this request's host (CD-6). That scope must be the exact
+    // host and coop the code was minted for.
+    const scope = await this.scopeOf(req);
+    if (!scope || scope.coopId !== redeemed.coopId || scope.host !== redeemed.host) {
+      throw new BadRequestException('Invalid or expired login code');
+    }
+    return this.oauthService.issueRelaySession(redeemed, {
+      coopId: scope.coopId,
+      host: scope.host,
+    });
   }
 
   /** Platform host: what the confirmation page shows. Does not use the ticket up. */
@@ -673,6 +683,16 @@ export class AuthController {
       return {
         redirectUrl: this.oauthRelay.hostUrl(ticket, `${ticket.prefill}?${params.toString()}`),
       };
+    }
+    // The session this login ends in is scoped to the coop host (CD-6). Refuse a platform
+    // role here, before any account is created or linked, so the user learns it on the
+    // platform host instead of after the redirect.
+    const existing = await this.oauthService.findOAuthUserRole(ticket.provider, {
+      providerId: profile.providerId,
+      email: profile.email!,
+    });
+    if (existing) {
+      assertNoPlatformRole(existing, { coopId: ticket.coopId, host: ticket.host });
     }
     const user = await this.oauthService.resolveOAuthUser(
       ticket.provider,

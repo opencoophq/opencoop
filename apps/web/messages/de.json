@@ -1429,7 +1429,8 @@
     "confirmCancelled": "Anmeldung abgebrochen. Sie können diese Seite schließen.",
     "confirmInvalid": "Dieser Anmeldelink ist ungültig oder abgelaufen. Starten Sie die Anmeldung erneut.",
     "confirmScope": "Diese Sitzung gilt nur für diese eine Genossenschaft auf {host}. Sie öffnet Ihr OpenCoop-Konto nirgendwo sonst.",
-    "confirmMissingEmail": "Ihr Google- oder Apple-Konto hat keine E-Mail-Adresse übermittelt, daher können wir Sie so nicht anmelden. Gehen Sie zurück und melden Sie sich mit Ihrer E-Mail-Adresse an."
+    "confirmMissingEmail": "Ihr Google- oder Apple-Konto hat keine E-Mail-Adresse übermittelt, daher können wir Sie so nicht anmelden. Gehen Sie zurück und melden Sie sich mit Ihrer E-Mail-Adresse an.",
+    "confirmPlatformRole": "Plattform-Administratoren können sich nicht auf der eigenen Website einer Genossenschaft anmelden. Melden Sie sich stattdessen auf opencoop.be an."
   },
   "errors": {
     "generic": "Etwas ist schiefgelaufen",

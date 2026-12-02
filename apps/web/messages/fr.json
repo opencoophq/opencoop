@@ -1429,7 +1429,8 @@
     "confirmCancelled": "Connexion annulée. Vous pouvez fermer cette page.",
     "confirmInvalid": "Ce lien de connexion n'est pas valide ou a expiré. Recommencez la connexion.",
     "confirmScope": "Cette session ne fonctionne que pour cette seule coopérative sur {host}. Elle n'ouvre votre compte OpenCoop nulle part ailleurs.",
-    "confirmMissingEmail": "Votre compte Google ou Apple n'a pas transmis d'adresse e-mail, nous ne pouvons donc pas vous connecter ainsi. Revenez en arrière et connectez-vous avec votre adresse e-mail."
+    "confirmMissingEmail": "Votre compte Google ou Apple n'a pas transmis d'adresse e-mail, nous ne pouvons donc pas vous connecter ainsi. Revenez en arrière et connectez-vous avec votre adresse e-mail.",
+    "confirmPlatformRole": "Les administrateurs de la plateforme ne peuvent pas se connecter sur le site propre d'une coopérative. Connectez-vous sur opencoop.be."
   },
   "errors": {
     "generic": "Une erreur est survenue",

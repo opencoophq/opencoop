@@ -1432,7 +1432,8 @@
     "confirmCancelled": "Login cancelled. You can close this page.",
     "confirmInvalid": "This login link is invalid or has expired. Start the login again.",
     "confirmScope": "This session only works for this one cooperative on {host}. It does not open your OpenCoop account anywhere else.",
-    "confirmMissingEmail": "Your Google or Apple account did not share an email address, so we cannot sign you in this way. Go back and sign in with your email address."
+    "confirmMissingEmail": "Your Google or Apple account did not share an email address, so we cannot sign you in this way. Go back and sign in with your email address.",
+    "confirmPlatformRole": "Platform administrators cannot sign in on a cooperative's own site. Sign in on opencoop.be instead."
   },
   "errors": {
     "generic": "Something went wrong",
