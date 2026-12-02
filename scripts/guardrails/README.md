@@ -12,15 +12,17 @@ The migration check lives in `packages/database/scripts/check-migration-drift.sh
 throwaway Postgres; CI runs it in the `e2e` job). It allows no drift: applying
 `prisma/migrations` to an empty database must produce exactly `schema.prisma`.
 
-| Check                            | Prevents                                                                                  |
-| -------------------------------- | ----------------------------------------------------------------------------------------- |
-| `env-wiring.test.mjs`            | API reads an env var that `deploy/docker-compose.yml` does not pass to `api` (#182, #183) |
-| `locale-parity.test.mjs`         | A key missing, or a different type, in one of `apps/web/messages/{en,nl,fr,de}.json`      |
-| `t-keys.test.mjs`                | `t('literal.key')` that does not exist in `en.json` under the translator's namespace      |
-| `no-bearer-outside-api.test.mjs` | Hand-built `Authorization: Bearer` headers in `apps/web/src` outside `src/lib/api.ts`     |
-| `declared-deps.test.mjs`         | Importing a package the app does not declare (hidden by `shamefully-hoist`); zod majors   |
-| `changelog.test.mjs`             | `[Unreleased]` not first, a duplicated version heading, versions not newest first         |
-| `frontend-url-reads.test.mjs`    | `apps/api` reading `FRONTEND_URL` outside `src/common/urls/frontend-url.ts` (#317)        |
+| Check                            | Prevents                                                                                     |
+| -------------------------------- | -------------------------------------------------------------------------------------------- |
+| `env-wiring.test.mjs`            | API reads an env var that `deploy/docker-compose.yml` does not pass to `api` (#182, #183)    |
+| `locale-parity.test.mjs`         | A key missing, or a different type, in one of `apps/web/messages/{en,nl,fr,de}.json`         |
+| `t-keys.test.mjs`                | `t('literal.key')` that does not exist in `en.json` under the translator's namespace         |
+| `no-bearer-outside-api.test.mjs` | Hand-built `Authorization: Bearer` headers in `apps/web/src` outside `src/lib/api.ts`        |
+| `declared-deps.test.mjs`         | Importing a package the app does not declare (hidden by `shamefully-hoist`); zod majors      |
+| `changelog.test.mjs`             | `[Unreleased]` not first, a duplicated version heading, versions not newest first            |
+| `frontend-url-reads.test.mjs`    | `apps/api` reading `FRONTEND_URL` outside `src/common/urls/frontend-url.ts` (#317)           |
+| `frontend-url-reads.test.mjs`    | `apps/api` reading `process.env[...]` / `env[...]` with a computed key outside `common/urls` |
+| `frontend-url-reads.test.mjs`    | `apps/api` hardcoding `localhost:3002` outside `src/common/urls/frontend-url.ts`             |
 
 ## Allowlists
 
@@ -37,3 +39,9 @@ add entries for new code; fix the code instead.
   already tagged.
 - The migration check compares `prisma/migrations` with `schema.prisma` only. It does not
   read acc or prod; a change made there by hand or by `db push` stays invisible to it.
+- `frontend-url-reads` scans each file with a small tokenizer, so a `/*` or `//` inside a
+  string, template literal, or regex is text. It decides regex versus division from the
+  previous token only; an unusual `/` placement can still confuse it. It flags the
+  `FRONTEND_URL` identifier anywhere in code (member access, destructuring, parameters) and
+  any string that is exactly `FRONTEND_URL`. It cannot follow a name built at runtime, which
+  is why computed env keys are a separate ratchet. Spec files are not scanned.
