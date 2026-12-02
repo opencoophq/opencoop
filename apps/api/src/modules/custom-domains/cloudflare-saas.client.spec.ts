@@ -37,6 +37,7 @@ const ENV: NodeJS.ProcessEnv = {
   CLOUDFLARE_SAAS_ENABLED: 'true',
   CLOUDFLARE_SAAS_ZONE_ID: 'zone123',
   CLOUDFLARE_SAAS_API_TOKEN: 'test-token-0000000000',
+  CLOUDFLARE_SAAS_CUSTOM_ORIGIN_SERVER: 'acc.opencoop.be',
 };
 const COLLECTION = `${BASE}/zones/zone123/custom_hostnames`;
 
@@ -94,6 +95,7 @@ const CF_HOSTNAME = {
     http_url: 'http://leden.example.be/.well-known/cf-custom-hostname-challenge/abc123',
     http_body: 'ov-body',
   },
+  custom_origin_server: 'acc.opencoop.be',
   created_at: '2026-12-02T10:00:00Z',
 };
 
@@ -126,6 +128,7 @@ const MAPPED = {
     httpUrl: 'http://leden.example.be/.well-known/cf-custom-hostname-challenge/abc123',
     httpBody: 'ov-body',
   },
+  customOriginServer: 'acc.opencoop.be',
   createdAt: '2026-12-02T10:00:00Z',
 };
 
@@ -167,7 +170,7 @@ describe('CloudflareSaasClient flag and config', () => {
     await expect(client.getCustomHostname('abc123')).resolves.toMatchObject({ id: 'abc123' });
   });
 
-  it.each(ALL_METHODS)('missing zone and token: %s throws Config with names', async (_n, call) => {
+  it.each(ALL_METHODS)('missing config: %s throws Config with names', async (_n, call) => {
     const fetchMock: FetchMock = jest.fn<Promise<Response>, [string, RequestInit]>();
     const { client } = setup(fetchMock, { env: { CLOUDFLARE_SAAS_ENABLED: 'true' } });
     const err = await call(client).catch((e: unknown) => e);
@@ -175,8 +178,48 @@ describe('CloudflareSaasClient flag and config', () => {
     expect((err as CloudflareSaasConfigError).missing).toEqual([
       'CLOUDFLARE_SAAS_ZONE_ID',
       'CLOUDFLARE_SAAS_API_TOKEN',
+      'CLOUDFLARE_SAAS_CUSTOM_ORIGIN_SERVER',
     ]);
     expect((err as CloudflareSaasConfigError).code).toBe('config');
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  // Without an origin, Cloudflare would send the new host to the zone's fallback origin (prod).
+  it.each([
+    ['unset', undefined],
+    ['empty', '  '],
+    ['a URL', 'https://acc.opencoop.be'],
+    ['with a port', 'acc.opencoop.be:443'],
+    ['with a path', 'acc.opencoop.be/x'],
+    ['a wildcard', '*.opencoop.be'],
+    ['off-platform', 'acc.example.com'],
+    ['a look-alike', 'acc.notopencoop.be'],
+    ['an IP address', '10.0.0.1'],
+  ])('enabled with origin %s: create is refused with no fetch', async (_label, origin) => {
+    const fetchMock: FetchMock = jest.fn<Promise<Response>, [string, RequestInit]>();
+    const { client } = setup(fetchMock, {
+      env: { ...ENV, CLOUDFLARE_SAAS_CUSTOM_ORIGIN_SERVER: origin },
+    });
+    const err = await client.createCustomHostname('leden.example.be').catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(CloudflareSaasConfigError);
+    expect((err as CloudflareSaasConfigError).missing).toEqual([
+      'CLOUDFLARE_SAAS_CUSTOM_ORIGIN_SERVER',
+    ]);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('flag off with no origin stays Disabled, not Config', async () => {
+    const fetchMock: FetchMock = jest.fn<Promise<Response>, [string, RequestInit]>();
+    const { client } = setup(fetchMock, {
+      env: {
+        ...ENV,
+        CLOUDFLARE_SAAS_ENABLED: 'false',
+        CLOUDFLARE_SAAS_CUSTOM_ORIGIN_SERVER: undefined,
+      },
+    });
+    await expect(client.createCustomHostname('leden.example.be')).rejects.toBeInstanceOf(
+      CloudflareSaasDisabledError,
+    );
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -216,6 +259,7 @@ describe('CloudflareSaasClient success mapping', () => {
     expect(init.signal).toBeInstanceOf(AbortSignal);
     expect(JSON.parse(init.body as string)).toEqual({
       hostname: 'leden.example.be',
+      custom_origin_server: 'acc.opencoop.be',
       ssl: {
         method: 'http',
         type: 'dv',
@@ -224,6 +268,19 @@ describe('CloudflareSaasClient success mapping', () => {
         wildcard: false,
       },
     });
+  });
+
+  it('createCustomHostname sends the per-environment origin, trimmed and lower-cased', async () => {
+    const fetchMock: FetchMock = jest.fn<Promise<Response>, [string, RequestInit]>(async () =>
+      ok(CF_HOSTNAME),
+    );
+    const { client } = setup(fetchMock, {
+      env: { ...ENV, CLOUDFLARE_SAAS_CUSTOM_ORIGIN_SERVER: ' Proxy-Fallback.OpenCoop.be ' },
+    });
+    await client.createCustomHostname('leden.example.be');
+    const body = JSON.parse(fetchMock.mock.calls[0][1].body as string);
+    expect(body.custom_origin_server).toBe('proxy-fallback.opencoop.be');
+    expect(body.ssl.method).toBe('http');
   });
 
   it('createCustomHostname passes minTlsVersion and custom metadata', async () => {
@@ -238,6 +295,7 @@ describe('CloudflareSaasClient success mapping', () => {
     const body = JSON.parse(fetchMock.mock.calls[0][1].body as string);
     expect(body.ssl.settings.min_tls_version).toBe('1.3');
     expect(body.custom_metadata).toEqual({ coopId: 'coop-1' });
+    expect(body.custom_origin_server).toBe('acc.opencoop.be');
   });
 
   it('getCustomHostname GETs by id without a body', async () => {
@@ -371,6 +429,7 @@ describe('CloudflareSaasClient success mapping', () => {
       verificationErrors: ['x'],
       ownershipVerification: null,
       ownershipVerificationHttp: null,
+      customOriginServer: null,
       createdAt: null,
     });
   });
@@ -813,6 +872,7 @@ describe('CloudflareSaasClient hostname validation', () => {
     ['IP address', '10.0.0.1'],
     ['too long', `${Array(5).fill('a'.repeat(60)).join('.')}.be`],
     ['empty', '   '],
+    ['the origin itself', 'acc.opencoop.be'],
   ])('rejects %s with no fetch', async (_label, hostname) => {
     const fetchMock: FetchMock = jest.fn<Promise<Response>, [string, RequestInit]>();
     const { client } = setup(fetchMock);

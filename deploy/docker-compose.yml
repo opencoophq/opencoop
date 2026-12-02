@@ -97,6 +97,12 @@ services:
       # Custom domains (epic #316). Off unless exactly "true". The secret is shared with web.
       CUSTOM_DOMAINS_ENABLED: ${CUSTOM_DOMAINS_ENABLED:-false}
       HOST_RESOLVER_SECRET: ${HOST_RESOLVER_SECRET:-}
+      # Cloudflare for SaaS custom hostnames (api only; the token never goes to web). Off unless
+      # exactly "true". The origin is per environment: acc.opencoop.be on acc, set explicitly on prod.
+      CLOUDFLARE_SAAS_ENABLED: ${CLOUDFLARE_SAAS_ENABLED:-false}
+      CLOUDFLARE_SAAS_ZONE_ID: ${CLOUDFLARE_SAAS_ZONE_ID:-}
+      CLOUDFLARE_SAAS_API_TOKEN: ${CLOUDFLARE_SAAS_API_TOKEN:-}
+      CLOUDFLARE_SAAS_CUSTOM_ORIGIN_SERVER: ${CLOUDFLARE_SAAS_CUSTOM_ORIGIN_SERVER:-}
       NODE_ENV: production
     volumes:
       - api_uploads:/app/uploads

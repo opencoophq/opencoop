@@ -53,7 +53,12 @@ const HTTP_DATE = /^[A-Z][a-z]{2}, \d{2} [A-Z][a-z]{2} \d{4} \d{2}:\d{2}:\d{2} G
 const REDACTED = '[REDACTED]';
 const HOSTNAME_LABEL = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 
-type ReadyConfig = { zoneId: string; apiToken: string; apiBase: string };
+type ReadyConfig = {
+  zoneId: string;
+  apiToken: string;
+  apiBase: string;
+  customOriginServer: string;
+};
 type HttpMethod = 'GET' | 'POST' | 'DELETE';
 type JsonRecord = Record<string, unknown>;
 
@@ -71,6 +76,8 @@ interface RequestSpec {
  * Client for the Cloudflare for SaaS custom hostnames API (design doc section 3.4).
  * With CLOUDFLARE_SAAS_ENABLED not `true`, every method throws
  * CloudflareSaasDisabledError and makes no network call.
+ * Enabled without a valid zone id, token or CLOUDFLARE_SAAS_CUSTOM_ORIGIN_SERVER,
+ * every method throws CloudflareSaasConfigError and makes no network call.
  */
 @Injectable()
 export class CloudflareSaasClient {
@@ -95,8 +102,14 @@ export class CloudflareSaasClient {
     if (!['1.0', '1.1', '1.2', '1.3'].includes(minTls)) {
       throw new CloudflareSaasValidationError('minTlsVersion must be 1.0, 1.1, 1.2 or 1.3');
     }
+    if (host === cfg.customOriginServer) {
+      throw new CloudflareSaasValidationError('hostname must not be the custom origin server');
+    }
     const body: JsonRecord = {
       hostname: host,
+      // Per environment (acc.opencoop.be on acc). Without it Cloudflare routes the host to the
+      // zone's fallback origin, which is prod. config() refuses to run without a valid origin.
+      custom_origin_server: cfg.customOriginServer,
       ssl: {
         method: 'http',
         type: 'dv',
@@ -209,7 +222,12 @@ export class CloudflareSaasClient {
     const apiBase =
       (this.options.apiBase ?? DEFAULT_CLOUDFLARE_API_BASE).replace(/\/+$/, '') ||
       DEFAULT_CLOUDFLARE_API_BASE;
-    return { zoneId: cfg.zoneId, apiToken: cfg.apiToken, apiBase };
+    return {
+      zoneId: cfg.zoneId,
+      apiToken: cfg.apiToken,
+      apiBase,
+      customOriginServer: cfg.customOriginServer,
+    };
   }
 
   private collectionPath(cfg: ReadyConfig): string {
@@ -552,6 +570,7 @@ function mapCustomHostname(value: unknown): CustomHostname | null {
         : null,
     ownershipVerificationHttp:
       ovhUrl !== null && ovhBody !== null ? { httpUrl: ovhUrl, httpBody: ovhBody } : null,
+    customOriginServer: str(value.custom_origin_server),
     createdAt: str(value.created_at),
   };
 }

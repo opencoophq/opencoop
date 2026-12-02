@@ -7,6 +7,10 @@
  * A custom host must be a subdomain the coop owns, such as leden.bronsgroen.be.
  * An apex domain cannot carry the CNAME that points to the coop's alias, and a
  * public suffix, an IP address or an OpenCoop host is never the coop's own.
+ *
+ * Not checked here: a customer zone that already has its own wildcard site in
+ * Caddy on the same server (e.g. `*.<their zone>`) catches the custom host before
+ * OpenCoop does. That is fixed in the Caddyfile, not here (design doc 3.4, point 9).
  */
 
 import { isIP } from 'node:net';

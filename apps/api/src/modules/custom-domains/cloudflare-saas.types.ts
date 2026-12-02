@@ -31,6 +31,8 @@ export interface CustomHostname {
   verificationErrors: string[];
   ownershipVerification: { type: string; name: string; value: string } | null;
   ownershipVerificationHttp: { httpUrl: string; httpBody: string } | null;
+  /** null: Cloudflare routes the host to the zone's fallback origin (prod). */
+  customOriginServer: string | null;
   createdAt: string | null;
 }
 
