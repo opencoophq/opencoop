@@ -4,6 +4,7 @@ import {
   CloudflareApiErrorDetail,
   CloudflareSaasClientError,
   CloudflareSaasConfigError,
+  CloudflareSaasConflictError,
   CloudflareSaasDisabledError,
   CloudflareSaasNetworkError,
   CloudflareSaasNotFoundError,
@@ -15,6 +16,7 @@ import {
 import type {
   CreateCustomHostnameOptions,
   CustomHostname,
+  DeleteCustomHostnameResult,
   CustomHostnameList,
   CustomHostnameSsl,
   ListCustomHostnamesFilter,
@@ -32,7 +34,7 @@ export interface CloudflareSaasClientOptions {
   apiBase?: string;
   /** Per attempt. Default 10000. */
   timeoutMs?: number;
-  /** Extra attempts for idempotent calls. Default 2. */
+  /** Extra attempts for idempotent calls. Default 2; clamped to an integer 0..5. */
   maxRetries?: number;
   /** Default 500. */
   baseDelayMs?: number;
@@ -43,6 +45,11 @@ export interface CloudflareSaasClientOptions {
 const MAX_BACKOFF_MS = 30_000;
 const MAX_RETRY_AFTER_MS = 60_000;
 const MAX_PER_PAGE = 50;
+const MAX_RETRIES = 5;
+// Cloudflare custom hostname ids are UUIDs. Letters, digits and '-' only, so an id can never
+// be '.', '..', contain '/' or a percent escape, and change the request path.
+const CUSTOM_HOSTNAME_ID = /^[A-Za-z0-9-]{1,64}$/;
+const HTTP_DATE = /^[A-Z][a-z]{2}, \d{2} [A-Z][a-z]{2} \d{4} \d{2}:\d{2}:\d{2} GMT$/;
 const REDACTED = '[REDACTED]';
 const HOSTNAME_LABEL = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 
@@ -56,6 +63,8 @@ interface RequestSpec {
   query?: URLSearchParams;
   body?: unknown;
   idempotent: boolean;
+  /** DELETE answers with a bare `{ id }`, not the usual `{ success, result }` envelope. */
+  bareBodyOk?: boolean;
 }
 
 /**
@@ -121,13 +130,24 @@ export class CloudflareSaasClient {
   async listCustomHostnames(filter: ListCustomHostnamesFilter = {}): Promise<CustomHostnameList> {
     const cfg = this.config();
     const query = new URLSearchParams();
+    if (filter.id !== undefined) {
+      if (
+        filter.hostname !== undefined ||
+        filter.page !== undefined ||
+        filter.perPage !== undefined
+      ) {
+        throw new CloudflareSaasValidationError(
+          'id cannot be combined with hostname, page or perPage (Cloudflare error 1438)',
+        );
+      }
+      query.set('id', validateId(filter.id));
+    }
     if (filter.hostname !== undefined) {
       const host = typeof filter.hostname === 'string' ? filter.hostname.trim().toLowerCase() : '';
       if (!host)
         throw new CloudflareSaasValidationError('hostname filter must be a non-empty string');
       query.set('hostname', host);
     }
-    if (filter.id !== undefined) query.set('id', validateId(filter.id));
     const page = optionalPositiveInt(filter.page, 'page');
     const perPage = optionalPositiveInt(filter.perPage, 'perPage');
     if (page !== undefined) query.set('page', String(page));
@@ -158,16 +178,27 @@ export class CloudflareSaasClient {
     };
   }
 
-  async deleteCustomHostname(id: string): Promise<{ id: string }> {
+  /**
+   * A 404 means the hostname is already gone and counts as success (`alreadyGone: true`), on the
+   * first attempt and on a retry alike. Delete is idempotent, so callers need not tell them apart.
+   */
+  async deleteCustomHostname(id: string): Promise<DeleteCustomHostnameResult> {
     const cfg = this.config();
     const safeId = validateId(id);
-    const env = await this.request(cfg, {
-      method: 'DELETE',
-      path: `${this.collectionPath(cfg)}/${encodeURIComponent(safeId)}`,
-      idempotent: true,
-    });
-    const result = isRecord(env.result) ? env.result : {};
-    return { id: str(result.id) ?? safeId };
+    let body: JsonRecord;
+    try {
+      body = await this.request(cfg, {
+        method: 'DELETE',
+        path: `${this.collectionPath(cfg)}/${encodeURIComponent(safeId)}`,
+        idempotent: true,
+        bareBodyOk: true,
+      });
+    } catch (err) {
+      if (err instanceof CloudflareSaasNotFoundError) return { id: safeId, alreadyGone: true };
+      throw err;
+    }
+    const result = isRecord(body.result) ? body.result : body;
+    return { id: str(result.id) ?? safeId, alreadyGone: false };
   }
 
   /** Flag first, then config. Throws before any input validation or fetch. */
@@ -197,15 +228,11 @@ export class CloudflareSaasClient {
   }
 
   private async request(cfg: ReadyConfig, spec: RequestSpec): Promise<JsonRecord> {
-    const maxRetries = spec.idempotent ? Math.max(0, this.options.maxRetries ?? 2) : 0;
+    const maxRetries = spec.idempotent ? clampRetries(this.options.maxRetries) : 0;
     for (let attempt = 0; ; attempt++) {
       try {
         return await this.attempt(cfg, spec, attempt);
       } catch (err) {
-        // A DELETE that timed out may have been applied; a 404 on the retry means it is gone.
-        if (spec.method === 'DELETE' && attempt > 0 && err instanceof CloudflareSaasNotFoundError) {
-          return { success: true, result: null };
-        }
         const retryable =
           err instanceof CloudflareSaasRateLimitError ||
           err instanceof CloudflareSaasServerError ||
@@ -276,7 +303,10 @@ export class CloudflareSaasClient {
   }
 
   private backoffMs(attempt: number, err: Error): number {
-    if (err instanceof CloudflareSaasRateLimitError && err.retryAfterSeconds !== null) {
+    if (
+      (err instanceof CloudflareSaasRateLimitError || err instanceof CloudflareSaasServerError) &&
+      err.retryAfterSeconds !== null
+    ) {
       return Math.min(err.retryAfterSeconds * 1000, MAX_RETRY_AFTER_MS);
     }
     const base = Math.max(0, this.options.baseDelayMs ?? 500);
@@ -317,11 +347,20 @@ function parseEnvelope(
   }
   if (status === 404)
     return fail(new CloudflareSaasNotFoundError(msg('not found (HTTP 404)'), errors));
+  if (status === 409)
+    return fail(new CloudflareSaasConflictError(msg('conflict (HTTP 409)'), errors));
   if (status >= 400 && status < 500) {
     return fail(new CloudflareSaasClientError(msg(`failed with HTTP ${status}`), status, errors));
   }
   if (status >= 500) {
-    return fail(new CloudflareSaasServerError(msg(`failed with HTTP ${status}`), status, errors));
+    return fail(
+      new CloudflareSaasServerError(
+        msg(`failed with HTTP ${status}`),
+        status,
+        errors,
+        parseRetryAfter(retryAfter),
+      ),
+    );
   }
   if (status < 200 || status >= 300) {
     return fail(
@@ -333,6 +372,7 @@ function parseEnvelope(
       new CloudflareSaasResponseError(msg('returned a body that is not a JSON object'), status),
     );
   }
+  if (spec.bareBodyOk && envelope.success === undefined) return envelope;
   if (envelope.success !== true) {
     return fail(new CloudflareSaasResponseError(msg('returned success: false'), status, errors));
   }
@@ -346,7 +386,7 @@ function fail(err: Error): never {
 /** Replaces the token and any `Bearer <value>` with [REDACTED]. */
 function redact(text: string, token: string): string {
   // Token first: the Bearer pattern stops at whitespace and could leave part of a token behind.
-  const out = token.length >= 4 ? text.split(token).join(REDACTED) : text;
+  const out = token ? text.split(token).join(REDACTED) : text;
   return out.replace(/Bearer\s+\S+/gi, REDACTED);
 }
 
@@ -359,14 +399,24 @@ function defaultSleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-/** Seconds, or an HTTP-date. Returns null when absent or unparseable. */
+/**
+ * Integer seconds, or an IMF-fixdate HTTP-date (`Wed, 02 Dec 2026 10:00:30 GMT`).
+ * Anything else (`1.5`, `soon`, other date formats) returns null. The caller caps the wait.
+ */
 export function parseRetryAfter(value: string | null, now: number = Date.now()): number | null {
   if (!value) return null;
   const trimmed = value.trim();
-  if (/^\d+$/.test(trimmed)) return Number(trimmed);
+  if (/^\d{1,9}$/.test(trimmed)) return Number(trimmed);
+  if (!HTTP_DATE.test(trimmed)) return null;
   const date = Date.parse(trimmed);
   if (Number.isNaN(date)) return null;
   return Math.max(0, Math.ceil((date - now) / 1000));
+}
+
+function clampRetries(value: number | undefined): number {
+  if (value === undefined) return 2;
+  if (!Number.isFinite(value)) return 0;
+  return Math.min(MAX_RETRIES, Math.max(0, Math.trunc(value)));
 }
 
 /** Lowercases and trims, then requires a subdomain DNS name (3+ labels, no wildcard). */
@@ -395,12 +445,12 @@ function validateHostname(input: unknown): string {
 }
 
 function validateId(input: unknown): string {
-  if (typeof input !== 'string' || !input.trim()) {
-    throw new CloudflareSaasValidationError('custom hostname id must be a non-empty string');
+  if (typeof input !== 'string' || !CUSTOM_HOSTNAME_ID.test(input)) {
+    throw new CloudflareSaasValidationError(
+      'custom hostname id must be 1-64 letters, digits or hyphens',
+    );
   }
-  const id = input.trim();
-  if (id.length > 128) throw new CloudflareSaasValidationError('custom hostname id is too long');
-  return id;
+  return input;
 }
 
 function optionalPositiveInt(value: unknown, name: string): number | undefined {

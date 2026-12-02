@@ -6,6 +6,7 @@ import {
 import {
   CloudflareSaasClientError,
   CloudflareSaasConfigError,
+  CloudflareSaasConflictError,
   CloudflareSaasDisabledError,
   CloudflareSaasError,
   CloudflareSaasNetworkError,
@@ -35,7 +36,7 @@ const BASE = 'https://cf.test/client/v4';
 const ENV: NodeJS.ProcessEnv = {
   CLOUDFLARE_SAAS_ENABLED: 'true',
   CLOUDFLARE_SAAS_ZONE_ID: 'zone123',
-  CLOUDFLARE_SAAS_API_TOKEN: 'test-token',
+  CLOUDFLARE_SAAS_API_TOKEN: 'test-token-0000000000',
 };
 const COLLECTION = `${BASE}/zones/zone123/custom_hostnames`;
 
@@ -208,7 +209,7 @@ describe('CloudflareSaasClient success mapping', () => {
     expect(url).toBe(COLLECTION);
     expect(init.method).toBe('POST');
     expect(init.headers).toEqual({
-      Authorization: 'Bearer test-token',
+      Authorization: 'Bearer test-token-0000000000',
       Accept: 'application/json',
       'Content-Type': 'application/json',
     });
@@ -239,18 +240,18 @@ describe('CloudflareSaasClient success mapping', () => {
     expect(body.custom_metadata).toEqual({ coopId: 'coop-1' });
   });
 
-  it('getCustomHostname GETs by encoded id without a body', async () => {
+  it('getCustomHostname GETs by id without a body', async () => {
     const fetchMock: FetchMock = jest.fn<Promise<Response>, [string, RequestInit]>(async () =>
       ok(CF_HOSTNAME),
     );
     const { client } = setup(fetchMock);
-    await expect(client.getCustomHostname('abc/123')).resolves.toEqual(MAPPED);
+    await expect(client.getCustomHostname('abc-123')).resolves.toEqual(MAPPED);
     const [url, init] = fetchMock.mock.calls[0];
-    expect(url).toBe(`${COLLECTION}/abc%2F123`);
+    expect(url).toBe(`${COLLECTION}/abc-123`);
     expect(init.method).toBe('GET');
     expect(init.body).toBeUndefined();
     expect(init.headers).toEqual({
-      Authorization: 'Bearer test-token',
+      Authorization: 'Bearer test-token-0000000000',
       Accept: 'application/json',
     });
   });
@@ -264,14 +265,37 @@ describe('CloudflareSaasClient success mapping', () => {
     const { client } = setup(fetchMock);
     const list = await client.listCustomHostnames({
       hostname: 'leden.example.be',
-      id: 'abc123',
       page: 2,
       perPage: 500,
     });
     expect(fetchMock.mock.calls[0][0]).toBe(
-      `${COLLECTION}?hostname=leden.example.be&id=abc123&page=2&per_page=50`,
+      `${COLLECTION}?hostname=leden.example.be&page=2&per_page=50`,
     );
     expect(list).toEqual({ items: [MAPPED], page: 2, perPage: 50, totalCount: 51, totalPages: 2 });
+  });
+
+  it('listCustomHostnames sends id on its own', async () => {
+    const fetchMock: FetchMock = jest.fn<Promise<Response>, [string, RequestInit]>(async () =>
+      ok([CF_HOSTNAME]),
+    );
+    const { client } = setup(fetchMock);
+    await client.listCustomHostnames({ id: 'abc123' });
+    expect(fetchMock.mock.calls[0][0]).toBe(`${COLLECTION}?id=abc123`);
+  });
+
+  it.each([
+    ['hostname', { id: 'abc123', hostname: 'leden.example.be' }],
+    ['page', { id: 'abc123', page: 2 }],
+    ['perPage', { id: 'abc123', perPage: 10 }],
+  ])('listCustomHostnames rejects id with %s, without fetching', async (_label, filter) => {
+    const fetchMock: FetchMock = jest.fn<Promise<Response>, [string, RequestInit]>();
+    const { client } = setup(fetchMock);
+    await expect(
+      client.listCustomHostnames(
+        filter as unknown as Parameters<typeof client.listCustomHostnames>[0],
+      ),
+    ).rejects.toBeInstanceOf(CloudflareSaasValidationError);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it('listCustomHostnames falls back when result_info is missing', async () => {
@@ -284,15 +308,39 @@ describe('CloudflareSaasClient success mapping', () => {
     expect(list).toEqual({ items: [MAPPED], page: 1, perPage: 1, totalCount: 1, totalPages: 1 });
   });
 
-  it('deleteCustomHostname sends DELETE and returns the id', async () => {
+  it('deleteCustomHostname accepts the bare { id } body Cloudflare returns', async () => {
+    const fetchMock: FetchMock = jest.fn<Promise<Response>, [string, RequestInit]>(async () =>
+      json(200, { id: 'abc123' }),
+    );
+    const { client } = setup(fetchMock);
+    await expect(client.deleteCustomHostname('abc123')).resolves.toEqual({
+      id: 'abc123',
+      alreadyGone: false,
+    });
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe(`${COLLECTION}/abc123`);
+    expect(init.method).toBe('DELETE');
+  });
+
+  it('deleteCustomHostname also accepts an enveloped result', async () => {
     const fetchMock: FetchMock = jest.fn<Promise<Response>, [string, RequestInit]>(async () =>
       ok({ id: 'abc123' }),
     );
     const { client } = setup(fetchMock);
-    await expect(client.deleteCustomHostname('abc123')).resolves.toEqual({ id: 'abc123' });
-    const [url, init] = fetchMock.mock.calls[0];
-    expect(url).toBe(`${COLLECTION}/abc123`);
-    expect(init.method).toBe('DELETE');
+    await expect(client.deleteCustomHostname('abc123')).resolves.toEqual({
+      id: 'abc123',
+      alreadyGone: false,
+    });
+  });
+
+  it('deleteCustomHostname still rejects an envelope with success: false', async () => {
+    const fetchMock: FetchMock = jest.fn<Promise<Response>, [string, RequestInit]>(async () =>
+      json(200, { success: false, errors: [{ code: 7, message: 'nope' }] }),
+    );
+    const { client } = setup(fetchMock);
+    await expect(client.deleteCustomHostname('abc123')).rejects.toBeInstanceOf(
+      CloudflareSaasResponseError,
+    );
   });
 
   it('tolerates missing and wrong-typed fields', async () => {
@@ -342,8 +390,13 @@ describe('CloudflareSaasClient error mapping', () => {
   const cases: Array<[string, Response, new (...args: never[]) => CloudflareSaasError]> = [
     [
       '400 with CF errors',
-      json(400, { success: false, errors: [{ code: 1406, message: 'Duplicate', extra: 1 }] }),
+      json(400, { success: false, errors: [{ code: 1435, message: 'Invalid id', extra: 1 }] }),
       CloudflareSaasClientError,
+    ],
+    [
+      '409 duplicate hostname',
+      json(409, { success: false, errors: [{ code: 1406, message: 'Duplicate' }] }),
+      CloudflareSaasConflictError,
     ],
     ['404', json(404, { success: false, errors: [] }), CloudflareSaasNotFoundError],
     ['500', json(500, { success: false, errors: [] }), CloudflareSaasServerError],
@@ -366,7 +419,7 @@ describe('CloudflareSaasClient error mapping', () => {
 
   it('keeps only code and message from CF errors', async () => {
     const fetchMock: FetchMock = jest.fn<Promise<Response>, [string, RequestInit]>(async () =>
-      json(400, { success: false, errors: [{ code: 1406, message: 'Duplicate', extra: 1 }] }),
+      json(400, { success: false, errors: [{ code: 1435, message: 'Invalid id', extra: 1 }] }),
     );
     const { client } = setup(fetchMock);
     const err = (await client
@@ -374,17 +427,38 @@ describe('CloudflareSaasClient error mapping', () => {
       .catch((e: unknown) => e)) as CloudflareSaasClientError;
     expect(err).toBeInstanceOf(CloudflareSaasClientError);
     expect(err).not.toBeInstanceOf(CloudflareSaasNotFoundError);
+    expect(err).not.toBeInstanceOf(CloudflareSaasConflictError);
     expect(err.status).toBe(400);
     expect(err.code).toBe('client');
-    expect(err.errors).toEqual([{ code: 1406, message: 'Duplicate' }]);
-    expect(err.message).toContain('[1406] Duplicate');
+    expect(err.errors).toEqual([{ code: 1435, message: 'Invalid id' }]);
+    expect(err.message).toContain('[1435] Invalid id');
     expect(err.toJSON()).toEqual({
       name: 'CloudflareSaasClientError',
       code: 'client',
       message: err.message,
       status: 400,
-      errors: [{ code: 1406, message: 'Duplicate' }],
+      errors: [{ code: 1435, message: 'Invalid id' }],
     });
+  });
+
+  it('409 / 1406 on create is a typed conflict, not retried', async () => {
+    const fetchMock: FetchMock = jest.fn<Promise<Response>, [string, RequestInit]>(async () =>
+      json(409, {
+        success: false,
+        errors: [{ code: 1406, message: 'Duplicate custom hostname found.' }],
+      }),
+    );
+    const { client, sleep } = setup(fetchMock);
+    const err = (await client
+      .createCustomHostname('leden.example.be')
+      .catch((e: unknown) => e)) as CloudflareSaasConflictError;
+    expect(err).toBeInstanceOf(CloudflareSaasConflictError);
+    expect(err).toBeInstanceOf(CloudflareSaasClientError);
+    expect(err.status).toBe(409);
+    expect(err.code).toBe('conflict');
+    expect(err.duplicateHostname).toBe(true);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(sleep).not.toHaveBeenCalled();
   });
 
   it('404 is a not_found client error', async () => {
@@ -392,7 +466,7 @@ describe('CloudflareSaasClient error mapping', () => {
       json(404, { success: false, errors: [] }),
     );
     const { client } = setup(fetchMock);
-    const err = (await client.deleteCustomHostname('abc123').catch((e: unknown) => e)) as
+    const err = (await client.getCustomHostname('abc123').catch((e: unknown) => e)) as
       | CloudflareSaasNotFoundError
       | undefined;
     expect(err).toBeInstanceOf(CloudflareSaasClientError);
@@ -420,6 +494,9 @@ describe('CloudflareSaasClient error mapping', () => {
     expect(parseRetryAfter('Wed, 02 Dec 2026 10:00:30 GMT', now)).toBe(30);
     expect(parseRetryAfter('Wed, 02 Dec 2026 09:00:00 GMT', now)).toBe(0);
     expect(parseRetryAfter('soon', now)).toBeNull();
+    expect(parseRetryAfter('1.5', now)).toBeNull();
+    expect(parseRetryAfter('-3', now)).toBeNull();
+    expect(parseRetryAfter('2026-12-02T10:00:30Z', now)).toBeNull();
     expect(parseRetryAfter(null, now)).toBeNull();
   });
 });
@@ -461,6 +538,33 @@ describe('CloudflareSaasClient retries', () => {
     const { client, sleep } = setup(fetchMock);
     await client.listCustomHostnames();
     expect(sleep.mock.calls).toEqual([[7000], [60_000]]);
+  });
+
+  it('uses Retry-After on 503 too', async () => {
+    const fetchMock: FetchMock = jest
+      .fn<Promise<Response>, [string, RequestInit]>()
+      .mockResolvedValueOnce(json(503, { success: false, errors: [] }, { 'Retry-After': '3' }))
+      .mockResolvedValueOnce(ok(CF_HOSTNAME));
+    const { client, sleep } = setup(fetchMock);
+    await client.getCustomHostname('abc123');
+    expect(sleep.mock.calls).toEqual([[3000]]);
+  });
+
+  it.each([
+    [Number.NaN, 1],
+    [Number.POSITIVE_INFINITY, 1],
+    [-1, 1],
+    [2.7, 3],
+    [100, 6],
+  ])('clamps maxRetries %p to %p attempts', async (maxRetries, attempts) => {
+    const fetchMock: FetchMock = jest.fn<Promise<Response>, [string, RequestInit]>(async () =>
+      json(503, { success: false, errors: [] }),
+    );
+    const { client } = setup(fetchMock, { maxRetries });
+    await expect(client.getCustomHostname('abc123')).rejects.toBeInstanceOf(
+      CloudflareSaasServerError,
+    );
+    expect(fetchMock).toHaveBeenCalledTimes(attempts);
   });
 
   it('gives up after maxRetries', async () => {
@@ -630,7 +734,7 @@ describe('CloudflareSaasClient request safety', () => {
     expect(fetchMock.mock.calls[0][1].redirect).toBe('error');
   });
 
-  it('treats a 404 on a retried DELETE as deleted', async () => {
+  it('treats a 404 on a retried DELETE as already gone', async () => {
     const fetchMock: FetchMock = jest
       .fn<Promise<Response>, [string, RequestInit]>()
       .mockRejectedValueOnce(new Error('socket hang up'))
@@ -638,18 +742,50 @@ describe('CloudflareSaasClient request safety', () => {
         json(404, { success: false, errors: [{ code: 1436, message: 'gone' }] }),
       );
     const { client } = setup(fetchMock);
-    await expect(client.deleteCustomHostname('abc123')).resolves.toEqual({ id: 'abc123' });
+    await expect(client.deleteCustomHostname('abc123')).resolves.toEqual({
+      id: 'abc123',
+      alreadyGone: true,
+    });
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
-  it('still reports a 404 on the first DELETE attempt', async () => {
+  it('treats a 404 on the first DELETE attempt the same way', async () => {
     const fetchMock: FetchMock = jest.fn<Promise<Response>, [string, RequestInit]>(async () =>
-      json(404, { success: false, errors: [] }),
+      json(404, { success: false, errors: [{ code: 1436, message: 'not found' }] }),
     );
     const { client } = setup(fetchMock);
-    await expect(client.deleteCustomHostname('abc123')).rejects.toBeInstanceOf(
-      CloudflareSaasNotFoundError,
+    await expect(client.deleteCustomHostname('abc123')).resolves.toEqual({
+      id: 'abc123',
+      alreadyGone: true,
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(['..', '.', 'a/b', '%2e%2e', '', 'x'.repeat(65), ' abc123', 'abc_123'])(
+    'rejects custom hostname id %j for get and delete, without fetching',
+    async (id) => {
+      const fetchMock: FetchMock = jest.fn<Promise<Response>, [string, RequestInit]>();
+      const { client } = setup(fetchMock);
+      await expect(client.getCustomHostname(id)).rejects.toBeInstanceOf(
+        CloudflareSaasValidationError,
+      );
+      await expect(client.deleteCustomHostname(id)).rejects.toBeInstanceOf(
+        CloudflareSaasValidationError,
+      );
+      await expect(client.listCustomHostnames({ id })).rejects.toBeInstanceOf(
+        CloudflareSaasValidationError,
+      );
+      expect(fetchMock).not.toHaveBeenCalled();
+    },
+  );
+
+  it('accepts a UUID id', async () => {
+    const fetchMock: FetchMock = jest.fn<Promise<Response>, [string, RequestInit]>(async () =>
+      ok(CF_HOSTNAME),
     );
+    const { client } = setup(fetchMock);
+    await client.getCustomHostname('24c8c68e-bec2-49b6-868e-f06373780630');
+    expect(fetchMock.mock.calls[0][0]).toBe(`${COLLECTION}/24c8c68e-bec2-49b6-868e-f06373780630`);
   });
 
   it('does not retry a rate-limited create', async () => {

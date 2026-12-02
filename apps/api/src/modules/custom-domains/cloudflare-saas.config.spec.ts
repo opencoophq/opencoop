@@ -25,7 +25,7 @@ describe('readCloudflareSaasConfig', () => {
       readCloudflareSaasConfig({
         CLOUDFLARE_SAAS_ENABLED: value,
         CLOUDFLARE_SAAS_ZONE_ID: 'zone123',
-        CLOUDFLARE_SAAS_API_TOKEN: 'test-token',
+        CLOUDFLARE_SAAS_API_TOKEN: 'test-token-0000000000',
       }),
     ).toEqual({ enabled: false });
   });
@@ -35,13 +35,13 @@ describe('readCloudflareSaasConfig', () => {
       readCloudflareSaasConfig({
         CLOUDFLARE_SAAS_ENABLED: ' true ',
         CLOUDFLARE_SAAS_ZONE_ID: ' zone123 ',
-        CLOUDFLARE_SAAS_API_TOKEN: ' test-token ',
+        CLOUDFLARE_SAAS_API_TOKEN: ' test-token-0000000000 ',
       }),
     ).toEqual({
       enabled: true,
       ok: true,
       zoneId: 'zone123',
-      apiToken: 'test-token',
+      apiToken: 'test-token-0000000000',
     });
   });
 
@@ -64,28 +64,30 @@ describe('readCloudflareSaasConfig', () => {
     const cfg = readCloudflareSaasConfig({
       CLOUDFLARE_SAAS_ENABLED: 'true',
       CLOUDFLARE_SAAS_ZONE_ID: zoneId,
-      CLOUDFLARE_SAAS_API_TOKEN: 'test-token',
+      CLOUDFLARE_SAAS_API_TOKEN: 'test-token-0000000000',
     });
     expect(cfg).toEqual({ enabled: true, ok: false, missing: ['CLOUDFLARE_SAAS_ZONE_ID'] });
   });
 
-  it.each(['test\ntoken', 'test token', 'test\u0000token'])(
-    'rejects a token with whitespace or control characters (%j)',
-    (apiToken) => {
-      const cfg = readCloudflareSaasConfig({
-        CLOUDFLARE_SAAS_ENABLED: 'true',
-        CLOUDFLARE_SAAS_ZONE_ID: 'zone123',
-        CLOUDFLARE_SAAS_API_TOKEN: apiToken,
-      });
-      expect(cfg).toEqual({ enabled: true, ok: false, missing: ['CLOUDFLARE_SAAS_API_TOKEN'] });
-    },
-  );
+  it.each([
+    'test\ntoken-0000000000',
+    'test token-0000000000',
+    'test\u0000token-0000000000',
+    'short',
+  ])('rejects a token with whitespace, control characters or under 20 chars (%j)', (apiToken) => {
+    const cfg = readCloudflareSaasConfig({
+      CLOUDFLARE_SAAS_ENABLED: 'true',
+      CLOUDFLARE_SAAS_ZONE_ID: 'zone123',
+      CLOUDFLARE_SAAS_API_TOKEN: apiToken,
+    });
+    expect(cfg).toEqual({ enabled: true, ok: false, missing: ['CLOUDFLARE_SAAS_API_TOKEN'] });
+  });
 
   it('does not read an API base from the environment', () => {
     const cfg = readCloudflareSaasConfig({
       CLOUDFLARE_SAAS_ENABLED: 'true',
       CLOUDFLARE_SAAS_ZONE_ID: 'zone123',
-      CLOUDFLARE_SAAS_API_TOKEN: 'test-token',
+      CLOUDFLARE_SAAS_API_TOKEN: 'test-token-0000000000',
       CLOUDFLARE_SAAS_API_BASE: 'http://elsewhere.test',
     });
     expect(cfg).not.toHaveProperty('apiBase');

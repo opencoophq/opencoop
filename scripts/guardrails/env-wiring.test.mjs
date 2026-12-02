@@ -13,6 +13,8 @@ const ALLOWLIST = {
   PORT: { reason: 'listen port fallback after API_PORT in main.ts' },
   API_PUBLIC_URL: { reason: 'optional; meeting documents fall back to FRONTEND_URL + /api' },
   API_URL: { reason: 'gift PDF logo falls back to localhost:3001, the API itself' },
+  // CD-8 (#324) inert client. Remove these three when CD-9 (#327) wires the module and
+  // deploy/docker-compose.yml forwards them.
   CLOUDFLARE_SAAS_ENABLED: {
     reason:
       'inert client (#324), not imported by any module yet. Delete these entries in the PR that imports CustomDomainsModule (#327) and wires the vars into compose.',

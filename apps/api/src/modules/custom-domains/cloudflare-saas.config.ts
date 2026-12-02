@@ -6,8 +6,9 @@ export type CloudflareSaasConfig =
   | { enabled: true; ok: true; zoneId: string; apiToken: string };
 
 const ZONE_ID = /^[A-Za-z0-9]+$/;
-// Printable ASCII, no spaces. A CR/LF inside the token would make fetch quote it in an error.
-const API_TOKEN = /^[\x21-\x7E]+$/;
+// Printable ASCII, no spaces, at least 20 characters (Cloudflare tokens are 40). A CR/LF inside
+// the token would make fetch quote it in an error; a very short token is hard to redact safely.
+const API_TOKEN = /^[\x21-\x7E]{20,}$/;
 
 /**
  * Reads the Cloudflare for SaaS settings from the environment. Only the exact

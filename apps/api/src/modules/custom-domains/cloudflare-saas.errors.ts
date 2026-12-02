@@ -14,6 +14,7 @@ export type CloudflareSaasErrorCode =
   | 'rate_limit'
   | 'client'
   | 'not_found'
+  | 'conflict'
   | 'server'
   | 'network'
   | 'response';
@@ -96,17 +97,34 @@ export class CloudflareSaasNotFoundError extends CloudflareSaasClientError {
   }
 }
 
+/** HTTP 409. Code 1406 means the hostname already exists: reconcile with listCustomHostnames. */
+export class CloudflareSaasConflictError extends CloudflareSaasClientError {
+  constructor(message: string, errors: CloudflareApiErrorDetail[] = []) {
+    super(message, 409, errors, 'conflict');
+  }
+
+  get duplicateHostname(): boolean {
+    return this.errors.some((e) => e.code === 1406);
+  }
+}
+
 export class CloudflareSaasServerError extends CloudflareSaasError {
   constructor(
     message: string,
     readonly status: number,
     readonly errors: CloudflareApiErrorDetail[] = [],
+    readonly retryAfterSeconds: number | null = null,
   ) {
     super('server', message);
   }
 
   toJSON(): Record<string, unknown> {
-    return { ...super.toJSON(), status: this.status, errors: this.errors };
+    return {
+      ...super.toJSON(),
+      status: this.status,
+      retryAfterSeconds: this.retryAfterSeconds,
+      errors: this.errors,
+    };
   }
 }
 

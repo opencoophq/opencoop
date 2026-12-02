@@ -50,10 +50,22 @@ export interface CreateCustomHostnameOptions {
   customMetadata?: Record<string, string>;
 }
 
-export interface ListCustomHostnamesFilter {
-  hostname?: string;
-  id?: string;
-  page?: number;
-  /** Capped at 50. */
-  perPage?: number;
+/**
+ * Cloudflare rejects `id` combined with any other filter (HTTP 400, code 1438),
+ * so the two shapes are exclusive.
+ */
+export type ListCustomHostnamesFilter =
+  | {
+      hostname?: string;
+      id?: never;
+      page?: number;
+      /** Capped at 50. */
+      perPage?: number;
+    }
+  | { id: string; hostname?: never; page?: never; perPage?: never };
+
+export interface DeleteCustomHostnameResult {
+  id: string;
+  /** True when Cloudflare answered 404: the hostname was already gone. */
+  alreadyGone: boolean;
 }
