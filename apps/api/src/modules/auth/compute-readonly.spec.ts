@@ -6,31 +6,61 @@ describe('computeIsReadOnly', () => {
 
   it('never locks a FREE coop', () => {
     expect(
-      computeIsReadOnly({ plan: 'FREE', trialEndsAt: past, subscription: { status: 'CANCELED', lapsedAt: null }, billingMode: 'STRIPE' }),
+      computeIsReadOnly({
+        plan: 'FREE',
+        trialEndsAt: past,
+        subscription: { status: 'CANCELED', lapsedAt: null },
+        billingMode: 'STRIPE',
+      }),
     ).toBe(false);
   });
 
   it('keeps an ACTIVE subscription writable', () => {
     expect(
-      computeIsReadOnly({ plan: 'ESSENTIALS', trialEndsAt: past, subscription: { status: 'ACTIVE', lapsedAt: null }, billingMode: 'STRIPE' }),
+      computeIsReadOnly({
+        plan: 'ESSENTIALS',
+        trialEndsAt: past,
+        subscription: { status: 'ACTIVE', lapsedAt: null },
+        billingMode: 'STRIPE',
+      }),
     ).toBe(false);
   });
 
   it('keeps an open trial writable', () => {
     expect(
-      computeIsReadOnly({ plan: 'PROFESSIONAL', trialEndsAt: future, subscription: { status: 'PAST_DUE', lapsedAt: null }, billingMode: 'STRIPE' }),
+      computeIsReadOnly({
+        plan: 'PROFESSIONAL',
+        trialEndsAt: future,
+        subscription: { status: 'PAST_DUE', lapsedAt: null },
+        billingMode: 'STRIPE',
+      }),
     ).toBe(false);
   });
 
   it('locks a lapsed trial whose subscription is not ACTIVE', () => {
     expect(
-      computeIsReadOnly({ plan: 'ESSENTIALS', trialEndsAt: past, subscription: { status: 'PAST_DUE', lapsedAt: null }, billingMode: 'STRIPE' }),
+      computeIsReadOnly({
+        plan: 'ESSENTIALS',
+        trialEndsAt: past,
+        subscription: { status: 'PAST_DUE', lapsedAt: null },
+        billingMode: 'STRIPE',
+      }),
     ).toBe(true);
     expect(
-      computeIsReadOnly({ plan: 'ESSENTIALS', trialEndsAt: past, subscription: { status: 'CANCELED', lapsedAt: null }, billingMode: 'STRIPE' }),
+      computeIsReadOnly({
+        plan: 'ESSENTIALS',
+        trialEndsAt: past,
+        subscription: { status: 'CANCELED', lapsedAt: null },
+        billingMode: 'STRIPE',
+      }),
     ).toBe(true);
     expect(
-      computeIsReadOnly({ plan: 'ESSENTIALS', trialEndsAt: null, subscription: null, billingMode: 'STRIPE' }),
+      computeIsReadOnly({
+        plan: 'ESSENTIALS',
+        trialEndsAt: null,
+        subscription: null,
+        billingMode: 'STRIPE',
+      }),
     ).toBe(true);
   });
 });
@@ -61,7 +91,9 @@ describe('computeIsReadOnly around the 30-day trial (EE-75)', () => {
 
   it('is read-only after the trial with only the TRIALING checkout placeholder', () => {
     jest.useFakeTimers({ now: new Date(trialEndsAt.getTime() + 60_000) });
-    expect(computeIsReadOnly({ ...trialCoop, subscription: { status: 'TRIALING', lapsedAt: null } })).toBe(true);
+    expect(
+      computeIsReadOnly({ ...trialCoop, subscription: { status: 'TRIALING', lapsedAt: null } }),
+    ).toBe(true);
   });
 
   it('never locks FREE, whatever the trial or subscription', () => {
@@ -72,7 +104,9 @@ describe('computeIsReadOnly around the 30-day trial (EE-75)', () => {
 
   it('never locks an ACTIVE subscription after the trial', () => {
     jest.useFakeTimers({ now: new Date(trialEndsAt.getTime() + 60_000) });
-    expect(computeIsReadOnly({ ...trialCoop, subscription: { status: 'ACTIVE', lapsedAt: null } })).toBe(false);
+    expect(
+      computeIsReadOnly({ ...trialCoop, subscription: { status: 'ACTIVE', lapsedAt: null } }),
+    ).toBe(false);
   });
 
   it('never locks an invoiced coop, even with no trial and no subscription', () => {
@@ -112,9 +146,9 @@ describe('computeIsReadOnly PAST_DUE grace (#354)', () => {
   });
 
   it('keeps PAST_DUE writable 13 days 23 hours after the lapse', () => {
-    expect(computeIsReadOnly(coop('PAST_DUE', lapsedAgo(13 * DAY + 23 * 60 * 60 * 1000)), now)).toBe(
-      false,
-    );
+    expect(
+      computeIsReadOnly(coop('PAST_DUE', lapsedAgo(13 * DAY + 23 * 60 * 60 * 1000)), now),
+    ).toBe(false);
   });
 
   it('locks PAST_DUE exactly 14 days after the lapse', () => {
@@ -131,7 +165,10 @@ describe('computeIsReadOnly PAST_DUE grace (#354)', () => {
 
   it('keeps PAST_DUE without lapsedAt writable while the trial still runs', () => {
     expect(
-      computeIsReadOnly(coop('PAST_DUE', null, { trialEndsAt: new Date(now.getTime() + DAY) }), now),
+      computeIsReadOnly(
+        coop('PAST_DUE', null, { trialEndsAt: new Date(now.getTime() + DAY) }),
+        now,
+      ),
     ).toBe(false);
   });
 

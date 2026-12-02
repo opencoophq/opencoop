@@ -60,10 +60,20 @@ describe('lapsed public signup grace', () => {
   it('keeps signups open for FREE, active, and trialing or subscription-less coops inside their trial', () => {
     const trialRuns = new Date(graceEnds.getTime() + 60_000);
     expect(
-      publicSignupClosed({ plan: 'FREE', subscriptionStatus: 'CANCELED', lapsedAt, now: graceEnds }),
+      publicSignupClosed({
+        plan: 'FREE',
+        subscriptionStatus: 'CANCELED',
+        lapsedAt,
+        now: graceEnds,
+      }),
     ).toBe(false);
     expect(
-      publicSignupClosed({ plan: 'ESSENTIALS', subscriptionStatus: 'ACTIVE', lapsedAt, now: graceEnds }),
+      publicSignupClosed({
+        plan: 'ESSENTIALS',
+        subscriptionStatus: 'ACTIVE',
+        lapsedAt,
+        now: graceEnds,
+      }),
     ).toBe(false);
     expect(
       publicSignupClosed({
@@ -126,14 +136,19 @@ describe('lapsed public signup grace', () => {
 });
 
 describe('unknown Stripe statuses stay fail-closed', () => {
-  it.each(['paused', 'incomplete_expired', 'no_such_status', 'canceled', 'unpaid', 'past_due', 'incomplete'])(
-    'maps %s onto a lapsed signup status',
-    (status) => {
-      const mapped = mapStripeSubscriptionStatus(status);
-      expect(mapped).not.toBe('ACTIVE');
-      expect(isLapsedSubscriptionStatus(mapped)).toBe(true);
-    },
-  );
+  it.each([
+    'paused',
+    'incomplete_expired',
+    'no_such_status',
+    'canceled',
+    'unpaid',
+    'past_due',
+    'incomplete',
+  ])('maps %s onto a lapsed signup status', (status) => {
+    const mapped = mapStripeSubscriptionStatus(status);
+    expect(mapped).not.toBe('ACTIVE');
+    expect(isLapsedSubscriptionStatus(mapped)).toBe(true);
+  });
 
   it('does not treat active or trialing as lapsed', () => {
     expect(isLapsedSubscriptionStatus(mapStripeSubscriptionStatus('active'))).toBe(false);
@@ -180,10 +195,21 @@ describe('public signup after the 30-day trial (EE-75)', () => {
   });
 
   it('closes a paid coop with no trial date and no subscription (matches computeIsReadOnly)', () => {
-    const input = { plan: 'PROFESSIONAL', trialEndsAt: null, subscriptionStatus: null, lapsedAt: null, now };
+    const input = {
+      plan: 'PROFESSIONAL',
+      trialEndsAt: null,
+      subscriptionStatus: null,
+      lapsedAt: null,
+      now,
+    };
     expect(publicSignupClosed(input)).toBe(true);
     expect(
-      computeIsReadOnly({ plan: 'PROFESSIONAL', trialEndsAt: null, subscription: null, billingMode: 'STRIPE' }),
+      computeIsReadOnly({
+        plan: 'PROFESSIONAL',
+        trialEndsAt: null,
+        subscription: null,
+        billingMode: 'STRIPE',
+      }),
     ).toBe(true);
   });
 
@@ -227,7 +253,12 @@ describe('public signup after the 30-day trial (EE-75)', () => {
   });
 
   it('keeps the 14-day grace for a lapsed subscription after the trial', () => {
-    const base = { plan: 'ESSENTIALS', trialEndsAt: ended, subscriptionStatus: 'PAST_DUE', lapsedAt };
+    const base = {
+      plan: 'ESSENTIALS',
+      trialEndsAt: ended,
+      subscriptionStatus: 'PAST_DUE',
+      lapsedAt,
+    };
     expect(publicSignupClosed({ ...base, now: new Date(graceEnds.getTime() - 1) })).toBe(false);
     expect(publicSignupClosed({ ...base, now: graceEnds })).toBe(true);
   });
