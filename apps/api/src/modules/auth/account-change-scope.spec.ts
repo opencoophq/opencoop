@@ -250,6 +250,7 @@ describe('AuthController.acceptInvitation with a scoped session', () => {
       {} as never,
       new AppUrlService(),
       {} as never,
+      {} as never,
     );
   }
 

@@ -25,6 +25,7 @@ import { Test } from '@nestjs/testing';
 import { request as httpRequest } from 'http';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { AppUrlService } from '../../common/urls/app-url.service';
+import { OAuthRelayService } from './oauth-relay.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { CoopAdminsService } from '../coop-admins/coop-admins.service';
@@ -307,6 +308,7 @@ describe('host-scoped sessions: account-credential and identity routes (CD-6)', 
         HostSessionScopeService,
         RequestHostService,
         AppUrlService,
+        { provide: OAuthRelayService, useValue: { isEnabled: () => false } },
         { provide: HostResolverService, useValue: resolver },
         { provide: PrismaService, useValue: prisma },
         {

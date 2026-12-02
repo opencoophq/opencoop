@@ -899,13 +899,22 @@ describe('OAuth relay for coop hosts (API level)', () => {
       const scopes = app.get(HostSessionScopeService);
       const token = { coopId: 'coop-alpha', host: ALPHA };
       await expect(
-        scopes.assertTokenFitsRequest(token, { headers: { host: ALPHA }, path: '/auth/me' }),
+        scopes.assertTokenFitsRequest(token, {
+          headers: { host: ALPHA },
+          method: 'GET',
+          path: '/auth/me',
+        }),
       ).resolves.toBeUndefined();
       for (const req of [
-        { headers: { host: PLATFORM }, path: '/auth/me' },
-        { headers: { host: BETA }, path: '/auth/me' },
-        { headers: { host: ALPHA }, path: '/system/coops' },
-        { headers: { host: ALPHA }, path: '/admin/coops/x', params: { coopId: 'coop-beta' } },
+        { headers: { host: PLATFORM }, method: 'GET', path: '/auth/me' },
+        { headers: { host: BETA }, method: 'GET', path: '/auth/me' },
+        { headers: { host: ALPHA }, method: 'GET', path: '/system/coops' },
+        {
+          headers: { host: ALPHA },
+          method: 'GET',
+          path: '/admin/coops/x',
+          params: { coopId: 'coop-beta' },
+        },
       ]) {
         await expect(scopes.assertTokenFitsRequest(token, req)).rejects.toBeDefined();
       }
@@ -917,7 +926,7 @@ describe('OAuth relay for coop hosts (API level)', () => {
       await expect(
         scopes.assertTokenFitsRequest(
           { coopId: 'coop-alpha', host: ALPHA },
-          { headers: { host: ALPHA }, path: '/auth/me' },
+          { headers: { host: ALPHA }, method: 'GET', path: '/auth/me' },
         ),
       ).rejects.toBeDefined();
     });
