@@ -71,7 +71,7 @@ describeDb('coop billing defaults for existing rows (database)', () => {
       ids.push(id);
       await prisma.$executeRaw`
         INSERT INTO "coops" ("id", "slug", "name", "ogmPrefix", "plan", "trialEndsAt", "updatedAt")
-        VALUES (${id}, ${c.slug}, ${c.label}, ${`e${run}${i}`}, ${c.plan}::"CoopPlan", ${c.trialEndsAt}, now())
+        VALUES (${id}, ${c.slug}, ${c.label}, ${`e${run}${i}`}, ${c.plan}::"CoopPlan", (${c.trialEndsAt?.toISOString() ?? null}::timestamptz AT TIME ZONE 'UTC'), now())
       `;
     }
   });
