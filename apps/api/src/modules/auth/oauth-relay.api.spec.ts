@@ -95,6 +95,10 @@ class FakeRedis {
     return entry?.value ?? null;
   }
 
+  async peek(key: string) {
+    return this.live(key)?.value ?? null;
+  }
+
   async claimOnce(key: string, ttl: number) {
     if (this.live(key)) return false;
     this.store.set(key, { value: '1', expiresAt: Date.now() + ttl * 1000 });
@@ -148,14 +152,14 @@ describe('OAuth relay for coop hosts (API level)', () => {
     method: 'GET' | 'POST',
     path: string,
     host: string,
-    body?: Record<string, unknown>,
+    body?: Record<string, unknown> | string,
     extraHeaders: Record<string, string> = {},
   ): Promise<Reply> {
     return new Promise((resolve, reject) => {
-      const payload = body ? JSON.stringify(body) : undefined;
+      const payload = typeof body === 'string' ? body : body ? JSON.stringify(body) : undefined;
       const headers: Record<string, string> = { host, ...extraHeaders };
       if (payload) {
-        headers['content-type'] = 'application/json';
+        headers['content-type'] = extraHeaders['content-type'] ?? 'application/json';
         headers['content-length'] = String(Buffer.byteLength(payload));
       }
       const req = httpRequest({ host: '127.0.0.1', port, path, method, headers }, (res) => {
@@ -215,11 +219,30 @@ describe('OAuth relay for coop hosts (API level)', () => {
     return send('POST', '/auth/oauth/relay/exchange', host, { code, verifier });
   }
 
+  /** The ticket from a callback redirect to the platform confirmation page. */
+  function ticketFrom(location: string | null): string {
+    expect(location).toMatch(
+      new RegExp(`^https://${PLATFORM.replace(/\./g, '\\.')}/oauth-confirm\\?ticket=`),
+    );
+    return new URL(location as string).searchParams.get('ticket') as string;
+  }
+
+  function ticketCall(action: 'ticket' | 'confirm' | 'cancel', ticket: unknown, host = PLATFORM) {
+    return send('POST', `/auth/oauth/relay/${action}`, host, { ticket });
+  }
+
+  /** Confirms the ticket in a callback redirect and returns the coop host URL. */
+  async function confirmFrom(callback: Reply): Promise<string> {
+    const reply = await ticketCall('confirm', ticketFrom(callback.location));
+    expect(reply.status).toBe(200);
+    return reply.body.redirectUrl;
+  }
+
   /** Full happy path up to the redirect back to the coop host. */
   async function relayCode(): Promise<string> {
     const { state } = await start('google');
     const back = await googleCallback(state as string);
-    return relayCodeFrom(back.location);
+    return relayCodeFrom(await confirmFrom(back));
   }
 
   beforeAll(async () => {
@@ -366,9 +389,19 @@ describe('OAuth relay for coop hosts (API level)', () => {
       expect(started.state).toMatch(/^ocr1\./);
 
       const back = await googleCallback(started.state as string);
-      const code = relayCodeFrom(back.location);
-      expect(back.location).not.toContain(ACCESS_TOKEN);
-      expect(back.location).not.toContain(REFRESH_TOKEN);
+      const ticket = ticketFrom(back.location);
+      expect(back.location).not.toContain('j%40x.com');
+      expect(oauthService.resolveOAuthUser).not.toHaveBeenCalled();
+
+      const described = await ticketCall('ticket', ticket);
+      expect(described.status).toBe(200);
+      expect(described.body).toEqual({ host: ALPHA, email: 'j@x.com' });
+
+      const confirmed = await ticketCall('confirm', ticket);
+      expect(confirmed.status).toBe(200);
+      const code = relayCodeFrom(confirmed.body.redirectUrl);
+      expect(confirmed.body.redirectUrl).not.toContain(ACCESS_TOKEN);
+      expect(confirmed.body.redirectUrl).not.toContain(REFRESH_TOKEN);
       expect(oauthService.resolveOAuthUser).toHaveBeenCalledWith(
         'google',
         { providerId: 'g1', email: 'j@x.com', name: 'Jan Peeters' },
@@ -390,7 +423,7 @@ describe('OAuth relay for coop hosts (API level)', () => {
     it('Apple: the POST callback relays the same way', async () => {
       const { state } = await start('apple');
       const back = await send('POST', '/auth/apple/callback', PLATFORM, { code: 'good', state });
-      const code = relayCodeFrom(back.location);
+      const code = relayCodeFrom(await confirmFrom(back));
       expect(oauthService.resolveOAuthUser).toHaveBeenCalledWith(
         'apple',
         { providerId: 'a1', email: 'j@x.com', name: 'Jan Peeters' },
@@ -403,7 +436,9 @@ describe('OAuth relay for coop hosts (API level)', () => {
     it('a port on the Host header is dropped; the return URL is always https on the bare host', async () => {
       const { state } = await start('google', `${ALPHA}:8443`);
       const back = await googleCallback(state as string);
-      expect(back.location?.startsWith(`https://${ALPHA}/oauth-callback?relay=`)).toBe(true);
+      expect((await confirmFrom(back)).startsWith(`https://${ALPHA}/oauth-callback?relay=`)).toBe(
+        true,
+      );
     });
 
     it('X-Forwarded-Host is ignored; only Host decides the return host', async () => {
@@ -418,17 +453,19 @@ describe('OAuth relay for coop hosts (API level)', () => {
       );
       const state = new URL(reply.location as string).searchParams.get('state') as string;
       const back = await googleCallback(state);
-      expect(back.location?.startsWith(`https://${ALPHA}/`)).toBe(true);
+      expect((await confirmFrom(back)).startsWith(`https://${ALPHA}/`)).toBe(true);
     });
 
-    it('prefill: goes back to the path on the coop host with name and email, no code', async () => {
+    it('prefill: name and email reach the coop host only after confirm, and no code', async () => {
       const { state } = await start(
         'google',
         ALPHA,
         `relay=1&challenge=${CHALLENGE}&mode=prefill&redirect=${encodeURIComponent('/register')}`,
       );
       const back = await googleCallback(state as string);
-      expect(back.location).toBe(
+      expect(back.location).not.toContain('j%40x.com');
+      expect(back.location).not.toContain('Jan');
+      expect(await confirmFrom(back)).toBe(
         `https://${ALPHA}/register?prefill=1&email=j%40x.com&firstName=Jan&lastName=Peeters`,
       );
       expect(oauthService.resolveOAuthUser).not.toHaveBeenCalled();
@@ -508,7 +545,7 @@ describe('OAuth relay for coop hosts (API level)', () => {
 
     it('replayed state', async () => {
       const { state } = await start('google');
-      relayCodeFrom((await googleCallback(state as string)).location);
+      ticketFrom((await googleCallback(state as string)).location);
       providerExchanges.length = 0;
       jest.clearAllMocks();
       await expectRefused(state as string);
@@ -669,19 +706,135 @@ describe('OAuth relay for coop hosts (API level)', () => {
     });
   });
 
+  describe('confirmation step on the platform host (custom-domain owner attack)', () => {
+    /** A custom-domain owner starts a login on their own host and sends the provider URL to a victim. */
+    async function victimConsents(): Promise<string> {
+      const { state } = await start('google', BETA);
+      const back = await googleCallback(state as string);
+      return ticketFrom(back.location);
+    }
+
+    it('consent alone changes nothing: no account work, no code, no session, nothing sent to the coop host', async () => {
+      const { state } = await start('google', BETA);
+      const back = await googleCallback(state as string);
+      expect(back.location?.startsWith(`https://${PLATFORM}/oauth-confirm?ticket=`)).toBe(true);
+      expect(oauthService.resolveOAuthUser).not.toHaveBeenCalled();
+      expect(oauthService.issueForUserId).not.toHaveBeenCalled();
+      expect([...redis.store.keys()].some((key) => key.startsWith('oauth-relay:code:'))).toBe(
+        false,
+      );
+    });
+
+    it('the confirmation page names the coop host the login goes to', async () => {
+      const ticket = await victimConsents();
+      const reply = await ticketCall('ticket', ticket);
+      expect(reply.body).toEqual({ host: BETA, email: 'j@x.com' });
+    });
+
+    it('cancel burns the ticket: a later confirm fails and nobody is logged in', async () => {
+      const ticket = await victimConsents();
+      expect((await ticketCall('cancel', ticket)).status).toBe(204);
+      expect((await ticketCall('confirm', ticket)).status).toBe(400);
+      expect((await ticketCall('ticket', ticket)).status).toBe(400);
+      expect(oauthService.resolveOAuthUser).not.toHaveBeenCalled();
+    });
+
+    it('a ticket confirms once', async () => {
+      const ticket = await victimConsents();
+      expect((await ticketCall('confirm', ticket)).status).toBe(200);
+      expect((await ticketCall('confirm', ticket)).status).toBe(400);
+      expect(oauthService.resolveOAuthUser).toHaveBeenCalledTimes(1);
+    });
+
+    it('a ticket expires after 5 minutes', async () => {
+      const ticket = await victimConsents();
+      const now = Date.now();
+      jest.spyOn(Date, 'now').mockReturnValue(now + 301_000);
+      expect((await ticketCall('confirm', ticket)).status).toBe(400);
+      expect(oauthService.resolveOAuthUser).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['the coop host', BETA],
+      ['another coop host', ALPHA],
+      ['a platform subdomain', `api.${PLATFORM}`],
+    ])('ticket endpoints refuse %s (platform host only)', async (_label, host) => {
+      const ticket = await victimConsents();
+      for (const action of ['ticket', 'confirm', 'cancel'] as const) {
+        expect((await ticketCall(action, ticket, host)).status).toBe(400);
+      }
+      // Refused before use: the ticket still works on the platform host.
+      expect((await ticketCall('confirm', ticket)).status).toBe(200);
+    });
+
+    it.each(['application/x-www-form-urlencoded', 'text/plain'])(
+      'confirm refuses a %s body (cross-site form)',
+      async (contentType) => {
+        const ticket = await victimConsents();
+        const reply = await send(
+          'POST',
+          '/auth/oauth/relay/confirm',
+          PLATFORM,
+          `ticket=${encodeURIComponent(ticket)}`,
+          { 'content-type': contentType },
+        );
+        expect(reply.status).toBe(400);
+        expect(oauthService.resolveOAuthUser).not.toHaveBeenCalled();
+      },
+    );
+
+    it('confirm fails when the host left the coop after consent', async () => {
+      const ticket = await victimConsents();
+      hostTable.delete(BETA);
+      expect((await ticketCall('confirm', ticket)).status).toBe(400);
+      expect(oauthService.resolveOAuthUser).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['unknown', 'z'.repeat(43)],
+      ['malformed', 'not a ticket'],
+      ['non-string', 42],
+    ])('%s ticket is a 400', async (_label, ticket) => {
+      expect((await ticketCall('confirm', ticket)).status).toBe(400);
+    });
+
+    it('Redis holds the ticket only as a hash', async () => {
+      const ticket = await victimConsents();
+      expect(JSON.stringify([...redis.store.entries()])).not.toContain(ticket);
+    });
+
+    it('with the flag off the ticket endpoints answer 404', async () => {
+      delete process.env.CUSTOM_DOMAINS_ENABLED;
+      for (const action of ['ticket', 'confirm', 'cancel'] as const) {
+        expect((await ticketCall(action, 'z'.repeat(43))).status).toBe(404);
+      }
+    });
+  });
+
   describe('no secrets in logs or URLs', () => {
     it('logs carry neither the state, the code, the verifier nor a token', async () => {
       const { state } = await start('google');
       await googleCallback(state as string, 'bad'); // logs a failure
       const { state: second } = await start('google');
       const back = await googleCallback(second as string);
-      const code = relayCodeFrom(back.location);
+      const ticket = ticketFrom(back.location);
+      await ticketCall('ticket', ticket);
+      const code = relayCodeFrom(await confirmFrom(back));
       await exchange(code, BETA);
       await exchange(code);
 
       const all = logged.join('\n');
       expect(logged.length).toBeGreaterThan(0);
-      for (const secret of [state, second, code, VERIFIER, ACCESS_TOKEN, REFRESH_TOKEN, 'code=']) {
+      for (const secret of [
+        state,
+        second,
+        ticket,
+        code,
+        VERIFIER,
+        ACCESS_TOKEN,
+        REFRESH_TOKEN,
+        'code=',
+      ]) {
         expect(all).not.toContain(secret as string);
       }
     });

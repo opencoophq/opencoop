@@ -21,6 +21,11 @@ export class RedisService implements OnModuleDestroy {
     return this.client.getdel(key);
   }
 
+  /** Reads a value without deleting it. */
+  async peek(key: string): Promise<string | null> {
+    return this.client.get(key);
+  }
+
   /**
    * Sets `key` only if it does not exist yet. True for the first caller, false for every
    * later one until the key expires. Used to make a value single-use.

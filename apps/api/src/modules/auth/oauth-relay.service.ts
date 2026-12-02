@@ -13,9 +13,17 @@ import { RedisService } from './redis.service';
  * Google and Apple only know the central callback on the platform host. A login that
  * starts on a coop host (an ACTIVE custom domain or an enabled alias) carries a signed,
  * short-lived, single-use `state`. The central callback checks it, logs the user in, and
- * sends the browser back to the coop host with a one-time code. The coop host exchanges
- * that code, plus the verifier only its own browser tab holds, for the session tokens.
- * Tokens never travel in a URL, and tokens are minted only when the code is redeemed.
+ * sends the browser to a confirmation page on the platform host with a single-use
+ * ticket. Only when the user confirms there ("Continue to <coop host> as <email>?") is
+ * the user resolved and a one-time code minted, and the browser sent back to the coop
+ * host. The coop host exchanges that code, plus the verifier only its own browser tab
+ * holds, for the session tokens. Tokens never travel in a URL, and tokens are minted
+ * only when the code is redeemed.
+ *
+ * The confirmation step exists because a coop host is run by the coop, not by us: a
+ * custom-domain owner could start a login on their own host and send the provider URL
+ * to someone else. Without the step, that person's consent at Google or Apple would
+ * silently hand their session to the custom domain.
  *
  * Every check fails closed with OAuthRelayError. Error messages never contain a state,
  * a code, a verifier or a token.
@@ -29,9 +37,12 @@ export const RELAY_STATE_PREFIX = 'ocr1.';
 export const RELAY_STATE_TTL_SECONDS = 600;
 /** How long the coop host has to redeem the one-time code. */
 export const RELAY_CODE_TTL_SECONDS = 60;
+/** How long the user has to confirm on the platform host. */
+export const RELAY_TICKET_TTL_SECONDS = 300;
 
 const STATE_KEY_PREFIX = 'oauth-relay:state:';
 const CODE_KEY_PREFIX = 'oauth-relay:code:';
+const TICKET_KEY_PREFIX = 'oauth-relay:ticket:';
 /** base64url of 32 random bytes, or of a SHA-256 digest. */
 const B64URL_32 = /^[A-Za-z0-9_-]{43}$/;
 /** RFC 7636 verifier length, base64url alphabet. */
@@ -51,6 +62,8 @@ export type OAuthRelayFailure =
   | 'replayed'
   | 'host_mismatch'
   | 'bad_code'
+  | 'bad_ticket'
+  | 'not_platform_host'
   | 'bad_verifier';
 
 export class OAuthRelayError extends Error {
@@ -87,6 +100,39 @@ interface StatePayload {
   x: number;
   k: string;
   r?: string;
+}
+
+/** What the provider told us, kept until the user confirms. */
+export interface RelayProfile {
+  providerId: string;
+  email?: string;
+  name?: string;
+  firstName?: string;
+  lastName?: string;
+}
+
+/** A ticket that the user confirmed (or cancelled), as `takeTicket` returns it. */
+export interface RelayTicket {
+  provider: OAuthProvider;
+  host: string;
+  coopId: string;
+  challenge: string;
+  prefill?: string;
+  profile: RelayProfile;
+}
+
+interface TicketRecord {
+  v: 1;
+  p: OAuthProvider;
+  h: string;
+  c: string;
+  k: string;
+  r?: string;
+  pid: string;
+  em?: string;
+  nm?: string;
+  fn?: string;
+  ln?: string;
 }
 
 interface CodeRecord {
@@ -226,20 +272,104 @@ export class OAuthRelayService {
   }
 
   /**
+   * Stores a single-use confirmation ticket for a login whose state passed every check.
+   * Nothing about the user's account changes yet. The ticket is kept as a hash for five
+   * minutes and holds host, coop, challenge and the provider profile.
+   */
+  async mintTicket(state: RelayState, profile: RelayProfile): Promise<string> {
+    if (typeof profile?.providerId !== 'string' || !profile.providerId) {
+      throw new OAuthRelayError('bad_request');
+    }
+    const ticket = randomBytes(32).toString('base64url');
+    const record: TicketRecord = {
+      v: 1,
+      p: state.provider,
+      h: state.host,
+      c: state.coopId,
+      k: state.challenge,
+      ...(state.prefill !== undefined ? { r: state.prefill } : {}),
+      pid: profile.providerId,
+      ...(typeof profile.email === 'string' ? { em: profile.email } : {}),
+      ...(typeof profile.name === 'string' ? { nm: profile.name } : {}),
+      ...(typeof profile.firstName === 'string' ? { fn: profile.firstName } : {}),
+      ...(typeof profile.lastName === 'string' ? { ln: profile.lastName } : {}),
+    };
+    await this.redis.setChallenge(
+      hashedKey(TICKET_KEY_PREFIX, ticket),
+      JSON.stringify(record),
+      RELAY_TICKET_TTL_SECONDS,
+    );
+    return ticket;
+  }
+
+  /**
+   * What the confirmation page shows: the coop host and the email the provider gave.
+   * Platform host only. Does not use the ticket up.
+   */
+  async describeTicket(
+    ticket: unknown,
+    rawHost: unknown,
+  ): Promise<{ host: string; email: string | null }> {
+    this.requirePlatformHost(rawHost);
+    const record = await this.readTicket(ticket, false);
+    return { host: record.h, email: record.em ?? null };
+  }
+
+  /**
+   * Uses the ticket up (confirm or cancel). Platform host only. For a confirm, also
+   * re-checks that the host still belongs to the coop.
+   */
+  async takeTicket(
+    ticket: unknown,
+    rawHost: unknown,
+    { checkHost }: { checkHost: boolean },
+  ): Promise<RelayTicket> {
+    this.requirePlatformHost(rawHost);
+    const record = await this.readTicket(ticket, true);
+    if (checkHost) await this.requireHostOwnedBy(record.h, record.c);
+    return {
+      provider: record.p,
+      host: record.h,
+      coopId: record.c,
+      challenge: record.k,
+      ...(record.r !== undefined ? { prefill: record.r } : {}),
+      profile: {
+        providerId: record.pid,
+        ...(record.em !== undefined ? { email: record.em } : {}),
+        ...(record.nm !== undefined ? { name: record.nm } : {}),
+        ...(record.fn !== undefined ? { firstName: record.fn } : {}),
+        ...(record.ln !== undefined ? { lastName: record.ln } : {}),
+      },
+    };
+  }
+
+  /** The confirmation page URL on the platform host. */
+  confirmUrl(ticket: string): string {
+    return `${this.urls.platformBaseUrl()}/oauth-confirm?ticket=${encodeURIComponent(ticket)}`;
+  }
+
+  /**
    * Stores a one-time code for the user the provider logged in. The record holds the
    * host, coop, user and challenge, never a token. Returns the code for the redirect.
    */
-  async mintCode(state: RelayState, userId: string): Promise<string> {
+  async mintCode(
+    target: Pick<RelayState, 'host' | 'coopId' | 'challenge'>,
+    userId: string,
+  ): Promise<string> {
     if (typeof userId !== 'string' || !userId) throw new OAuthRelayError('bad_request');
     const code = randomBytes(32).toString('base64url');
     const record: CodeRecord = {
       v: 1,
-      h: state.host,
-      c: state.coopId,
+      h: target.host,
+      c: target.coopId,
       u: userId,
-      k: state.challenge,
+      k: target.challenge,
     };
-    await this.redis.setChallenge(codeKey(code), JSON.stringify(record), RELAY_CODE_TTL_SECONDS);
+    await this.redis.setChallenge(
+      hashedKey(CODE_KEY_PREFIX, code),
+      JSON.stringify(record),
+      RELAY_CODE_TTL_SECONDS,
+    );
     return code;
   }
 
@@ -250,7 +380,7 @@ export class OAuthRelayService {
   async redeemCode(code: unknown, verifier: unknown, rawHost: unknown): Promise<string> {
     if (!this.isEnabled()) throw new OAuthRelayError('disabled');
     if (typeof code !== 'string' || !B64URL_32.test(code)) throw new OAuthRelayError('bad_code');
-    const stored = await this.redis.getChallenge(codeKey(code));
+    const stored = await this.redis.getChallenge(hashedKey(CODE_KEY_PREFIX, code));
     if (!stored) throw new OAuthRelayError('bad_code');
     let record: CodeRecord;
     try {
@@ -273,9 +403,34 @@ export class OAuthRelayService {
     return record.u;
   }
 
-  /** `https://<coop host><path>`. The host comes from a verified state only. */
-  hostUrl(state: RelayState, path: string): string {
-    return `https://${state.host}${path}`;
+  /** `https://<coop host><path>`. The host comes from a verified state or ticket only. */
+  hostUrl(target: { host: string }, path: string): string {
+    return `https://${target.host}${path}`;
+  }
+
+  private async readTicket(ticket: unknown, consume: boolean): Promise<TicketRecord> {
+    if (!this.isEnabled()) throw new OAuthRelayError('disabled');
+    if (typeof ticket !== 'string' || !B64URL_32.test(ticket)) {
+      throw new OAuthRelayError('bad_ticket');
+    }
+    const key = hashedKey(TICKET_KEY_PREFIX, ticket);
+    const stored = consume ? await this.redis.getChallenge(key) : await this.redis.peek(key);
+    if (!stored) throw new OAuthRelayError('bad_ticket');
+    let record: TicketRecord;
+    try {
+      record = JSON.parse(stored);
+    } catch {
+      throw new OAuthRelayError('bad_ticket');
+    }
+    if (!isTicketRecord(record)) throw new OAuthRelayError('bad_ticket');
+    return record;
+  }
+
+  /** The confirmation endpoints only answer on the platform host. */
+  private requirePlatformHost(rawHost: unknown): void {
+    const host = normalizeRequestHost(typeof rawHost === 'string' ? rawHost : null);
+    const platform = normalizeRequestHost(new URL(this.urls.platformBaseUrl()).host);
+    if (!host || !platform || host !== platform) throw new OAuthRelayError('not_platform_host');
   }
 
   private async requireHostOwnedBy(host: string, coopId: string): Promise<void> {
@@ -328,9 +483,29 @@ function safeEqual(a: string, b: string): boolean {
   return left.length === right.length && timingSafeEqual(left, right);
 }
 
-/** Redis key for a code: its hash, so a key listing does not reveal live codes. */
-function codeKey(code: string): string {
-  return `${CODE_KEY_PREFIX}${base64UrlSha256(code)}`;
+/** Redis key for a code or ticket: its hash, so a key listing does not reveal live ones. */
+function hashedKey(prefix: string, secret: string): string {
+  return `${prefix}${base64UrlSha256(secret)}`;
+}
+
+function isTicketRecord(value: unknown): value is TicketRecord {
+  if (!value || typeof value !== 'object') return false;
+  const r = value as Record<string, unknown>;
+  const optionalString = (v: unknown) => v === undefined || typeof v === 'string';
+  return (
+    r.v === 1 &&
+    (r.p === 'google' || r.p === 'apple') &&
+    typeof r.h === 'string' &&
+    typeof r.c === 'string' &&
+    typeof r.k === 'string' &&
+    typeof r.pid === 'string' &&
+    r.pid.length > 0 &&
+    (r.r === undefined || isSafeRelayPath(r.r)) &&
+    optionalString(r.em) &&
+    optionalString(r.nm) &&
+    optionalString(r.fn) &&
+    optionalString(r.ln)
+  );
 }
 
 function isStatePayload(value: unknown): value is StatePayload {

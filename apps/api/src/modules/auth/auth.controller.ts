@@ -69,6 +69,8 @@ import {
   RelayState,
 } from './oauth-relay.service';
 import { OAuthRelayExchangeDto } from './dto/oauth-relay-exchange.dto';
+import { OAuthRelayTicketDto } from './dto/oauth-relay-ticket.dto';
+import { OAuthRelayStartFilter } from './filters/oauth-relay-start.filter';
 import { CoopAdminsService } from '../coop-admins/coop-admins.service';
 import { AuditService } from '../audit/audit.service';
 import { SESSION_ROTATION_REQUEST_HEADER } from './session-lifetime';
@@ -484,7 +486,7 @@ export class AuthController {
   @Public()
   @Get('google')
   @UseGuards(GoogleAuthGuard)
-  @UseFilters(OAuthCallbackExceptionFilter)
+  @UseFilters(OAuthRelayStartFilter)
   @ApiOperation({ summary: 'Initiate Google OAuth login' })
   async googleLogin() {
     // Guard redirects to Google
@@ -621,55 +623,121 @@ export class AuthController {
   @Throttle({ default: { ttl: 60000, limit: 10 } })
   @ApiOperation({ summary: 'Redeem a one-time OAuth relay code on a coop host' })
   async oauthRelayExchange(@Body() body: OAuthRelayExchangeDto, @Req() req: any) {
-    if (!this.oauthRelay.isEnabled()) throw new NotFoundException();
-    let userId: string;
-    try {
-      userId = await this.oauthRelay.redeemCode(body.code, body.verifier, req.headers?.host);
-    } catch (err) {
-      if (err instanceof OAuthRelayError) {
-        if (err.reason === 'disabled') throw new NotFoundException();
-        throw new BadRequestException('Invalid or expired login code');
-      }
-      throw err;
-    }
+    const userId = await this.relayCall('Invalid or expired login code', req, () =>
+      this.oauthRelay.redeemCode(body.code, body.verifier, req.headers?.host),
+    );
     return this.oauthService.issueForUserId(userId);
   }
 
+  /** Platform host: what the confirmation page shows. Does not use the ticket up. */
+  @Public()
+  @Post('oauth/relay/ticket')
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { ttl: 60000, limit: 20 } })
+  @ApiOperation({ summary: 'Describe a pending OAuth relay confirmation (platform host)' })
+  async oauthRelayTicket(@Body() body: OAuthRelayTicketDto, @Req() req: any) {
+    return this.relayCall('Invalid or expired login', req, () =>
+      this.oauthRelay.describeTicket(body.ticket, req.headers?.host),
+    );
+  }
+
   /**
-   * Second half of a relayed login: the state passed every check in the guard. Sends the
-   * browser back to the coop host with a one-time code, never a token. A prefill login
-   * goes to its path on the coop host with the provider's name and email, as today.
+   * Platform host: the user confirmed "Continue to <coop host> as <email>". Uses the
+   * ticket up, logs the user in (find, link or create, as the platform flow does), mints
+   * the one-time code and returns the coop host URL. A prefill login returns its path on
+   * the coop host with the provider's name and email instead, and logs nobody in.
    */
-  private async finishRelayedLogin(provider: OAuthProvider, state: RelayState, req: any, res: any) {
-    if (state.prefill) {
-      const { email, name } = req.user;
-      let firstName: string | undefined = req.user.firstName;
-      let lastName: string | undefined = req.user.lastName;
-      if (!firstName && !lastName && name) {
-        const [first, ...rest] = String(name).split(' ');
+  @Public()
+  @Post('oauth/relay/confirm')
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { ttl: 60000, limit: 10 } })
+  @ApiOperation({ summary: 'Confirm a relayed OAuth login (platform host)' })
+  async oauthRelayConfirm(@Body() body: OAuthRelayTicketDto, @Req() req: any) {
+    const ticket = await this.relayCall('Invalid or expired login', req, () =>
+      this.oauthRelay.takeTicket(body.ticket, req.headers?.host, { checkHost: true }),
+    );
+    const { profile } = ticket;
+    if (ticket.prefill) {
+      let { firstName, lastName } = profile;
+      if (!firstName && !lastName && profile.name) {
+        const [first, ...rest] = profile.name.split(' ');
         firstName = first;
         lastName = rest.join(' ');
       }
       const params = new URLSearchParams({
         prefill: '1',
-        ...(email && { email }),
+        ...(profile.email && { email: profile.email }),
         ...(firstName && { firstName }),
         ...(lastName && { lastName }),
       });
-      return res.redirect(this.oauthRelay.hostUrl(state, `${state.prefill}?${params.toString()}`));
+      return {
+        redirectUrl: this.oauthRelay.hostUrl(ticket, `${ticket.prefill}?${params.toString()}`),
+      };
     }
-
-    const providerId = provider === 'google' ? req.user.googleId : req.user.appleId;
     const user = await this.oauthService.resolveOAuthUser(
-      provider,
-      { providerId, email: req.user.email, name: req.user.name },
+      ticket.provider,
+      { providerId: profile.providerId, email: profile.email as string, name: profile.name },
       req.ip,
       req.headers['user-agent'],
     );
-    const code = await this.oauthRelay.mintCode(state, user.id);
-    return res.redirect(
-      this.oauthRelay.hostUrl(state, `/oauth-callback?relay=${encodeURIComponent(code)}`),
+    const code = await this.oauthRelay.mintCode(ticket, user.id);
+    return {
+      redirectUrl: this.oauthRelay.hostUrl(
+        ticket,
+        `/oauth-callback?relay=${encodeURIComponent(code)}`,
+      ),
+    };
+  }
+
+  /** Platform host: the user cancelled. Uses the ticket up; nothing else happens. */
+  @Public()
+  @Post('oauth/relay/cancel')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @Throttle({ default: { ttl: 60000, limit: 10 } })
+  @ApiOperation({ summary: 'Cancel a relayed OAuth login (platform host)' })
+  async oauthRelayCancel(@Body() body: OAuthRelayTicketDto, @Req() req: any): Promise<void> {
+    await this.relayCall('Invalid or expired login', req, () =>
+      this.oauthRelay.takeTicket(body.ticket, req.headers?.host, { checkHost: false }),
     );
+  }
+
+  /**
+   * Shared refusal handling for the relay endpoints: 404 while the flag is off, one
+   * generic 400 for every other relay refusal. A JSON body is required, so a cross-site
+   * HTML form cannot reach these routes.
+   */
+  private async relayCall<T>(message: string, req: any, call: () => Promise<T>): Promise<T> {
+    if (!this.oauthRelay.isEnabled()) throw new NotFoundException();
+    const contentType = String(req.headers?.['content-type'] ?? '');
+    if (!contentType.toLowerCase().startsWith('application/json')) {
+      throw new BadRequestException(message);
+    }
+    try {
+      return await call();
+    } catch (err) {
+      if (err instanceof OAuthRelayError) {
+        if (err.reason === 'disabled') throw new NotFoundException();
+        throw new BadRequestException(message);
+      }
+      throw err;
+    }
+  }
+
+  /**
+   * Second half of a relayed login: the state passed every check in the guard. Nothing
+   * goes to the coop host yet. The provider profile is parked behind a single-use ticket
+   * and the browser goes to the confirmation page on the platform host.
+   */
+  private async finishRelayedLogin(provider: OAuthProvider, state: RelayState, req: any, res: any) {
+    const providerId = provider === 'google' ? req.user.googleId : req.user.appleId;
+    const ticket = await this.oauthRelay.mintTicket(state, {
+      providerId,
+      email: req.user.email,
+      name: req.user.name,
+      firstName: req.user.firstName,
+      lastName: req.user.lastName,
+    });
+    return res.redirect(this.oauthRelay.confirmUrl(ticket));
   }
 
   @Public()
