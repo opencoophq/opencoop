@@ -29,7 +29,9 @@ test.describe('Public registration - Company', () => {
     await page.getByRole('button', { name: 'Volgende' }).click();
 
     // Step 3: Order — select share class
-    await expect(page.getByRole('heading', { name: 'Selecteer aandelenklasse' })).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByRole('heading', { name: 'Selecteer aandelenklasse' })).toBeVisible({
+      timeout: 10_000,
+    });
     await page.locator('[role="combobox"]').first().click();
     await page.waitForSelector('[role="option"]', { timeout: 5_000 });
     await page.locator('[role="option"]').first().click();
@@ -41,6 +43,6 @@ test.describe('Public registration - Company', () => {
     await page.getByRole('button', { name: 'Registratie voltooien' }).click();
 
     // Step 4: Confirmation
-    await expect(page.getByText('Je bestelling is bevestigd')).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText('Uw bestelling is bevestigd')).toBeVisible({ timeout: 15_000 });
   });
 });
