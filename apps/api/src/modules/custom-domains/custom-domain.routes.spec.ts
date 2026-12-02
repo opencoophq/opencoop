@@ -66,6 +66,7 @@ describe('CustomDomainController routes', () => {
     process.env.CLOUDFLARE_SAAS_ENABLED = 'true';
     process.env.CLOUDFLARE_SAAS_ZONE_ID = 'zone123';
     process.env.CLOUDFLARE_SAAS_API_TOKEN = 'test-token-not-real-0123456789';
+    process.env.CLOUDFLARE_SAAS_CUSTOM_ORIGIN_SERVER = 'acc.opencoop.be';
     const moduleRef = await Test.createTestingModule({
       controllers: [CustomDomainController],
       providers: [

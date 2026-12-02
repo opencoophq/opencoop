@@ -73,7 +73,13 @@ function claimed(overrides: Partial<Row> = {}): Row {
   });
 }
 
-function cfHostname(status: string, ssl: string | null, id = 'cf-1', host = HOST): CustomHostname {
+function cfHostname(
+  status: string,
+  ssl: string | null,
+  id = 'cf-1',
+  host = HOST,
+  customOriginServer: string | null = 'acc.opencoop.be',
+): CustomHostname {
   return {
     id,
     hostname: host,
@@ -91,6 +97,7 @@ function cfHostname(status: string, ssl: string | null, id = 'cf-1', host = HOST
     verificationErrors: [],
     ownershipVerification: null,
     ownershipVerificationHttp: null,
+    customOriginServer,
     createdAt: null,
   };
 }
@@ -165,6 +172,7 @@ const ENV_KEYS = [
   'CLOUDFLARE_SAAS_ENABLED',
   'CLOUDFLARE_SAAS_ZONE_ID',
   'CLOUDFLARE_SAAS_API_TOKEN',
+  'CLOUDFLARE_SAAS_CUSTOM_ORIGIN_SERVER',
 ] as const;
 const savedEnv: Record<string, string | undefined> = {};
 
@@ -174,6 +182,7 @@ function enableFlags() {
   process.env.CLOUDFLARE_SAAS_ZONE_ID = 'zonetest123';
   // A placeholder of the right shape, not a real token.
   process.env.CLOUDFLARE_SAAS_API_TOKEN = 'test-placeholder-token-0000000000000000';
+  process.env.CLOUDFLARE_SAAS_CUSTOM_ORIGIN_SERVER = 'acc.opencoop.be';
 }
 
 beforeAll(() => {
@@ -274,8 +283,12 @@ describe('CustomDomainService', () => {
       expect(proofs.check).not.toHaveBeenCalled();
     });
 
-    it('answers 503 CUSTOM_DOMAINS_UNAVAILABLE when the Cloudflare config is missing', async () => {
-      delete process.env.CLOUDFLARE_SAAS_API_TOKEN;
+    it.each([
+      ['the API token', 'CLOUDFLARE_SAAS_API_TOKEN'],
+      ['the custom origin server', 'CLOUDFLARE_SAAS_CUSTOM_ORIGIN_SERVER'],
+    ])('answers 503 CUSTOM_DOMAINS_UNAVAILABLE without %s', async (_label, key) => {
+      // No origin must never reach ensureHostname: the host would land on the prod fallback.
+      delete process.env[key];
       const { service, prisma, cf } = setup([claimed()]);
 
       for (const call of [
@@ -621,6 +634,27 @@ describe('CustomDomainService', () => {
 
       expect(cf.listCustomHostnames).toHaveBeenCalledWith({ hostname: HOST });
       expect(rows.get('coop-1')!.customDomainCfId).toBe('cf-adopt');
+    });
+
+    it.each([
+      ['no origin (zone fallback, prod)', null],
+      ['another environment origin', 'opencoop.be'],
+    ])('does not adopt an exact match with %s', async (_label, origin) => {
+      const { service, cf, rows } = setup();
+      cf.createCustomHostname.mockRejectedValue(new CloudflareSaasConflictError('exists'));
+      cf.listCustomHostnames.mockResolvedValue({
+        items: [cfHostname('pending', null, 'cf-foreign', HOST, origin)],
+        page: 1,
+        perPage: 50,
+        totalCount: 1,
+        totalPages: 1,
+      });
+
+      const view = await service.register('coop-1', HOST, actor);
+
+      expect(view.host).toBe(HOST);
+      expect(rows.get('coop-1')!.customDomainCfId).toBeNull();
+      expect(cf.deleteCustomHostname).not.toHaveBeenCalled();
     });
 
     it('leaves the id empty on a conflict without an exact match', async () => {

@@ -423,10 +423,20 @@ export class CustomDomainService {
       created = true;
     } catch (error) {
       if (!(error instanceof CloudflareSaasConflictError)) throw error;
-      // It already exists at Cloudflare: adopt the exact match, if any.
+      // It already exists at Cloudflare: adopt the exact match, if any. acc and prod share the
+      // zone, so adopt it only when it points at this environment's origin. One with no origin
+      // (fallback, prod) or another origin is not ours: removing the claim would delete it.
       const list = await this.cf.listCustomHostnames({ hostname: host });
       const match = list.items.find((item) => item.hostname === host);
       if (!match) return row;
+      const cfg = readCloudflareSaasConfig();
+      const origin = cfg.enabled && cfg.ok ? cfg.customOriginServer : null;
+      if (!origin || match.customOriginServer !== origin) {
+        this.logger.warn(
+          `Custom hostname for coop ${row.id} exists with another origin; not adopted`,
+        );
+        return row;
+      }
       id = match.id;
     }
 
