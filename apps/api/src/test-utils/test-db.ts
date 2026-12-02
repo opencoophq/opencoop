@@ -92,4 +92,6 @@ export async function cleanupTestCoops(prisma: PrismaClient) {
   await prisma.payment.deleteMany({ where: inTestCoop });
   await prisma.registration.deleteMany({ where: inTestCoop });
   await prisma.coop.deleteMany({ where: { slug: { startsWith: SLUG_PREFIX } } });
+  // Slug history outlives its coop by design; test slugs must not pile up.
+  await prisma.coopSlug.deleteMany({ where: { slug: { startsWith: SLUG_PREFIX } } });
 }

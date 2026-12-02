@@ -31,6 +31,7 @@ import * as path from 'path';
 import * as fs from 'fs';
 import * as bcrypt from 'bcrypt';
 import { randomBytes } from 'crypto';
+import { recordSlug } from '../custom-domains/slug-history';
 
 const UPLOAD_DIR = process.env.UPLOAD_DIR || './uploads';
 const LOGO_MAX_SIZE = 512;
@@ -470,6 +471,9 @@ export class CoopsService {
           registerInitialisedAt: new Date(),
         },
       });
+
+      // Slugs are never released: the history row makes this one permanent.
+      await recordSlug(tx, created.id, created.slug);
 
       // Create default channel for the new coop
       await tx.channel.create({

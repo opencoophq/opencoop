@@ -456,6 +456,10 @@ describe('CoopsService.create', () => {
     const tx = {
       coop: { create: jest.fn().mockResolvedValue(coop) },
       channel: { create: jest.fn().mockResolvedValue({ id: 'ch-1' }) },
+      coopSlug: {
+        findUnique: jest.fn().mockResolvedValue(null),
+        create: jest.fn(async ({ data }: { data: object }) => ({ id: 'slug-1', ...data })),
+      },
     };
     const prisma = {
       coop: {
@@ -542,6 +546,32 @@ describe('CoopsService.create', () => {
     ).rejects.toBeInstanceOf(ConflictException);
     expect(auditService.log).not.toHaveBeenCalled();
     expect(emailService.notifyCoopCreated).not.toHaveBeenCalled();
+  });
+
+  it('records the slug in the slug history inside the create transaction', async () => {
+    const { service, tx } = build();
+
+    await service.create({ name: 'Nieuwe Coop', slug: 'nieuwe-coop' });
+
+    expect(tx.coopSlug.create).toHaveBeenCalledWith({
+      data: { coopId: 'coop-9', slug: 'nieuwe-coop' },
+    });
+  });
+
+  it('refuses a slug another coop held before (slugs are never released)', async () => {
+    const { service, tx, auditService } = build();
+    tx.coopSlug.findUnique.mockResolvedValue({
+      id: 'slug-old',
+      coopId: 'other-coop',
+      slug: 'nieuwe-coop',
+      retiredAt: new Date('2026-01-01T00:00:00Z'),
+    });
+
+    await expect(
+      service.create({ name: 'Nieuwe Coop', slug: 'nieuwe-coop' }),
+    ).rejects.toBeInstanceOf(ConflictException);
+    expect(tx.coopSlug.create).not.toHaveBeenCalled();
+    expect(auditService.log).not.toHaveBeenCalled();
   });
 });
 
