@@ -29,7 +29,8 @@ describe('BillingService checkout VAT treatment (#351)', () => {
       createTaxId: jest.fn(),
       deleteTaxId: jest.fn(),
     },
-    checkout: { sessions: { create: jest.fn() } },
+    subscriptions: { list: jest.fn() },
+    checkout: { sessions: { create: jest.fn(), list: jest.fn(), expire: jest.fn() } },
   };
   const vies = { check: jest.fn() };
   const service = new BillingService(
@@ -37,6 +38,7 @@ describe('BillingService checkout VAT treatment (#351)', () => {
     stripe as any,
     new AppUrlService(),
     vies as any,
+    {} as any,
   );
 
   const coop = (overrides: Record<string, unknown> = {}) => ({
@@ -74,6 +76,8 @@ describe('BillingService checkout VAT treatment (#351)', () => {
     prisma.coop.findUnique.mockResolvedValue(coop());
     stripe.customers.create.mockResolvedValue({ id: 'cus_new' });
     stripe.customers.listTaxIds.mockResolvedValue({ data: [] });
+    stripe.subscriptions.list.mockResolvedValue({ data: [] });
+    stripe.checkout.sessions.list.mockResolvedValue({ data: [] });
     stripe.checkout.sessions.create.mockResolvedValue({ url: 'https://checkout.test/s' });
   });
 
@@ -360,7 +364,7 @@ describe('BillingService checkout VAT treatment (#351)', () => {
 
 describe('BillingService checkout webhook billing-country check (#351)', () => {
   const prisma = {
-    subscription: { update: jest.fn() },
+    subscription: { update: jest.fn(), findUnique: jest.fn(), upsert: jest.fn() },
     coop: { update: jest.fn(), findUnique: jest.fn() },
     $transaction: jest.fn(async (ops: unknown[]) => Promise.all(ops)),
   };
@@ -369,13 +373,20 @@ describe('BillingService checkout webhook billing-country check (#351)', () => {
       retrieve: jest.fn().mockResolvedValue({ items: { data: [{ price: { id: 'price_1' } }] } }),
     },
   };
-  const service = new BillingService(prisma as any, stripe as any, new AppUrlService(), {
-    check: jest.fn(),
-  } as any);
+  const service = new BillingService(
+    prisma as any,
+    stripe as any,
+    new AppUrlService(),
+    {
+      check: jest.fn(),
+    } as any,
+    {} as any,
+  );
 
   beforeEach(() => {
     jest.clearAllMocks();
     prisma.coop.findUnique.mockResolvedValue({ plan: 'ESSENTIALS', billingMode: 'STRIPE' });
+    prisma.subscription.findUnique.mockResolvedValue(null);
   });
 
   const session = (country: string) =>

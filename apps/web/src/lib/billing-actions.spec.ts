@@ -83,4 +83,16 @@ describe('getBillingActions', () => {
     expect(getBillingActions({ plan: 'ESSENTIALS', ...sub('CANCELED') }).showPortal).toBe(true);
     expect(getBillingActions({ plan: 'ESSENTIALS' }).showPortal).toBe(false);
   });
+
+  it('canManage false hides every action', () => {
+    for (const status of ['ACTIVE', 'PAST_DUE', 'TRIALING', 'CANCELED']) {
+      expect(getBillingActions({ plan: 'ESSENTIALS', canManage: false, ...sub(status) })).toEqual({
+        showSubscribe: false,
+        showFixPayment: false,
+        showUpgrade: false,
+        showPortal: false,
+      });
+    }
+    expect(getBillingActions({ plan: 'ESSENTIALS', canManage: true }).showSubscribe).toBe(true);
+  });
 });

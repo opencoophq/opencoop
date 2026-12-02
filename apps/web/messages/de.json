@@ -1280,7 +1280,10 @@
       "upgradeButton": "Auf Professional wechseln",
       "upgradeConfirm": "Möchten Sie jetzt auf Professional wechseln? Die Differenz für den laufenden Zeitraum wird heute berechnet.",
       "upgradeRequested": "Ihr Upgrade wurde angefordert. Professional wird in einem Moment aktiv.",
-      "checkoutConflict": "Sie haben bereits ein Abonnement. Sie müssen kein neues starten. Eine Zahlung können Sie über das Abrechnungsportal anpassen."
+      "checkoutConflict": "Sie haben bereits ein Abonnement. Sie müssen kein neues starten. Eine Zahlung können Sie über das Abrechnungsportal anpassen.",
+      "paymentProcessing": "Ihr Abonnement wird eingerichtet. Bitte warten Sie.",
+      "paymentProcessingTimeout": "Wir haben die Bestätigung noch nicht erhalten. Laden Sie diese Seite in einigen Minuten neu.",
+      "billingNoPermission": "Sie haben keine Berechtigung, die Abrechnung zu verwalten. Fragen Sie einen Administrator, der die Einstellungen ändern darf."
     }
   },
   "system": {

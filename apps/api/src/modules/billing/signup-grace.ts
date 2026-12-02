@@ -12,7 +12,7 @@ export const PUBLIC_SIGNUP_CLOSED_MESSAGE =
 /**
  * Statuses that mean the paid subscription is no longer in good standing.
  * `UNPAID` includes Stripe statuses we do not recognise (fail closed).
- * `INCOMPLETE` includes `incomplete_expired`. `PAST_DUE` includes `paused`.
+ * `CANCELED` includes `incomplete_expired`. `PAST_DUE` includes `paused`.
  * `TRIALING` and `ACTIVE` are not lapsed.
  */
 const LAPSED_SUBSCRIPTION_STATUSES = new Set(['PAST_DUE', 'CANCELED', 'UNPAID', 'INCOMPLETE']);

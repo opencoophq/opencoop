@@ -1282,7 +1282,10 @@
       "upgradeButton": "Upgrade to Professional",
       "upgradeConfirm": "Upgrade to Professional now? The difference for the current period will be charged today.",
       "upgradeRequested": "Your upgrade has been requested. Professional will become active in a moment.",
-      "checkoutConflict": "You already have a subscription. You do not need to start a new one. You can update a payment in the billing portal."
+      "checkoutConflict": "You already have a subscription. You do not need to start a new one. You can update a payment in the billing portal.",
+      "paymentProcessing": "Your subscription is being set up. Please wait.",
+      "paymentProcessingTimeout": "We have not confirmed your subscription yet. Refresh this page in a few minutes.",
+      "billingNoPermission": "You do not have permission to manage billing. Ask an administrator who can change the settings."
     }
   },
   "system": {

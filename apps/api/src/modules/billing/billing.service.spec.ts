@@ -2,12 +2,15 @@ import { BadRequestException, ConflictException, NotFoundException } from '@nest
 import { BillingService } from './billing.service';
 import { AppUrlService } from '../../common/urls/app-url.service';
 import { computeIsReadOnly } from '../auth/compute-readonly';
-import { isExemptFromPlanLimits } from './plan-entitlements';
+import { DEMO_COOP_SLUG, isExemptFromPlanLimits } from './plan-entitlements';
 import { publicSignupClosed } from './signup-grace';
+
+jest.mock('@sentry/nestjs', () => ({ captureMessage: jest.fn(), captureException: jest.fn() }));
 
 function subscriptionEvent(status: string) {
   return {
     id: 'sub_1',
+    customer: 'cus_1',
     status,
     cancel_at_period_end: false,
     canceled_at: null,
@@ -27,6 +30,7 @@ describe('BillingService Stripe subscription state', () => {
   const prisma = {
     subscription: {
       update: jest.fn(),
+      upsert: jest.fn(),
       updateMany: jest.fn(),
       findUnique: jest.fn(),
     },
@@ -36,9 +40,21 @@ describe('BillingService Stripe subscription state', () => {
   const stripe = {
     subscriptions: { retrieve: jest.fn() },
   };
-  const service = new BillingService(prisma as any, stripe as any, new AppUrlService(), {
-    check: jest.fn(),
-  } as any);
+  const service = new BillingService(
+    prisma as any,
+    stripe as any,
+    new AppUrlService(),
+    {
+      check: jest.fn(),
+    } as any,
+    {} as any,
+  );
+
+  /** A subscription.updated event whose fresh Stripe read matches the payload. */
+  function updated(sub: unknown) {
+    stripe.subscriptions.retrieve.mockResolvedValue(sub);
+    return service.handleSubscriptionUpdated(sub as any);
+  }
   const PRICE_ENV = [
     'STRIPE_ESSENTIALS_MONTHLY_PRICE_ID',
     'STRIPE_ESSENTIALS_YEARLY_PRICE_ID',
@@ -102,7 +118,7 @@ describe('BillingService Stripe subscription state', () => {
         subscription: 'sub_1',
       } as any);
 
-      expect(prisma.subscription.update).toHaveBeenCalledTimes(1);
+      expect(prisma.subscription.upsert).toHaveBeenCalledTimes(1);
       expect(prisma.coop.update).not.toHaveBeenCalled();
     },
   );
@@ -117,7 +133,7 @@ describe('BillingService Stripe subscription state', () => {
         subscription: 'sub_1',
       } as any);
 
-      expect(prisma.subscription.update).toHaveBeenCalledTimes(1);
+      expect(prisma.subscription.upsert).toHaveBeenCalledTimes(1);
       expect(prisma.coop.update).not.toHaveBeenCalled();
     },
   );
@@ -130,7 +146,7 @@ describe('BillingService Stripe subscription state', () => {
   ])('maps subscription price %s onto plan %s (portal up/downgrade)', async (priceId, plan) => {
     prisma.subscription.findUnique.mockResolvedValue({ id: 'row-1', coopId: 'coop-1' });
 
-    await service.handleSubscriptionUpdated(subscriptionWithPrice(priceId) as any);
+    await updated(subscriptionWithPrice(priceId));
 
     expect(prisma.coop.update).toHaveBeenCalledWith({ where: { id: 'coop-1' }, data: { plan } });
     expect(prisma.subscription.update).toHaveBeenCalledWith({
@@ -148,7 +164,7 @@ describe('BillingService Stripe subscription state', () => {
       prisma.coop.findUnique.mockResolvedValue(coop);
       prisma.subscription.findUnique.mockResolvedValue({ id: 'row-1', coopId: 'coop-1' });
 
-      await service.handleSubscriptionUpdated(subscriptionWithPrice('price_pro_yearly') as any);
+      await updated(subscriptionWithPrice('price_pro_yearly'));
 
       expect(prisma.coop.update).not.toHaveBeenCalled();
       expect(prisma.subscription.update).toHaveBeenCalledTimes(1);
@@ -158,7 +174,7 @@ describe('BillingService Stripe subscription state', () => {
   it('leaves the coop plan alone for an unknown price ID', async () => {
     prisma.subscription.findUnique.mockResolvedValue({ id: 'row-1', coopId: 'coop-1' });
 
-    await service.handleSubscriptionUpdated(subscriptionWithPrice('price_legacy') as any);
+    await updated(subscriptionWithPrice('price_legacy'));
 
     expect(prisma.coop.update).not.toHaveBeenCalled();
     expect(prisma.subscription.update).toHaveBeenCalledTimes(1);
@@ -170,9 +186,39 @@ describe('BillingService Stripe subscription state', () => {
     const event = subscriptionEvent('active') as any;
     event.items.data = [];
 
-    await service.handleSubscriptionUpdated(event);
+    await updated(event);
 
     expect(prisma.coop.update).not.toHaveBeenCalled();
+  });
+
+  it('clears the cancel flags of an earlier subscription on a re-subscribe', async () => {
+    prisma.coop.findUnique.mockResolvedValue({ plan: 'ESSENTIALS', billingMode: 'STRIPE' });
+    prisma.subscription.findUnique.mockResolvedValue({
+      id: 'row-1',
+      stripeSubscriptionId: 'sub_old',
+      status: 'CANCELED',
+      lapsedAt: new Date('2026-02-01T00:00:00.000Z'),
+      cancelAtPeriodEnd: true,
+      canceledAt: new Date('2026-02-01T00:00:00.000Z'),
+    });
+    stripe.subscriptions.retrieve.mockResolvedValue(subscriptionEvent('active'));
+
+    await service.handleCheckoutCompleted({
+      metadata: { coopId: 'coop-1' },
+      subscription: 'sub_1',
+      customer: 'cus_1',
+    } as any);
+
+    expect(prisma.subscription.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        update: expect.objectContaining({
+          stripeSubscriptionId: 'sub_1',
+          status: 'ACTIVE',
+          cancelAtPeriodEnd: false,
+          canceledAt: null,
+        }),
+      }),
+    );
   });
 
   it('activates the coop subscription when checkout completes', async () => {
@@ -183,41 +229,112 @@ describe('BillingService Stripe subscription state', () => {
       subscription: 'sub_1',
     } as any);
 
-    expect(prisma.subscription.update).toHaveBeenCalledWith({
-      where: { coopId: 'coop-1' },
-      data: expect.objectContaining({
-        stripeSubscriptionId: 'sub_1',
-        status: 'ACTIVE',
-        stripePriceId: 'price_1',
+    expect(prisma.subscription.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { coopId: 'coop-1' },
+        update: expect.objectContaining({
+          stripeSubscriptionId: 'sub_1',
+          status: 'ACTIVE',
+          lapsedAt: null,
+          stripePriceId: 'price_1',
+        }),
       }),
-    });
+    );
   });
+
+  const invoiceFor = (sub = 'sub_1') =>
+    ({ parent: { subscription_details: { subscription: sub } } }) as any;
 
   it('marks the subscription past due and stamps the lapse once', async () => {
     prisma.subscription.findUnique.mockResolvedValue({ id: 'row-1', lapsedAt: null });
+    stripe.subscriptions.retrieve.mockResolvedValue(subscriptionEvent('past_due'));
 
-    await service.handleInvoicePaymentFailed({
-      parent: { subscription_details: { subscription: 'sub_1' } },
-    } as any);
+    await service.handleInvoicePaymentFailed(invoiceFor());
 
+    expect(stripe.subscriptions.retrieve).toHaveBeenCalledWith('sub_1');
     expect(prisma.subscription.update).toHaveBeenCalledWith({
       where: { id: 'row-1' },
-      data: { status: 'PAST_DUE', lapsedAt: expect.any(Date) },
+      data: expect.objectContaining({ status: 'PAST_DUE', lapsedAt: expect.any(Date) }),
     });
   });
 
   it('does not restart the lapse clock when a later failure arrives', async () => {
     const lapsedAt = new Date('2026-02-01T00:00:00.000Z');
     prisma.subscription.findUnique.mockResolvedValue({ id: 'row-1', lapsedAt });
+    stripe.subscriptions.retrieve.mockResolvedValue(subscriptionEvent('past_due'));
 
-    await service.handleInvoicePaymentFailed({
-      parent: { subscription_details: { subscription: 'sub_1' } },
-    } as any);
+    await service.handleInvoicePaymentFailed(invoiceFor());
 
     expect(prisma.subscription.update).toHaveBeenCalledWith({
       where: { id: 'row-1' },
-      data: { status: 'PAST_DUE', lapsedAt },
+      data: expect.objectContaining({ status: 'PAST_DUE', lapsedAt }),
     });
+  });
+
+  it('stores PAST_DUE for a failed invoice while Stripe still calls the subscription active', async () => {
+    prisma.subscription.findUnique.mockResolvedValue({ id: 'row-1', lapsedAt: null });
+    stripe.subscriptions.retrieve.mockResolvedValue(subscriptionEvent('active'));
+
+    await service.handleInvoicePaymentFailed(invoiceFor());
+
+    expect(prisma.subscription.update).toHaveBeenCalledWith({
+      where: { id: 'row-1' },
+      data: expect.objectContaining({ status: 'PAST_DUE', lapsedAt: expect.any(Date) }),
+    });
+  });
+
+  it('a late payment_failed on a canceled Stripe subscription keeps the row CANCELED', async () => {
+    const lapsedAt = new Date('2026-02-01T00:00:00.000Z');
+    prisma.subscription.findUnique.mockResolvedValue({ id: 'row-1', lapsedAt });
+    stripe.subscriptions.retrieve.mockResolvedValue({
+      ...subscriptionEvent('canceled'),
+      canceled_at: 1_700_050_000,
+    });
+
+    await service.handleInvoicePaymentFailed(invoiceFor());
+
+    const data = prisma.subscription.update.mock.calls[0][0].data;
+    expect(data.status).toBe('CANCELED');
+    expect(data.lapsedAt).toBe(lapsedAt);
+    expect(data.canceledAt).toEqual(new Date(1_700_050_000 * 1000));
+  });
+
+  it('marks a paid invoice ACTIVE and clears the lapse when Stripe says active', async () => {
+    prisma.subscription.findUnique.mockResolvedValue({
+      id: 'row-1',
+      lapsedAt: new Date('2026-02-01T00:00:00.000Z'),
+    });
+    stripe.subscriptions.retrieve.mockResolvedValue(subscriptionEvent('active'));
+
+    await service.handleInvoicePaid(invoiceFor());
+
+    expect(prisma.subscription.update).toHaveBeenCalledWith({
+      where: { id: 'row-1' },
+      data: expect.objectContaining({ status: 'ACTIVE', lapsedAt: null }),
+    });
+  });
+
+  it('a late invoice.paid on a canceled Stripe subscription does not make the row ACTIVE', async () => {
+    const lapsedAt = new Date('2026-02-01T00:00:00.000Z');
+    prisma.subscription.findUnique.mockResolvedValue({ id: 'row-1', lapsedAt });
+    stripe.subscriptions.retrieve.mockResolvedValue({
+      ...subscriptionEvent('canceled'),
+      canceled_at: 1_700_050_000,
+    });
+
+    await service.handleInvoicePaid(invoiceFor());
+
+    const data = prisma.subscription.update.mock.calls[0][0].data;
+    expect(data.status).toBe('CANCELED');
+    expect(data.lapsedAt).toBe(lapsedAt);
+    expect(
+      computeIsReadOnly({
+        plan: 'ESSENTIALS',
+        billingMode: 'STRIPE',
+        trialEndsAt: null,
+        subscription: { status: data.status, lapsedAt: data.lapsedAt },
+      }),
+    ).toBe(true);
   });
 
   it('does nothing when a failed invoice has no subscription', async () => {
@@ -244,7 +361,7 @@ describe('BillingService Stripe subscription state', () => {
       lapsedAt: new Date('2026-02-01T00:00:00.000Z'),
     });
 
-    await service.handleSubscriptionUpdated(subscriptionEvent('active') as any);
+    await updated(subscriptionEvent('active'));
 
     expect(prisma.subscription.update).toHaveBeenCalledWith({
       where: { id: 'row-1' },
@@ -258,14 +375,14 @@ describe('BillingService Stripe subscription state', () => {
     ['canceled', 'CANCELED'],
     ['unpaid', 'UNPAID'],
     ['incomplete', 'INCOMPLETE'],
-    ['incomplete_expired', 'INCOMPLETE'],
+    ['incomplete_expired', 'CANCELED'],
     ['trialing', 'ACTIVE'],
     ['paused', 'PAST_DUE'],
     ['no_such_status', 'UNPAID'],
   ])('stores Stripe status %s as %s', async (stripeStatus, expected) => {
     prisma.subscription.findUnique.mockResolvedValue({ id: 'row-1' });
 
-    await service.handleSubscriptionUpdated(subscriptionEvent(stripeStatus) as any);
+    await updated(subscriptionEvent(stripeStatus));
 
     expect(prisma.subscription.update).toHaveBeenCalledWith({
       where: { id: 'row-1' },
@@ -280,9 +397,16 @@ describe('BillingService Stripe trial after paying during the OpenCoop trial (#3
     coop: { update: jest.fn(), findUnique: jest.fn() },
     $transaction: jest.fn(async (ops: unknown[]) => Promise.all(ops)),
   };
-  const service = new BillingService(prisma as any, {} as any, new AppUrlService(), {
-    check: jest.fn(),
-  } as any);
+  const stripe = { subscriptions: { retrieve: jest.fn() } };
+  const service = new BillingService(
+    prisma as any,
+    stripe as any,
+    new AppUrlService(),
+    {
+      check: jest.fn(),
+    } as any,
+    {} as any,
+  );
 
   afterEach(() => jest.useRealTimers());
 
@@ -295,6 +419,7 @@ describe('BillingService Stripe trial after paying during the OpenCoop trial (#3
       lapsedAt: null,
     });
 
+    stripe.subscriptions.retrieve.mockResolvedValue(subscriptionEvent('trialing'));
     await service.handleSubscriptionUpdated(subscriptionEvent('trialing') as any);
 
     const data = prisma.subscription.update.mock.calls[0][0].data;
@@ -329,11 +454,18 @@ describe('BillingService.createCheckoutSession trial_end and second subscription
       createTaxId: jest.fn(),
       deleteTaxId: jest.fn(),
     },
-    checkout: { sessions: { create: jest.fn() } },
+    subscriptions: { list: jest.fn() },
+    checkout: { sessions: { create: jest.fn(), list: jest.fn(), expire: jest.fn() } },
   };
-  const service = new BillingService(prisma as any, stripe as any, new AppUrlService(), {
-    check: jest.fn(),
-  } as any);
+  const service = new BillingService(
+    prisma as any,
+    stripe as any,
+    new AppUrlService(),
+    {
+      check: jest.fn(),
+    } as any,
+    {} as any,
+  );
   const coopWith = (extra: Record<string, unknown>) => ({
     id: 'coop_1',
     name: 'Coop',
@@ -362,6 +494,8 @@ describe('BillingService.createCheckoutSession trial_end and second subscription
     process.env.STRIPE_ESSENTIALS_MONTHLY_PRICE_ID = 'price_ess_monthly';
     stripe.checkout.sessions.create.mockResolvedValue({ url: 'https://checkout.test/s' });
     stripe.customers.listTaxIds.mockResolvedValue({ data: [] });
+    stripe.subscriptions.list.mockResolvedValue({ data: [] });
+    stripe.checkout.sessions.list.mockResolvedValue({ data: [] });
   });
 
   afterEach(() => jest.useRealTimers());
@@ -452,6 +586,84 @@ describe('BillingService.createCheckoutSession trial_end and second subscription
     );
     expect(stripe.checkout.sessions.create).toHaveBeenCalledTimes(1);
   });
+
+  it.each(['active', 'trialing', 'past_due', 'unpaid', 'incomplete', 'paused'])(
+    'refuses with 409 when Stripe already lists a %s subscription our row does not know yet',
+    async (status) => {
+      prisma.coop.findUnique.mockResolvedValue(coopWith({}));
+      stripe.subscriptions.list.mockResolvedValue({
+        data: [
+          { id: 'sub_old', status: 'canceled' },
+          { id: 'sub_live', status },
+        ],
+      });
+
+      const result = service.createCheckoutSession('coop_1', 'ESSENTIALS', 'MONTHLY');
+      await expect(result).rejects.toBeInstanceOf(ConflictException);
+      await expect(result).rejects.toThrow('billing portal');
+      expect(stripe.subscriptions.list).toHaveBeenCalledWith({
+        customer: 'cus_1',
+        status: 'all',
+        limit: 10,
+      });
+      expect(stripe.checkout.sessions.create).not.toHaveBeenCalled();
+      expect(stripe.checkout.sessions.expire).not.toHaveBeenCalled();
+    },
+  );
+
+  it('allows checkout when every Stripe subscription has ended', async () => {
+    prisma.coop.findUnique.mockResolvedValue(coopWith({}));
+    stripe.subscriptions.list.mockResolvedValue({
+      data: [
+        { id: 'sub_a', status: 'canceled' },
+        { id: 'sub_b', status: 'incomplete_expired' },
+      ],
+    });
+
+    await expect(service.createCheckoutSession('coop_1', 'ESSENTIALS', 'MONTHLY')).resolves.toEqual(
+      { url: 'https://checkout.test/s' },
+    );
+  });
+
+  it('expires every open checkout before creating a new one, so only one can be paid', async () => {
+    prisma.coop.findUnique.mockResolvedValue(coopWith({}));
+    stripe.checkout.sessions.list.mockResolvedValue({ data: [{ id: 'cs_1' }, { id: 'cs_2' }] });
+
+    await service.createCheckoutSession('coop_1', 'ESSENTIALS', 'MONTHLY');
+
+    expect(stripe.checkout.sessions.list).toHaveBeenCalledWith({
+      customer: 'cus_1',
+      status: 'open',
+      limit: 10,
+    });
+    expect(stripe.checkout.sessions.expire).toHaveBeenCalledWith('cs_1');
+    expect(stripe.checkout.sessions.expire).toHaveBeenCalledWith('cs_2');
+    expect(stripe.checkout.sessions.expire.mock.invocationCallOrder[1]).toBeLessThan(
+      stripe.checkout.sessions.create.mock.invocationCallOrder[0],
+    );
+  });
+
+  it('refuses with 409 when an open checkout cannot be expired (it may just have been paid)', async () => {
+    prisma.coop.findUnique.mockResolvedValue(coopWith({}));
+    stripe.checkout.sessions.list.mockResolvedValue({ data: [{ id: 'cs_paid' }] });
+    stripe.checkout.sessions.expire.mockRejectedValueOnce(new Error('session is complete'));
+
+    const result = service.createCheckoutSession('coop_1', 'ESSENTIALS', 'MONTHLY');
+    await expect(result).rejects.toBeInstanceOf(ConflictException);
+    await expect(result).rejects.toThrow('billing portal');
+    expect(stripe.checkout.sessions.create).not.toHaveBeenCalled();
+  });
+
+  it('makes no Stripe list calls for a coop without a Stripe customer', async () => {
+    prisma.coop.findUnique.mockResolvedValue(coopWith({ subscription: null }));
+    stripe.customers.create.mockResolvedValue({ id: 'cus_new' });
+
+    await service.createCheckoutSession('coop_1', 'ESSENTIALS', 'MONTHLY');
+
+    expect(stripe.subscriptions.list).not.toHaveBeenCalled();
+    expect(stripe.checkout.sessions.list).not.toHaveBeenCalled();
+    expect(stripe.checkout.sessions.create).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('BillingService.upgradeToProfessional (#356)', () => {
@@ -464,9 +676,15 @@ describe('BillingService.upgradeToProfessional (#356)', () => {
   const savedEnv: Record<string, string | undefined> = {};
   const prisma = { coop: { findUnique: jest.fn(), update: jest.fn() } };
   const stripe = { subscriptions: { retrieve: jest.fn(), update: jest.fn() } };
-  const service = new BillingService(prisma as any, stripe as any, new AppUrlService(), {
-    check: jest.fn(),
-  } as any);
+  const service = new BillingService(
+    prisma as any,
+    stripe as any,
+    new AppUrlService(),
+    {
+      check: jest.fn(),
+    } as any,
+    {} as any,
+  );
   const essentialsCoop = (extra: Record<string, unknown> = {}) => ({
     id: 'coop_1',
     plan: 'ESSENTIALS',
@@ -607,11 +825,18 @@ describe('BillingService.createCheckoutSession VAT', () => {
       createTaxId: jest.fn(),
       deleteTaxId: jest.fn(),
     },
-    checkout: { sessions: { create: jest.fn() } },
+    subscriptions: { list: jest.fn() },
+    checkout: { sessions: { create: jest.fn(), list: jest.fn(), expire: jest.fn() } },
   };
-  const service = new BillingService(prisma as any, stripe as any, new AppUrlService(), {
-    check: jest.fn(),
-  } as any);
+  const service = new BillingService(
+    prisma as any,
+    stripe as any,
+    new AppUrlService(),
+    {
+      check: jest.fn(),
+    } as any,
+    {} as any,
+  );
 
   beforeAll(() => {
     for (const key of ENV_KEYS) savedEnv[key] = process.env[key];
@@ -636,6 +861,8 @@ describe('BillingService.createCheckoutSession VAT', () => {
     });
     stripe.checkout.sessions.create.mockResolvedValue({ url: 'https://checkout.test/s' });
     stripe.customers.listTaxIds.mockResolvedValue({ data: [] });
+    stripe.subscriptions.list.mockResolvedValue({ data: [] });
+    stripe.checkout.sessions.list.mockResolvedValue({ data: [] });
   });
 
   it('refuses an invoiced coop before any Stripe call', async () => {
@@ -727,12 +954,19 @@ describe('BillingService Stripe return URLs', () => {
   };
   const stripe = {
     customers: { update: jest.fn(), listTaxIds: jest.fn() },
-    checkout: { sessions: { create: jest.fn() } },
+    subscriptions: { list: jest.fn() },
+    checkout: { sessions: { create: jest.fn(), list: jest.fn(), expire: jest.fn() } },
     billingPortal: { sessions: { create: jest.fn() } },
   };
-  const service = new BillingService(prisma as any, stripe as any, new AppUrlService(), {
-    check: jest.fn(),
-  } as any);
+  const service = new BillingService(
+    prisma as any,
+    stripe as any,
+    new AppUrlService(),
+    {
+      check: jest.fn(),
+    } as any,
+    {} as any,
+  );
 
   beforeEach(() => {
     jest.clearAllMocks();
@@ -748,6 +982,8 @@ describe('BillingService Stripe return URLs', () => {
     stripe.checkout.sessions.create.mockResolvedValue({ url: 'https://checkout.test/s' });
     stripe.billingPortal.sessions.create.mockResolvedValue({ url: 'https://portal.test/s' });
     stripe.customers.listTaxIds.mockResolvedValue({ data: [] });
+    stripe.subscriptions.list.mockResolvedValue({ data: [] });
+    stripe.checkout.sessions.list.mockResolvedValue({ data: [] });
   });
 
   afterAll(() => {
@@ -791,9 +1027,15 @@ describe('BillingService system-admin billing override', () => {
     },
     trialReminder: { deleteMany: jest.fn() },
   };
-  const service = new BillingService(prisma as any, null, new AppUrlService(), {
-    check: jest.fn(),
-  } as any);
+  const service = new BillingService(
+    prisma as any,
+    null,
+    new AppUrlService(),
+    {
+      check: jest.fn(),
+    } as any,
+    {} as any,
+  );
 
   beforeEach(() => {
     jest.clearAllMocks();
@@ -886,5 +1128,556 @@ describe('BillingService system-admin billing override', () => {
     expect(data.plan).toBe('ESSENTIALS');
     expect(data.billingMode).toBeUndefined();
     expect(data.trialEndsAt).toBeInstanceOf(Date);
+  });
+});
+
+describe('BillingService checkout webhooks: async payments, upsert, duplicates (#357)', () => {
+  const prisma = {
+    subscription: { findUnique: jest.fn(), upsert: jest.fn() },
+    coop: { update: jest.fn(), findUnique: jest.fn() },
+    $transaction: jest.fn(async (ops: unknown[]) => Promise.all(ops)),
+  };
+  const stripe = {
+    subscriptions: { retrieve: jest.fn() },
+  };
+  const service = new BillingService(
+    prisma as any,
+    stripe as any,
+    new AppUrlService(),
+    {
+      check: jest.fn(),
+    } as any,
+    {} as any,
+  );
+
+  function session(extra: Record<string, unknown> = {}) {
+    return {
+      id: 'cs_1',
+      customer: 'cus_1',
+      subscription: 'sub_1',
+      payment_status: 'paid',
+      metadata: { coopId: 'coop-1', plan: 'PROFESSIONAL', billingPeriod: 'MONTHLY' },
+      ...extra,
+    } as any;
+  }
+
+  function upsertArgs() {
+    expect(prisma.subscription.upsert).toHaveBeenCalledTimes(1);
+    return prisma.subscription.upsert.mock.calls[0][0];
+  }
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    prisma.subscription.findUnique.mockResolvedValue({
+      id: 'row-1',
+      coopId: 'coop-1',
+      stripeCustomerId: 'cus_1',
+      stripeSubscriptionId: null,
+      status: 'TRIALING',
+      lapsedAt: null,
+    });
+    prisma.coop.findUnique.mockResolvedValue({ plan: 'ESSENTIALS', billingMode: 'STRIPE' });
+    stripe.subscriptions.retrieve.mockResolvedValue(subscriptionEvent('active'));
+  });
+
+  it.each([
+    ['paid', 'active', 'ACTIVE'],
+    ['paid', 'trialing', 'ACTIVE'],
+    ['no_payment_required', 'trialing', 'ACTIVE'],
+  ])(
+    'completed with payment_status %s and Stripe %s stores %s and writes the plan',
+    async (paymentStatus, stripeStatus, expected) => {
+      stripe.subscriptions.retrieve.mockResolvedValue(subscriptionEvent(stripeStatus));
+
+      await service.handleCheckoutCompleted(
+        session({ payment_status: paymentStatus }),
+        'completed',
+      );
+
+      expect(upsertArgs().update).toEqual(
+        expect.objectContaining({ status: expected, lapsedAt: null, billingPeriod: 'MONTHLY' }),
+      );
+      expect(prisma.coop.update).toHaveBeenCalledWith({
+        where: { id: 'coop-1' },
+        data: { plan: 'PROFESSIONAL' },
+      });
+    },
+  );
+
+  it('completed with Stripe incomplete stores INCOMPLETE and leaves the plan alone', async () => {
+    stripe.subscriptions.retrieve.mockResolvedValue(subscriptionEvent('incomplete'));
+
+    await service.handleCheckoutCompleted(session(), 'completed');
+
+    expect(upsertArgs().update).toEqual(
+      expect.objectContaining({ status: 'INCOMPLETE', lapsedAt: expect.any(Date) }),
+    );
+    expect(prisma.coop.update).not.toHaveBeenCalled();
+  });
+
+  it('completed unpaid with Stripe incomplete stores INCOMPLETE and leaves the plan alone', async () => {
+    stripe.subscriptions.retrieve.mockResolvedValue(subscriptionEvent('incomplete'));
+
+    await service.handleCheckoutCompleted(session({ payment_status: 'unpaid' }), 'completed');
+
+    expect(upsertArgs().update).toEqual(expect.objectContaining({ status: 'INCOMPLETE' }));
+    expect(prisma.coop.update).not.toHaveBeenCalled();
+  });
+
+  it('completed unpaid with Stripe active stores ACTIVE: Stripe status is the source of truth', async () => {
+    await service.handleCheckoutCompleted(session({ payment_status: 'unpaid' }), 'completed');
+
+    expect(upsertArgs().update).toEqual(expect.objectContaining({ status: 'ACTIVE' }));
+    expect(prisma.coop.update).toHaveBeenCalledWith({
+      where: { id: 'coop-1' },
+      data: { plan: 'PROFESSIONAL' },
+    });
+  });
+
+  it('records nothing when the coop no longer exists', async () => {
+    prisma.coop.findUnique.mockResolvedValue(null);
+
+    await expect(service.handleCheckoutCompleted(session(), 'completed')).resolves.toBeUndefined();
+
+    expect(prisma.subscription.upsert).not.toHaveBeenCalled();
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+    expect(stripe.subscriptions.retrieve).not.toHaveBeenCalled();
+  });
+
+  it('async_payment_succeeded stores ACTIVE and writes the plan', async () => {
+    await service.handleCheckoutCompleted(session(), 'async_succeeded');
+
+    expect(upsertArgs().update).toEqual(
+      expect.objectContaining({ status: 'ACTIVE', lapsedAt: null, stripeSubscriptionId: 'sub_1' }),
+    );
+    expect(prisma.coop.update).toHaveBeenCalledWith({
+      where: { id: 'coop-1' },
+      data: { plan: 'PROFESSIONAL' },
+    });
+  });
+
+  it('async_payment_failed stores PAST_DUE with a lapse and leaves the plan alone', async () => {
+    await service.handleCheckoutCompleted(session({ payment_status: 'unpaid' }), 'async_failed');
+
+    expect(upsertArgs().update).toEqual(
+      expect.objectContaining({ status: 'PAST_DUE', lapsedAt: expect.any(Date) }),
+    );
+    expect(prisma.coop.update).not.toHaveBeenCalled();
+  });
+
+  it('async_payment_failed keeps an existing lapse instant', async () => {
+    const lapsedAt = new Date('2026-11-01T00:00:00.000Z');
+    prisma.subscription.findUnique.mockResolvedValue({
+      id: 'row-1',
+      stripeSubscriptionId: 'sub_1',
+      status: 'INCOMPLETE',
+      lapsedAt,
+    });
+
+    await service.handleCheckoutCompleted(session(), 'async_failed');
+
+    expect(upsertArgs().update).toEqual(expect.objectContaining({ status: 'PAST_DUE', lapsedAt }));
+  });
+
+  it('creates the row when none exists, instead of throwing and leaving Stripe retrying', async () => {
+    prisma.subscription.findUnique.mockResolvedValue(null);
+
+    await expect(service.handleCheckoutCompleted(session(), 'completed')).resolves.toBeUndefined();
+
+    const args = upsertArgs();
+    expect(args.where).toEqual({ coopId: 'coop-1' });
+    expect(args.create).toEqual(
+      expect.objectContaining({
+        coopId: 'coop-1',
+        stripeCustomerId: 'cus_1',
+        stripeSubscriptionId: 'sub_1',
+        status: 'ACTIVE',
+        billingPeriod: 'MONTHLY',
+        stripePriceId: 'price_1',
+        currentPeriodStart: new Date(1_700_000_000 * 1000),
+        currentPeriodEnd: new Date(1_700_086_400 * 1000),
+      }),
+    );
+  });
+
+  it('takes the customer from the Stripe subscription when the session has none', async () => {
+    prisma.subscription.findUnique.mockResolvedValue(null);
+
+    await service.handleCheckoutCompleted(session({ customer: null }), 'completed');
+
+    expect(upsertArgs().create).toEqual(expect.objectContaining({ stripeCustomerId: 'cus_1' }));
+  });
+
+  it('returns quietly with no row and no customer id anywhere', async () => {
+    prisma.subscription.findUnique.mockResolvedValue(null);
+    stripe.subscriptions.retrieve.mockResolvedValue({
+      ...subscriptionEvent('active'),
+      customer: null,
+    });
+
+    await expect(
+      service.handleCheckoutCompleted(session({ customer: null }), 'completed'),
+    ).resolves.toBeUndefined();
+    expect(prisma.subscription.upsert).not.toHaveBeenCalled();
+  });
+
+  it('leaves billingPeriod out when the metadata has no valid period', async () => {
+    await service.handleCheckoutCompleted(
+      session({ metadata: { coopId: 'coop-1', billingPeriod: 'WEEKLY' } }),
+      'completed',
+    );
+
+    expect('billingPeriod' in upsertArgs().update).toBe(false);
+  });
+
+  it.each(['ACTIVE', 'PAST_DUE', 'INCOMPLETE'])(
+    'never overwrites a different live (%s) subscription and raises an alert',
+    async (status) => {
+      const Sentry = jest.requireMock('@sentry/nestjs') as { captureMessage: jest.Mock };
+      prisma.subscription.findUnique.mockResolvedValue({
+        id: 'row-1',
+        stripeSubscriptionId: 'sub_first',
+        status,
+        lapsedAt: null,
+      });
+      const logSpy = jest
+        .spyOn((service as any).logger, 'error')
+        .mockImplementation(() => undefined);
+
+      await service.handleCheckoutCompleted(session({ subscription: 'sub_second' }), 'completed');
+
+      expect(prisma.subscription.upsert).not.toHaveBeenCalled();
+      expect(prisma.coop.update).not.toHaveBeenCalled();
+      expect(stripe.subscriptions.retrieve).not.toHaveBeenCalled();
+      const [logLine] = logSpy.mock.calls[0];
+      expect(logLine).toContain('coop-1');
+      expect(logLine).toContain('sub_first');
+      expect(logLine).toContain('sub_second');
+      expect(Sentry.captureMessage).toHaveBeenCalledWith(logLine, 'error');
+      logSpy.mockRestore();
+    },
+  );
+
+  it('replaces a CANCELED earlier subscription', async () => {
+    prisma.subscription.findUnique.mockResolvedValue({
+      id: 'row-1',
+      stripeSubscriptionId: 'sub_first',
+      status: 'CANCELED',
+      lapsedAt: new Date('2026-10-01T00:00:00.000Z'),
+    });
+
+    await service.handleCheckoutCompleted(session({ subscription: 'sub_second' }), 'completed');
+
+    expect(upsertArgs().update).toEqual(
+      expect.objectContaining({
+        stripeSubscriptionId: 'sub_second',
+        status: 'ACTIVE',
+        lapsedAt: null,
+      }),
+    );
+  });
+});
+
+describe('BillingService.handleSubscriptionUpdated reads Stripe fresh (#357)', () => {
+  const prisma = {
+    subscription: { findUnique: jest.fn(), update: jest.fn() },
+    coop: { update: jest.fn(), findUnique: jest.fn() },
+    $transaction: jest.fn(async (ops: unknown[]) => Promise.all(ops)),
+  };
+  const stripe = { subscriptions: { retrieve: jest.fn() } };
+  const service = new BillingService(
+    prisma as any,
+    stripe as any,
+    new AppUrlService(),
+    {
+      check: jest.fn(),
+    } as any,
+    {} as any,
+  );
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    prisma.coop.findUnique.mockResolvedValue({ plan: 'ESSENTIALS', billingMode: 'STRIPE' });
+    prisma.subscription.findUnique.mockResolvedValue({
+      id: 'row-1',
+      coopId: 'coop-1',
+      lapsedAt: null,
+    });
+  });
+
+  it('a stale active payload cannot overwrite the current past_due state', async () => {
+    const fresh = { ...subscriptionEvent('past_due'), cancel_at_period_end: true };
+    stripe.subscriptions.retrieve.mockResolvedValue(fresh);
+
+    await service.handleSubscriptionUpdated(subscriptionEvent('active') as any);
+
+    expect(stripe.subscriptions.retrieve).toHaveBeenCalledWith('sub_1');
+    expect(prisma.subscription.update).toHaveBeenCalledWith({
+      where: { id: 'row-1' },
+      data: expect.objectContaining({
+        status: 'PAST_DUE',
+        lapsedAt: expect.any(Date),
+        cancelAtPeriodEnd: true,
+      }),
+    });
+  });
+
+  it('makes no Stripe call for a subscription we do not know', async () => {
+    prisma.subscription.findUnique.mockResolvedValue(null);
+
+    await service.handleSubscriptionUpdated(subscriptionEvent('active') as any);
+
+    expect(stripe.subscriptions.retrieve).not.toHaveBeenCalled();
+    expect(prisma.subscription.update).not.toHaveBeenCalled();
+  });
+});
+
+describe('BillingService.handleInvoicePaymentActionRequired (#357)', () => {
+  const savedFrontendUrl = process.env.FRONTEND_URL;
+  const prisma = {
+    subscription: { findUnique: jest.fn() },
+    coop: { findUnique: jest.fn() },
+    coopAdmin: { findMany: jest.fn() },
+  };
+  const emailService = { sendPaymentActionRequired: jest.fn() };
+  const service = new BillingService(
+    prisma as any,
+    null,
+    new AppUrlService(),
+    { check: jest.fn() } as any,
+    emailService as any,
+  );
+  const invoice = (extra: Record<string, unknown> = {}) =>
+    ({
+      parent: { subscription_details: { subscription: 'sub_1' } },
+      hosted_invoice_url: 'https://invoice.stripe.test/i/1',
+      ...extra,
+    }) as any;
+  const coop = (extra: Record<string, unknown> = {}) => ({
+    id: 'coop-1',
+    name: 'Zon & Co',
+    slug: 'zon',
+    plan: 'ESSENTIALS',
+    billingMode: 'STRIPE',
+    active: true,
+    customDomain: null,
+    customDomainStatus: 'NONE',
+    ...extra,
+  });
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    process.env.FRONTEND_URL = 'https://opencoop.be/';
+    prisma.subscription.findUnique.mockResolvedValue({ coopId: 'coop-1' });
+    prisma.coop.findUnique.mockResolvedValue(coop());
+    prisma.coopAdmin.findMany.mockResolvedValue([
+      { user: { email: 'an@zon.be', preferredLanguage: 'fr' } },
+      { user: { email: 'bart@zon.be', preferredLanguage: null } },
+    ]);
+    emailService.sendPaymentActionRequired.mockResolvedValue(undefined);
+  });
+
+  afterAll(() => {
+    if (savedFrontendUrl === undefined) delete process.env.FRONTEND_URL;
+    else process.env.FRONTEND_URL = savedFrontendUrl;
+  });
+
+  it('emails every coop admin the hosted invoice link in their language', async () => {
+    await service.handleInvoicePaymentActionRequired(invoice());
+
+    expect(prisma.subscription.findUnique).toHaveBeenCalledWith({
+      where: { stripeSubscriptionId: 'sub_1' },
+      select: { coopId: true },
+    });
+    expect(emailService.sendPaymentActionRequired).toHaveBeenCalledTimes(2);
+    expect(emailService.sendPaymentActionRequired).toHaveBeenCalledWith('coop-1', 'an@zon.be', {
+      language: 'fr',
+      coopName: 'Zon & Co',
+      actionUrl: 'https://invoice.stripe.test/i/1',
+    });
+    expect(emailService.sendPaymentActionRequired).toHaveBeenCalledWith('coop-1', 'bart@zon.be', {
+      language: 'nl',
+      coopName: 'Zon & Co',
+      actionUrl: 'https://invoice.stripe.test/i/1',
+    });
+  });
+
+  it('falls back to the billing page confirmation flow when the invoice has no hosted link', async () => {
+    await service.handleInvoicePaymentActionRequired(invoice({ hosted_invoice_url: null }));
+
+    expect(emailService.sendPaymentActionRequired).toHaveBeenCalledWith(
+      'coop-1',
+      'an@zon.be',
+      expect.objectContaining({
+        actionUrl: 'https://opencoop.be/fr/dashboard/admin/billing?action=confirm-payment',
+      }),
+    );
+    expect(emailService.sendPaymentActionRequired).toHaveBeenCalledWith(
+      'coop-1',
+      'bart@zon.be',
+      expect.objectContaining({
+        actionUrl: 'https://opencoop.be/nl/dashboard/admin/billing?action=confirm-payment',
+      }),
+    );
+  });
+
+  it.each([
+    ['a FREE coop', { plan: 'FREE' }],
+    ['an invoiced coop', { billingMode: 'INVOICE' }],
+    ['the demo coop', { slug: DEMO_COOP_SLUG }],
+  ])('emails nobody for %s', async (_label, extra) => {
+    prisma.coop.findUnique.mockResolvedValue(coop(extra));
+
+    await service.handleInvoicePaymentActionRequired(invoice());
+
+    expect(prisma.coopAdmin.findMany).not.toHaveBeenCalled();
+    expect(emailService.sendPaymentActionRequired).not.toHaveBeenCalled();
+  });
+
+  it('emails nobody for an unknown subscription', async () => {
+    prisma.subscription.findUnique.mockResolvedValue(null);
+
+    await service.handleInvoicePaymentActionRequired(invoice());
+
+    expect(prisma.coop.findUnique).not.toHaveBeenCalled();
+    expect(emailService.sendPaymentActionRequired).not.toHaveBeenCalled();
+  });
+
+  it('emails nobody for an invoice without a subscription', async () => {
+    await service.handleInvoicePaymentActionRequired(invoice({ parent: null }));
+
+    expect(prisma.subscription.findUnique).not.toHaveBeenCalled();
+    expect(emailService.sendPaymentActionRequired).not.toHaveBeenCalled();
+  });
+
+  it('keeps emailing the other admins when one send fails', async () => {
+    const Sentry = jest.requireMock('@sentry/nestjs') as { captureException: jest.Mock };
+    const failure = new Error('smtp down');
+    emailService.sendPaymentActionRequired.mockRejectedValueOnce(failure);
+    const logSpy = jest.spyOn((service as any).logger, 'error').mockImplementation(() => undefined);
+
+    await expect(service.handleInvoicePaymentActionRequired(invoice())).resolves.toBeUndefined();
+
+    expect(emailService.sendPaymentActionRequired).toHaveBeenCalledTimes(2);
+    expect(Sentry.captureException).toHaveBeenCalledWith(failure);
+    logSpy.mockRestore();
+  });
+});
+
+describe('BillingService.createPaymentConfirmationLink (3-D Secure)', () => {
+  const savedFrontendUrl = process.env.FRONTEND_URL;
+  const prisma = {
+    coop: { findUnique: jest.fn() },
+    subscription: { findUnique: jest.fn() },
+  };
+  const stripe = {
+    invoices: { list: jest.fn() },
+    billingPortal: { sessions: { create: jest.fn() } },
+  };
+  const service = new BillingService(
+    prisma as any,
+    stripe as any,
+    new AppUrlService(),
+    {
+      check: jest.fn(),
+    } as any,
+    {} as any,
+  );
+  const invoice = (
+    id: string,
+    created: number,
+    subscription: string | null,
+    url: string | null,
+  ) => ({
+    id,
+    created,
+    hosted_invoice_url: url,
+    parent: subscription ? { subscription_details: { subscription } } : null,
+  });
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    process.env.FRONTEND_URL = 'https://opencoop.be';
+    prisma.coop.findUnique.mockResolvedValue({ plan: 'ESSENTIALS', billingMode: 'STRIPE' });
+    prisma.subscription.findUnique.mockResolvedValue({
+      stripeCustomerId: 'cus_1',
+      stripeSubscriptionId: 'sub_1',
+    });
+    stripe.billingPortal.sessions.create.mockResolvedValue({ url: 'https://portal.test/s' });
+  });
+
+  afterAll(() => {
+    if (savedFrontendUrl === undefined) delete process.env.FRONTEND_URL;
+    else process.env.FRONTEND_URL = savedFrontendUrl;
+  });
+
+  it('returns the newest open invoice of the stored subscription', async () => {
+    stripe.invoices.list.mockResolvedValue({
+      data: [
+        invoice('in_other_newest', 400, 'sub_other', 'https://pay.test/other'),
+        invoice('in_sub_old', 100, 'sub_1', 'https://pay.test/old'),
+        invoice('in_sub_new', 300, 'sub_1', 'https://pay.test/new'),
+        invoice('in_sub_no_url', 500, 'sub_1', null),
+      ],
+    });
+
+    await expect(service.createPaymentConfirmationLink('coop_1')).resolves.toEqual({
+      url: 'https://pay.test/new',
+      kind: 'invoice',
+    });
+    expect(stripe.invoices.list).toHaveBeenCalledWith({
+      customer: 'cus_1',
+      status: 'open',
+      limit: 10,
+    });
+    expect(stripe.billingPortal.sessions.create).not.toHaveBeenCalled();
+  });
+
+  it('takes the newest open invoice of the customer when none matches the subscription', async () => {
+    stripe.invoices.list.mockResolvedValue({
+      data: [
+        invoice('in_a', 100, 'sub_other', 'https://pay.test/a'),
+        invoice('in_b', 200, null, 'https://pay.test/b'),
+      ],
+    });
+
+    await expect(service.createPaymentConfirmationLink('coop_1')).resolves.toEqual({
+      url: 'https://pay.test/b',
+      kind: 'invoice',
+    });
+  });
+
+  it('falls back to the billing portal when no open invoice has a hosted page', async () => {
+    stripe.invoices.list.mockResolvedValue({ data: [invoice('in_a', 100, 'sub_1', null)] });
+
+    await expect(service.createPaymentConfirmationLink('coop_1')).resolves.toEqual({
+      url: 'https://portal.test/s',
+      kind: 'portal',
+    });
+    expect(stripe.billingPortal.sessions.create).toHaveBeenCalledWith({
+      customer: 'cus_1',
+      return_url: 'https://opencoop.be/dashboard/admin/billing',
+    });
+  });
+
+  it('returns 404 without a subscription row', async () => {
+    prisma.subscription.findUnique.mockResolvedValue(null);
+
+    const result = service.createPaymentConfirmationLink('coop_1');
+    await expect(result).rejects.toBeInstanceOf(NotFoundException);
+    await expect(result).rejects.toThrow('No subscription found for this cooperative');
+    expect(stripe.invoices.list).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [{ plan: 'ESSENTIALS', billingMode: 'INVOICE' }, 'billed by invoice'],
+    [{ plan: 'FREE', billingMode: 'STRIPE' }, 'Free plan'],
+  ])('refuses %p before any Stripe call', async (coop, message) => {
+    prisma.coop.findUnique.mockResolvedValue(coop);
+
+    const result = service.createPaymentConfirmationLink('coop_1');
+    await expect(result).rejects.toBeInstanceOf(BadRequestException);
+    await expect(result).rejects.toThrow(message);
+    expect(stripe.invoices.list).not.toHaveBeenCalled();
   });
 });

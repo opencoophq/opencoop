@@ -140,5 +140,11 @@
     "titleEnded": "Ihre Testphase ist abgelaufen.",
     "bodyEnded": "Die Testphase von {coopName} ist am {date} abgelaufen. Alle Ihre Daten bleiben sichtbar und nichts geht verloren, aber Sie können nichts ändern, bis Sie einen Tarif wählen.",
     "cta": "Tarif wählen"
+  },
+  "payment-action-required": {
+    "subject": "{coopName}: Bestätigen Sie Ihre Zahlung",
+    "heading": "Ihre Zahlung muss bestätigt werden.",
+    "body": "Ihre Bank verlangt eine zusätzliche Bestätigung für die Abonnementzahlung von {coopName}, zum Beispiel in Ihrer Banking-App. Bestätigen Sie die Zahlung, damit das Abonnement weiterlaufen kann.",
+    "button": "Zahlung bestätigen"
   }
 }

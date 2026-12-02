@@ -631,6 +631,23 @@ export class EmailService {
     });
   }
 
+  /** Stripe needs a coop admin to confirm a payment (3-D Secure). */
+  async sendPaymentActionRequired(
+    coopId: string,
+    to: string,
+    data: { language: string; coopName: string; actionUrl: string },
+  ) {
+    const copy = getCopy('payment-action-required', data.language);
+    const subject = applyTokens(copy.subject ?? '', { coopName: data.coopName });
+    return this.send({
+      coopId,
+      to,
+      subject,
+      templateKey: 'payment-action-required',
+      templateData: { language: data.language, actionUrl: data.actionUrl },
+    });
+  }
+
   async sendGiftCertificate(
     coopId: string,
     to: string,

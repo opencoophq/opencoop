@@ -140,5 +140,11 @@
     "titleEnded": "Uw proefperiode is afgelopen.",
     "bodyEnded": "De proefperiode van {coopName} is afgelopen op {date}. Al uw gegevens blijven zichtbaar en er gaat niets verloren, maar u kunt niets wijzigen tot u een plan kiest.",
     "cta": "Plan kiezen"
+  },
+  "payment-action-required": {
+    "subject": "{coopName}: bevestig uw betaling",
+    "heading": "Uw betaling wacht op een bevestiging.",
+    "body": "Uw bank vraagt een extra bevestiging voor de betaling van het abonnement van {coopName}, bijvoorbeeld in uw bankapp. Bevestig de betaling zodat het abonnement kan doorlopen.",
+    "button": "Betaling bevestigen"
   }
 }
