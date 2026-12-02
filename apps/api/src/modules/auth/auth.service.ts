@@ -34,6 +34,7 @@ import { decryptMfaSecret, hashRecoveryCode } from '../../common/crypto';
 import * as OTPAuth from 'otpauth';
 import { AuditService } from '../audit/audit.service';
 import { TokenService } from './token.service';
+import { HostSessionScope, sameScope, scopeFromClaims } from './host-session-scope';
 import { AppUrlService } from '../../common/urls/app-url.service';
 import { activePendingEmail, CLEAR_PENDING_EMAIL } from './pending-email';
 import { computeIsReadOnly } from './compute-readonly';
@@ -115,24 +116,33 @@ export class AuthService {
    * Public wrapper for issueJwtForUser, used by WebAuthn and OAuth flows
    * that authenticate users outside of AuthService.
    */
-  issueJwtForUserPublic(user: {
-    id: string;
-    email: string;
-    name: string | null;
-    role: string;
-    preferredLanguage: string;
-    emailVerified: Date | null;
-    mfaEnabled?: boolean;
-    coopAdminOf?: {
-      coopId: string;
-      permissionOverrides?: any;
-      roles: { role: { permissions: any } }[];
-    }[];
-  }) {
-    return this.tokenService.issueJwtForUser(user);
+  issueJwtForUserPublic(
+    user: {
+      id: string;
+      email: string;
+      name: string | null;
+      role: string;
+      preferredLanguage: string;
+      emailVerified: Date | null;
+      mfaEnabled?: boolean;
+      coopAdminOf?: {
+        coopId: string;
+        permissionOverrides?: any;
+        roles: { role: { permissions: any } }[];
+      }[];
+    },
+    scope: HostSessionScope | null = null,
+  ) {
+    return this.tokenService.issueJwtForUser(user, false, undefined, scope);
   }
 
-  async login(loginDto: LoginDto, ip?: string, userAgent?: string) {
+  /** `scope`: the request's host scope (CD-6); null on the platform. Same for the methods below. */
+  async login(
+    loginDto: LoginDto,
+    ip?: string,
+    userAgent?: string,
+    scope: HostSessionScope | null = null,
+  ) {
     const user = await this.validateUser(loginDto.email, loginDto.password);
 
     if (!user) {
@@ -161,10 +171,15 @@ export class AuthService {
       console.error('Failed to link orphan shareholders:', err.message),
     );
 
-    return this.tokenService.issueJwtForUser(user);
+    return this.tokenService.issueJwtForUser(user, false, undefined, scope);
   }
 
-  async register(registerDto: RegisterDto, ip?: string, userAgent?: string) {
+  async register(
+    registerDto: RegisterDto,
+    ip?: string,
+    userAgent?: string,
+    scope: HostSessionScope | null = null,
+  ) {
     const existingUser = await this.prisma.user.findUnique({
       where: { email: registerDto.email.toLowerCase() },
     });
@@ -219,11 +234,16 @@ export class AuthService {
       console.error('Failed to link orphan shareholders:', err.message),
     );
 
-    return this.tokenService.issueJwtForUser({
-      ...user,
-      emailVerified: null,
-      coopAdminOf: [],
-    });
+    return this.tokenService.issueJwtForUser(
+      {
+        ...user,
+        emailVerified: null,
+        coopAdminOf: [],
+      },
+      false,
+      undefined,
+      scope,
+    );
   }
 
   async onboard(onboardingDto: OnboardingDto, ip?: string, userAgent?: string) {
@@ -618,11 +638,17 @@ export class AuthService {
     return { message: 'Email verified successfully' };
   }
 
-  async getProfile(userId: string) {
+  /**
+   * `scopeCoopId` (host-scoped session, CD-6) limits admin coops, shareholdings and
+   * guarded minors to that coop. Undefined: everything, as before.
+   */
+  async getProfile(userId: string, scopeCoopId?: string) {
+    const inScope = scopeCoopId ? { coopId: scopeCoopId } : {};
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
       include: {
         coopAdminOf: {
+          ...(scopeCoopId && { where: inScope }),
           include: {
             coop: {
               select: {
@@ -648,6 +674,7 @@ export class AuthService {
           },
         },
         shareholders: {
+          ...(scopeCoopId && { where: inScope }),
           include: {
             coop: {
               select: {
@@ -698,7 +725,7 @@ export class AuthService {
           },
         },
         registeredShareholders: {
-          where: { type: 'MINOR' },
+          where: { type: 'MINOR', ...inScope },
           include: {
             coop: {
               select: {
@@ -907,6 +934,7 @@ export class AuthService {
     newPassword: string,
     ip?: string,
     userAgent?: string,
+    scope: HostSessionScope | null = null,
   ) {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
@@ -945,7 +973,8 @@ export class AuthService {
         passwordResetExpires: null,
       },
     });
-    const session = await this.tokenService.issueJwtForUser(user, true);
+    // The new session keeps the host scope of the session that changed the password.
+    const session = await this.tokenService.issueJwtForUser(user, true, undefined, scope);
 
     await this.auditService.log({
       entity: 'User',
@@ -974,8 +1003,9 @@ export class AuthService {
     recoveryCode?: string,
     ip?: string,
     userAgent?: string,
+    scope: HostSessionScope | null = null,
   ) {
-    let payload: { sub: string; type: string };
+    let payload: { sub: string; type: string; scopeCoopId?: string; scopeHost?: string };
     try {
       payload = this.jwtService.verify(mfaToken);
     } catch {
@@ -984,6 +1014,10 @@ export class AuthService {
 
     if (payload.type !== 'mfa-pending') {
       throw new UnauthorizedException('Invalid token type');
+    }
+    // An MFA step finishes on the host (scope) where the first factor was given.
+    if (!sameScope(scopeFromClaims(payload), scope)) {
+      throw new UnauthorizedException('Invalid or expired MFA token');
     }
 
     const user = await this.prisma.user.findUnique({
@@ -1066,7 +1100,7 @@ export class AuthService {
     });
 
     // Issue full JWT with permissions and refresh token (mfaAlreadyVerified = true skips the MFA gate)
-    return this.tokenService.issueJwtForUser(user, true);
+    return this.tokenService.issueJwtForUser(user, true, undefined, scope);
   }
 
   // ============================================================================
@@ -1124,7 +1158,7 @@ export class AuthService {
     };
   }
 
-  async upgradeMinorToAdult(upgradeDto: UpgradeToAdultDto) {
+  async upgradeMinorToAdult(upgradeDto: UpgradeToAdultDto, scope: HostSessionScope | null = null) {
     // Validate the token first
     const upgradeToken = await this.prisma.shareholderEmancipationToken.findFirst({
       where: { token: upgradeDto.token, reason: 'MINOR_COMING_OF_AGE' },
@@ -1207,11 +1241,16 @@ export class AuthService {
       return user;
     });
 
-    const tokenResult = await this.tokenService.issueJwtForUser({
-      ...result,
-      emailVerified: new Date(),
-      coopAdminOf: [],
-    });
+    const tokenResult = await this.tokenService.issueJwtForUser(
+      {
+        ...result,
+        emailVerified: new Date(),
+        coopAdminOf: [],
+      },
+      false,
+      undefined,
+      scope,
+    );
 
     return {
       ...tokenResult,

@@ -19,7 +19,14 @@ describeDb('session revocation (database)', () => {
     prisma = createTestPrisma();
     jwt = new JwtService({ secret: SECRET });
     tokens = new TokenService(prisma as never, jwt);
-    strategy = new JwtStrategy({ get: () => SECRET } as never, prisma as never);
+    // Flag off (default): the host-scope check passes unscoped tokens without a lookup.
+    strategy = new JwtStrategy(
+      { get: () => SECRET } as never,
+      prisma as never,
+      {
+        assertTokenFitsRequest: async () => undefined,
+      } as never,
+    );
   });
 
   afterAll(async () => {
@@ -35,7 +42,8 @@ describeDb('session revocation (database)', () => {
     return { ...user, coopAdminOf: [] };
   }
 
-  const validate = (accessToken: string) => strategy.validate(jwt.verify(accessToken));
+  const validate = (accessToken: string) =>
+    strategy.validate({ headers: {} } as never, jwt.verify(accessToken));
 
   it('defaults sessionVersion to 0 and signs it into the token', async () => {
     const user = await createUser();

@@ -58,7 +58,7 @@ describe('password changes revoke every session', () => {
     const result = await service.changePassword('user-1', 'old-password', 'new-password-1');
 
     expect(tokenService.revokeAllSessions).toHaveBeenCalledWith('user-1');
-    expect(tokenService.issueJwtForUser).toHaveBeenCalledWith(user, true);
+    expect(tokenService.issueJwtForUser).toHaveBeenCalledWith(user, true, undefined, null);
     // The new session is issued after the revocation, so it survives it.
     expect(tokenService.revokeAllSessions.mock.invocationCallOrder[0]).toBeLessThan(
       tokenService.issueJwtForUser.mock.invocationCallOrder[0],
@@ -111,6 +111,7 @@ describe('password changes revoke every session', () => {
       {} as never,
       {} as never,
       new AppUrlService(),
+      {} as never,
     );
 
     await expect(controller.logout({ id: 'user-3' } as never)).resolves.toEqual({

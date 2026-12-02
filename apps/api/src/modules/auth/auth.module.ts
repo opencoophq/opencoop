@@ -17,6 +17,7 @@ import { GoogleStrategy } from './strategies/google.strategy';
 import { AppleStrategy } from './strategies/apple.strategy';
 import { resolveAppleLogin } from './strategies/apple-login.config';
 import { WebAuthnService } from './webauthn.service';
+import { HostSessionScopeService } from './host-session-scope';
 import { RedisService } from './redis.service';
 import { SessionRotationInterceptor } from './session-rotation.interceptor';
 import { UsersModule } from '../users/users.module';
@@ -67,10 +68,11 @@ if (resolveAppleLogin()) {
     JwtStrategy,
     LocalStrategy,
     WebAuthnService,
+    HostSessionScopeService,
     RedisService,
     { provide: APP_INTERCEPTOR, useClass: SessionRotationInterceptor },
     ...conditionalProviders,
   ],
-  exports: [AuthService, EmancipationService],
+  exports: [AuthService, EmancipationService, HostSessionScopeService],
 })
 export class AuthModule {}

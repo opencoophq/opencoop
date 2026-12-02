@@ -6,6 +6,7 @@ import { RedisService } from './redis.service';
 import { AppUrlService } from '../../common/urls/app-url.service';
 import { RequestHostService } from '../hosts/request-host.service';
 import { HostResolverService } from '../hosts/host-resolver.service';
+import { HostSessionScopeService } from './host-session-scope';
 
 // FRONTEND_URL is read from process.env (through AppUrlService); everything else from ConfigService.
 async function buildService(env: Record<string, string>) {
@@ -14,6 +15,7 @@ async function buildService(env: Record<string, string>) {
 
   const module: TestingModule = await Test.createTestingModule({
     providers: [
+      HostSessionScopeService,
       WebAuthnService,
       AppUrlService,
       RequestHostService,

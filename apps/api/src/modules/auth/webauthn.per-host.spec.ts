@@ -18,6 +18,7 @@ import type { HostResolution } from '../hosts/host-resolver.types';
 import { RequestHostService, requestHostHeader } from '../hosts/request-host.service';
 import { RedisService } from './redis.service';
 import { WebAuthnService } from './webauthn.service';
+import { HostSessionScopeService } from './host-session-scope';
 
 jest.mock('@simplewebauthn/server', () => ({
   generateRegistrationOptions: jest.fn(),
@@ -180,6 +181,7 @@ async function buildHarness(): Promise<Harness> {
   };
   const module = await Test.createTestingModule({
     providers: [
+      HostSessionScopeService,
       WebAuthnService,
       AppUrlService,
       RequestHostService,
@@ -560,7 +562,7 @@ describe('cross-coop guard on a tenant host', () => {
     expect(h.redis.setChallenge).not.toHaveBeenCalled();
     expect(h.prisma.coop.findUnique).toHaveBeenCalledWith({
       where: { slug: 'coop-a' },
-      select: { id: true },
+      select: { id: true, slug: true },
     });
   });
 
@@ -624,7 +626,12 @@ describe('cross-coop guard on a tenant host', () => {
     );
     expect(h.prisma.webAuthnCredential.update).toHaveBeenCalledTimes(1);
     expect(h.prisma.shareholder.findFirst).toHaveBeenCalledWith({
-      where: { coopId: 'coop-a-id', OR: [{ userId }, { registeredByUserId: userId }] },
+      where: {
+        coopId: 'coop-a-id',
+        status: 'ACTIVE',
+        deceasedAt: null,
+        OR: [{ userId }, { registeredByUserId: userId }],
+      },
       select: { id: true },
     });
   });

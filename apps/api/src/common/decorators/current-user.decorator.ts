@@ -11,6 +11,10 @@ export interface CurrentUserData {
   sid?: string;
   /** Unix seconds when that session token was issued. */
   sst?: number;
+  /** Host-scoped session only (CD-6): the one coop this session may act on. */
+  scopeCoopId?: string;
+  /** Host-scoped session only (CD-6): the coop host the session was minted on. */
+  scopeHost?: string;
 }
 
 export const CurrentUser = createParamDecorator(

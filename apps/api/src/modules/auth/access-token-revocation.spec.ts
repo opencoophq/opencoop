@@ -28,6 +28,8 @@ import { JwtStrategy } from './strategies/jwt.strategy';
 import { TokenService } from './token.service';
 import { WebAuthnService } from './webauthn.service';
 import { AppUrlService } from '../../common/urls/app-url.service';
+import { HostSessionScopeService } from './host-session-scope';
+import { RequestHostService } from '../hosts/request-host.service';
 
 const JWT_SECRET = 'test-only-secret';
 
@@ -172,6 +174,8 @@ describe('access tokens are revocable', () => {
       ],
       controllers: [AuthController, ShareholderMeetingsController],
       providers: [
+        HostSessionScopeService,
+        { provide: RequestHostService, useValue: {} },
         AppUrlService,
         JwtStrategy,
         TokenService,

@@ -20,6 +20,10 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { RedisService } from './redis.service';
 import { AppUrlService } from '../../common/urls/app-url.service';
 import { RelyingParty, RequestHostService } from '../hosts/request-host.service';
+import { assertNoPlatformRole, HostSessionScopeService } from './host-session-scope';
+
+const notAMember = () =>
+  new ForbiddenException('Passkeys on this site are for members of this cooperative');
 
 function bufferToBase64url(buf: Buffer | Uint8Array): string {
   return Buffer.from(buf).toString('base64url');
@@ -63,6 +67,7 @@ export class WebAuthnService {
     private redisService: RedisService,
     private readonly urls: AppUrlService,
     private readonly hosts: RequestHostService,
+    private readonly scopes: HostSessionScopeService,
   ) {
     const { rpId, origin } = this.urls.relyingParty();
     this.rpName = this.configService.get('WEBAUTHN_RP_NAME', 'OpenCoop');
@@ -72,12 +77,12 @@ export class WebAuthnService {
 
   async generateRegistrationOptions(userId: string, host?: string) {
     const rp = await this.hosts.relyingParty(host);
-    await this.assertTenantMember(rp, userId);
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
       include: { webAuthnCredentials: true },
     });
     if (!user) throw new NotFoundException('User not found');
+    await this.assertMayUsePasskeys(rp, user, notAMember);
 
     const excludeCredentials = user.webAuthnCredentials.map((cred) => ({
       id: bufferToBase64url(cred.credentialId),
@@ -107,7 +112,14 @@ export class WebAuthnService {
     host?: string,
   ) {
     const rp = await this.hosts.relyingParty(host);
-    await this.assertTenantMember(rp, userId);
+    if (rp.scope === 'tenant') {
+      const user = await this.prisma.user.findUnique({
+        where: { id: userId },
+        select: { id: true, role: true },
+      });
+      if (!user) throw notAMember();
+      await this.assertMayUsePasskeys(rp, user, notAMember);
+    }
     const expectedChallenge = await this.redisService.getChallenge(challengeKey('reg', rp, userId));
     if (!expectedChallenge) {
       throw new BadRequestException('Registration challenge expired');
@@ -153,7 +165,7 @@ export class WebAuthnService {
         include: { webAuthnCredentials: true },
       });
       // On a tenant host, a non-member gets the same answer as an unknown email.
-      const listed = user && (await this.isTenantMember(rp, user.id));
+      const listed = user && (await this.mayUsePasskeys(rp, user));
       if (user && listed && user.webAuthnCredentials.length > 0) {
         allowCredentials = user.webAuthnCredentials.map((cred) => ({
           id: bufferToBase64url(cred.credentialId),
@@ -233,10 +245,13 @@ export class WebAuthnService {
       throw new BadRequestException('Authentication verification failed');
     }
     // Cross-coop guard: a valid passkey for this host still logs in only a member of the
-    // coop that owns the host. Same message as a failed signature, and no counter update.
-    if (!(await this.isTenantMember(rp, credential.userId))) {
-      throw new BadRequestException('Authentication verification failed');
-    }
+    // coop that owns the host (same message as a failed signature), and never a platform
+    // role (PLATFORM_ROLE_ON_TENANT_HOST). No counter update when refused.
+    await this.assertMayUsePasskeys(
+      rp,
+      credential.user,
+      () => new BadRequestException('Authentication verification failed'),
+    );
 
     // Update counter and lastUsedAt
     await this.prisma.webAuthnCredential.update({
@@ -251,33 +266,28 @@ export class WebAuthnService {
   }
 
   /**
-   * True on a platform RP. On a tenant RP, true only when the user is a shareholder of
-   * the host's coop, registered one (guardian), or is one of its coop admins.
+   * Throws unless the user may use passkeys on this RP. A platform RP allows everyone, as
+   * before. A tenant RP refuses a platform role (`PLATFORM_ROLE_ON_TENANT_HOST`) and
+   * anyone who is not a member of the host's coop (`HostSessionScopeService
+   * .isCoopMember`: coop admin, or user / guardian of an ACTIVE, not deceased shareholder).
    */
-  private async isTenantMember(rp: RelyingParty, userId: string): Promise<boolean> {
-    if (rp.scope === 'platform') return true;
-    const coop = await this.prisma.coop.findUnique({
-      where: { slug: rp.coopSlug },
-      select: { id: true },
-    });
-    if (!coop) return false;
-    const [admin, shareholder] = await Promise.all([
-      this.prisma.coopAdmin.findUnique({
-        where: { userId_coopId: { userId, coopId: coop.id } },
-        select: { id: true },
-      }),
-      this.prisma.shareholder.findFirst({
-        where: { coopId: coop.id, OR: [{ userId }, { registeredByUserId: userId }] },
-        select: { id: true },
-      }),
-    ]);
-    return Boolean(admin || shareholder);
+  private async assertMayUsePasskeys(
+    rp: RelyingParty,
+    user: { id: string; role?: unknown },
+    denied: () => Error,
+  ): Promise<void> {
+    if (rp.scope === 'platform') return;
+    const scope = await this.scopes.forRelyingParty(rp).catch(() => null);
+    if (!scope) throw denied();
+    assertNoPlatformRole(user, scope);
+    if (!(await this.scopes.isCoopMember(user.id, scope.coopId))) throw denied();
   }
 
-  private async assertTenantMember(rp: RelyingParty, userId: string): Promise<void> {
-    if (!(await this.isTenantMember(rp, userId))) {
-      throw new ForbiddenException('Passkeys on this site are for members of this cooperative');
-    }
+  private async mayUsePasskeys(rp: RelyingParty, user: { id: string; role?: unknown }) {
+    return this.assertMayUsePasskeys(rp, user, () => new Error('denied')).then(
+      () => true,
+      () => false,
+    );
   }
 
   async listCredentials(userId: string) {
