@@ -25,13 +25,98 @@ import { RelyingParty, RequestHostService } from '../hosts/request-host.service'
 /** JWT claim names. Both are present together or both absent. */
 export const HOST_SCOPE_CLAIMS = { coopId: 'scopeCoopId', host: 'scopeHost' } as const;
 
-/** Error code for a platform role on a coop host. The web maps it to a translated text. */
+/**
+ * Error code for a platform role on a coop host. A stable code so the web can show a
+ * translated text; the web does not map it yet and shows the English message.
+ */
 export const PLATFORM_ROLE_ON_TENANT_HOST = 'PLATFORM_ROLE_ON_TENANT_HOST';
 /** Error code for a host-scoped session on a route it may not use. */
 export const HOST_SCOPED_SESSION_FORBIDDEN = 'HOST_SCOPED_SESSION_FORBIDDEN';
 
 /** User roles that act across coops. Never allowed in a host-scoped session. */
 export const PLATFORM_ROLES: readonly string[] = ['SYSTEM_ADMIN'];
+
+/** Error code for an account-credential or identity change from a coop-host session. */
+export const ACCOUNT_CHANGE_ON_PLATFORM_ONLY = 'ACCOUNT_CHANGE_ON_PLATFORM_ONLY';
+
+/**
+ * The authenticated `/auth` routes a host-scoped session may call (`METHOD /path` of the
+ * registered route). Every other authenticated `/auth` route is refused: change password,
+ * MFA setup / enable / disable / recovery codes, listing, renaming and deleting passkeys,
+ * accepting a coop invitation, and any `/auth` route added later until it is listed here.
+ * Passkey registration stays allowed: it creates a passkey bound to this coop host only.
+ */
+export const SCOPED_SESSION_AUTH_ROUTES: readonly string[] = [
+  'GET /auth/me',
+  'PUT /auth/me', // name and language only; no e-mail
+  'POST /auth/logout', // revokes every session; never mints
+  'POST /auth/resend-verification',
+  'GET /auth/mfa/status',
+  'POST /auth/webauthn/register-options', // passkey bound to this coop host
+  'POST /auth/webauthn/register-verify',
+];
+
+/**
+ * Routes outside `/auth` that create or change a credential or a login identity usable
+ * outside this coop host. Refused for a host-scoped session.
+ */
+export const SCOPED_SESSION_DENIED_ROUTES: readonly string[] = [
+  'POST /admin/coops/:coopId/api-keys', // API key: works on the API and MCP hosts
+  'DELETE /admin/coops/:coopId/api-keys/:id',
+  'POST /admin/coops/:coopId/api-key/regenerate', // coop external API key
+  'PATCH /admin/coops/:coopId/team/:adminId/user', // team member login e-mail and name
+];
+
+type RouteRequest = { method?: string; route?: { path?: unknown }; path?: string };
+
+/**
+ * `METHOD /path` for a request: the registered route path (`req.route.path`) when there
+ * is one, else the request path; lower-cased and without a trailing slash, so case and
+ * trailing slashes (which Express routing ignores) cannot dodge a check.
+ */
+export function scopedRouteKey(req: RouteRequest): string {
+  const raw = typeof req.route?.path === 'string' ? req.route.path : (req.path ?? '');
+  const path = raw.toLowerCase().replace(/\/+$/, '') || '/';
+  return `${(req.method ?? '').toUpperCase()} ${path}`;
+}
+
+/** `METHOD /a/:x/b` -> a regex that matches that key and the same path with values. */
+function routePattern(route: string): RegExp {
+  const escaped = route
+    .toLowerCase()
+    .split('/')
+    .map((part) => (part.startsWith(':') ? '[^/]+' : part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
+    .join('/');
+  return new RegExp(`^${escaped}$`, 'i');
+}
+
+const AUTH_ALLOWED = SCOPED_SESSION_AUTH_ROUTES.map(routePattern);
+const DENIED = SCOPED_SESSION_DENIED_ROUTES.map(routePattern);
+
+/**
+ * Why a host-scoped session may not call this route, or null when the path allows it:
+ * `'system'` for `/system/*`, `'account'` for an account-credential or identity route.
+ * Coop parameters are checked separately.
+ */
+export function scopedSessionRouteRefusal(req: RouteRequest): 'system' | 'account' | null {
+  const key = scopedRouteKey(req);
+  const path = key.slice(key.indexOf(' ') + 1);
+  if (path === '/system' || path.startsWith('/system/')) return 'system';
+  if (path === '/auth' || path.startsWith('/auth/')) {
+    return AUTH_ALLOWED.some((re) => re.test(key)) ? null : 'account';
+  }
+  return DENIED.some((re) => re.test(key)) ? 'account' : null;
+}
+
+/** The 403 for an account-credential or identity change from a coop-host session. */
+export function accountChangeOnPlatformOnly(): ForbiddenException {
+  return new ForbiddenException({
+    statusCode: 403,
+    code: ACCOUNT_CHANGE_ON_PLATFORM_ONLY,
+    message:
+      'Change your password, two-step verification, passkeys, e-mail or API keys on opencoop.be or opencoop.eu, not on a cooperative site.',
+  });
+}
 
 export type HostSessionScope = {
   /** Id of the coop that owns `host`. */
@@ -179,7 +264,8 @@ export class HostSessionScopeService {
    * Request checks for an authenticated token, run by JwtStrategy for every JWT route.
    * Throws when the token's scope differs from the request's scope, or when a scoped
    * token names another coop in the route (`:coopId`, `:slug`, `:coopSlug`,
-   * `:shareholderId`) or calls a `/system` route.
+   * `:shareholderId`), calls a `/system` route, or calls an account-credential or
+   * identity route (`scopedSessionRouteRefusal`).
    */
   async assertTokenFitsRequest(
     tokenScope: HostSessionScope | null,
@@ -187,6 +273,8 @@ export class HostSessionScopeService {
       headers: { host?: string };
       params?: Record<string, string | string[] | undefined>;
       path?: string;
+      method?: string;
+      route?: { path?: unknown };
     },
   ): Promise<void> {
     if (!customDomainsEnabledFromEnv()) {
@@ -201,8 +289,9 @@ export class HostSessionScopeService {
     }
     if (!tokenScope || !requestScope) return;
 
-    const path = req.path ?? '';
-    if (path === '/system' || path.startsWith('/system/')) throw hostScopedSessionForbidden();
+    const refusal = scopedSessionRouteRefusal(req);
+    if (refusal === 'account') throw accountChangeOnPlatformOnly();
+    if (refusal === 'system') throw hostScopedSessionForbidden();
 
     const params = req.params ?? {};
     const coopId = params.coopId;

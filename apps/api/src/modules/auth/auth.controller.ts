@@ -51,7 +51,7 @@ import { requestHostHeader } from '../hosts/request-host.service';
 import {
   HostSessionScope,
   HostSessionScopeService,
-  hostScopedSessionForbidden,
+  accountChangeOnPlatformOnly,
   scopeFromClaims,
 } from './host-session-scope';
 import { GoogleAuthGuard } from './guards/google-auth.guard';
@@ -609,7 +609,7 @@ export class AuthController {
   @ApiOperation({ summary: 'Accept an admin invitation (requires auth)' })
   async acceptInvitation(@Body('token') token: string, @CurrentUser() user: CurrentUserData) {
     // An invitation can add the user to any coop: platform sessions only (CD-6).
-    if (user.scopeCoopId) throw hostScopedSessionForbidden();
+    if (user.scopeCoopId) throw accountChangeOnPlatformOnly();
     return this.coopAdminsService.acceptInvitation(token, user.id);
   }
 }

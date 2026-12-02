@@ -34,7 +34,12 @@ import { decryptMfaSecret, hashRecoveryCode } from '../../common/crypto';
 import * as OTPAuth from 'otpauth';
 import { AuditService } from '../audit/audit.service';
 import { TokenService } from './token.service';
-import { HostSessionScope, sameScope, scopeFromClaims } from './host-session-scope';
+import {
+  HostSessionScope,
+  accountChangeOnPlatformOnly,
+  sameScope,
+  scopeFromClaims,
+} from './host-session-scope';
 import { AppUrlService } from '../../common/urls/app-url.service';
 import { activePendingEmail, CLEAR_PENDING_EMAIL } from './pending-email';
 import { computeIsReadOnly } from './compute-readonly';
@@ -936,6 +941,9 @@ export class AuthService {
     userAgent?: string,
     scope: HostSessionScope | null = null,
   ) {
+    // A coop-host session never changes account credentials: a password set here would
+    // open an unscoped platform login (CD-6). JwtStrategy refuses the route already.
+    if (scope) throw accountChangeOnPlatformOnly();
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
       include: {

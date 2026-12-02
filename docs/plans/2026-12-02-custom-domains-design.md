@@ -78,6 +78,11 @@ An account-wide session on a coop host is not accepted. With `CUSTOM_DOMAINS_ENA
 - A refresh keeps the scope and works only on a request with the same scope, so a session never moves between a coop host and the platform.
 - `SYSTEM_ADMIN` cannot log in or use passkeys on a coop host (error code `PLATFORM_ROLE_ON_TENANT_HOST`); platform administrators use opencoop.be or opencoop.eu.
 - `/auth/me` and the member meetings list show only the scope coop. Accepting a coop-admin invitation needs a platform session.
+- A scoped session never changes an account credential or login identity, because any such change could open a platform login (fable review of #349). `HostSessionScopeService.assertTokenFitsRequest` refuses with 403 `ACCOUNT_CHANGE_ON_PLATFORM_ONLY`:
+  - every authenticated `/auth` route except `SCOPED_SESSION_AUTH_ROUTES` (`GET`/`PUT /auth/me`, `POST /auth/logout`, `POST /auth/resend-verification`, `GET /auth/mfa/status`, passkey registration bound to the coop host). Refused: change password, MFA setup, enable, disable and recovery codes, passkey list, rename and delete, accepting an invitation, and any new `/auth` route by default;
+  - `SCOPED_SESSION_DENIED_ROUTES`: coop API keys (create, revoke, regenerate the external API key) and the team member login identity edit.
+  - OAuth link and unlink have no authenticated route: linking happens only through an OAuth login (#329 / #350).
+  - Matching uses the registered route path, lower-cased, so case and trailing slashes cannot dodge it.
 - Shared code: `apps/api/src/modules/auth/host-session-scope.ts`. The OAuth relay (#329 / PR #350) reuses it.
 - Flag off: no scope is minted and a token carrying one is refused.
 
