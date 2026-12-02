@@ -63,6 +63,7 @@ export class CustomDomainController {
 
   // Removing is always allowed, also for a read-only (expired) coop.
   @Delete()
+  @Throttle({ default: { ttl: 60000, limit: 5 } })
   @SkipSubscriptionCheck()
   @ApiOperation({ summary: 'Remove the custom domain' })
   remove(

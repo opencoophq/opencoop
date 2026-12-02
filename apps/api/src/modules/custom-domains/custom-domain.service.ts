@@ -331,8 +331,25 @@ export class CustomDomainService {
     if (!start.customDomain) return start;
     const host = start.customDomain;
 
-    let row = await this.ensureHostname(start);
-    if (!row.customDomainCfId || row.customDomain !== host) return row;
+    // Release an expired claim first, so a claim whose Cloudflare calls keep failing
+    // is still released and cannot block the real owner.
+    const due = await this.expireIfDue(start);
+    if (due.customDomain !== host) return due;
+    // Still expired: the release failed or lost a race. Do not recreate a hostname that
+    // is about to go; note the attempt and release on the next run.
+    if (this.isExpired(due)) return this.stampChecked(due);
+
+    let row: DomainRow;
+    try {
+      row = await this.ensureHostname(due);
+    } catch (error) {
+      // Note the attempt, so a failing row moves to the back of the scheduler batch.
+      await this.stampChecked(due);
+      throw error;
+    }
+    if (row.customDomain !== host) return row;
+    // A Cloudflare 409 with no exact match: nothing to read yet. Note the attempt.
+    if (!row.customDomainCfId) return this.stampChecked(row);
 
     let hostname: CustomHostname;
     try {
@@ -377,6 +394,13 @@ export class CustomDomainService {
       await this.recordChange(row, updated, 'STATUS_CHANGE', actor);
     }
     return this.expireIfDue(updated);
+  }
+
+  /** Writes customDomainCheckedAt only. Returns the current row when another writer won. */
+  private async stampChecked(row: DomainRow): Promise<DomainRow> {
+    return (
+      (await this.guardedUpdate(row, { customDomainCheckedAt: this.now() })) ?? this.reload(row)
+    );
   }
 
   private async expireIfDue(row: DomainRow): Promise<DomainRow> {
@@ -451,7 +475,15 @@ export class CustomDomainService {
       }
     }
     const cleared = await this.guardedUpdate(row, CLEARED);
-    if (!cleared) return null;
+    if (!cleared) {
+      // The hostname is gone at Cloudflare but another writer changed the row. If it
+      // still names the deleted id, forget it, so the next check creates the hostname again.
+      const fresh = await this.reload(row);
+      if (row.customDomainCfId && fresh.customDomainCfId === row.customDomainCfId) {
+        await this.guardedUpdate(fresh, { customDomainCfId: null });
+      }
+      return null;
+    }
     await this.recordChange(row, cleared, 'REMOVE', {}, [
       { field: 'releaseReason', oldValue: null, newValue: why },
     ]);
@@ -515,11 +547,19 @@ export class CustomDomainService {
     } catch (error) {
       this.logger.error(`Custom domain audit failed for coop ${before.id}: ${errorClass(error)}`);
     }
-    await invalidateCustomDomainHosts(
-      this.hostResolver,
-      before.id,
-      before.customDomain ? [before.customDomain] : [],
-    );
+    // The change is committed. A cache failure must not turn that into a 500; the
+    // cached result expires on its own short TTL.
+    try {
+      await invalidateCustomDomainHosts(
+        this.hostResolver,
+        before.id,
+        before.customDomain ? [before.customDomain] : [],
+      );
+    } catch (error) {
+      this.logger.warn(
+        `Host cache invalidation failed for coop ${before.id}: ${errorClass(error)}`,
+      );
+    }
   }
 
   private isExpired(row: DomainRow): boolean {
