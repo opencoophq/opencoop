@@ -1752,7 +1752,7 @@
       "title": "You're all set!",
       "subtitle": "Your cooperative has been created. Our team will review and activate it shortly.",
       "goToDashboard": "Go to dashboard",
-      "trialSubtitle": "Your 30-day free Essentials trial has started. Explore all features, no payment needed yet."
+      "trialSubtitle": "Your 30-day free Essentials trial has started. Explore every Essentials feature, no payment needed yet."
     },
     "validation": {
       "emailRequired": "Email is required",

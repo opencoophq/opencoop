@@ -1718,7 +1718,7 @@
       "text": "Créez votre coopérative et utilisez toutes les fonctionnalités d'Essentials, sans carte de crédit. Pendant ou après ces 30 jours, vous choisissez Essentials ou Professional.",
       "cta": "Commencer l'essai"
     },
-    "rescoop": "Membre de REScoop Vlaanderen ? Votre coopérative bénéficie de 20 % de réduction sur le prix catalogue en vigueur. Professional en facturation annuelle coûte alors €719,20 par an HTVA au lieu de €899. <link>Planifier un entretien</link>",
+    "rescoop": "Membre de REScoop Vlaanderen ? Votre coopérative bénéficie de 20 % de réduction sur le prix catalogue en vigueur. Professional en facturation annuelle coûte alors €719,20 par an HTVA au lieu de €899. <link>Planifier un entretien</link>",
     "afterTrial": "Pendant ou après les 30 jours, vous choisissez Essentials ou Professional. Si vous ne choisissez pas, votre coopérative passe en mode lecture seule : vous voyez toujours toutes vos données, mais vous ne pouvez rien modifier tant que vous n'avez pas choisi de formule. Vous pouvez choisir une formule à tout moment dans le tableau de bord, sous Facturation."
   },
   "onboarding": {
@@ -1749,7 +1749,7 @@
       "title": "Tout est prêt !",
       "subtitle": "Votre coopérative a été créée. Notre équipe l'examinera et l'activera sous peu.",
       "goToDashboard": "Accéder au tableau de bord",
-      "trialSubtitle": "Votre essai gratuit d'Essentials de 30 jours a commencé. Explorez toutes les fonctionnalités, aucun paiement requis pour l'instant."
+      "trialSubtitle": "Votre essai gratuit d'Essentials de 30 jours a commencé. Explorez toutes les fonctionnalités d'Essentials, aucun paiement requis pour l'instant."
     },
     "validation": {
       "emailRequired": "L'e-mail est obligatoire",

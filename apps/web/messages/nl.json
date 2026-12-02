@@ -1189,7 +1189,7 @@
       "planLimit": {
         "title": "Beschikbaar in Professional",
         "shareClasses": "Met Essentials kun je {limit, plural, one {# aandelenklasse} other {# aandelenklassen}} gebruiken. Upgrade naar Professional voor onbeperkt aandelenklassen.",
-        "bankImport": "Bank import en OGM-matching zijn onderdeel van Professional. Upgrade om ze te gebruiken.",
+        "bankImport": "Bankimport en OGM-matching zijn onderdeel van Professional. Upgrade om ze te gebruiken.",
         "branding": "Een eigen huisstijl is onderdeel van Professional. Upgrade om die te gebruiken.",
         "upgrade": "Upgrade naar Professional",
         "close": "Sluiten"
@@ -1752,7 +1752,7 @@
       "title": "Alles klaar!",
       "subtitle": "Uw coöperatie is aangemaakt. Ons team zal deze binnenkort beoordelen en activeren.",
       "goToDashboard": "Ga naar dashboard",
-      "trialSubtitle": "Uw 30 dagen gratis proefperiode van Essentials is gestart. Ontdek alle functies, nog geen betaling nodig."
+      "trialSubtitle": "Uw 30 dagen gratis proefperiode van Essentials is gestart. Ontdek alle functies van Essentials, nog geen betaling nodig."
     },
     "validation": {
       "emailRequired": "E-mailadres is verplicht",
