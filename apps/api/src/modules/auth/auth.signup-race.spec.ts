@@ -70,6 +70,10 @@ function buildRacingService(racers = 2) {
     coopAdmin: { create: jest.fn().mockResolvedValue({ id: 'ca-1' }) },
     coopAdminRole: { create: jest.fn().mockResolvedValue({}) },
     channel: { create: jest.fn().mockResolvedValue({}) },
+    coopSlug: {
+      findUnique: jest.fn().mockResolvedValue(null),
+      create: jest.fn(async ({ data }: { data: object }) => ({ id: 'slug-1', ...data })),
+    },
   };
 
   // A transaction rolls back: undo the user row when a later step throws.

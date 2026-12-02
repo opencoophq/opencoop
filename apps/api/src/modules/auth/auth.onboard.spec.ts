@@ -56,6 +56,10 @@ describe('AuthService.onboard', () => {
       coopAdmin: { create: jest.fn().mockResolvedValue({ id: 'ca-1' }) },
       coopAdminRole: { create: jest.fn().mockResolvedValue({}) },
       channel: { create: jest.fn().mockResolvedValue({}) },
+      coopSlug: {
+        findUnique: jest.fn().mockResolvedValue(null),
+        create: jest.fn(async ({ data }: { data: object }) => ({ id: 'slug-1', ...data })),
+      },
     };
     const prisma = {
       user: { findUnique: jest.fn().mockResolvedValue(null) },
@@ -139,6 +143,30 @@ describe('AuthService.onboard', () => {
     await service.onboard(dto, '203.0.113.10', 'Mozilla/5.0');
 
     expect(tx.coop.create.mock.calls[0][0].data.registerInitialisedAt).toBeInstanceOf(Date);
+  });
+
+  it('records the slug in the slug history inside the signup transaction', async () => {
+    const { service, tx } = build();
+
+    await service.onboard(dto, '203.0.113.10', 'Mozilla/5.0');
+
+    expect(tx.coopSlug.create).toHaveBeenCalledWith({
+      data: { coopId: 'coop-1', slug: dto.coopSlug },
+    });
+  });
+
+  it('refuses a slug another coop held before with the normal slug 409', async () => {
+    const { service, tx } = build();
+    tx.coopSlug.findUnique.mockResolvedValue({
+      id: 'slug-old',
+      coopId: 'other-coop',
+      slug: dto.coopSlug,
+      retiredAt: new Date('2026-01-01T00:00:00Z'),
+    });
+
+    await expect(service.onboard(dto, '203.0.113.10', 'Mozilla/5.0')).rejects.toThrow(
+      new ConflictException('Slug already in use'),
+    );
   });
 
   it('signs the onboarding token with the full Admin permission set', async () => {

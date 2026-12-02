@@ -38,6 +38,7 @@ import { activePendingEmail, CLEAR_PENDING_EMAIL } from './pending-email';
 import { computeIsReadOnly } from './compute-readonly';
 import { countryFromAddress } from '../email/coop-signup-notice';
 import * as Sentry from '@sentry/nestjs';
+import { recordSlug } from '../custom-domains/slug-history';
 
 const VERIFY_TOKEN_INVALID = 'Invalid or expired verification token';
 
@@ -289,6 +290,9 @@ export class AuthService {
             registerInitialisedAt: new Date(),
           },
         });
+
+        // Slugs are never released: the history row makes this one permanent.
+        await recordSlug(tx, coop.id, coop.slug);
 
         // Create default roles for the new coop, sourced from the single
         // shared list so adding/removing a permission keeps preset roles

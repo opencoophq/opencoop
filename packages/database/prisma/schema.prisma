@@ -218,6 +218,22 @@ model Coop {
   senderDomainProofAt    DateTime?
   senderDomainRevision   Int?      @default(0)
 
+  // Custom domain (epic #316, CD-3). Inert: nothing reads these columns yet.
+  // One custom host per coop in v1, stored lower-cased. Validate with
+  // validateCustomDomain before writing. The proof token is published by the
+  // coop as a TXT record (_opencoop-challenge) and is not a secret. Revision is
+  // bumped by every write to these fields and is the compare-and-swap guard
+  // for slow provider calls, as for the sender domain.
+  customDomain              String?            @unique
+  customDomainStatus        CustomDomainStatus @default(NONE)
+  customDomainCheckedAt     DateTime?
+  customDomainProofToken    String?
+  customDomainCfId          String? // Cloudflare for SaaS custom hostname id
+  customDomainFailureReason String?
+  customDomainRevision      Int                @default(0)
+  // <slug>.opencoop.be alias (Pro only, #328). Off by default.
+  aliasEnabled              Boolean            @default(false)
+
   // --- Email audience sync (Brevo) ---
   emailAudienceProvider String? // "brevo" | null (off). Drives cron + provider factory.
   brevoApiKey           String? // AES-256-GCM encrypted at rest; never returned to client
@@ -270,8 +286,35 @@ model Coop {
   volunteers       Volunteer[]
   registerEntries  RegisterEntry[]
   registerExtracts RegisterExtract[]
+  slugHistory      CoopSlug[]
 
   @@map("coops")
+}
+
+enum CustomDomainStatus {
+  NONE
+  PENDING_DNS
+  PENDING_CERT
+  ACTIVE
+  FAILED
+}
+
+// Every slug a coop has had, including the current one (retiredAt null).
+// Slugs are never released: a retired slug stays a permanent alias of its
+// coop, and the unique index stops any other coop from claiming it. The row
+// outlives its coop (coopId becomes null), so a deleted coop's slug is not
+// reused either. Write through recordSlug / retireSlug (slug-history.ts).
+model CoopSlug {
+  id        String    @id @default(cuid())
+  coopId    String?
+  slug      String    @unique
+  createdAt DateTime  @default(now())
+  retiredAt DateTime?
+
+  coop Coop? @relation(fields: [coopId], references: [id], onDelete: SetNull)
+
+  @@index([coopId])
+  @@map("coop_slugs")
 }
 
 model Channel {

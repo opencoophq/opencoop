@@ -109,6 +109,8 @@ async function main() {
         // Demo coop should not send emails
         emailEnabled: false,
         emailProvider: null,
+        // Slugs are never released: record this one in the slug history.
+        slugHistory: { create: { slug: 'demo' } },
       },
     });
   }
