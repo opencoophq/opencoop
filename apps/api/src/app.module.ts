@@ -45,6 +45,7 @@ import { ChargeCardsModule } from './modules/charge-cards/charge-cards.module';
 import { VolunteersModule } from './modules/volunteers/volunteers.module';
 import { HostsModule } from './modules/hosts/hosts.module';
 import { CoopAliasModule } from './modules/custom-domains/coop-alias.module';
+import { CustomDomainsModule } from './modules/custom-domains/custom-domains.module';
 import { McpAuthMiddleware } from './modules/mcp/mcp-auth.middleware';
 import { MCP_SERVER_NAME, MCP_SERVER_VERSION } from './modules/mcp/feedback/feedback.service';
 
@@ -94,6 +95,7 @@ import { MCP_SERVER_NAME, MCP_SERVER_VERSION } from './modules/mcp/feedback/feed
     ChargeCardsModule,
     VolunteersModule,
     CoopAliasModule,
+    CustomDomainsModule,
     DividendsModule,
     MeetingsModule,
     DocumentsModule,

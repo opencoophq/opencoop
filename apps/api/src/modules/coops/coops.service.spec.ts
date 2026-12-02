@@ -26,6 +26,20 @@ import { EmailService } from '../email/email.service';
 import * as factory from '../audience-sync/audience-provider.factory';
 import { PlanLimitsService } from '../billing/plan-limits.service';
 
+// Columns a create or update response must never carry (#319 follow-up).
+const PRIVATE_COOP_FIELDS = {
+  brevoApiKey: 'encrypted:brevo',
+  smtpPass: 'encrypted:smtp',
+  graphClientSecret: 'encrypted:graph',
+  apiKeyHash: '$2b$10$hash',
+  customDomainCfId: 'cf-1',
+  customDomainFailureReason: 'cname_pending',
+  customDomainProofToken: 'domain-token',
+  customDomainRevision: 3,
+  customDomainPendingSince: new Date('2026-12-01T00:00:00.000Z'),
+  senderDomainProofToken: 'sender-token',
+};
+
 describe('CoopsService.publicRegister — orphan-shareholder preflight', () => {
   let service: CoopsService;
   let prisma: any;
@@ -311,6 +325,43 @@ describe('CoopsService — Brevo audience-sync config', () => {
     expect(data.senderDomainRevision).toBeUndefined();
   });
 
+  it('update() ignores custom domain and alias fields: only their own services write them', async () => {
+    prisma.coop.findUnique.mockResolvedValue({ id: 'c1' });
+    prisma.coop.update.mockResolvedValue({ id: 'c1', name: 'Test' });
+
+    await service.update('c1', {
+      name: 'Test',
+      customDomain: 'leden.evil.be',
+      customDomainStatus: 'ACTIVE',
+      customDomainCheckedAt: new Date(),
+      customDomainProofToken: 'known-token',
+      customDomainCfId: 'cf-x',
+      customDomainFailureReason: null,
+      customDomainRevision: 99,
+      customDomainPendingSince: null,
+      aliasEnabled: true,
+    } as any);
+
+    const data = prisma.coop.update.mock.calls[0][0].data;
+    expect(data).toEqual({ name: 'Test' });
+  });
+
+  it('update() never returns credentials or internal custom/sender domain state', async () => {
+    prisma.coop.findUnique.mockResolvedValue({ id: 'c1' });
+    prisma.coop.update.mockResolvedValue({
+      id: 'c1',
+      name: 'Test Coop',
+      customDomain: 'leden.bronsgroen.be',
+      customDomainStatus: 'PENDING_DNS',
+      ...PRIVATE_COOP_FIELDS,
+    });
+
+    const r = await service.update('c1', { name: 'Test Coop' } as any);
+
+    for (const key of Object.keys(PRIVATE_COOP_FIELDS)) expect(r).not.toHaveProperty(key);
+    expect(r).toMatchObject({ id: 'c1', name: 'Test Coop', customDomain: 'leden.bronsgroen.be' });
+  });
+
   it('update() never returns brevoApiKey even if Prisma returns it', async () => {
     prisma.coop.findUnique.mockResolvedValue({ id: 'c1' });
     prisma.coop.update.mockResolvedValue({
@@ -535,6 +586,17 @@ describe('CoopsService.create', () => {
         createdAt,
       }),
     );
+  });
+
+  it('never returns credentials or internal custom/sender domain state', async () => {
+    const { service, tx } = build();
+    const base = await tx.coop.create();
+    tx.coop.create.mockResolvedValue({ ...base, ...PRIVATE_COOP_FIELDS });
+
+    const created = await service.create({ name: 'Nieuwe Coop', slug: 'nieuwe-coop' }, {});
+
+    for (const key of Object.keys(PRIVATE_COOP_FIELDS)) expect(created).not.toHaveProperty(key);
+    expect(created).toMatchObject({ id: 'coop-9', slug: 'nieuwe-coop' });
   });
 
   it('still returns the coop when the notice throws', async () => {

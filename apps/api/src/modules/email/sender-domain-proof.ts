@@ -41,14 +41,22 @@ export async function lookupProof(
 ): Promise<ProofResult> {
   // No token means nothing can have been published for this coop.
   if (!token) return 'absent';
+  return lookupTxtValue(proofHost(domain), proofValue(token), resolveTxt);
+}
+
+/** Looks for one exact TXT value at `host`. Shared with the custom domain proof. */
+export async function lookupTxtValue(
+  host: string,
+  wanted: string,
+  resolveTxt: TxtResolver,
+): Promise<ProofResult> {
   let answers: string[][];
   try {
-    answers = await resolveTxt(proofHost(domain));
+    answers = await resolveTxt(host);
   } catch (error) {
     const code = (error as { code?: unknown } | null)?.code;
     return typeof code === 'string' && ABSENT_CODES.has(code) ? 'absent' : 'error';
   }
-  const wanted = proofValue(token);
   const found = answers.some((chunks) => chunks.join('').trim() === wanted);
   return found ? 'ok' : 'absent';
 }

@@ -17,3 +17,16 @@ export { CoopAliasService } from './coop-alias.service';
 export { coopAliasState, effectiveAliasEnabled } from './coop-alias';
 export type { CoopAliasState } from './coop-alias';
 export { isProEntitled } from './pro-entitlement';
+export {
+  CustomDomainService,
+  CUSTOM_DOMAIN_CLOCK,
+  CUSTOM_DOMAIN_RELEASE_AFTER_MS,
+} from './custom-domain.service';
+export type {
+  CustomDomainView,
+  CustomDomainActor,
+  CustomDomainClock,
+} from './custom-domain.service';
+export { CustomDomainProofChecker, customDomainProofTxt } from './custom-domain-proof';
+export { mapCustomDomainStatus, CUSTOM_DOMAIN_REASONS } from './custom-domain-status';
+export type { CustomDomainReason, CustomDomainStatusValue } from './custom-domain-status';
