@@ -280,7 +280,9 @@ describe('BillingService Stripe trial after paying during the OpenCoop trial (#3
     coop: { update: jest.fn(), findUnique: jest.fn() },
     $transaction: jest.fn(async (ops: unknown[]) => Promise.all(ops)),
   };
-  const service = new BillingService(prisma as any, {} as any, new AppUrlService());
+  const service = new BillingService(prisma as any, {} as any, new AppUrlService(), {
+    check: jest.fn(),
+  } as any);
 
   afterEach(() => jest.useRealTimers());
 
@@ -323,7 +325,9 @@ describe('BillingService.createCheckoutSession trial_end and second subscription
     customers: { create: jest.fn() },
     checkout: { sessions: { create: jest.fn() } },
   };
-  const service = new BillingService(prisma as any, stripe as any, new AppUrlService());
+  const service = new BillingService(prisma as any, stripe as any, new AppUrlService(), {
+    check: jest.fn(),
+  } as any);
   const coopWith = (extra: Record<string, unknown>) => ({
     id: 'coop_1',
     name: 'Coop',
@@ -441,7 +445,9 @@ describe('BillingService.upgradeToProfessional (#356)', () => {
   const savedEnv: Record<string, string | undefined> = {};
   const prisma = { coop: { findUnique: jest.fn(), update: jest.fn() } };
   const stripe = { subscriptions: { retrieve: jest.fn(), update: jest.fn() } };
-  const service = new BillingService(prisma as any, stripe as any, new AppUrlService());
+  const service = new BillingService(prisma as any, stripe as any, new AppUrlService(), {
+    check: jest.fn(),
+  } as any);
   const essentialsCoop = (extra: Record<string, unknown> = {}) => ({
     id: 'coop_1',
     plan: 'ESSENTIALS',
