@@ -807,6 +807,8 @@ export class AuthService {
           plan: full?.plan ?? 'FREE',
           trialEndsAt: full?.trialEndsAt?.toISOString() ?? undefined,
           billingMode: full?.billingMode ?? 'STRIPE',
+          // Lets the dashboard hide the "trial ends" notice once a plan is paid.
+          subscriptionStatus: full?.subscription?.status ?? null,
           isReadOnly,
           // The nav entry shows for a disabled coop that still holds cards: the
           // nightly sync keeps blocking them even after an admin switches the

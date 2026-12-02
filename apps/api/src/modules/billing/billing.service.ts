@@ -121,6 +121,11 @@ export class BillingService {
       include: { subscription: true },
     });
     if (!coop) throw new NotFoundException('Cooperative not found');
+    // Invoiced customers (e.g. a REScoop quote) pay outside Stripe; a checkout
+    // would bill them twice.
+    if (coop.billingMode === 'INVOICE') {
+      throw new BadRequestException('This cooperative is billed by invoice, not through Stripe');
+    }
 
     const priceKey = `${plan}_${billingPeriod}`;
     const priceId = priceIdFor(priceKey);

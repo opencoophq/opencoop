@@ -278,6 +278,21 @@ describe('BillingService.createCheckoutSession VAT', () => {
     stripe.checkout.sessions.create.mockResolvedValue({ url: 'https://checkout.test/s' });
   });
 
+  it('refuses an invoiced coop before any Stripe call', async () => {
+    prisma.coop.findUnique.mockResolvedValue({
+      id: 'coop_1',
+      name: 'Coop',
+      billingMode: 'INVOICE',
+      subscription: null,
+    });
+
+    await expect(service.createCheckoutSession('coop_1', 'PROFESSIONAL', 'YEARLY')).rejects.toThrow(
+      'billed by invoice',
+    );
+    expect(stripe.customers.create).not.toHaveBeenCalled();
+    expect(stripe.checkout.sessions.create).not.toHaveBeenCalled();
+  });
+
   it('puts the configured tax rate on the line item and on the subscription', async () => {
     await expect(service.createCheckoutSession('coop_1', 'ESSENTIALS', 'YEARLY')).resolves.toEqual({
       url: 'https://checkout.test/s',
