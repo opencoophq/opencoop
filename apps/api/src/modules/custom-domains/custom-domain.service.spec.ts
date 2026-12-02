@@ -517,6 +517,33 @@ describe('CustomDomainService', () => {
       expect(hostResolver.invalidateCoop).toHaveBeenCalledWith('coop-other');
     });
 
+    it('does not release a holder that went ACTIVE after it was read', async () => {
+      const other = claimed({
+        id: 'coop-other',
+        customDomainCfId: 'cf-old',
+        customDomainPendingSince: new Date(T0.getTime() - 8 * DAY),
+      });
+      const { service, cf, rows, prisma } = setup([coopRow(), other]);
+      const findFirst = prisma.coop.findFirst;
+      // The holder is read while expired; it goes ACTIVE before the release.
+      findFirst.mockImplementationOnce(async () => {
+        const stale = { ...rows.get('coop-other')! };
+        Object.assign(rows.get('coop-other')!, {
+          customDomainStatus: 'ACTIVE',
+          customDomainPendingSince: null,
+          customDomainRevision: stale.customDomainRevision + 1,
+        });
+        return stale;
+      });
+
+      const err = await service.register('coop-1', HOST, actor).catch((e) => e);
+
+      expect(bodyOf(err).code).toBe('DOMAIN_UNAVAILABLE');
+      expect(cf.deleteCustomHostname).not.toHaveBeenCalled();
+      expect(rows.get('coop-other')!.customDomainStatus).toBe('ACTIVE');
+      expect(rows.get('coop-1')!.customDomain).toBeNull();
+    });
+
     it('keeps an expired claim when Cloudflare cannot delete its hostname', async () => {
       const other = claimed({
         id: 'coop-other',
@@ -815,6 +842,21 @@ describe('CustomDomainService', () => {
   });
 
   describe('remove', () => {
+    it('clears the row on the fresh revision when a recheck bumped it after the Cloudflare delete', async () => {
+      const { service, rows, hooks, cf, audit } = setup([claimed()]);
+      hooks.beforeUpdate = (id) => {
+        rows.get(id)!.customDomainRevision += 1;
+        hooks.beforeUpdate = undefined;
+      };
+
+      const view = await service.remove('coop-1', actor);
+
+      expect(view.host).toBeNull();
+      expect(rows.get('coop-1')!.customDomain).toBeNull();
+      expect(cf.deleteCustomHostname).toHaveBeenCalledTimes(1);
+      expect(audit.log).toHaveBeenCalledTimes(1);
+    });
+
     it('deletes at Cloudflare, clears every column, audits REMOVE and invalidates the old host', async () => {
       const { service, rows, cf, audit, hostResolver } = setup([claimed()]);
 

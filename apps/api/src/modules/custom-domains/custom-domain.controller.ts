@@ -12,12 +12,21 @@ import { RequirePermission } from '../../common/decorators/permissions.decorator
 import { CurrentUser, CurrentUserData } from '../../common/decorators/current-user.decorator';
 import { SkipSubscriptionCheck } from '../../common/decorators/skip-subscription-check.decorator';
 import { CustomDomainService, type CustomDomainActor } from './custom-domain.service';
+import { CustomDomainsEnabledGuard } from './custom-domains-enabled.guard';
 import { RegisterCustomDomainDto } from './dto/register-custom-domain.dto';
 
 @ApiTags('admin')
 @ApiBearerAuth()
 @Controller('admin/coops/:coopId/custom-domain')
-@UseGuards(JwtAuthGuard, RolesGuard, CoopGuard, SubscriptionGuard, PermissionGuard)
+// The flag guard runs first: flags off means 404 before any other guard reads the DB.
+@UseGuards(
+  CustomDomainsEnabledGuard,
+  JwtAuthGuard,
+  RolesGuard,
+  CoopGuard,
+  SubscriptionGuard,
+  PermissionGuard,
+)
 @Roles('SYSTEM_ADMIN', 'COOP_ADMIN')
 @RequirePermission('canManageSettings')
 export class CustomDomainController {

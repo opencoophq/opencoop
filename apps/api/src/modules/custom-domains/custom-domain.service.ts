@@ -97,9 +97,10 @@ export interface CustomDomainView {
   eligible: boolean;
 }
 
-type Gate = 'off' | 'unavailable' | 'ready';
+export type CustomDomainGate = 'off' | 'unavailable' | 'ready';
 
-function gate(): Gate {
+/** Both flags and the Cloudflare config, read per call. */
+export function customDomainGate(): CustomDomainGate {
   if (!customDomainsEnabledFromEnv()) return 'off';
   const cfg = readCloudflareSaasConfig();
   if (!cfg.enabled) return 'off';
@@ -263,7 +264,22 @@ export class CustomDomainService {
       }
     }
 
-    const cleared = await this.guardedUpdate(coop, CLEARED);
+    let cleared = await this.guardedUpdate(coop, CLEARED);
+    if (!cleared) {
+      // The Cloudflare hostname is already gone. A recheck may have bumped the revision
+      // meanwhile; while the row still names the same host, clear it on the fresh revision.
+      const fresh = await this.reload(coop);
+      if (fresh.customDomain === coop.customDomain) {
+        if (fresh.customDomainCfId && fresh.customDomainCfId !== coop.customDomainCfId) {
+          await this.cf.deleteCustomHostname(fresh.customDomainCfId).catch((error: unknown) => {
+            this.logger.warn(
+              `Custom hostname delete failed for coop ${coopId}: ${cfCode(error) ?? errorClass(error)}`,
+            );
+          });
+        }
+        cleared = await this.guardedUpdate(fresh, CLEARED);
+      }
+    }
     if (!cleared) {
       throw conflict('CONCURRENT_UPDATE', 'The domain changed meanwhile. Reload and try again.');
     }
@@ -273,13 +289,16 @@ export class CustomDomainService {
 
   /** Every 30 minutes: claims still waiting for DNS or a certificate. */
   async recheckPending(): Promise<void> {
-    if (gate() !== 'ready') return;
+    if (customDomainGate() !== 'ready') return;
     await this.recheckBatch({ customDomainStatus: { in: ['PENDING_DNS', 'PENDING_CERT'] } });
   }
 
-  /** Nightly: every claim, so a lost CNAME, proof or certificate is noticed. */
+  /**
+   * Nightly: claims oldest-checked first, so a lost CNAME, proof or certificate is
+   * noticed. Above the batch size the rest are covered on the following nights.
+   */
   async recheckAll(): Promise<void> {
-    if (gate() !== 'ready') return;
+    if (customDomainGate() !== 'ready') return;
     await this.recheckBatch({ customDomain: { not: null } });
   }
 
@@ -409,7 +428,18 @@ export class CustomDomainService {
    * that fails, the claim stays and null is returned. Also null when another
    * writer changed the row meanwhile.
    */
-  private async releaseClaim(row: DomainRow, why: 'expired'): Promise<DomainRow | null> {
+  private async releaseClaim(stale: DomainRow, why: 'expired'): Promise<DomainRow | null> {
+    // Re-read right before the Cloudflare delete: a claim that changed meanwhile (went
+    // ACTIVE, was removed or re-registered) is not released, and its hostname stays.
+    const row = await this.prisma.coop.findUnique({ where: { id: stale.id }, select: SELECT });
+    if (
+      !row ||
+      row.customDomainRevision !== stale.customDomainRevision ||
+      row.customDomain !== stale.customDomain ||
+      !this.isExpired(row)
+    ) {
+      return null;
+    }
     if (row.customDomainCfId) {
       try {
         await this.cf.deleteCustomHostname(row.customDomainCfId);
@@ -502,7 +532,7 @@ export class CustomDomainService {
 
   /** 404 while the feature is off, before any read. 503 when Cloudflare is not configured. */
   private assertEnabled(): void {
-    const state = gate();
+    const state = customDomainGate();
     if (state === 'off') throw new NotFoundException();
     if (state === 'unavailable') throw unavailable();
   }

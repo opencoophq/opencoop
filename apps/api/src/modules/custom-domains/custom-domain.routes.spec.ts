@@ -16,6 +16,7 @@ import { PERMISSIONS_KEY } from '../../common/decorators/permissions.decorator';
 import { ROLES_KEY } from '../../common/decorators/roles.decorator';
 import { SKIP_SUBSCRIPTION_CHECK_KEY } from '../../common/decorators/skip-subscription-check.decorator';
 import { BillingService } from '../billing/billing.service';
+import { CustomDomainsEnabledGuard } from './custom-domains-enabled.guard';
 import { CustomDomainController } from './custom-domain.controller';
 import { CustomDomainService } from './custom-domain.service';
 
@@ -58,7 +59,13 @@ describe('CustomDomainController routes', () => {
     eligible: true,
   };
 
+  const savedEnv = { ...process.env };
+
   beforeAll(async () => {
+    process.env.CUSTOM_DOMAINS_ENABLED = 'true';
+    process.env.CLOUDFLARE_SAAS_ENABLED = 'true';
+    process.env.CLOUDFLARE_SAAS_ZONE_ID = 'zone123';
+    process.env.CLOUDFLARE_SAAS_API_TOKEN = 'test-token-not-real-0123456789';
     const moduleRef = await Test.createTestingModule({
       controllers: [CustomDomainController],
       providers: [
@@ -84,6 +91,7 @@ describe('CustomDomainController routes', () => {
   });
 
   afterAll(async () => {
+    process.env = savedEnv;
     await app.close();
   });
 
@@ -179,12 +187,40 @@ describe('CustomDomainController routes', () => {
     expect(domains.check).not.toHaveBeenCalled();
   });
 
+  it('answers 404 with either flag off, before authentication, billing or the service', async () => {
+    for (const flag of ['CUSTOM_DOMAINS_ENABLED', 'CLOUDFLARE_SAAS_ENABLED']) {
+      const before = process.env[flag];
+      process.env[flag] = 'false';
+      session.user = null;
+      try {
+        for (const [method, path] of [
+          ['GET', base],
+          ['PUT', base],
+          ['POST', `${base}/check`],
+          ['DELETE', base],
+        ] as const) {
+          const res = await call(
+            method,
+            path,
+            method === 'PUT' ? { host: 'leden.x.be' } : undefined,
+          );
+          expect(res.status).toBe(404);
+        }
+      } finally {
+        process.env[flag] = before;
+      }
+    }
+    expect(billing.isReadOnly).not.toHaveBeenCalled();
+    for (const fn of Object.values(domains)) expect(fn).not.toHaveBeenCalled();
+  });
+
   describe('metadata', () => {
     const proto = CustomDomainController.prototype;
     const reflect = (key: string, target: object) => Reflect.getMetadata(key, target);
 
     it('guards the class with the same guards, roles and permission as the alias', () => {
       expect(reflect('__guards__', CustomDomainController)).toEqual([
+        CustomDomainsEnabledGuard,
         JwtAuthGuard,
         RolesGuard,
         CoopGuard,
