@@ -25,6 +25,31 @@ function priceIdFor(key: string): string | undefined {
   return envName ? process.env[envName] || undefined : undefined;
 }
 
+type PaidPlan = 'ESSENTIALS' | 'PROFESSIONAL';
+
+/** A plan named in checkout metadata, or null when it is not a paid plan we sell. */
+function paidPlanFrom(value: string | null | undefined): PaidPlan | null {
+  return value === 'ESSENTIALS' || value === 'PROFESSIONAL' ? value : null;
+}
+
+/**
+ * The plan whose configured Stripe price ID equals `priceId`, or null when no
+ * configured price matches. Unknown prices change nothing.
+ */
+export function planForPriceId(priceId: string | null | undefined): PaidPlan | null {
+  if (!priceId) return null;
+  const candidates: Array<[string, PaidPlan]> = [
+    ['ESSENTIALS_MONTHLY', 'ESSENTIALS'],
+    ['ESSENTIALS_YEARLY', 'ESSENTIALS'],
+    ['PROFESSIONAL_MONTHLY', 'PROFESSIONAL'],
+    ['PROFESSIONAL_YEARLY', 'PROFESSIONAL'],
+  ];
+  for (const [key, plan] of candidates) {
+    if (priceIdFor(key) === priceId) return plan;
+  }
+  return null;
+}
+
 /** Extract subscription ID from an invoice's parent (Stripe clover API). */
 function getSubscriptionIdFromInvoice(invoice: Stripe.Invoice): string | null {
   const subDetails = invoice.parent?.subscription_details;
@@ -184,6 +209,7 @@ export class BillingService {
 
     return {
       plan: coop.plan,
+      billingMode: coop.billingMode,
       trialEndsAt: coop.trialEndsAt?.toISOString() ?? undefined,
       isReadOnly: computeIsReadOnly(coop),
       subscription: coop.subscription
@@ -226,17 +252,24 @@ export class BillingService {
     const stripeSub = await this.requireStripe().subscriptions.retrieve(subscriptionId);
     const period = getItemPeriod(stripeSub);
 
-    await this.prisma.subscription.update({
-      where: { coopId },
-      data: {
-        stripeSubscriptionId: subscriptionId,
-        status: 'ACTIVE',
-        lapsedAt: null,
-        stripePriceId: stripeSub.items.data[0]?.price.id,
-        currentPeriodStart: period.start,
-        currentPeriodEnd: period.end,
-      },
-    });
+    // The plan the customer paid for. A trial coop is on ESSENTIALS; without
+    // this a coop that buys Professional would stay limited.
+    const plan = paidPlanFrom(session.metadata?.plan);
+
+    await this.prisma.$transaction([
+      this.prisma.subscription.update({
+        where: { coopId },
+        data: {
+          stripeSubscriptionId: subscriptionId,
+          status: 'ACTIVE',
+          lapsedAt: null,
+          stripePriceId: stripeSub.items.data[0]?.price.id,
+          currentPeriodStart: period.start,
+          currentPeriodEnd: period.end,
+        },
+      }),
+      ...(plan ? [this.prisma.coop.update({ where: { id: coopId }, data: { plan } })] : []),
+    ]);
   }
 
   async handleInvoicePaid(invoice: Stripe.Invoice) {
@@ -291,18 +324,27 @@ export class BillingService {
     const status = mapStripeSubscriptionStatus(subscription.status);
     const now = new Date();
 
-    await this.prisma.subscription.update({
-      where: { id: existing.id },
-      data: {
-        status: status as any,
-        lapsedAt: nextLapsedAt(status, existing.lapsedAt, now),
-        cancelAtPeriodEnd: subscription.cancel_at_period_end,
-        canceledAt: subscription.canceled_at ? new Date(subscription.canceled_at * 1000) : null,
-        currentPeriodStart: period.start,
-        currentPeriodEnd: period.end,
-        stripePriceId: subscription.items.data[0]?.price.id,
-      },
-    });
+    const priceId = subscription.items.data[0]?.price.id;
+    // Portal up/downgrades change the price; follow it onto the coop plan.
+    const plan = planForPriceId(priceId);
+
+    await this.prisma.$transaction([
+      this.prisma.subscription.update({
+        where: { id: existing.id },
+        data: {
+          status: status as any,
+          lapsedAt: nextLapsedAt(status, existing.lapsedAt, now),
+          cancelAtPeriodEnd: subscription.cancel_at_period_end,
+          canceledAt: subscription.canceled_at ? new Date(subscription.canceled_at * 1000) : null,
+          currentPeriodStart: period.start,
+          currentPeriodEnd: period.end,
+          stripePriceId: priceId,
+        },
+      }),
+      ...(plan
+        ? [this.prisma.coop.update({ where: { id: existing.coopId }, data: { plan } })]
+        : []),
+    ]);
   }
 
   async handleSubscriptionDeleted(subscription: Stripe.Subscription) {
@@ -328,7 +370,12 @@ export class BillingService {
 
   async adminUpdateBilling(
     coopId: string,
-    data: { plan?: string; trialEndsAt?: string; extendTrialDays?: number },
+    data: {
+      plan?: string;
+      billingMode?: string;
+      trialEndsAt?: string;
+      extendTrialDays?: number;
+    },
   ) {
     const coop = await this.prisma.coop.findUnique({ where: { id: coopId } });
     if (!coop) throw new NotFoundException('Cooperative not found');
@@ -337,6 +384,12 @@ export class BillingService {
 
     if (data.plan) {
       updateData.plan = data.plan;
+    }
+
+    // Written in the same update as `plan`, so a FREE coop moved to an invoiced
+    // paid plan is never read-only or limited in between.
+    if (data.billingMode) {
+      updateData.billingMode = data.billingMode;
     }
 
     if (data.trialEndsAt) {
@@ -352,6 +405,7 @@ export class BillingService {
       select: {
         id: true,
         plan: true,
+        billingMode: true,
         trialEndsAt: true,
       },
     });
