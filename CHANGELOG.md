@@ -19,6 +19,8 @@ original SemVer-style tags.
 
 ### Changed
 
+- **Reserved coop slugs for platform hosts (CD-2, #318).** A new coop slug (signup or system create) can no longer be a platform host name on opencoop.be or opencoop.eu (`acc`, `docs`, `www`, `mail`, `app`, `proxy-fallback`, `nieuws`, `admin`, `status` and others) or start with `acc-`, `api-` or `mcp-`. Existing coops keep their slug. New pure helpers in `@opencoop/shared` (`coop-hosts.ts`) build and parse coop alias hosts and the CNAME target; nothing routes on them yet.
+
 - **Docs refresh.** The docs site (all four languages) has step-by-step procedures, Note/Tip/Important callouts, zoomable screenshots, and new pages for Volunteers and Charge cards; the Ecopower API page is no longer in the sidebar, and the billing page says the billing portal button appears once a checkout has started.
 
 ## [2026.49.4] - 2026-12-02

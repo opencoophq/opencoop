@@ -575,6 +575,29 @@ describe('CoopsService.create', () => {
   });
 });
 
+describe('CoopsService — existing coops keep a slug that is now reserved', () => {
+  it.each(['demo', 'acc-legacy', 'api-coop', 'www'])(
+    'finds the coop with slug %s: lookups never apply the reserved list',
+    async (slug) => {
+      const coop = { id: 'coop-old', slug, shareClasses: [], projects: [] };
+      const prisma = { coop: { findUnique: jest.fn().mockResolvedValue(coop) } };
+      const service = new CoopsService(
+        prisma as never,
+        {} as never,
+        {} as never,
+        {} as never,
+        {} as never,
+        { add: jest.fn() } as never,
+      );
+
+      await expect(service.findBySlug(slug)).resolves.toBe(coop);
+      expect(prisma.coop.findUnique).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { slug } }),
+      );
+    },
+  );
+});
+
 describe('CoopsService.update — formalRegisterEnabled needs an initialised register', () => {
   const MARKER = new Date('2026-11-29T12:00:00.000Z');
 

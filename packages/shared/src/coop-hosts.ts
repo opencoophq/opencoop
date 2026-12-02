@@ -1,0 +1,97 @@
+/**
+ * Host names for coop aliases on the platform zones (epic #316, CD-2).
+ *
+ * Pure helpers, no I/O. Nothing in request routing, auth or CORS uses them
+ * yet; the alias itself ships with CD-13 (#328).
+ *
+ * A coop alias is `<slug>.opencoop.<zone>`; on acceptance it is the flat form
+ * `acc-<slug>.opencoop.<zone>`, so one wildcard per zone covers both.
+ */
+import { COOP_SLUG_PATTERN, isReservedCoopSlug } from './coop-slug';
+
+/** Zones that carry coop aliases: opencoop.be and opencoop.eu. */
+export const ALIAS_ZONES = ['be', 'eu'] as const;
+export type AliasZone = (typeof ALIAS_ZONES)[number];
+
+/** The platform apex domain of each zone. */
+export const PLATFORM_DOMAINS: Readonly<Record<AliasZone, string>> = {
+  be: 'opencoop.be',
+  eu: 'opencoop.eu',
+};
+
+/** Host labels the platform itself uses under each zone. Never a coop alias. */
+export const PLATFORM_HOST_LABELS: readonly string[] = [
+  'www',
+  'acc',
+  'docs',
+  'proxy-fallback',
+  'api',
+  'api-acc',
+  'mcp',
+  'mcp-acc',
+];
+
+/** Every platform host on both zones, apex included (e.g. `acc.opencoop.eu`). */
+export const PLATFORM_HOSTS: readonly string[] = ALIAS_ZONES.flatMap((zone) => [
+  PLATFORM_DOMAINS[zone],
+  ...PLATFORM_HOST_LABELS.map((label) => `${label}.${PLATFORM_DOMAINS[zone]}`),
+]);
+
+const ACC_ALIAS_PREFIX = 'acc-';
+
+/** `<slug>.opencoop.<zone>` */
+export function aliasHostFor(slug: string, zone: AliasZone): string {
+  return `${slug}.${PLATFORM_DOMAINS[zone]}`;
+}
+
+/** `acc-<slug>.opencoop.<zone>`: the acceptance alias. */
+export function accAliasHostFor(slug: string, zone: AliasZone): string {
+  return `${ACC_ALIAS_PREFIX}${slug}.${PLATFORM_DOMAINS[zone]}`;
+}
+
+/** Lower-cases, trims, drops a port and a trailing dot. */
+function normalizeHost(host: string): string {
+  return host.trim().toLowerCase().replace(/:\d+$/, '').replace(/\.$/, '');
+}
+
+/** True for the apex and the platform hosts of either zone (any case, any port). */
+export function isPlatformHost(host: string): boolean {
+  return PLATFORM_HOSTS.includes(normalizeHost(host));
+}
+
+export interface ParsedAliasHost {
+  slug: string;
+  zone: AliasZone;
+  /** True for the acceptance form `acc-<slug>`. */
+  acc: boolean;
+}
+
+const ALIAS_HOST = /^([a-z0-9-]+)\.opencoop\.(be|eu)$/;
+
+/**
+ * Reads `<slug>.opencoop.<zone>` or `acc-<slug>.opencoop.<zone>`.
+ * Returns null for platform hosts, hosts with more than one label before the
+ * zone, other domains, and slugs that are malformed or reserved. A coop that
+ * holds a reserved slug from before the list grew gets no alias here.
+ */
+export function parseAliasHost(host: string): ParsedAliasHost | null {
+  const normalized = normalizeHost(host);
+  if (isPlatformHost(normalized)) return null;
+  const match = ALIAS_HOST.exec(normalized);
+  if (!match) return null;
+  const [, label, zone] = match;
+  const acc = label.startsWith(ACC_ALIAS_PREFIX);
+  const slug = acc ? label.slice(ACC_ALIAS_PREFIX.length) : label;
+  if (!COOP_SLUG_PATTERN.test(slug) || isReservedCoopSlug(slug)) return null;
+  return { slug, zone: zone as AliasZone, acc };
+}
+
+/**
+ * The host a coop's custom domain CNAMEs to: `<slug>.opencoop.be` for a
+ * Belgian coop or an unknown country, `<slug>.opencoop.eu` otherwise.
+ * This is the working default; a stored per-coop zone can replace it later.
+ */
+export function cnameTargetFor(slug: string, country?: string | null): string {
+  const code = (country ?? '').trim().toUpperCase();
+  return aliasHostFor(slug, code === '' || code === 'BE' ? 'be' : 'eu');
+}
