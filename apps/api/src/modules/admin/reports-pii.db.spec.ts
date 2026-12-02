@@ -7,6 +7,7 @@ import { maskDividendPeriodPII } from '../../common/utils/mask-pii';
 import { AuditService } from '../audit/audit.service';
 import { DividendsService } from '../dividends/dividends.service';
 import { HoldingsAsOfService } from '../register/holdings-as-of.service';
+import { RegisterSyncService } from '../register/register-sync.service';
 import { ReportsService } from './reports.service';
 import {
   cleanupTestCoops,
@@ -92,8 +93,14 @@ describeDb('Member names in capital statement and dividends (database)', () => {
   beforeAll(async () => {
     prisma = createTestPrisma();
     await cleanupTestCoops(prisma);
-    reports = new ReportsService(prisma as any, new HoldingsAsOfService(prisma as any));
-    dividends = new DividendsService(prisma as any, new AuditService(prisma as any));
+    const holdings = new HoldingsAsOfService(prisma as any);
+    reports = new ReportsService(prisma as any, holdings);
+    dividends = new DividendsService(
+      prisma as any,
+      new AuditService(prisma as any),
+      holdings,
+      new RegisterSyncService(prisma as any, holdings),
+    );
     a = await seedCoop({
       firstName: 'Annelies',
       lastName: 'Verbeke',

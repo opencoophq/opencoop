@@ -13,6 +13,7 @@ import { CreateShareholderDto } from './dto/create-shareholder.dto';
 import { UpdateShareholderDto } from './dto/update-shareholder.dto';
 import { encryptField, decryptField, isEncrypted } from '../../common/crypto';
 import { generateReferralCode, computeTotalPaid, computeVestedShares } from '@opencoop/shared';
+import { payoutCapAsNumbers } from '../dividends/dividend-cap';
 
 @Injectable()
 export class ShareholdersService {
@@ -194,6 +195,7 @@ export class ShareholdersService {
     // Compute sharesOwned for BUY registrations, subtracting sold quantities
     const shareholderWithComputed = {
       ...shareholder,
+      dividendPayouts: shareholder.dividendPayouts.map(payoutCapAsNumbers),
       registrations: shareholder.registrations.map((reg) => {
         if (reg.type === 'BUY') {
           const totalPaid = computeTotalPaid(reg.payments);

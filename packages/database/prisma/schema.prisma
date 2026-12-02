@@ -165,6 +165,15 @@ model Coop {
   // extracts and reports. Register entries are written for every coop regardless.
   formalRegisterEnabled Boolean @default(false)
 
+  // Dividend cap (KB 8 januari 1962, art. 1 §1): limit each member's gross dividend
+  // to a percentage of paid-in capital on the record day. Needs the share register.
+  dividendCapEnabled Boolean @default(false)
+  dividendCapRate    Decimal @default(0.06) @db.Decimal(5, 4) // 0.0600 = 6%
+
+  // SEPA pain.001.001.09 payout file per dividend period. Download only; nothing is
+  // sent to a bank. Debtor account: bankIban / bankBic below.
+  dividendSepaExportEnabled Boolean @default(false)
+
   // Ecopower integration
   ecoPowerEnabled          Boolean                @default(false)
   ecoPowerMinThresholdType EcoPowerThresholdType?
@@ -1006,6 +1015,11 @@ model DividendPeriod {
   exDividendDate     DateTime // Shares owned before this date qualify
   paymentDate        DateTime? // When dividends will be paid
 
+  // Snapshot of the cap used by the last calculation. Null: no cap applied.
+  capRate                   Decimal? @db.Decimal(5, 4)
+  // Register prefix (last sequence number) the paid-in capital was read from.
+  capRegisterSequenceNumber Int?
+
   coop    Coop             @relation(fields: [coopId], references: [id], onDelete: Cascade)
   payouts DividendPayout[]
 
@@ -1024,6 +1038,13 @@ model DividendPayout {
   withholdingTax     Decimal @db.Decimal(12, 2)
   netAmount          Decimal @db.Decimal(12, 2)
   calculationDetails Json? // Breakdown by share class
+
+  // Dividend cap. All null when the period was calculated without a cap.
+  // grossAmount is the capped gross; withholdingTax and netAmount follow from it.
+  uncappedGrossAmount Decimal? @db.Decimal(12, 2)
+  paidInCapital       Decimal? @db.Decimal(12, 2) // on the record day, from the register
+  capAmount           Decimal? @db.Decimal(12, 2)
+  capDetails          Json? // Per share class: paidIn, uncapped, cap, capped
 
   paidAt           DateTime?
   paymentReference String?

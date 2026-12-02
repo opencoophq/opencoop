@@ -251,6 +251,51 @@ describe('DocumentsService', () => {
       expect(mockedWriteFileSync).toHaveBeenCalledTimes(1);
     });
 
+    it('passes no cap to the template for a payout calculated without the cap', async () => {
+      prisma.dividendPayout.findUnique.mockResolvedValue({
+        ...makePayout(),
+        uncappedGrossAmount: null,
+        paidInCapital: null,
+        capAmount: null,
+      });
+      prisma.shareholderDocument.create.mockResolvedValue({ id: 'document-1' });
+
+      await service.generateDividendStatement('shareholder-1', 'payout-1', 'coop-1', 'nl');
+
+      const props = (mockedRenderToBuffer.mock.calls[0][0] as any).props;
+      expect(props.cap).toBeUndefined();
+      expect(props.grossAmount).toBe(10);
+    });
+
+    it('passes the cap figures and the record day to the template for a capped payout', async () => {
+      const payout = makePayout();
+      prisma.dividendPayout.findUnique.mockResolvedValue({
+        ...payout,
+        dividendPeriod: {
+          ...payout.dividendPeriod,
+          exDividendDate: new Date('2025-12-31T00:00:00.000Z'),
+          capRate: '0.0600',
+        },
+        grossAmount: '60.00',
+        uncappedGrossAmount: '100.00',
+        paidInCapital: '1000.00',
+        capAmount: '60.00',
+      });
+      prisma.shareholderDocument.create.mockResolvedValue({ id: 'document-1' });
+
+      await service.generateDividendStatement('shareholder-1', 'payout-1', 'coop-1', 'nl');
+
+      const props = (mockedRenderToBuffer.mock.calls[0][0] as any).props;
+      expect(props.cap).toEqual({
+        recordDate: '2025-12-30',
+        paidInCapital: 1000,
+        uncappedGrossAmount: 100,
+        capRate: 0.06,
+        capAmount: 60,
+      });
+      expect(props.grossAmount).toBe(60);
+    });
+
     it('rejects a payout from another coop before generating a PDF', async () => {
       prisma.dividendPayout.findUnique.mockResolvedValue(makePayout('coop-2'));
 

@@ -7,6 +7,8 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { computeTotalPaid, computeVestedShares } from '@opencoop/shared';
 import { decryptField, isEncrypted } from '../../common/crypto';
+import { recordDayFor } from '../dividends/dividend-record-day';
+import { formatRegisterDay } from '../register/register-dates';
 
 @Injectable()
 export class DocumentsService {
@@ -445,6 +447,18 @@ export class DocumentsService {
       withholdingTax: Number(payout.withholdingTax),
       withholdingTaxRate: Number(payout.dividendPeriod.withholdingTaxRate),
       netAmount: Number(payout.netAmount),
+      // Cap rows only for a payout calculated with the dividend cap.
+      ...(payout.uncappedGrossAmount != null && payout.dividendPeriod.capRate != null
+        ? {
+            cap: {
+              recordDate: formatRegisterDay(recordDayFor(payout.dividendPeriod.exDividendDate)),
+              paidInCapital: Number(payout.paidInCapital ?? 0),
+              uncappedGrossAmount: Number(payout.uncappedGrossAmount),
+              capRate: Number(payout.dividendPeriod.capRate),
+              capAmount: Number(payout.capAmount ?? 0),
+            },
+          }
+        : {}),
       locale: locale || 'nl',
     });
 

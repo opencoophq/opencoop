@@ -400,7 +400,10 @@
     "netAmount": "Net Amount",
     "payout": "Payout",
     "statement": "Dividend Statement",
-    "useDefault": "Use Default"
+    "useDefault": "Use Default",
+    "grossBeforeCap": "Gross before cap",
+    "cap": "Cap ({rate}% of paid-in capital)",
+    "capNoRate": "Cap (paid-in capital)"
   },
   "documents": {
     "title": "Documents",
@@ -878,7 +881,48 @@
       "taxAmount": "Tax",
       "netAmount": "Net",
       "exportPayouts": "Export Payouts",
-      "confirmMarkPaid": "Are you sure you want to mark this dividend period as paid?"
+      "confirmMarkPaid": "Are you sure you want to mark this dividend period as paid?",
+      "capApplied": "Dividend cap {rate}% of paid-in capital applied (register entry #{sequence})",
+      "capAppliedNoEntry": "Dividend cap {rate}% of paid-in capital applied",
+      "paidInCapital": "Paid-in capital",
+      "grossBeforeCap": "Gross before cap",
+      "capAmount": "Cap",
+      "grossCapped": "Gross (capped)",
+      "capMismatch": "{count, plural, one {# member: the register shows less paid-in capital than the dividend base.} other {# members: the register shows less paid-in capital than the dividend base.}} Check the register reconciliation.",
+      "sepa": {
+        "title": "SEPA payout file (pain.001.001.09)",
+        "debtor": "Paying account",
+        "debtorIbanInvalid": "The coop IBAN is missing or invalid. No file can be made until you fix it in the settings.",
+        "openSettings": "Open settings",
+        "summary": "{count, plural, one {# payment} other {# payments}}, total {total}",
+        "executionDate": "Execution date",
+        "download": "Download pain.001 file",
+        "excludedTitle": "Not included in the file",
+        "memberNumber": "Member no.",
+        "member": "Member",
+        "reason": "Reason",
+        "netAmount": "Net",
+        "downloadExcluded": "Download excluded (CSV)",
+        "note": "Nothing is sent to the bank. Upload the file in your bank's business banking and check it there before you sign.",
+        "loadError": "The SEPA data could not be loaded.",
+        "errorDate": "Choose an execution date that is today or later.",
+        "errorIban": "The coop IBAN is missing or invalid. Set it in the coop settings.",
+        "debtorBicInvalid": "The coop BIC is invalid. No file can be made until you correct it or leave it empty in the settings.",
+        "errorBic": "The coop BIC is invalid. Correct it or leave it empty in the coop settings.",
+        "previousExportsWarning": "This period was already exported {count, plural, one {# time} other {# times}}; last on {date}: {payments, plural, one {# payment} other {# payments}}, {total}. Uploading another file can pay members twice. Only upload payments that were not paid yet.",
+        "previousExportRow": "{date}: {payments, plural, one {# payment} other {# payments}}, {total}, execution date {executionDate}",
+        "confirmReexport": "I checked which payments the bank already made. I will only upload payments that were not paid yet.",
+        "errorNoPayouts": "There are no payouts with a valid IBAN to include.",
+        "errorGeneric": "The file could not be downloaded.",
+        "reasons": {
+          "NO_IBAN": "No IBAN",
+          "INVALID_IBAN": "Invalid IBAN",
+          "NON_SEPA_IBAN": "IBAN outside SEPA",
+          "INVALID_BIC": "Invalid BIC",
+          "ZERO_AMOUNT": "Nothing to pay"
+        },
+        "needsPii": "Downloading these files requires the permission to view personal data."
+      }
     },
     "settings": {
       "title": "Coop Settings",
@@ -1055,6 +1099,16 @@
         "copyConfig": "Copy Claude Config",
         "claudeConfig": "Claude MCP Configuration",
         "revoked": "API key revoked"
+      },
+      "dividends": {
+        "title": "Dividends",
+        "capEnabled": "Apply dividend cap",
+        "capRate": "Cap (% of paid-in capital)",
+        "capHelp": "Caps each member's gross dividend at this percentage of paid-in capital on the record day, per share class. Withholding tax is calculated on the capped amount. Needs the share register.",
+        "sepaEnabled": "SEPA payout file (pain.001)",
+        "sepaHelp": "Download a pain.001.001.09 file per dividend period to upload in your bank's business banking. Nothing is sent to the bank. Uses the coop IBAN and BIC from these settings.",
+        "capNotInitialised": "The share register of this cooperative has not been initialised yet. An operator must run the backfill before the dividend cap can be turned on. No settings were saved.",
+        "capRateInvalid": "Enter a cap between 0.01 and 100 percent, with at most 2 decimals."
       }
     },
     "branding": {

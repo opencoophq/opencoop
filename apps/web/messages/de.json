@@ -400,7 +400,10 @@
     "netAmount": "Nettobetrag",
     "payout": "Auszahlung",
     "statement": "Dividendenabrechnung",
-    "useDefault": "Standard verwenden"
+    "useDefault": "Standard verwenden",
+    "grossBeforeCap": "Brutto vor Obergrenze",
+    "cap": "Obergrenze ({rate}% des eingezahlten Kapitals)",
+    "capNoRate": "Obergrenze (eingezahltes Kapital)"
   },
   "documents": {
     "title": "Dokumente",
@@ -876,7 +879,48 @@
       "taxAmount": "Steuer",
       "netAmount": "Netto",
       "exportPayouts": "Auszahlungen exportieren",
-      "confirmMarkPaid": "Möchten Sie diesen Dividendenzeitraum wirklich als bezahlt markieren?"
+      "confirmMarkPaid": "Möchten Sie diesen Dividendenzeitraum wirklich als bezahlt markieren?",
+      "capApplied": "Dividendenobergrenze von {rate}% des eingezahlten Kapitals angewendet (Registereintrag Nr. {sequence})",
+      "capAppliedNoEntry": "Dividendenobergrenze von {rate}% des eingezahlten Kapitals angewendet",
+      "paidInCapital": "Eingezahltes Kapital",
+      "grossBeforeCap": "Brutto vor Obergrenze",
+      "capAmount": "Obergrenze",
+      "grossCapped": "Brutto (begrenzt)",
+      "capMismatch": "{count, plural, one {# Mitglied: Das Register weist weniger eingezahltes Kapital aus als die Dividendenbasis.} other {# Mitglieder: Das Register weist weniger eingezahltes Kapital aus als die Dividendenbasis.}} Prüfen Sie den Registerabgleich.",
+      "sepa": {
+        "title": "SEPA-Auszahlungsdatei (pain.001.001.09)",
+        "debtor": "Zahlungskonto",
+        "debtorIbanInvalid": "Die IBAN der Genossenschaft fehlt oder ist ungültig. Ohne sie kann keine Datei erstellt werden. Korrigieren Sie sie in den Einstellungen.",
+        "openSettings": "Einstellungen öffnen",
+        "summary": "{count, plural, one {# Zahlung} other {# Zahlungen}}, Summe {total}",
+        "executionDate": "Ausführungsdatum",
+        "download": "pain.001-Datei herunterladen",
+        "excludedTitle": "Nicht in der Datei enthalten",
+        "memberNumber": "Mitgl.-Nr.",
+        "member": "Mitglied",
+        "reason": "Grund",
+        "netAmount": "Netto",
+        "downloadExcluded": "Ausgeschlossene herunterladen (CSV)",
+        "note": "Es wird nichts an die Bank gesendet. Laden Sie die Datei im Firmenkunden-Banking Ihrer Bank hoch und prüfen Sie sie dort, bevor Sie unterschreiben.",
+        "loadError": "Die SEPA-Daten konnten nicht geladen werden.",
+        "errorDate": "Wählen Sie ein Ausführungsdatum von heute oder später.",
+        "errorIban": "Die IBAN der Genossenschaft fehlt oder ist ungültig. Legen Sie sie in den Einstellungen der Genossenschaft fest.",
+        "debtorBicInvalid": "Die BIC der Genossenschaft ist ungültig. Es kann keine Datei erstellt werden, bis Sie sie in den Einstellungen korrigieren oder leer lassen.",
+        "errorBic": "Die BIC der Genossenschaft ist ungültig. Korrigieren Sie sie oder lassen Sie sie in den Einstellungen der Genossenschaft leer.",
+        "previousExportsWarning": "Dieser Zeitraum wurde bereits {count, plural, one {# Mal} other {# Mal}} exportiert; zuletzt am {date}: {payments, plural, one {# Zahlung} other {# Zahlungen}}, {total}. Das Hochladen einer weiteren Datei kann Mitglieder doppelt auszahlen. Laden Sie nur Zahlungen hoch, die noch nicht bezahlt wurden.",
+        "previousExportRow": "{date}: {payments, plural, one {# Zahlung} other {# Zahlungen}}, {total}, Ausführungsdatum {executionDate}",
+        "confirmReexport": "Ich habe geprüft, welche Zahlungen die Bank bereits ausgeführt hat. Ich lade nur Zahlungen hoch, die noch nicht bezahlt wurden.",
+        "errorNoPayouts": "Es gibt keine Auszahlungen mit gültiger IBAN, die aufgenommen werden könnten.",
+        "errorGeneric": "Die Datei konnte nicht heruntergeladen werden.",
+        "reasons": {
+          "NO_IBAN": "Keine IBAN",
+          "INVALID_IBAN": "Ungültige IBAN",
+          "NON_SEPA_IBAN": "IBAN außerhalb von SEPA",
+          "INVALID_BIC": "Ungültige BIC",
+          "ZERO_AMOUNT": "Nichts auszuzahlen"
+        },
+        "needsPii": "Zum Herunterladen dieser Dateien benötigen Sie die Berechtigung, personenbezogene Daten einzusehen."
+      }
     },
     "settings": {
       "title": "Genossenschaftseinstellungen",
@@ -1053,6 +1097,16 @@
         "copyConfig": "Claude-Konfiguration kopieren",
         "claudeConfig": "Claude MCP-Konfiguration",
         "revoked": "API-Schlüssel widerrufen"
+      },
+      "dividends": {
+        "title": "Dividenden",
+        "capEnabled": "Dividendenobergrenze anwenden",
+        "capRate": "Obergrenze (% des eingezahlten Kapitals)",
+        "capHelp": "Begrenzt die Bruttodividende jedes Mitglieds auf diesen Prozentsatz des eingezahlten Kapitals am Stichtag, pro Anteilsklasse. Die Quellensteuer wird auf den begrenzten Betrag berechnet. Erfordert das Anteilsregister.",
+        "sepaEnabled": "SEPA-Auszahlungsdatei (pain.001)",
+        "sepaHelp": "Laden Sie pro Dividendenperiode eine pain.001.001.09-Datei herunter, um sie im Firmenkunden-Banking Ihrer Bank hochzuladen. Es wird nichts an die Bank gesendet. Verwendet die IBAN und BIC der Genossenschaft aus diesen Einstellungen.",
+        "capNotInitialised": "Das Anteilsregister dieser Genossenschaft wurde noch nicht initialisiert. Ein Operator muss zuerst den Backfill ausführen, bevor die Dividendenobergrenze aktiviert werden kann. Es wurden keine Einstellungen gespeichert.",
+        "capRateInvalid": "Geben Sie eine Obergrenze zwischen 0,01 und 100 Prozent mit höchstens 2 Nachkommastellen ein."
       }
     },
     "branding": {

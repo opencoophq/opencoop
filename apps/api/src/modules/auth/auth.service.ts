@@ -37,6 +37,7 @@ import { activePendingEmail, CLEAR_PENDING_EMAIL } from './pending-email';
 import { computeIsReadOnly } from './compute-readonly';
 import { countryFromAddress } from '../email/coop-signup-notice';
 import * as Sentry from '@sentry/nestjs';
+import { capRateToPercent, payoutCapAsNumbers } from '../dividends/dividend-cap';
 
 const VERIFY_TOKEN_INVALID = 'Invalid or expired verification token';
 
@@ -625,6 +626,9 @@ export class AuthService {
                 chargeCardsEnabled: true,
                 volunteersEnabled: true,
                 formalRegisterEnabled: true,
+                dividendCapEnabled: true,
+                dividendCapRate: true,
+                dividendSepaExportEnabled: true,
                 channels: {
                   where: { isDefault: true },
                   select: { logoUrl: true },
@@ -765,6 +769,9 @@ export class AuthService {
           chargeCardsEnabled: true,
           volunteersEnabled: true,
           formalRegisterEnabled: true,
+          dividendCapEnabled: true,
+          dividendCapRate: true,
+          dividendSepaExportEnabled: true,
           channels: { where: { isDefault: true }, select: { logoUrl: true }, take: 1 },
         },
         orderBy: { name: 'asc' },
@@ -791,6 +798,8 @@ export class AuthService {
         };
         return {
           ...rest,
+          // Percent (6), as in the settings API; the database stores 0.0600.
+          dividendCapRate: capRateToPercent(rest.dividendCapRate),
           logoUrl: channels?.[0]?.logoUrl ?? null,
           plan: full?.plan ?? 'FREE',
           trialEndsAt: full?.trialEndsAt?.toISOString() ?? undefined,
@@ -812,6 +821,7 @@ export class AuthService {
     // C5: Compute sharesOwned for each BUY registration so frontend doesn't fall back to quantity
     const shareholdersWithComputed = safeUser.shareholders.map((s) => ({
       ...s,
+      dividendPayouts: s.dividendPayouts.map(payoutCapAsNumbers),
       registrations: s.registrations.map((reg) => {
         if (reg.payments) {
           const totalPaid = computeTotalPaid(reg.payments);
@@ -840,6 +850,7 @@ export class AuthService {
     const minorShareholdersWithComputed =
       (safeUser as any).registeredShareholders?.map((s: any) => ({
         ...s,
+        dividendPayouts: s.dividendPayouts.map(payoutCapAsNumbers),
         registrations: s.registrations.map((reg: any) => {
           if (reg.payments) {
             const totalPaid = computeTotalPaid(reg.payments);

@@ -42,6 +42,18 @@ describe('scrubString', () => {
   it('keeps the non-secret query parameters', () => {
     expect(scrubString('/verify?token=abc&lang=nl')).toBe(`/verify?token=${FILTERED}&lang=nl`);
   });
+
+  it('masks an IBAN inside a pain.001 XML fragment', () => {
+    const xml = '<CdtrAcct><Id><IBAN>NL91ABNA0417164300</IBAN></Id></CdtrAcct>';
+    expect(scrubString(xml)).toBe(`<CdtrAcct><Id><IBAN>${FILTERED}</IBAN></Id></CdtrAcct>`);
+  });
+
+  // Known gap: the generic IBAN pattern is upper case only, so lower-case database
+  // ids are not mangled. A compact lower-case non-BE IBAN is therefore kept.
+  // When the scrubber learns to mask it, this test fails: turn it into a normal `it`.
+  it.failing('masks a compact lower-case non-BE IBAN', () => {
+    expect(scrubString('iban nl91abna0417164300')).not.toContain('0417164300');
+  });
 });
 
 describe('scrubValue bank and payment keys', () => {
@@ -96,6 +108,39 @@ describe('scrubValue', () => {
     expect(scrubValue(undefined)).toBeUndefined();
     expect(scrubValue(42)).toBe(42);
     expect(scrubValue(Number.NaN)).toBeNaN();
+  });
+});
+
+describe('scrubValue SEPA payout file keys', () => {
+  it('masks the personal fields of a pain.001 transaction and of an excluded member', () => {
+    const out = scrubValue({
+      endToEndId: 'DIV2025-12',
+      amountCents: 1234,
+      creditorName: 'Jana Voorbeeld',
+      creditor_name: 'Jana Voorbeeld',
+      debtorName: 'Fictieve Coop CV',
+      iban: 'NL91ABNA0417164300',
+      bic: 'ABNANL2A',
+      bankIban: 'nl91abna0417164300',
+      bankBic: 'abnanl2a',
+      debtor: { name: 'Fictieve Coop CV', iban: 'BE68539007547034', bic: null },
+      excluded: [{ shareholderId: 'sh-1', memberNumber: 12, name: 'Jana Voorbeeld' }],
+    }) as Record<string, unknown>;
+    for (const key of [
+      'creditorName',
+      'creditor_name',
+      'debtorName',
+      'iban',
+      'bic',
+      'bankIban',
+      'bankBic',
+    ]) {
+      expect(out[key]).toBe(FILTERED);
+    }
+    expect(out.debtor).toEqual({ name: FILTERED, iban: FILTERED, bic: null });
+    expect(out.excluded).toEqual([{ shareholderId: 'sh-1', memberNumber: 12, name: FILTERED }]);
+    expect(out.endToEndId).toBe('DIV2025-12');
+    expect(out.amountCents).toBe(1234);
   });
 });
 

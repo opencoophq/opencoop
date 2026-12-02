@@ -79,3 +79,32 @@ describe('UpdateCoopDto smtpPort', () => {
     expect(await portErrors('abc')).toHaveLength(1);
   });
 });
+
+const dividendErrorsFor = async (body: Record<string, unknown>) =>
+  (await validate(plainToInstance(UpdateCoopDto, body))).map((e) => e.property);
+describe('UpdateCoopDto — dividend settings', () => {
+  it('accepts the cap flag, a percent cap rate and the SEPA flag', async () => {
+    await expect(
+      dividendErrorsFor({
+        dividendCapEnabled: true,
+        dividendCapRate: 6,
+        dividendSepaExportEnabled: true,
+      }),
+    ).resolves.toEqual([]);
+    await expect(dividendErrorsFor({ dividendCapRate: 6.25 })).resolves.toEqual([]);
+    await expect(dividendErrorsFor({ dividendCapRate: 0.01 })).resolves.toEqual([]);
+    await expect(dividendErrorsFor({ dividendCapRate: 100 })).resolves.toEqual([]);
+  });
+
+  it.each([0, -1, 100.01, 6.125, 'six'])('rejects cap rate %p', async (rate) => {
+    await expect(dividendErrorsFor({ dividendCapRate: rate })).resolves.toEqual([
+      'dividendCapRate',
+    ]);
+  });
+
+  it('rejects non-boolean flags', async () => {
+    await expect(
+      dividendErrorsFor({ dividendCapEnabled: 'yes', dividendSepaExportEnabled: 1 }),
+    ).resolves.toEqual(['dividendCapEnabled', 'dividendSepaExportEnabled']);
+  });
+});

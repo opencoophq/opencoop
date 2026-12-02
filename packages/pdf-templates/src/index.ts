@@ -1,7 +1,7 @@
 export { ShareCertificate } from './templates/share-certificate';
 export type { ShareCertificateProps } from './templates/share-certificate';
 export { DividendStatement } from './templates/dividend-statement';
-export type { DividendStatementProps } from './templates/dividend-statement';
+export type { DividendStatementProps, DividendStatementCap } from './templates/dividend-statement';
 export { AnnualOverviewReport } from './templates/annual-overview-report';
 export type { AnnualOverviewReportProps } from './templates/annual-overview-report';
 export { ShareholderRegisterReport } from './templates/shareholder-register-report';

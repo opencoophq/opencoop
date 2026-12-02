@@ -414,6 +414,44 @@ describe('AuthService — getProfile hasChargeCards flag', () => {
 
     expect(result.adminCoops[0].hasChargeCards).toBe(false);
   });
+
+  it('exposes the dividend flags, with the cap rate as a percent', async () => {
+    const user = buildAdminUser();
+    Object.assign(user.coopAdminOf[0].coop, {
+      dividendCapEnabled: true,
+      dividendCapRate: '0.0600',
+      dividendSepaExportEnabled: false,
+    });
+    const prisma = {
+      user: { findUnique: jest.fn().mockResolvedValue(user) },
+      coop: {
+        findUnique: jest.fn().mockResolvedValue({
+          plan: 'FREE',
+          trialEndsAt: null,
+          subscription: null,
+          _count: { chargeCards: 0 },
+        }),
+      },
+    };
+
+    const result = await buildService(prisma).getProfile('admin-1');
+
+    expect(result.adminCoops[0]).toEqual(
+      expect.objectContaining({
+        dividendCapEnabled: true,
+        dividendCapRate: 6,
+        dividendSepaExportEnabled: false,
+      }),
+    );
+    const select = prisma.user.findUnique.mock.calls[0][0].include.coopAdminOf.include.coop.select;
+    expect(select).toEqual(
+      expect.objectContaining({
+        dividendCapEnabled: true,
+        dividendCapRate: true,
+        dividendSepaExportEnabled: true,
+      }),
+    );
+  });
 });
 
 // ============================================================================
@@ -445,6 +483,7 @@ describe('AuthService — getProfile shareholderCoops.hasChargeCards flag', () =
           id: 'sh-1',
           type: 'INDIVIDUAL',
           registrations: [],
+          dividendPayouts: [],
           coop: {
             id: 'coop-1',
             name: 'Demo coop',
@@ -488,5 +527,92 @@ describe('AuthService — getProfile shareholderCoops.hasChargeCards flag', () =
     const result = await buildService(prisma).getProfile('user-1');
 
     expect(result.shareholderCoops[0].hasChargeCards).toBe(false);
+  });
+});
+
+describe('AuthService — getProfile dividend cap fields', () => {
+  it('returns the cap figures of each payout and the period cap rate as numbers or null', async () => {
+    const payout = (over: Record<string, unknown>) => ({
+      id: 'p1',
+      grossAmount: '60.00',
+      withholdingTax: '18.00',
+      netAmount: '42.00',
+      uncappedGrossAmount: null,
+      paidInCapital: null,
+      capAmount: null,
+      dividendPeriod: { id: 'd1', year: 2025, capRate: null, coop: { name: 'Demo coop' } },
+      ...over,
+    });
+    const user = {
+      id: 'user-1',
+      role: 'INDIVIDUAL',
+      coopAdminOf: [],
+      shareholders: [
+        {
+          id: 'sh-1',
+          type: 'INDIVIDUAL',
+          registrations: [],
+          dividendPayouts: [
+            payout({
+              uncappedGrossAmount: '100.00',
+              paidInCapital: '1000.00',
+              capAmount: '60.00',
+              dividendPeriod: {
+                id: 'd1',
+                year: 2025,
+                capRate: '0.0600',
+                coop: { name: 'Demo coop' },
+              },
+            }),
+            payout({ id: 'p2' }),
+          ],
+          coop: { id: 'coop-1', name: 'Demo coop', slug: 'demo', channels: [] },
+          _count: { chargeCards: 0 },
+        },
+      ],
+      registeredShareholders: [
+        {
+          id: 'minor-1',
+          type: 'MINOR',
+          registrations: [],
+          dividendPayouts: [payout({ id: 'p3', capAmount: '6.00' })],
+          coop: { id: 'coop-1', name: 'Demo coop', slug: 'demo', channels: [] },
+        },
+      ],
+      emailVerified: new Date(),
+      emailVerifyToken: null,
+      passwordHash: null,
+      googleId: null,
+      appleId: null,
+    };
+    const prisma = { user: { findUnique: jest.fn().mockResolvedValue(user) } };
+    const service = new AuthService(
+      prisma as any,
+      {} as any,
+      {} as any,
+      {} as any,
+      {} as any,
+      {} as any,
+      {} as any,
+      {} as any,
+    );
+
+    const result = await service.getProfile('user-1');
+
+    const [capped, uncapped] = result.shareholders[0].dividendPayouts;
+    expect(capped).toEqual(
+      expect.objectContaining({
+        grossAmount: '60.00',
+        uncappedGrossAmount: 100,
+        paidInCapital: 1000,
+        capAmount: 60,
+      }),
+    );
+    expect(capped.dividendPeriod.capRate).toBe(0.06);
+    expect(uncapped).toEqual(
+      expect.objectContaining({ uncappedGrossAmount: null, paidInCapital: null, capAmount: null }),
+    );
+    expect(uncapped.dividendPeriod.capRate).toBeNull();
+    expect(result.minorShareholders[0].dividendPayouts[0].capAmount).toBe(6);
   });
 });

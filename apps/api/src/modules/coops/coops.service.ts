@@ -31,6 +31,7 @@ import * as path from 'path';
 import * as fs from 'fs';
 import * as bcrypt from 'bcrypt';
 import { randomBytes } from 'crypto';
+import { capRateFromPercent, capRateToPercent } from '../dividends/dividend-cap';
 
 const UPLOAD_DIR = process.env.UPLOAD_DIR || './uploads';
 const LOGO_MAX_SIZE = 512;
@@ -398,6 +399,9 @@ export class CoopsService {
         chargeCardsEnabled: true,
         volunteersEnabled: true,
         formalRegisterEnabled: true,
+        dividendCapEnabled: true,
+        dividendCapRate: true,
+        dividendSepaExportEnabled: true,
         volunteerInterests: true,
         chargeCardFee: true,
         chargeCardReplacementFee: true,
@@ -442,7 +446,8 @@ export class CoopsService {
       throw new NotFoundException('Cooperative not found');
     }
 
-    return coop;
+    // The API speaks percent (6), the database stores a fraction (0.0600).
+    return { ...coop, dividendCapRate: capRateToPercent(coop.dividendCapRate) };
   }
 
   async create(
@@ -570,7 +575,20 @@ export class CoopsService {
       throw new ConflictException('Register not initialised for this coop; run the backfill first');
     }
 
+    // The dividend cap reads paid-in capital from the register; same rule and same
+    // marker as above. Register entries alone do not mean the backfill completed.
+    if (
+      updateCoopDto.dividendCapEnabled === true &&
+      !coop.dividendCapEnabled &&
+      !coop.registerInitialisedAt
+    ) {
+      throw new ConflictException('Register not initialised for this coop; run the backfill first');
+    }
+
     const data: Record<string, unknown> = { ...updateCoopDto };
+    if (typeof updateCoopDto.dividendCapRate === 'number') {
+      data.dividendCapRate = capRateFromPercent(updateCoopDto.dividendCapRate);
+    }
     if (Array.isArray(data.volunteerInterests)) {
       data.volunteerInterests = sanitizeInterestTags(data.volunteerInterests as string[]);
     }
@@ -642,6 +660,9 @@ export class CoopsService {
       delete row.smtpPass;
       delete row.graphClientSecret;
       delete row.apiKeyHash;
+      if ('dividendCapRate' in row) {
+        row.dividendCapRate = capRateToPercent(row.dividendCapRate as number | string | null);
+      }
     }
 
     return updated;
