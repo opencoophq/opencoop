@@ -1056,11 +1056,11 @@
       },
       "hideBranding": {
         "title": "Branding",
-        "description": "Blenden Sie den Hinweis \"Powered by OpenCoop\" auf Seiten aus, die Ihre Mitglieder sehen, etwa die RSVP-Seite für Versammlungen. Rechtliche Hinweise und Links bleiben.",
+        "description": "Blenden Sie den Hinweis \"Powered by OpenCoop\" auf Seiten aus, die Ihre Mitglieder sehen, etwa die RSVP-Seite für Versammlungen, sowie \"via OpenCoop\" in der Fußzeile der E-Mails Ihrer Genossenschaft. Rechtliche Hinweise und Links bleiben.",
         "enabled": "OpenCoop-Branding ausblenden",
         "upgradeHint": "Das Ausblenden des Brandings gehört zum Professional-Tarif.",
         "upgradeLink": "Tarife ansehen",
-        "inactiveNotice": "Das war früher aktiviert, aber Ihr Tarif enthält es nicht mehr. Das OpenCoop-Branding erscheint wieder, bis Sie upgraden.",
+        "inactiveNotice": "Das war früher aktiviert, aber Ihr Tarif enthält es nicht mehr. Das OpenCoop-Branding erscheint wieder, bis Sie upgraden. Sie können es ausschalten.",
         "forbidden": "Das Ausblenden des Brandings erfordert den Professional-Tarif. Es wurden keine Einstellungen gespeichert."
       }
     },

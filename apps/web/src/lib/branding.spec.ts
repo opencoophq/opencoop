@@ -39,9 +39,10 @@ describe('hideBrandingToggleState', () => {
     },
   );
 
-  it('shows the switch off with a notice when stored true on a non-Pro plan', () => {
+  it('lets a non-Pro coop clear a stored true, with a notice', () => {
     const state = hideBrandingToggleState('ESSENTIALS', true);
-    expect(state.checked).toBe(false);
+    expect(state.checked).toBe(true);
+    expect(state.canToggle).toBe(true);
     expect(state.showInactiveNotice).toBe(true);
   });
 });

@@ -10,9 +10,12 @@ export function isBrandingHidden(source: { hideBranding?: unknown } | null | und
 }
 
 export interface HideBrandingToggleState {
-  /** The admin can change the switch. Only Professional coops can. */
+  /**
+   * The admin can change the switch. A Professional coop can. A non-Pro coop
+   * can only clear a stored true (the API allows switching off on any plan).
+   */
   canToggle: boolean;
-  /** What the switch shows. A stored true on a non-Pro plan shows as off. */
+  /** What the switch shows: the current form value. */
   checked: boolean;
   /** Show the upgrade hint. */
   showUpgradeHint: boolean;
@@ -24,11 +27,11 @@ export function hideBrandingToggleState(
   plan: CoopPlan | null | undefined,
   stored: boolean,
 ): HideBrandingToggleState {
-  const canToggle = plan === 'PROFESSIONAL';
+  const isPro = plan === 'PROFESSIONAL';
   return {
-    canToggle,
-    checked: canToggle && stored,
-    showUpgradeHint: !canToggle,
-    showInactiveNotice: !canToggle && stored,
+    canToggle: isPro || stored,
+    checked: stored,
+    showUpgradeHint: !isPro,
+    showInactiveNotice: !isPro && stored,
   };
 }
