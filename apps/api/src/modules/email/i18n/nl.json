@@ -127,5 +127,18 @@
     "subject": "Onderwerp",
     "withdrawHint": "U kunt uw vrijwilligersregistratie altijd intrekken.",
     "withdraw": "Trek mijn registratie in"
+  },
+  "trial-reminder": {
+    "subjectDays7": "[Olaf] {coopName}: uw proefperiode eindigt over 7 dagen",
+    "subjectDays1": "[Olaf] {coopName}: uw proefperiode eindigt morgen",
+    "subjectEnded": "[Olaf] {coopName}: uw proefperiode is afgelopen",
+    "dear": "[Olaf] Beste beheerder,",
+    "titleDays7": "[Olaf] Uw proefperiode eindigt over 7 dagen.",
+    "bodyDays7": "[Olaf] De proefperiode van {coopName} eindigt op {date}. Kies een abonnement om verder te werken. Uw resterende proefdagen blijven gratis.",
+    "titleDays1": "[Olaf] Uw proefperiode eindigt morgen.",
+    "bodyDays1": "[Olaf] De proefperiode van {coopName} eindigt op {date}. Kies vandaag een abonnement om verder te werken.",
+    "titleEnded": "[Olaf] Uw proefperiode is afgelopen.",
+    "bodyEnded": "[Olaf] De proefperiode van {coopName} is afgelopen. Uw gegevens blijven bewaard, maar u kunt ze alleen nog lezen. Kies een abonnement om weer te kunnen wijzigen.",
+    "cta": "[Olaf] Kies een abonnement"
   }
 }

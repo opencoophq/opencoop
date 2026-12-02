@@ -65,6 +65,18 @@ export class EmailProcessor {
     }
   }
 
+  /** Trial end date in the reader's language, as a Belgian calendar date. Raw value on bad input. */
+  private formatTrialEndDate(raw: unknown, language: string): string {
+    const fallback = String(raw ?? '');
+    if (!fallback) return '';
+    const parsed = new Date(fallback);
+    if (Number.isNaN(parsed.getTime())) return fallback;
+    return new Intl.DateTimeFormat(this.resolveMeetingLocale(language), {
+      dateStyle: 'long',
+      timeZone: 'Europe/Brussels',
+    }).format(parsed);
+  }
+
   @Process('send')
   async handleSend(job: Job<EmailJob>) {
     return Sentry.withIsolationScope(async (scope) => {
@@ -606,6 +618,37 @@ export class EmailProcessor {
               ${s.viewMessage}
             </a>
           </p>
+        `;
+      },
+      'trial-reminder': (d, cn) => {
+        const lang = (d.language as string) || 'nl';
+        const s = buildCopy('trial-reminder', lang, {
+          coopName: escapeHtml(cn),
+          date: escapeHtml(this.formatTrialEndDate(d.trialEndsAt, lang)),
+        });
+        const [title, body] =
+          d.kind === 'ENDED'
+            ? [s.titleEnded, s.bodyEnded]
+            : d.kind === 'DAYS_1'
+              ? [s.titleDays1, s.bodyDays1]
+              : [s.titleDays7, s.bodyDays7];
+        return `
+          <h1>${title}</h1>
+          <p>${s.dear}</p>
+          <p>${body}</p>
+          ${
+            d.billingUrl
+              ? `
+          <p style="text-align: center; margin: 30px 0;">
+            <a href="${d.billingUrl}"
+               style="background-color: #1e40af; color: white; padding: 12px 24px;
+                      text-decoration: none; border-radius: 6px; display: inline-block;">
+              ${s.cta}
+            </a>
+          </p>
+          `
+              : ''
+          }
         `;
       },
       'admin-message-notification': (d, cn) => `

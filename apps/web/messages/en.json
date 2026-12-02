@@ -1236,7 +1236,7 @@
       "nextBilling": "Next billing date: {date}",
       "cancelingAtPeriodEnd": "Your subscription will cancel at the end of the current billing period.",
       "subscribe": "Subscribe",
-      "subscribeDescription": "Choose a plan to continue using all features after your trial ends.",
+      "subscribeDescription": "[Olaf] Choose a plan. During the trial we store your card and you pay when the trial ends.",
       "essentialsDescription": "Everything you need to manage a cooperative.",
       "professionalDescription": "Advanced features for larger cooperatives.",
       "subscribeYearly": "Subscribe yearly: €{price} per year",
@@ -1244,7 +1244,7 @@
       "manageBilling": "Manage Billing",
       "manageBillingDescription": "Update your payment method, view invoices, or cancel your subscription.",
       "openBillingPortal": "Open Billing Portal",
-      "checkoutSuccess": "Payment successful! Your subscription is now active.",
+      "checkoutSuccess": "[Olaf] Thank you. Your subscription is set up.",
       "checkoutCanceled": "Checkout was canceled. You can try again anytime.",
       "readOnlyBanner": "Your trial has expired. Subscribe to continue managing your cooperative.",
       "trialBanner": "Your trial ends in {days} days. Choose a plan to avoid interruption.",
@@ -1272,7 +1272,17 @@
         "upgrade": "Upgrade to Professional",
         "close": "Close"
       },
-      "statusInvoiced": "Invoiced"
+      "statusInvoiced": "Invoiced",
+      "fixPayment": "[Olaf] Fix payment",
+      "fixPaymentDescription": "[Olaf] Your last payment failed. Update your payment method to keep your subscription.",
+      "pastDueBanner": "[Olaf] Your last payment failed. Update your payment method to avoid losing access.",
+      "pastDueBannerButton": "[Olaf] Fix payment",
+      "upgradeTitle": "[Olaf] Upgrade to Professional",
+      "upgradeDescription": "[Olaf] Switch to Professional now. You pay the difference for the current period.",
+      "upgradeButton": "[Olaf] Upgrade to Professional",
+      "upgradeConfirm": "[Olaf] Upgrade to Professional now? An invoice for the difference is charged today.",
+      "upgradeRequested": "[Olaf] Upgrade requested. Your plan updates in a moment.",
+      "checkoutConflict": "[Olaf] You already have a subscription. Use the billing portal to change it."
     }
   },
   "system": {
@@ -1775,7 +1785,7 @@
       "q4": "Can I migrate from self-hosted to the SaaS platform?",
       "a4": "Yes. Contact us and we'll help you migrate your data from your self-hosted instance to the managed platform.",
       "q5": "Do I need a credit card for the trial?",
-      "a5": "No. You create your cooperative with an email address and a password. You only enter payment details when you choose a plan, during or after the trial. Payment then starts immediately.",
+      "a5": "[Olaf] No. You create your cooperative with an email address and a password. You enter payment details only when you choose a plan. During the trial your card is stored and charged when the trial ends.",
       "q6": "What happens after 30 days?",
       "a6": "You choose Essentials or Professional, monthly or yearly. You can also do that during the trial. If you do not choose, your cooperative switches to read-only mode: you can still see your data, but you cannot change anything. As soon as you choose a plan, everything works as before."
     },

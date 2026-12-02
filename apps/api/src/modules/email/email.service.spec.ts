@@ -76,6 +76,40 @@ describe('EmailService', () => {
     });
   });
 
+  describe('sendTrialReminder', () => {
+    it.each([
+      ['DAYS_7', 'en', '[Olaf] Zon & Co: your trial ends in 7 days'],
+      ['DAYS_1', 'nl', '[Olaf] Zon & Co: uw proefperiode eindigt morgen'],
+      ['ENDED', 'de', '[Olaf] Zon & Co: Ihr Testzeitraum ist abgelaufen'],
+      ['ENDED', 'xx', '[Olaf] Zon & Co: uw proefperiode is afgelopen'],
+    ])('queues %s in %s with a localized subject', async (kind, language, subject) => {
+      mockPrisma.emailLog.create.mockResolvedValue({ id: 'log_1' });
+      const trialEndsAt = new Date('2026-12-09T08:00:00.000Z');
+
+      await service.sendTrialReminder('coop_1', 'an@zon.be', {
+        language,
+        kind: kind as 'DAYS_7' | 'DAYS_1' | 'ENDED',
+        coopName: 'Zon & Co',
+        billingUrl: 'https://opencoop.be/en/dashboard/admin/billing',
+        trialEndsAt,
+      });
+
+      expect(mockQueue.add).toHaveBeenCalledWith('send', {
+        emailLogId: 'log_1',
+        coopId: 'coop_1',
+        to: 'an@zon.be',
+        subject,
+        templateKey: 'trial-reminder',
+        templateData: {
+          language,
+          kind,
+          billingUrl: 'https://opencoop.be/en/dashboard/admin/billing',
+          trialEndsAt: '2026-12-09T08:00:00.000Z',
+        },
+      });
+    });
+  });
+
   describe('notifyCoopCreated', () => {
     const notice = {
       coopId: 'coop-1',

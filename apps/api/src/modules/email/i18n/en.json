@@ -127,5 +127,18 @@
     "subject": "Subject",
     "withdrawHint": "You can withdraw your volunteer registration at any time.",
     "withdraw": "Withdraw my registration"
+  },
+  "trial-reminder": {
+    "subjectDays7": "[Olaf] {coopName}: your trial ends in 7 days",
+    "subjectDays1": "[Olaf] {coopName}: your trial ends tomorrow",
+    "subjectEnded": "[Olaf] {coopName}: your trial has ended",
+    "dear": "[Olaf] Dear administrator,",
+    "titleDays7": "[Olaf] Your trial ends in 7 days.",
+    "bodyDays7": "[Olaf] The trial of {coopName} ends on {date}. Choose a plan to keep working. Your remaining trial days stay free.",
+    "titleDays1": "[Olaf] Your trial ends tomorrow.",
+    "bodyDays1": "[Olaf] The trial of {coopName} ends on {date}. Choose a plan today to keep working.",
+    "titleEnded": "[Olaf] Your trial has ended.",
+    "bodyEnded": "[Olaf] The trial of {coopName} has ended. Your data is kept, but you can only read it. Choose a plan to make changes again.",
+    "cta": "[Olaf] Choose a plan"
   }
 }

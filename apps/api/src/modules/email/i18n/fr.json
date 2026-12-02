@@ -127,5 +127,18 @@
     "subject": "Objet",
     "withdrawHint": "Vous pouvez retirer votre inscription de bénévole à tout moment.",
     "withdraw": "Retirer mon inscription"
+  },
+  "trial-reminder": {
+    "subjectDays7": "[Olaf] {coopName} : votre période d'essai se termine dans 7 jours",
+    "subjectDays1": "[Olaf] {coopName} : votre période d'essai se termine demain",
+    "subjectEnded": "[Olaf] {coopName} : votre période d'essai est terminée",
+    "dear": "[Olaf] Madame, Monsieur,",
+    "titleDays7": "[Olaf] Votre période d'essai se termine dans 7 jours.",
+    "bodyDays7": "[Olaf] La période d'essai de {coopName} se termine le {date}. Choisissez un abonnement pour continuer. Vos jours d'essai restants restent gratuits.",
+    "titleDays1": "[Olaf] Votre période d'essai se termine demain.",
+    "bodyDays1": "[Olaf] La période d'essai de {coopName} se termine le {date}. Choisissez un abonnement aujourd'hui pour continuer.",
+    "titleEnded": "[Olaf] Votre période d'essai est terminée.",
+    "bodyEnded": "[Olaf] La période d'essai de {coopName} est terminée. Vos données sont conservées, mais vous pouvez seulement les consulter. Choisissez un abonnement pour pouvoir les modifier à nouveau.",
+    "cta": "[Olaf] Choisir un abonnement"
   }
 }

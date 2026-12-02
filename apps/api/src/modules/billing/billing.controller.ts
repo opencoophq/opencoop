@@ -32,6 +32,12 @@ export class BillingController {
     });
   }
 
+  @Post('upgrade')
+  @ApiOperation({ summary: 'Upgrade an Essentials subscription to Professional' })
+  async upgradeToProfessional(@Param('coopId') coopId: string) {
+    return this.billingService.upgradeToProfessional(coopId);
+  }
+
   @Post('portal')
   @ApiOperation({ summary: 'Create a Stripe customer portal session' })
   async createPortalSession(@Param('coopId') coopId: string) {

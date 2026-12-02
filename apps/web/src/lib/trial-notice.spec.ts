@@ -62,6 +62,33 @@ describe('getTrialNotice', () => {
     ).toBeNull();
   });
 
+  it('shows the past-due notice, above read-only and trial', () => {
+    expect(
+      getTrialNotice({ ...base, subscriptionStatus: 'PAST_DUE', trialEndsAt: inDays(3) }, NOW),
+    ).toEqual({ kind: 'pastDue' });
+    expect(
+      getTrialNotice({ plan: 'ESSENTIALS', isReadOnly: true, subscriptionStatus: 'PAST_DUE' }, NOW),
+    ).toEqual({ kind: 'pastDue' });
+    expect(getTrialNotice({ ...base, subscriptionStatus: 'PAST_DUE' }, NOW)).toEqual({
+      kind: 'pastDue',
+    });
+  });
+
+  it('hides past-due for FREE and invoiced coops', () => {
+    expect(getTrialNotice({ plan: 'FREE', subscriptionStatus: 'PAST_DUE' }, NOW)).toBeNull();
+    expect(
+      getTrialNotice({ ...base, subscriptionStatus: 'PAST_DUE', billingMode: 'INVOICE' }, NOW),
+    ).toBeNull();
+  });
+
+  it('keeps the read-only notice for UNPAID and INCOMPLETE read-only coops', () => {
+    for (const subscriptionStatus of ['UNPAID', 'INCOMPLETE']) {
+      expect(
+        getTrialNotice({ plan: 'ESSENTIALS', isReadOnly: true, subscriptionStatus }, NOW),
+      ).toEqual({ kind: 'readOnly' });
+    }
+  });
+
   it('hides it when the trial already ended but the coop is not read-only', () => {
     expect(getTrialNotice({ ...base, trialEndsAt: inDays(-2) }, NOW)).toBeNull();
   });

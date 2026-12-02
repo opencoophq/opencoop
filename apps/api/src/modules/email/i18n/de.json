@@ -127,5 +127,18 @@
     "subject": "Betreff",
     "withdrawHint": "Sie können Ihre Freiwilligenregistrierung jederzeit zurückziehen.",
     "withdraw": "Registrierung zurückziehen"
+  },
+  "trial-reminder": {
+    "subjectDays7": "[Olaf] {coopName}: Ihr Testzeitraum endet in 7 Tagen",
+    "subjectDays1": "[Olaf] {coopName}: Ihr Testzeitraum endet morgen",
+    "subjectEnded": "[Olaf] {coopName}: Ihr Testzeitraum ist abgelaufen",
+    "dear": "[Olaf] Sehr geehrte Damen und Herren,",
+    "titleDays7": "[Olaf] Ihr Testzeitraum endet in 7 Tagen.",
+    "bodyDays7": "[Olaf] Der Testzeitraum von {coopName} endet am {date}. Wählen Sie ein Abonnement, um weiterzuarbeiten. Ihre restlichen Testtage bleiben kostenlos.",
+    "titleDays1": "[Olaf] Ihr Testzeitraum endet morgen.",
+    "bodyDays1": "[Olaf] Der Testzeitraum von {coopName} endet am {date}. Wählen Sie heute ein Abonnement, um weiterzuarbeiten.",
+    "titleEnded": "[Olaf] Ihr Testzeitraum ist abgelaufen.",
+    "bodyEnded": "[Olaf] Der Testzeitraum von {coopName} ist abgelaufen. Ihre Daten bleiben erhalten, Sie können sie aber nur noch lesen. Wählen Sie ein Abonnement, um wieder Änderungen vorzunehmen.",
+    "cta": "[Olaf] Abonnement wählen"
   }
 }

@@ -823,7 +823,7 @@ export class AuthService {
             trialEndsAt: true,
             // Without billingMode an invoiced coop would be judged as a Stripe coop.
             billingMode: true,
-            subscription: { select: { status: true } },
+            subscription: { select: { status: true, lapsedAt: true } },
             // Excludes CANCELLED: a coop that tried the feature, cancelled every
             // card and switched it off should not keep the nav entry forever.
             _count: { select: { chargeCards: { where: { status: { not: 'CANCELLED' } } } } },

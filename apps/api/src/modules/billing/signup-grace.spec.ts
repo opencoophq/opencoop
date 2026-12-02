@@ -88,7 +88,7 @@ describe('lapsed public signup grace', () => {
     ).toBe(false);
   });
 
-  it('does not reopen admin access during the signup grace window', () => {
+  it('gives admin access the same 14-day grace only for PAST_DUE (#354)', () => {
     const justLapsed = new Date();
     expect(
       publicSignupClosed({
@@ -102,7 +102,15 @@ describe('lapsed public signup grace', () => {
       computeIsReadOnly({
         plan: 'ESSENTIALS',
         trialEndsAt: new Date(Date.now() - 60_000),
-        subscription: { status: 'PAST_DUE' },
+        subscription: { status: 'PAST_DUE', lapsedAt: justLapsed },
+        billingMode: 'STRIPE',
+      }),
+    ).toBe(false);
+    expect(
+      computeIsReadOnly({
+        plan: 'ESSENTIALS',
+        trialEndsAt: new Date(Date.now() - 60_000),
+        subscription: { status: 'CANCELED', lapsedAt: justLapsed },
         billingMode: 'STRIPE',
       }),
     ).toBe(true);

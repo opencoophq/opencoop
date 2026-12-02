@@ -1236,7 +1236,7 @@
       "nextBilling": "Volgende factuurdatum: {date}",
       "cancelingAtPeriodEnd": "Uw abonnement wordt geannuleerd aan het einde van de huidige factureringsperiode.",
       "subscribe": "Abonneren",
-      "subscribeDescription": "Kies een abonnement om alle functies te blijven gebruiken na uw proefperiode.",
+      "subscribeDescription": "[Olaf] Kies een abonnement. Tijdens de proefperiode bewaren wij uw kaart en betaalt u pas wanneer de proefperiode eindigt.",
       "essentialsDescription": "Alles wat u nodig hebt om een coöperatie te beheren.",
       "professionalDescription": "Geavanceerde functies voor grotere coöperaties.",
       "subscribeYearly": "Jaarlijks abonneren: €{price} per jaar",
@@ -1244,7 +1244,7 @@
       "manageBilling": "Facturatie beheren",
       "manageBillingDescription": "Wijzig uw betaalmethode, bekijk facturen of annuleer uw abonnement.",
       "openBillingPortal": "Facturatieportaal openen",
-      "checkoutSuccess": "Betaling gelukt! Uw abonnement is nu actief.",
+      "checkoutSuccess": "[Olaf] Bedankt. Uw abonnement is ingesteld.",
       "checkoutCanceled": "Afrekenen geannuleerd. U kunt het op elk moment opnieuw proberen.",
       "readOnlyBanner": "Uw proefperiode is verlopen. Neem een abonnement om uw coöperatie te blijven beheren.",
       "trialBanner": "Uw proefperiode eindigt over {days} dagen. Kies een plan om onderbreking te voorkomen.",
@@ -1272,7 +1272,17 @@
         "upgrade": "Upgrade naar Professional",
         "close": "Sluiten"
       },
-      "statusInvoiced": "Gefactureerd"
+      "statusInvoiced": "Gefactureerd",
+      "fixPayment": "[Olaf] Betaling herstellen",
+      "fixPaymentDescription": "[Olaf] Uw laatste betaling is mislukt. Wijzig uw betaalmethode om uw abonnement te behouden.",
+      "pastDueBanner": "[Olaf] Uw laatste betaling is mislukt. Wijzig uw betaalmethode om geen toegang te verliezen.",
+      "pastDueBannerButton": "[Olaf] Betaling herstellen",
+      "upgradeTitle": "[Olaf] Upgraden naar Professional",
+      "upgradeDescription": "[Olaf] Stap nu over naar Professional. U betaalt het verschil voor de lopende periode.",
+      "upgradeButton": "[Olaf] Upgraden naar Professional",
+      "upgradeConfirm": "[Olaf] Nu upgraden naar Professional? Een factuur voor het verschil wordt vandaag aangerekend.",
+      "upgradeRequested": "[Olaf] Upgrade aangevraagd. Uw plan wordt zo bijgewerkt.",
+      "checkoutConflict": "[Olaf] U hebt al een abonnement. Wijzig het via het facturatieportaal."
     }
   },
   "system": {
@@ -1775,7 +1785,7 @@
       "q4": "Kan ik migreren van self-hosted naar het SaaS-platform?",
       "a4": "Ja. Neem contact met ons op en we helpen u met de migratie van uw self-hosted installatie naar het beheerde platform.",
       "q5": "Moet ik een creditcard opgeven voor de proefperiode?",
-      "a5": "Nee. U maakt uw coöperatie aan met een e-mailadres en een wachtwoord. Pas als u een plan kiest, tijdens of na de proef, vult u uw betaalgegevens in. De betaling start dan meteen.",
+      "a5": "[Olaf] Nee. U maakt uw coöperatie aan met een e-mailadres en een wachtwoord. Betaalgegevens vult u pas in als u een plan kiest. Tijdens de proef wordt uw kaart bewaard en pas aan het einde van de proef aangerekend.",
       "q6": "Wat gebeurt er na 30 dagen?",
       "a6": "U kiest Essentials of Professional, maandelijks of jaarlijks. Dat kunt u ook al tijdens de proef. Kiest u niet, dan gaat uw coöperatie in leesmodus: u ziet uw gegevens nog, maar u kunt niets wijzigen. Zodra u een plan kiest, werkt alles weer zoals voordien."
     },
