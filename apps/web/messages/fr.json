@@ -1090,6 +1090,7 @@
         "releaseAt": "Fin de la réservation",
         "releaseNote": "La réservation prend fin le {date} si le domaine n'est pas actif d'ici là.",
         "dnsIntro": "Ajoutez ces enregistrements DNS chez votre fournisseur de domaine, puis choisissez Vérifier maintenant.",
+        "keepRecords": "Gardez les deux enregistrements DNS. Si vous supprimez l'enregistrement CNAME ou TXT, le domaine ne fonctionne plus.",
         "checkNow": "Vérifier maintenant",
         "remove": "Supprimer",
         "removeConfirm": "Supprimer ce domaine personnalisé ?",

@@ -1092,6 +1092,7 @@
         "releaseAt": "Claim ends",
         "releaseNote": "The claim is released on {date} if the domain is not active by then.",
         "dnsIntro": "Add these DNS records at your domain provider, then select Check now.",
+        "keepRecords": "Keep both DNS records in place. If you remove the CNAME or the TXT record, the domain stops working.",
         "checkNow": "Check now",
         "remove": "Remove",
         "removeConfirm": "Remove this custom domain?",

@@ -129,15 +129,14 @@ export function CustomDomainCard({ coopId }: { coopId: string }) {
               )}
             </dl>
 
-            {view.status !== 'ACTIVE' && (
-              <div className="space-y-2 text-sm">
-                <p>{t('dnsIntro')}</p>
-                <pre className="overflow-x-auto rounded-md bg-muted p-3 font-mono text-xs select-all">
-                  {`CNAME  ${view.host}  ->  ${view.cnameTarget}`}
-                  {view.proofTxt && `\nTXT    ${view.proofTxt.name}  =  ${view.proofTxt.value}`}
-                </pre>
-              </div>
-            )}
+            <div className="space-y-2 text-sm">
+              {/* Active: the records stay listed, because removing them ends the domain. */}
+              <p>{view.status === 'ACTIVE' ? t('keepRecords') : t('dnsIntro')}</p>
+              <pre className="overflow-x-auto rounded-md bg-muted p-3 font-mono text-xs select-all">
+                {`CNAME  ${view.host}  ->  ${view.cnameTarget}`}
+                {view.proofTxt && `\nTXT    ${view.proofTxt.name}  =  ${view.proofTxt.value}`}
+              </pre>
+            </div>
 
             <div className="flex flex-wrap gap-2">
               <Button
