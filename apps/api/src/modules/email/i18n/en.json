@@ -12,6 +12,8 @@
     "ogm": "Structured communication",
     "amount": "Amount",
     "beneficiary": "Beneficiary",
+    "qrCaption": "Scan this QR code with your banking app to pay.",
+    "qrAlt": "QR code for the payment",
     "nextTitle": "What happens next?",
     "step1": "Your order is recorded",
     "step2": "Transfer the amount via your banking app using the details above",

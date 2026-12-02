@@ -12,6 +12,8 @@
     "ogm": "Strukturierte Mitteilung",
     "amount": "Betrag",
     "beneficiary": "Empfänger",
+    "qrCaption": "Scannen Sie diesen QR-Code mit Ihrer Banking-App, um zu bezahlen.",
+    "qrAlt": "QR-Code für die Zahlung",
     "nextTitle": "Wie geht es weiter?",
     "step1": "Ihre Bestellung ist erfasst",
     "step2": "Überweisen Sie den Betrag über Ihre Banking-App mit den obigen Angaben",

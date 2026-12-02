@@ -665,6 +665,7 @@ export class ChannelsService {
       ogmCode: registration.ogmCode ?? null,
       shareholderId,
       recipientEmail,
+      confirmationEmailQueued: registration.confirmationEmailQueued,
     };
   }
 

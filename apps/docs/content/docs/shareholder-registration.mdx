@@ -60,7 +60,8 @@ The form collects personal or company details, including address, email, and pho
 
 - **OGM code**: A unique structured communication (`+++XXX/XXXX/XXXXX+++`) for the bank transfer.
 - **Bank details**: The cooperative's IBAN and BIC.
-- **EPC QR code**: A QR code that pre-fills the payment in most banking apps.
+- **Copy buttons**: The beneficiary, IBAN, amount and OGM code each have a copy button.
+- **EPC QR code**: A QR code that pre-fills the payment in most banking apps. A computer shows it above the payment details. A phone does not show it, because you cannot scan your own screen. If the cooperative sends email and has an IBAN, the confirmation email includes the QR code.
 - **Gift certificate** (if applicable): A unique gift code and QR code for the recipient.
 
 </Step>
@@ -80,14 +81,15 @@ When the buyer selects "As a gift", the flow changes:
 
 You can pre-configure the registration form with URL parameters:
 
-| Parameter | Description | Example |
-|-----------|-------------|---------|
-| `class` | Pre-select a share class by code | `?class=PART_A` |
-| `project` | Pre-select a project by ID | `?project=abc123` |
+| Parameter       | Description                        | Example                 |
+| --------------- | ---------------------------------- | ----------------------- |
+| `class`         | Pre-select a share class by code   | `?class=PART_A`         |
+| `project`       | Pre-select a project by ID         | `?project=abc123`       |
 | `shareholderId` | Pre-select an existing shareholder | `?shareholderId=xyz789` |
 
 <Tip>
-Use these parameters for targeted links, for example in an email campaign or on a landing page for one project.
+  Use these parameters for targeted links, for example in an email campaign or on a landing page for
+  one project.
 </Tip>
 
 ## For coop admins
@@ -101,7 +103,8 @@ After a buyer completes registration:
 5. Once the payment is confirmed, the shares become active. The shareholder receives a payment confirmation email with their share certificate normally attached as a PDF.
 
 <Note>
-If your cooperative has **Require approval** enabled, the transaction starts as **pending**. An admin must approve it before the buyer receives the payment details.
+  If your cooperative has **Require approval** enabled, the transaction starts as **pending**. An
+  admin must approve it before the buyer receives the payment details.
 </Note>
 
 You can customize the registration experience in **Settings**:

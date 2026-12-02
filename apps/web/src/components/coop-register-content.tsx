@@ -12,7 +12,13 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
   Dialog,
@@ -24,8 +30,8 @@ import {
 } from '@/components/ui/dialog';
 import { formatCurrency } from '@opencoop/shared';
 import { DatePicker } from '@/components/ui/date-picker';
-import { EpcQrCode } from '@/components/epc-qr-code';
-import { Gift, UserPlus, LogIn, Check, Copy, Mail } from 'lucide-react';
+import { PaymentDetails } from '@/components/payment-details';
+import { Gift, UserPlus, LogIn, Check, Mail } from 'lucide-react';
 import { EmailFirstLogin } from '@/components/auth/email-first-login';
 import { OAuthButtons } from '@/components/auth/oauth-buttons';
 import { resolveLogoUrl } from '@/lib/api';
@@ -89,10 +95,16 @@ function mapShareholdersFromApi(
     vatNumber?: string;
     email?: string;
     phone?: string;
-    address?: { street?: string; number?: string; postalCode?: string; city?: string; country?: string } | null;
+    address?: {
+      street?: string;
+      number?: string;
+      postalCode?: string;
+      city?: string;
+      country?: string;
+    } | null;
     coop: { id: string };
   }>,
-  coopId: string
+  coopId: string,
 ): ExistingShareholder[] {
   return shareholders
     .filter((s) => s.coop.id === coopId)
@@ -143,144 +155,6 @@ const registrationSchema = z.object({
 
 type RegistrationForm = z.infer<typeof registrationSchema>;
 
-type CopyState = 'idle' | 'copied' | 'failed';
-
-function CopyRow({
-  label,
-  value,
-  copyValue,
-  copiedLabel,
-  tapLabel,
-  failedLabel,
-  emphasised,
-  accentColor,
-}: {
-  label: string;
-  value: string;
-  copyValue?: string;
-  copiedLabel: string;
-  tapLabel: string;
-  failedLabel: string;
-  emphasised?: boolean;
-  accentColor?: string;
-}) {
-  const [state, setState] = useState<CopyState>('idle');
-  const handleCopy = async () => {
-    try {
-      await navigator.clipboard.writeText(copyValue ?? value);
-      setState('copied');
-      setTimeout(() => setState('idle'), 2000);
-    } catch (err) {
-      // Clipboard API unavailable (old browsers, insecure context, iframe
-      // sandbox, or permissions-policy). We surface a visible fallback so
-      // users don't tap repeatedly, and log so we notice unexpected cases.
-      console.warn('Clipboard write failed', err);
-      setState('failed');
-      setTimeout(() => setState('idle'), 4000);
-    }
-  };
-  const feedback =
-    state === 'copied' ? copiedLabel : state === 'failed' ? failedLabel : tapLabel;
-  const icon =
-    state === 'copied' ? <Check size={14} /> : <Copy size={14} />;
-  return (
-    <button
-      type="button"
-      onClick={handleCopy}
-      className="w-full flex items-center justify-between gap-3 px-3 py-2.5 text-left hover:bg-muted/60 transition-colors"
-      aria-label={`${label}: ${value}. ${tapLabel}`}
-    >
-      <div className="flex flex-col min-w-0">
-        <span className="text-xs text-muted-foreground">{label}</span>
-        <span
-          className={`font-mono ${emphasised ? 'text-base font-bold' : 'text-sm'} truncate`}
-          style={emphasised && accentColor ? { color: accentColor } : undefined}
-        >
-          {value}
-        </span>
-      </div>
-      <span className="flex items-center gap-1.5 text-xs text-muted-foreground flex-shrink-0">
-        {icon} {feedback}
-      </span>
-      <span className="sr-only" aria-live="polite">
-        {state === 'copied' ? copiedLabel : state === 'failed' ? failedLabel : ''}
-      </span>
-    </button>
-  );
-}
-
-function QrPaymentBlock({
-  coop,
-  totalAmount,
-  ogmCode,
-  unstructuredLabel,
-  caption,
-}: {
-  coop: CoopPublicInfo;
-  totalAmount: number;
-  ogmCode?: string;
-  unstructuredLabel: string;
-  caption: string;
-}) {
-  return (
-    <div className="flex flex-col items-center">
-      <EpcQrCode
-        bic={coop.bankBic}
-        beneficiaryName={coop.name}
-        iban={coop.bankIban!}
-        amount={totalAmount}
-        reference={ogmCode}
-        unstructured={unstructuredLabel}
-        label={unstructuredLabel}
-        size={180}
-      />
-      <p className="text-xs text-muted-foreground mt-2 text-center max-w-[180px]">
-        {caption}
-      </p>
-    </div>
-  );
-}
-
-function CopyAllButton({
-  text,
-  label,
-  copiedLabel,
-  failedLabel,
-}: {
-  text: string;
-  label: string;
-  copiedLabel: string;
-  failedLabel: string;
-}) {
-  const [state, setState] = useState<CopyState>('idle');
-  const handleCopy = async () => {
-    try {
-      await navigator.clipboard.writeText(text);
-      setState('copied');
-      setTimeout(() => setState('idle'), 2000);
-    } catch (err) {
-      // See CopyRow for the full rationale; per-field rows also remain
-      // as a manual-selection fallback on top of this button.
-      console.warn('Clipboard write failed', err);
-      setState('failed');
-      setTimeout(() => setState('idle'), 4000);
-    }
-  };
-  const feedback =
-    state === 'copied' ? copiedLabel : state === 'failed' ? failedLabel : label;
-  const icon = state === 'copied' ? <Check size={16} className="mr-2" /> : <Copy size={16} className="mr-2" />;
-  return (
-    <>
-      <Button type="button" variant="outline" className="w-full" onClick={handleCopy}>
-        {icon} {feedback}
-      </Button>
-      <span className="sr-only" aria-live="polite">
-        {state === 'copied' ? copiedLabel : state === 'failed' ? failedLabel : ''}
-      </span>
-    </>
-  );
-}
-
 export function CoopRegisterContent({
   coopSlug,
   channelSlug,
@@ -317,6 +191,8 @@ export function CoopRegisterContent({
     ogmCode?: string;
     giftCode?: string;
     recipientEmail?: string | null;
+    /** The API queued this purchase's confirmation email (which carries the QR). */
+    confirmationEmailQueued?: boolean;
   } | null>(null);
   const [referrerName, setReferrerName] = useState<string | null>(null);
   const [existingShareholder, setExistingShareholder] = useState<{
@@ -366,9 +242,7 @@ export function CoopRegisterContent({
   const watchShareClassId = form.watch('shareClassId');
   const watchQuantity = form.watch('quantity') ?? 1;
 
-  const selectedShareClass = coop?.shareClasses.find(
-    (sc) => sc.id === watchShareClassId
-  );
+  const selectedShareClass = coop?.shareClasses.find((sc) => sc.id === watchShareClassId);
   const totalAmount =
     selectedShareClass && Number.isFinite(watchQuantity)
       ? selectedShareClass.pricePerShare * watchQuantity
@@ -386,7 +260,7 @@ export function CoopRegisterContent({
       try {
         // Fetch coop info
         const coopResponse = await fetch(
-          `${process.env.NEXT_PUBLIC_API_URL}/coops/${coopSlug}/channels/${channelSlug}/public-info`
+          `${process.env.NEXT_PUBLIC_API_URL}/coops/${coopSlug}/channels/${channelSlug}/public-info`,
         );
         if (!coopResponse.ok) {
           throw new Error('Failed to fetch coop info');
@@ -398,7 +272,7 @@ export function CoopRegisterContent({
         if (referralCode) {
           try {
             const refResponse = await fetch(
-              `${process.env.NEXT_PUBLIC_API_URL}/coops/${coopSlug}/referrer/${encodeURIComponent(referralCode)}`
+              `${process.env.NEXT_PUBLIC_API_URL}/coops/${coopSlug}/referrer/${encodeURIComponent(referralCode)}`,
             );
             if (refResponse.ok) {
               const refData = await refResponse.json();
@@ -412,7 +286,7 @@ export function CoopRegisterContent({
         // Pre-select share class if provided
         if (preselectedClass) {
           const sc = coopData.shareClasses.find(
-            (s: { code: string }) => s.code === preselectedClass
+            (s: { code: string }) => s.code === preselectedClass,
           );
           if (sc) {
             form.setValue('shareClassId', sc.id);
@@ -428,24 +302,24 @@ export function CoopRegisterContent({
         const token = localStorage.getItem('accessToken');
         if (token) {
           try {
-            const meResponse = await fetch(
-              `${process.env.NEXT_PUBLIC_API_URL}/auth/me`,
-              {
-                headers: { Authorization: `Bearer ${token}` },
-              }
-            );
+            const meResponse = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/auth/me`, {
+              headers: { Authorization: `Bearer ${token}` },
+            });
             if (meResponse.ok) {
               const meData = await meResponse.json();
               setIsLoggedIn(true);
 
               // Filter shareholders for this coop and flatten the address JSON
-              const shareholdersForCoop = mapShareholdersFromApi(meData.shareholders || [], coopData.id);
+              const shareholdersForCoop = mapShareholdersFromApi(
+                meData.shareholders || [],
+                coopData.id,
+              );
               setAllShareholders(shareholdersForCoop);
 
               // If shareholderId provided, pre-select that shareholder
               if (preselectedShareholderId && shareholdersForCoop.length > 0) {
                 const preselected = shareholdersForCoop.find(
-                  (s: ExistingShareholder) => s.id === preselectedShareholderId
+                  (s: ExistingShareholder) => s.id === preselectedShareholderId,
                 );
                 if (preselected) {
                   setSelectedShareholder(preselected);
@@ -475,7 +349,15 @@ export function CoopRegisterContent({
     }
 
     fetchData();
-  }, [coopSlug, channelSlug, preselectedClass, preselectedProject, preselectedShareholderId, referralCode, form]);
+  }, [
+    coopSlug,
+    channelSlug,
+    preselectedClass,
+    preselectedProject,
+    preselectedShareholderId,
+    referralCode,
+    form,
+  ]);
 
   // Read OAuth prefill params from URL (after redirect back from Google/Apple)
   useEffect(() => {
@@ -494,7 +376,11 @@ export function CoopRegisterContent({
   // Helper function to pre-fill form with shareholder data
   const prefillFormWithShareholder = (shareholder: ExistingShareholder) => {
     form.setValue('shareholderId', shareholder.id);
-    const typeMap: Record<string, 'self' | 'family' | 'company'> = { INDIVIDUAL: 'self', MINOR: 'family', COMPANY: 'company' };
+    const typeMap: Record<string, 'self' | 'family' | 'company'> = {
+      INDIVIDUAL: 'self',
+      MINOR: 'family',
+      COMPANY: 'company',
+    };
     form.setValue('beneficiaryType', typeMap[shareholder.type] || 'self');
     if (shareholder.firstName) form.setValue('firstName', shareholder.firstName);
     if (shareholder.lastName) form.setValue('lastName', shareholder.lastName);
@@ -535,7 +421,7 @@ export function CoopRegisterContent({
         projectId,
       });
     } else {
-      const shareholder = allShareholders.find(s => s.id === shareholderId);
+      const shareholder = allShareholders.find((s) => s.id === shareholderId);
       if (shareholder) {
         setSelectedShareholder(shareholder);
         prefillFormWithShareholder(shareholder);
@@ -549,10 +435,9 @@ export function CoopRegisterContent({
     if (!token || !coop) return;
 
     try {
-      const meResponse = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL}/auth/me`,
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
+      const meResponse = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/auth/me`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
       if (meResponse.ok) {
         const meData = await meResponse.json();
         setIsLoggedIn(true);
@@ -613,9 +498,26 @@ export function CoopRegisterContent({
         ? []
         : ['firstName', 'lastName', 'email', 'street', 'number', 'postalCode', 'city', 'country'];
     } else if (watchBeneficiaryType === 'company') {
-      fieldsToValidate = ['companyName', 'email', 'street', 'number', 'postalCode', 'city', 'country'];
+      fieldsToValidate = [
+        'companyName',
+        'email',
+        'street',
+        'number',
+        'postalCode',
+        'city',
+        'country',
+      ];
     } else {
-      fieldsToValidate = ['firstName', 'lastName', 'email', 'street', 'number', 'postalCode', 'city', 'country'];
+      fieldsToValidate = [
+        'firstName',
+        'lastName',
+        'email',
+        'street',
+        'number',
+        'postalCode',
+        'city',
+        'country',
+      ];
     }
 
     if (fieldsToValidate.length === 0) {
@@ -715,11 +617,7 @@ export function CoopRegisterContent({
 
       const data = await response.json();
 
-      if (
-        data.status === 'existing_shareholder' &&
-        typeof data.email === 'string' &&
-        data.email
-      ) {
+      if (data.status === 'existing_shareholder' && typeof data.email === 'string' && data.email) {
         setExistingShareholder({
           email: data.email,
           hasUserAccount: !!data.hasUserAccount,
@@ -734,6 +632,7 @@ export function CoopRegisterContent({
         registrationId: data.registrationId,
         ogmCode: data.ogmCode,
         recipientEmail: data.recipientEmail ?? null,
+        confirmationEmailQueued: data.confirmationEmailQueued === true,
       });
       setStep(STEP.PAYMENT);
     } catch (error) {
@@ -768,30 +667,22 @@ export function CoopRegisterContent({
           {steps.map((stepName, index) => (
             <div
               key={index}
-              className={`flex items-center ${
-                index < steps.length - 1 ? 'flex-1' : ''
-              }`}
+              className={`flex items-center ${index < steps.length - 1 ? 'flex-1' : ''}`}
             >
               <div
                 className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium ${
                   step > index + 1
                     ? 'bg-green-500 text-white'
                     : step === index + 1
-                    ? 'text-white'
-                    : 'bg-muted text-muted-foreground'
+                      ? 'text-white'
+                      : 'bg-muted text-muted-foreground'
                 }`}
-                style={
-                  step === index + 1
-                    ? { backgroundColor: coop.primaryColor }
-                    : {}
-                }
+                style={step === index + 1 ? { backgroundColor: coop.primaryColor } : {}}
               >
                 {step > index + 1 ? '✓' : index + 1}
               </div>
               <span className="ml-2 text-sm hidden sm:inline">{stepName}</span>
-              {index < steps.length - 1 && (
-                <div className="flex-1 h-px bg-border mx-4" />
-              )}
+              {index < steps.length - 1 && <div className="flex-1 h-px bg-border mx-4" />}
             </div>
           ))}
         </div>
@@ -821,10 +712,14 @@ export function CoopRegisterContent({
               <div className="flex-1">
                 <span className="font-medium">{getShareholderDisplayName(sh)}</span>
                 {sh.type === 'COMPANY' && (
-                  <span className="ml-2 text-sm text-muted-foreground">({t('shareholder.type.company')})</span>
+                  <span className="ml-2 text-sm text-muted-foreground">
+                    ({t('shareholder.type.company')})
+                  </span>
                 )}
                 {sh.type === 'MINOR' && (
-                  <span className="ml-2 text-sm text-muted-foreground">({t('shareholder.type.minor')})</span>
+                  <span className="ml-2 text-sm text-muted-foreground">
+                    ({t('shareholder.type.minor')})
+                  </span>
                 )}
                 <p className="text-sm text-muted-foreground">{sh.email}</p>
               </div>
@@ -845,7 +740,9 @@ export function CoopRegisterContent({
             <UserPlus className="h-5 w-5 text-muted-foreground" />
             <div className="flex-1">
               <span className="font-medium">{t('registration.registerNewPerson')}</span>
-              <p className="text-sm text-muted-foreground">{t('registration.registerNewPersonDescription')}</p>
+              <p className="text-sm text-muted-foreground">
+                {t('registration.registerNewPersonDescription')}
+              </p>
             </div>
           </div>
         </div>
@@ -926,175 +823,170 @@ export function CoopRegisterContent({
 
   const renderStep1NewUser = () => (
     <>
-    <Card>
-      <CardHeader>
-        <CardTitle>{t('registration.beneficiaryType.title')}</CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-6">
-        {/* Beneficiary type selector */}
-        <RadioGroup
-          value={watchBeneficiaryType}
-          onValueChange={(value) =>
-            form.setValue(
-              'beneficiaryType',
-              value as 'self' | 'family' | 'company' | 'gift'
-            )
-          }
-          className="space-y-3"
-        >
-          {(['self', 'family', 'company', 'gift'] as const)
-            .filter((type) => !(isRegisteringNew && type === 'self'))
-            .map((type) => (
-            <div
-              key={type}
-              className="flex items-start space-x-3 border rounded-lg p-4 cursor-pointer hover:bg-accent"
-            >
-              <RadioGroupItem value={type} id={type} />
-              <Label htmlFor={type} className="flex-1 cursor-pointer">
-                <span className="font-medium">
-                  {t(`registration.beneficiaryType.${type}`)}
+      <Card>
+        <CardHeader>
+          <CardTitle>{t('registration.beneficiaryType.title')}</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          {/* Beneficiary type selector */}
+          <RadioGroup
+            value={watchBeneficiaryType}
+            onValueChange={(value) =>
+              form.setValue('beneficiaryType', value as 'self' | 'family' | 'company' | 'gift')
+            }
+            className="space-y-3"
+          >
+            {(['self', 'family', 'company', 'gift'] as const)
+              .filter((type) => !(isRegisteringNew && type === 'self'))
+              .map((type) => (
+                <div
+                  key={type}
+                  className="flex items-start space-x-3 border rounded-lg p-4 cursor-pointer hover:bg-accent"
+                >
+                  <RadioGroupItem value={type} id={type} />
+                  <Label htmlFor={type} className="flex-1 cursor-pointer">
+                    <span className="font-medium">{t(`registration.beneficiaryType.${type}`)}</span>
+                    <p className="text-sm text-muted-foreground">
+                      {t(`registration.beneficiaryType.${type}Description`)}
+                    </p>
+                  </Label>
+                </div>
+              ))}
+          </RadioGroup>
+
+          {/* OAuth prefill buttons for non-logged-in self registrations */}
+          {watchBeneficiaryType === 'self' && !isLoggedIn && (
+            <div className="space-y-3">
+              <div className="relative flex items-center">
+                <div className="flex-grow border-t" />
+                <span className="mx-3 text-sm text-muted-foreground">
+                  {t('registration.prefillWithOAuth')}
                 </span>
-                <p className="text-sm text-muted-foreground">
-                  {t(`registration.beneficiaryType.${type}Description`)}
-                </p>
-              </Label>
+                <div className="flex-grow border-t" />
+              </div>
+              <OAuthButtons brandColor={coop.primaryColor} mode="prefill" redirectPath={pathname} />
             </div>
-          ))}
-        </RadioGroup>
+          )}
 
-        {/* OAuth prefill buttons for non-logged-in self registrations */}
-        {watchBeneficiaryType === 'self' && !isLoggedIn && (
-          <div className="space-y-3">
-            <div className="relative flex items-center">
-              <div className="flex-grow border-t" />
-              <span className="mx-3 text-sm text-muted-foreground">
-                {t('registration.prefillWithOAuth')}
-              </span>
-              <div className="flex-grow border-t" />
-            </div>
-            <OAuthButtons brandColor={coop.primaryColor} mode="prefill" redirectPath={pathname} />
+          {/* Details form (inline, merged from old step 2) */}
+          <div className="border-t pt-6 space-y-4">
+            {/* Helper text for family/company */}
+            {watchBeneficiaryType === 'family' && (
+              <p className="text-sm text-muted-foreground bg-muted/50 p-3 rounded-md">
+                {t('registration.familyHelperText')}
+              </p>
+            )}
+            {watchBeneficiaryType === 'company' && (
+              <p className="text-sm text-muted-foreground bg-muted/50 p-3 rounded-md">
+                {t('registration.companyHelperText')}
+              </p>
+            )}
+
+            {watchBeneficiaryType === 'gift' ? (
+              /* Gift flow: explanation + full buyer details (logged-in buyers reuse their record) */
+              <>
+                <div className="flex items-start gap-3 bg-muted/50 p-4 rounded-md">
+                  <Gift className="h-5 w-5 text-muted-foreground mt-0.5 shrink-0" />
+                  <p className="text-sm text-muted-foreground">
+                    {t('registration.giftExplanation')}
+                  </p>
+                </div>
+                {!isLoggedIn && renderIndividualFields(t('registration.giftBuyerEmail'))}
+              </>
+            ) : watchBeneficiaryType === 'company' ? (
+              <>
+                <div className="space-y-2">
+                  <Label>{t('shareholder.fields.companyName')} *</Label>
+                  <Input {...form.register('companyName')} />
+                </div>
+                <div className="space-y-2">
+                  <Label>{t('shareholder.fields.companyId')} *</Label>
+                  <Input {...form.register('companyId')} placeholder="0XXX.XXX.XXX" />
+                </div>
+                <div className="space-y-2">
+                  <Label>{t('shareholder.fields.vatNumber')}</Label>
+                  <Input {...form.register('vatNumber')} placeholder="BE0XXX.XXX.XXX" />
+                </div>
+
+                <div className="space-y-2">
+                  <Label>{t('common.email')} *</Label>
+                  <Input type="email" {...form.register('email')} />
+                </div>
+
+                <div className="space-y-2">
+                  <Label>{t('common.phone')}</Label>
+                  <Input type="tel" {...form.register('phone')} />
+                </div>
+
+                <div className="grid grid-cols-3 gap-4">
+                  <div className="col-span-2 space-y-2">
+                    <Label>{t('common.street')} *</Label>
+                    <Input {...form.register('street')} />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>{t('common.houseNumber')} *</Label>
+                    <Input {...form.register('number')} />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label>{t('common.postalCode')} *</Label>
+                    <Input {...form.register('postalCode')} />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>{t('common.city')} *</Label>
+                    <Input {...form.register('city')} />
+                  </div>
+                </div>
+              </>
+            ) : (
+              renderIndividualFields(t('common.email'))
+            )}
           </div>
-        )}
 
-        {/* Details form (inline, merged from old step 2) */}
-        <div className="border-t pt-6 space-y-4">
-          {/* Helper text for family/company */}
-          {watchBeneficiaryType === 'family' && (
-            <p className="text-sm text-muted-foreground bg-muted/50 p-3 rounded-md">
-              {t('registration.familyHelperText')}
-            </p>
-          )}
-          {watchBeneficiaryType === 'company' && (
-            <p className="text-sm text-muted-foreground bg-muted/50 p-3 rounded-md">
-              {t('registration.companyHelperText')}
-            </p>
-          )}
-
-          {watchBeneficiaryType === 'gift' ? (
-            /* Gift flow: explanation + full buyer details (logged-in buyers reuse their record) */
-            <>
-              <div className="flex items-start gap-3 bg-muted/50 p-4 rounded-md">
-                <Gift className="h-5 w-5 text-muted-foreground mt-0.5 shrink-0" />
-                <p className="text-sm text-muted-foreground">
-                  {t('registration.giftExplanation')}
-                </p>
-              </div>
-              {!isLoggedIn && renderIndividualFields(t('registration.giftBuyerEmail'))}
-            </>
-          ) : watchBeneficiaryType === 'company' ? (
-            <>
-              <div className="space-y-2">
-                <Label>{t('shareholder.fields.companyName')} *</Label>
-                <Input {...form.register('companyName')} />
-              </div>
-              <div className="space-y-2">
-                <Label>{t('shareholder.fields.companyId')} *</Label>
-                <Input {...form.register('companyId')} placeholder="0XXX.XXX.XXX" />
-              </div>
-              <div className="space-y-2">
-                <Label>{t('shareholder.fields.vatNumber')}</Label>
-                <Input {...form.register('vatNumber')} placeholder="BE0XXX.XXX.XXX" />
-              </div>
-
-              <div className="space-y-2">
-                <Label>{t('common.email')} *</Label>
-                <Input type="email" {...form.register('email')} />
-              </div>
-
-              <div className="space-y-2">
-                <Label>{t('common.phone')}</Label>
-                <Input type="tel" {...form.register('phone')} />
-              </div>
-
-              <div className="grid grid-cols-3 gap-4">
-                <div className="col-span-2 space-y-2">
-                  <Label>{t('common.street')} *</Label>
-                  <Input {...form.register('street')} />
-                </div>
-                <div className="space-y-2">
-                  <Label>{t('common.houseNumber')} *</Label>
-                  <Input {...form.register('number')} />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label>{t('common.postalCode')} *</Label>
-                  <Input {...form.register('postalCode')} />
-                </div>
-                <div className="space-y-2">
-                  <Label>{t('common.city')} *</Label>
-                  <Input {...form.register('city')} />
-                </div>
-              </div>
-            </>
-          ) : (
-            renderIndividualFields(t('common.email'))
-          )}
-        </div>
-
-        <div className="flex gap-4 mt-6">
-          {allShareholders.length > 0 && (
+          <div className="flex gap-4 mt-6">
+            {allShareholders.length > 0 && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  setIsRegisteringNew(false);
+                  setSelectedShareholder(allShareholders[0]);
+                  prefillFormWithShareholder(allShareholders[0]);
+                }}
+              >
+                {t('common.back')}
+              </Button>
+            )}
             <Button
               type="button"
-              variant="outline"
-              onClick={() => {
-                setIsRegisteringNew(false);
-                setSelectedShareholder(allShareholders[0]);
-                prefillFormWithShareholder(allShareholders[0]);
-              }}
+              className="flex-1"
+              style={{ backgroundColor: coop.primaryColor }}
+              onClick={handleStep1Next}
             >
-              {t('common.back')}
+              {t('common.next')}
             </Button>
-          )}
-          <Button
-            type="button"
-            className="flex-1"
-            style={{ backgroundColor: coop.primaryColor }}
-            onClick={handleStep1Next}
-          >
-            {t('common.next')}
-          </Button>
-        </div>
-      </CardContent>
-    </Card>
+          </div>
+        </CardContent>
+      </Card>
 
-    {/* "Already a member? Log in" link for non-logged-in users */}
-    {!isLoggedIn && (
-      <p className="text-center text-sm text-muted-foreground mt-4">
-        <button
-          type="button"
-          onClick={() => {
-            setShowLoginForm(true);
-            setStep(STEP.WELCOME!);
-          }}
-          className="underline hover:no-underline"
-          style={{ color: coop.primaryColor }}
-        >
-          {t('registration.alreadyMember')}
-        </button>
-      </p>
-    )}
+      {/* "Already a member? Log in" link for non-logged-in users */}
+      {!isLoggedIn && (
+        <p className="text-center text-sm text-muted-foreground mt-4">
+          <button
+            type="button"
+            onClick={() => {
+              setShowLoginForm(true);
+              setStep(STEP.WELCOME!);
+            }}
+            className="underline hover:no-underline"
+            style={{ color: coop.primaryColor }}
+          >
+            {t('registration.alreadyMember')}
+          </button>
+        </p>
+      )}
     </>
   );
 
@@ -1117,16 +1009,11 @@ export function CoopRegisterContent({
               >
                 <UserPlus className="h-7 w-7" />
               </div>
-              <h3 className="font-semibold text-lg">
-                {t('registration.welcome.newTitle')}
-              </h3>
+              <h3 className="font-semibold text-lg">{t('registration.welcome.newTitle')}</h3>
               <p className="text-sm text-muted-foreground">
                 {t('registration.welcome.newDescription')}
               </p>
-              <Button
-                className="w-full"
-                style={{ backgroundColor: coop.primaryColor }}
-              >
+              <Button className="w-full" style={{ backgroundColor: coop.primaryColor }}>
                 {t('common.next')}
               </Button>
             </CardContent>
@@ -1141,9 +1028,7 @@ export function CoopRegisterContent({
               <div className="w-14 h-14 rounded-full bg-muted flex items-center justify-center mx-auto">
                 <LogIn className="h-7 w-7 text-muted-foreground" />
               </div>
-              <h3 className="font-semibold text-lg">
-                {t('registration.welcome.existingTitle')}
-              </h3>
+              <h3 className="font-semibold text-lg">{t('registration.welcome.existingTitle')}</h3>
               <p className="text-sm text-muted-foreground">
                 {t('registration.welcome.existingDescription')}
               </p>
@@ -1155,11 +1040,7 @@ export function CoopRegisterContent({
         </div>
       ) : (
         <div className="max-w-md mx-auto space-y-4">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => setShowLoginForm(false)}
-          >
+          <Button variant="ghost" size="sm" onClick={() => setShowLoginForm(false)}>
             &larr; {t('common.back')}
           </Button>
           <EmailFirstLogin
@@ -1261,7 +1142,9 @@ export function CoopRegisterContent({
             {selectedShareholder && (
               <div className="flex justify-between">
                 <span>{t('registration.buyingFor')}</span>
-                <span className="font-medium">{getShareholderDisplayName(selectedShareholder)}</span>
+                <span className="font-medium">
+                  {getShareholderDisplayName(selectedShareholder)}
+                </span>
               </div>
             )}
             <div className="flex justify-between">
@@ -1274,7 +1157,9 @@ export function CoopRegisterContent({
             </div>
             <div className="flex justify-between">
               <span>{t('shares.pricePerShare')}</span>
-              <span className="tabular-nums">{formatCurrency(selectedShareClass?.pricePerShare || 0)}</span>
+              <span className="tabular-nums">
+                {formatCurrency(selectedShareClass?.pricePerShare || 0)}
+              </span>
             </div>
             <div className="flex justify-between font-semibold pt-2 border-t">
               <span>{t('common.total')}</span>
@@ -1290,7 +1175,7 @@ export function CoopRegisterContent({
               id="terms"
               checked={form.watch('acceptTerms') || false}
               onCheckedChange={(checked) =>
-                form.setValue('acceptTerms', checked === true ? true : undefined as never)
+                form.setValue('acceptTerms', checked === true ? true : (undefined as never))
               }
             />
             <Label htmlFor="terms" className="text-sm">
@@ -1314,7 +1199,7 @@ export function CoopRegisterContent({
             id="privacy"
             checked={form.watch('acceptPrivacy') || false}
             onCheckedChange={(checked) =>
-              form.setValue('acceptPrivacy', checked === true ? true : undefined as never)
+              form.setValue('acceptPrivacy', checked === true ? true : (undefined as never))
             }
           />
           <Label htmlFor="privacy" className="text-sm">
@@ -1375,15 +1260,6 @@ export function CoopRegisterContent({
       shareClass: shareClassName,
       amount: formatCurrency(totalAmount),
     });
-    const copyAllText = [
-      `${t('registration.beneficiary')}: ${coop.name}`,
-      coop.bankIban ? `${t('payments.iban')}: ${coop.bankIban}` : null,
-      `${t('common.amount')}: ${formatCurrency(totalAmount)}`,
-      result?.ogmCode ? `${t('payments.ogmCode')}: ${result.ogmCode}` : null,
-    ]
-      .filter(Boolean)
-      .join('\n');
-
     return (
       <Card>
         <CardHeader className="text-center space-y-3">
@@ -1393,9 +1269,7 @@ export function CoopRegisterContent({
           >
             <Check className="text-white" size={44} strokeWidth={3} />
           </div>
-          <CardTitle className="text-2xl">
-            {t('registration.confirmationHeadline')}
-          </CardTitle>
+          <CardTitle className="text-2xl">{t('registration.confirmationHeadline')}</CardTitle>
           <p className="text-base text-muted-foreground">{orderLine}</p>
         </CardHeader>
 
@@ -1434,91 +1308,26 @@ export function CoopRegisterContent({
                   {t('registration.giftShareWith')}
                 </p>
                 <p className="text-xs text-muted-foreground font-mono break-all text-center">
-                  {typeof window !== 'undefined' ? window.location.origin : ''}/{locale}/{coopSlug}/{channelSlug}/claim?code={result.giftCode}
+                  {typeof window !== 'undefined' ? window.location.origin : ''}/{locale}/{coopSlug}/
+                  {channelSlug}/claim?code={result.giftCode}
                 </p>
               </div>
             </div>
           )}
 
           {!result?.giftCode && coop.bankIban && (
-            <div className="grid gap-6 md:grid-cols-[auto,1fr] md:items-start">
-              {/* Self-scan is impossible on mobile (QR on the same device you'd
-                  scan with), so mobile hides the QR behind a toggle; desktop
-                  keeps it as the cross-device hero. */}
-              <div className="order-2 md:order-1">
-                <div className="hidden md:block">
-                  <QrPaymentBlock
-                    coop={coop}
-                    totalAmount={totalAmount}
-                    ogmCode={result?.ogmCode}
-                    unstructuredLabel={t('payments.sharePurchase', { quantity: watchQuantity })}
-                    caption={t('registration.scanDesktopHint')}
-                  />
-                </div>
-                <details className="md:hidden">
-                  <summary className="cursor-pointer text-sm text-center text-muted-foreground underline underline-offset-2 select-none">
-                    {t('registration.showQrCode')}
-                  </summary>
-                  <div className="pt-4">
-                    <QrPaymentBlock
-                      coop={coop}
-                      totalAmount={totalAmount}
-                      ogmCode={result?.ogmCode}
-                      unstructuredLabel={t('payments.sharePurchase', { quantity: watchQuantity })}
-                      caption={t('registration.scanDesktopHint')}
-                    />
-                  </div>
-                </details>
-              </div>
-
-              {/* Primary on mobile (order-1), secondary on desktop (order-2). */}
-              <div className="order-1 md:order-2 space-y-3">
-                <h4 className="font-medium">{t('registration.paymentDetails')}</h4>
-                <div className="rounded-lg border bg-background divide-y">
-                  <CopyRow
-                    label={t('registration.beneficiary')}
-                    value={coop.name}
-                    copiedLabel={t('registration.copied')}
-                    tapLabel={t('registration.tapToCopy')}
-                    failedLabel={t('registration.copyFailed')}
-                  />
-                  {coop.bankIban && (
-                    <CopyRow
-                      label={t('payments.iban')}
-                      value={coop.bankIban}
-                      copiedLabel={t('registration.copied')}
-                      tapLabel={t('registration.tapToCopy')}
-                      failedLabel={t('registration.copyFailed')}
-                    />
-                  )}
-                  <CopyRow
-                    label={t('common.amount')}
-                    value={formatCurrency(totalAmount)}
-                    copyValue={totalAmount.toFixed(2)}
-                    copiedLabel={t('registration.copied')}
-                    tapLabel={t('registration.tapToCopy')}
-                    failedLabel={t('registration.copyFailed')}
-                  />
-                  {result?.ogmCode && (
-                    <CopyRow
-                      label={t('payments.ogmCode')}
-                      value={result.ogmCode}
-                      accentColor={coop.primaryColor}
-                      emphasised
-                      copiedLabel={t('registration.copied')}
-                      tapLabel={t('registration.tapToCopy')}
-                      failedLabel={t('registration.copyFailed')}
-                    />
-                  )}
-                </div>
-                <CopyAllButton
-                  text={copyAllText}
-                  label={t('registration.copyAll')}
-                  copiedLabel={t('registration.copyAllCopied')}
-                  failedLabel={t('registration.copyFailed')}
-                />
-              </div>
-            </div>
+            <PaymentDetails
+              beneficiaryName={coop.name}
+              beneficiaryLabel={t('registration.beneficiary')}
+              iban={coop.bankIban}
+              bic={coop.bankBic}
+              amount={totalAmount}
+              ogmCode={result?.ogmCode}
+              unstructured={t('payments.sharePurchase', { quantity: watchQuantity })}
+              accentColor={coop.primaryColor}
+              qrCaption={t('registration.scanDesktopHint')}
+              showEmailQrHint={result?.confirmationEmailQueued === true}
+            />
           )}
 
           <div className="rounded-lg border p-4 space-y-3">
@@ -1564,7 +1373,9 @@ export function CoopRegisterContent({
           {chargeCardReturn && (
             <div className="rounded-lg border p-4 space-y-3" data-testid="charge-card-return">
               <h4 className="font-medium">{t('registration.chargeCardNextTitle')}</h4>
-              <p className="text-sm text-muted-foreground">{t('registration.chargeCardNextBody')}</p>
+              <p className="text-sm text-muted-foreground">
+                {t('registration.chargeCardNextBody')}
+              </p>
               <Button asChild className="w-full" style={{ backgroundColor: coop.primaryColor }}>
                 <a href={chargeCardReturn}>{t('registration.chargeCardContinue')}</a>
               </Button>
@@ -1626,15 +1437,10 @@ export function CoopRegisterContent({
               </div>
             )}
             <div>
-              <h1
-                className="text-xl font-bold"
-                style={{ color: coop.primaryColor }}
-              >
+              <h1 className="text-xl font-bold" style={{ color: coop.primaryColor }}>
                 {coop.name}
               </h1>
-              <p className="text-sm text-muted-foreground">
-                {t('registration.title')}
-              </p>
+              <p className="text-sm text-muted-foreground">{t('registration.title')}</p>
             </div>
           </div>
         </div>
@@ -1657,9 +1463,7 @@ export function CoopRegisterContent({
 
       {/* Content */}
       <main className="container mx-auto px-4 py-8">
-        <div className="max-w-2xl mx-auto">
-          {renderStep()}
-        </div>
+        <div className="max-w-2xl mx-auto">{renderStep()}</div>
       </main>
 
       <Dialog
@@ -1677,12 +1481,12 @@ export function CoopRegisterContent({
                     email: existingShareholder?.email ?? '',
                   })
                 : existingShareholder?.hasUserAccount
-                ? t('registration.existingShareholder.descriptionAccount', {
-                    email: existingShareholder?.email ?? '',
-                  })
-                : t('registration.existingShareholder.descriptionOrphan', {
-                    email: existingShareholder?.email ?? '',
-                  })}
+                  ? t('registration.existingShareholder.descriptionAccount', {
+                      email: existingShareholder?.email ?? '',
+                    })
+                  : t('registration.existingShareholder.descriptionOrphan', {
+                      email: existingShareholder?.email ?? '',
+                    })}
             </DialogDescription>
           </DialogHeader>
           {existingShareholder?.error && !existingShareholder.magicLinkSent && (
@@ -1704,10 +1508,7 @@ export function CoopRegisterContent({
                 >
                   {t('common.cancel')}
                 </Button>
-                <Button
-                  onClick={handleSendMagicLink}
-                  disabled={existingShareholder?.sending}
-                >
+                <Button onClick={handleSendMagicLink} disabled={existingShareholder?.sending}>
                   {existingShareholder?.sending
                     ? t('common.loading')
                     : t('registration.existingShareholder.sendLoginLink')}

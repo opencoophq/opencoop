@@ -60,7 +60,8 @@ Le formulaire collecte les données personnelles ou de la société, y compris l
 
 - **Code OGM** : une communication structurée unique (`+++XXX/XXXX/XXXXX+++`) pour le virement bancaire.
 - **Coordonnées bancaires** : l'IBAN et le BIC de la coopérative.
-- **QR code EPC** : un QR code qui préremplit le paiement dans la plupart des applications bancaires.
+- **Boutons de copie** : le bénéficiaire, l'IBAN, le montant et le code OGM ont chacun un bouton de copie.
+- **QR code EPC** : un QR code qui préremplit le paiement dans la plupart des applications bancaires. Un ordinateur l'affiche au-dessus des informations de paiement. Un smartphone ne l'affiche pas, car vous ne pouvez pas scanner votre propre écran. Si la coopérative envoie des e-mails et a un IBAN, l'e-mail de confirmation contient le QR code.
 - **Bon cadeau** (le cas échéant) : un code cadeau unique et un QR code pour le destinataire.
 
 </Step>
@@ -80,14 +81,15 @@ Lorsque l'acheteur choisit « En cadeau », le processus change :
 
 Vous pouvez préconfigurer le formulaire d'inscription avec des paramètres d'URL :
 
-| Paramètre | Description | Exemple |
-|-----------|-------------|---------|
-| `class` | Présélectionner une classe de parts par son code | `?class=PART_A` |
-| `project` | Présélectionner un projet par son ID | `?project=abc123` |
-| `shareholderId` | Présélectionner un coopérateur existant | `?shareholderId=xyz789` |
+| Paramètre       | Description                                      | Exemple                 |
+| --------------- | ------------------------------------------------ | ----------------------- |
+| `class`         | Présélectionner une classe de parts par son code | `?class=PART_A`         |
+| `project`       | Présélectionner un projet par son ID             | `?project=abc123`       |
+| `shareholderId` | Présélectionner un coopérateur existant          | `?shareholderId=xyz789` |
 
 <Tip>
-Utilisez ces paramètres pour des liens ciblés, par exemple dans une campagne e-mail ou sur une page d'atterrissage consacrée à un projet.
+  Utilisez ces paramètres pour des liens ciblés, par exemple dans une campagne e-mail ou sur une
+  page d'atterrissage consacrée à un projet.
 </Tip>
 
 ## Pour les administrateurs de la coopérative
@@ -101,7 +103,8 @@ Lorsqu'un acheteur a terminé l'inscription :
 5. Une fois le paiement confirmé, les parts deviennent actives. Le coopérateur reçoit un e-mail de confirmation de paiement avec, normalement, son certificat de parts en PDF en pièce jointe.
 
 <Note>
-Si votre coopérative a activé **Approbation requise**, la transaction commence **en attente**. Un administrateur doit l'approuver avant que l'acheteur ne reçoive les informations de paiement.
+  Si votre coopérative a activé **Approbation requise**, la transaction commence **en attente**. Un
+  administrateur doit l'approuver avant que l'acheteur ne reçoive les informations de paiement.
 </Note>
 
 Vous pouvez personnaliser l'expérience d'inscription dans **Paramètres** :

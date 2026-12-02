@@ -1,9 +1,9 @@
 {
   "share-purchase": {
-    "title": "Je bestelling is bevestigd",
+    "title": "Uw bestelling is bevestigd",
     "dear": "Beste {shareholderName},",
-    "intro": "Bedankt voor je bestelling bij {coopName}. We hebben deze goed ontvangen — je hoeft niets meer te doen op onze website. Onderstaande gegevens heb je nodig om het bedrag over te schrijven via je bank-app.",
-    "orderTitle": "Je bestelling",
+    "intro": "Bedankt voor uw bestelling bij {coopName}. We hebben deze goed ontvangen. U hoeft niets meer te doen op onze website. Onderstaande gegevens hebt u nodig om het bedrag over te schrijven via uw bankapp.",
+    "orderTitle": "Uw bestelling",
     "shareClass": "Aandelenklasse",
     "quantity": "Aantal",
     "totalAmount": "Totaalbedrag",
@@ -12,11 +12,13 @@
     "ogm": "Gestructureerde mededeling",
     "amount": "Bedrag",
     "beneficiary": "Begunstigde",
+    "qrCaption": "Scan deze QR-code met uw bankapp om te betalen.",
+    "qrAlt": "QR-code voor de betaling",
     "nextTitle": "Wat gebeurt er nu?",
-    "step1": "Je bestelling is geregistreerd",
-    "step2": "Schrijf het bedrag over via je bank-app met de bovenstaande gegevens",
-    "step3": "Je ontvangt een tweede e-mail zodra we je betaling gematcht hebben (doorgaans binnen 1 à 2 werkdagen). Pas daarna zijn je aandelen actief.",
-    "noHaste": "Er is geen haast bij — je kunt nog steeds betalen wanneer het jou uitkomt.",
+    "step1": "Uw bestelling is geregistreerd",
+    "step2": "Schrijf het bedrag over via uw bankapp met de bovenstaande gegevens",
+    "step3": "U ontvangt een tweede e-mail zodra we uw betaling gekoppeld hebben (doorgaans binnen 1 à 2 werkdagen). Pas daarna zijn uw aandelen actief.",
+    "noHaste": "Er is geen haast bij — u kunt nog steeds betalen wanneer het u uitkomt.",
     "thanks": "Bedankt om te investeren in {coopName}!"
   },
   "payment-confirmed": {

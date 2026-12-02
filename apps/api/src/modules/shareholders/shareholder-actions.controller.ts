@@ -473,6 +473,7 @@ export class ShareholderActionsController {
       return {
         registration,
         paymentDetails,
+        confirmationEmailQueued: registration.confirmationEmailQueued,
       };
     }
 

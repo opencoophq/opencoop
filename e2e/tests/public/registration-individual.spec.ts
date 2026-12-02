@@ -68,7 +68,7 @@ test.describe('Public registration - Individual', () => {
 
     // Step 4: Payment confirmation — assert the DB-visible outcome of the purchase:
     // a confirmed order with a generated OGM payment code (+++XXX/XXXX/XXXXX+++).
-    await expect(page.getByText('Je bestelling is bevestigd')).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText('Uw bestelling is bevestigd')).toBeVisible({ timeout: 15_000 });
     await expect(page.getByText(/\+\+\+\d{3}\/\d{4}\/\d{5}\+\+\+/)).toBeVisible();
   });
 

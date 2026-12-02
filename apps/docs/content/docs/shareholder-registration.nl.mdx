@@ -60,7 +60,8 @@ Het formulier verzamelt persoonlijke of bedrijfsgegevens, waaronder adres, e-mai
 
 - **OGM-code**: Een unieke gestructureerde mededeling (`+++XXX/XXXX/XXXXX+++`) voor de overschrijving.
 - **Bankgegevens**: Het IBAN en de BIC van de coöperatie.
-- **EPC QR-code**: Een QR-code die de betaling vooraf invult in de meeste bankapps.
+- **Kopieerknoppen**: Begunstigde, IBAN, bedrag en OGM-code hebben elk een kopieerknop.
+- **EPC QR-code**: Een QR-code die de betaling vooraf invult in de meeste bankapps. Een computer toont hem boven de betaalgegevens. Een smartphone toont hem niet, want u kunt uw eigen scherm niet scannen. Als de coöperatie e-mail verstuurt en een IBAN heeft, bevat de bevestigingsmail de QR-code.
 - **Cadeaubon** (indien van toepassing): Een unieke cadeaucode en QR-code voor de ontvanger.
 
 </Step>
@@ -80,14 +81,15 @@ Kiest de koper "Als cadeau", dan verandert het proces:
 
 U kunt het registratieformulier vooraf instellen met URL-parameters:
 
-| Parameter | Beschrijving | Voorbeeld |
-|-----------|-------------|---------|
-| `class` | Vooraf een aandelenklasse selecteren op code | `?class=PART_A` |
-| `project` | Vooraf een project selecteren op ID | `?project=abc123` |
+| Parameter       | Beschrijving                                  | Voorbeeld               |
+| --------------- | --------------------------------------------- | ----------------------- |
+| `class`         | Vooraf een aandelenklasse selecteren op code  | `?class=PART_A`         |
+| `project`       | Vooraf een project selecteren op ID           | `?project=abc123`       |
 | `shareholderId` | Vooraf een bestaande aandeelhouder selecteren | `?shareholderId=xyz789` |
 
 <Tip>
-Gebruik deze parameters voor gerichte links, bijvoorbeeld in een e-mailcampagne of op een landingspagina voor één project.
+  Gebruik deze parameters voor gerichte links, bijvoorbeeld in een e-mailcampagne of op een
+  landingspagina voor één project.
 </Tip>
 
 ## Voor beheerders
@@ -101,7 +103,9 @@ Nadat een koper de registratie heeft voltooid:
 5. Zodra de betaling is bevestigd, worden de aandelen actief. De aandeelhouder ontvangt een betalingsbevestiging per e-mail met normaal het aandelencertificaat als PDF in bijlage.
 
 <Note>
-Heeft uw coöperatie **Goedkeuring vereist** ingeschakeld, dan start de transactie met de status **In behandeling**. Een beheerder moet ze goedkeuren voordat de koper de betalingsgegevens ontvangt.
+  Heeft uw coöperatie **Goedkeuring vereist** ingeschakeld, dan start de transactie met de status
+  **In behandeling**. Een beheerder moet ze goedkeuren voordat de koper de betalingsgegevens
+  ontvangt.
 </Note>
 
 U kunt de registratie aanpassen in **Instellingen**:

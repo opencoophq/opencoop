@@ -4,7 +4,6 @@ import { Job } from 'bull';
 import * as Sentry from '@sentry/nestjs';
 import { PrismaService } from '../../prisma/prisma.service';
 import * as nodemailer from 'nodemailer';
-import * as fs from 'fs';
 import { ClientSecretCredential } from '@azure/identity';
 import { Client } from '@microsoft/microsoft-graph-client';
 import { TokenCredentialAuthenticationProvider } from '@microsoft/microsoft-graph-client/authProviders/azureTokenCredentials';
@@ -12,6 +11,8 @@ import { buildCopy, getCopy } from './email-copy';
 import { escapeHtml } from './escape-html';
 import { effectiveHideBranding } from '../coops/hide-branding';
 import { decryptStoredSecret } from '../../common/crypto/stored-secret';
+import { EmailAttachment, FileEmailAttachment, toGraphAttachment } from './email-attachments';
+import { buildEpcQrInlineAttachment } from './epc-qr-attachment';
 
 interface EmailJob {
   emailLogId: string;
@@ -20,10 +21,8 @@ interface EmailJob {
   subject: string;
   templateKey: string;
   templateData: Record<string, unknown>;
-  attachments?: Array<{
-    filename: string;
-    path: string;
-  }>;
+  // File attachments only: job data is JSON in Redis, so no Buffers here.
+  attachments?: FileEmailAttachment[];
   meta?: {
     kind?: string;
     attendanceId?: string;
@@ -98,18 +97,36 @@ export class EmailProcessor {
           return; // Don't retry
         }
 
+        // The EPC-QR is built here, at send time, so its PNG never enters job data.
+        const epcQr =
+          templateKey === 'share-purchase'
+            ? await this.buildSharePurchaseQr(templateData, coop.name)
+            : null;
+
         // Get email content from template
         const html = this.renderTemplate(templateKey, templateData, coop.name, {
           hideBranding: effectiveHideBranding(coop),
+          epcQrCid: epcQr?.cid,
         });
+
+        const allAttachments: EmailAttachment[] | undefined = epcQr
+          ? [...(attachments ?? []), epcQr]
+          : attachments;
 
         // Route to the appropriate email provider
         if (coop.emailProvider === 'graph' && coop.graphClientId) {
-          await this.sendViaGraph(coop, to, subject, html, attachments);
+          await this.sendViaGraph(coop, to, subject, html, allAttachments);
         } else if (coop.emailProvider === 'smtp' && coop.smtpHost) {
-          await this.sendViaSmtp(coop, to, subject, html, attachments);
+          await this.sendViaSmtp(coop, to, subject, html, allAttachments);
         } else {
-          await this.sendViaPlatformSmtp(coop.name, coop.coopEmail, to, subject, html, attachments);
+          await this.sendViaPlatformSmtp(
+            coop.name,
+            coop.coopEmail,
+            to,
+            subject,
+            html,
+            allAttachments,
+          );
         }
 
         // Update email log
@@ -156,13 +173,37 @@ export class EmailProcessor {
     });
   }
 
+  /**
+   * EPC-QR for the share-purchase payment. A failure only drops the image: the
+   * email still goes out with the payment details as text. Never log the
+   * payment data itself (IBAN, OGM).
+   */
+  private async buildSharePurchaseQr(data: Record<string, unknown>, coopName: string) {
+    try {
+      return await buildEpcQrInlineAttachment({
+        beneficiaryName: coopName,
+        iban: typeof data.bankIban === 'string' ? data.bankIban : null,
+        bic: typeof data.bankBic === 'string' ? data.bankBic : null,
+        amount: typeof data.totalAmount === 'number' ? data.totalAmount : null,
+        reference: typeof data.ogmCode === 'string' ? data.ogmCode : null,
+      });
+    } catch (error) {
+      this.logger.warn(
+        `EPC-QR generation failed; sending share-purchase email without QR: ${
+          error instanceof Error ? error.name : 'unknown error'
+        }`,
+      );
+      return null;
+    }
+  }
+
   private async sendViaPlatformSmtp(
     coopName: string,
     replyTo: string | null,
     to: string,
     subject: string,
     html: string,
-    attachments?: Array<{ filename: string; path: string }>,
+    attachments?: EmailAttachment[],
   ) {
     const host = process.env.SMTP_HOST;
     const port = parseInt(process.env.SMTP_PORT || '587', 10);
@@ -209,7 +250,7 @@ export class EmailProcessor {
     to: string,
     subject: string,
     html: string,
-    attachments?: Array<{ filename: string; path: string }>,
+    attachments?: EmailAttachment[],
   ) {
     if (!coop.smtpHost) {
       throw new Error('Custom SMTP not configured');
@@ -247,7 +288,7 @@ export class EmailProcessor {
     to: string,
     subject: string,
     html: string,
-    attachments?: Array<{ filename: string; path: string }>,
+    attachments?: EmailAttachment[],
   ) {
     if (
       !coop.graphClientId ||
@@ -288,11 +329,7 @@ export class EmailProcessor {
 
     // Add attachments if present
     if (attachments && attachments.length > 0) {
-      message.attachments = attachments.map((att) => ({
-        '@odata.type': '#microsoft.graph.fileAttachment',
-        name: att.filename,
-        contentBytes: fs.readFileSync(att.path).toString('base64'),
-      }));
+      message.attachments = attachments.map(toGraphAttachment);
     }
 
     await client
@@ -306,7 +343,7 @@ export class EmailProcessor {
     templateKey: string,
     data: Record<string, unknown>,
     coopName: string,
-    options: { hideBranding?: boolean } = {},
+    options: { hideBranding?: boolean; epcQrCid?: string } = {},
   ): string {
     // Simple template rendering - in production, use a proper template engine
     const templates: Record<string, (data: Record<string, unknown>, coopName: string) => string> = {
@@ -316,6 +353,12 @@ export class EmailProcessor {
         const ecn = escapeHtml(cn);
         const s = buildCopy('share-purchase', lang, { coopName: ecn, shareholderName: sn });
         const amount = (d.totalAmount as number).toFixed(2);
+        // Only when the processor attached the QR image under this cid.
+        const qr = options.epcQrCid
+          ? `
+    <img src="cid:${options.epcQrCid}" alt="${s.qrAlt}" width="200" height="200" style="display:block;width:200px;height:200px;border:0;margin:8px 0 4px;">
+    <p style="margin:0 0 16px;font-size:13px;color:#555;">${s.qrCaption}</p>`
+          : '';
         return `
     <h1>${s.title}</h1>
     <p>${s.dear}</p>
@@ -331,7 +374,7 @@ export class EmailProcessor {
     ${
       d.bankIban || d.ogmCode
         ? `
-    <h2>${s.paymentDetailsTitle}</h2>
+    <h2>${s.paymentDetailsTitle}</h2>${qr}
     <p>${s.beneficiary}: <strong>${ecn}</strong></p>
     ${d.bankIban ? `<p>${s.iban}: <strong>${d.bankIban}</strong></p>` : ''}
     <p>${s.amount}: <strong>€${amount}</strong></p>

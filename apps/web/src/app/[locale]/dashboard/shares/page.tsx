@@ -6,7 +6,14 @@ import { useSearchParams } from 'next/navigation';
 import { useLocale } from '@/contexts/locale-context';
 import { useAdmin } from '@/contexts/admin-context';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -22,10 +29,16 @@ import {
 } from '@/components/ui/dialog';
 import { api, apiFetch } from '@/lib/api';
 import { downloadGiftCertificate } from '@/lib/gift-certificate';
-import { EpcQrCode } from '@/components/epc-qr-code';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { PaymentDetails } from '@/components/payment-details';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { formatCurrency, formatIban } from '@opencoop/shared';
-import { TrendingDown, QrCode, Gift, Download, FileDown, Pencil, ArrowLeft, Copy, Check } from 'lucide-react';
+import { TrendingDown, QrCode, Gift, Download, FileDown, Pencil, ArrowLeft } from 'lucide-react';
 
 interface RegistrationData {
   id: string;
@@ -126,11 +139,12 @@ export default function SharesPage() {
   const [buySuccess, setBuySuccess] = useState(false);
   const [buyError, setBuyError] = useState('');
   const [buyPaymentDetails, setBuyPaymentDetails] = useState<PaymentDetailsData | null>(null);
+  // The API queued this purchase's confirmation email, which carries the payment QR.
+  const [buyEmailQueued, setBuyEmailQueued] = useState(false);
 
   // Payment QR dialog for PENDING_PAYMENT registrations
   const [paymentQrOpen, setPaymentQrOpen] = useState(false);
   const [paymentQrDetails, setPaymentQrDetails] = useState<PaymentDetailsData | null>(null);
-  const [copiedOgm, setCopiedOgm] = useState(false);
 
   // Bank details dialog for when IBAN is missing
   const [bankOpen, setBankOpen] = useState(false);
@@ -147,7 +161,12 @@ export default function SharesPage() {
   // Child profile edit dialog state
   const [editChildOpen, setEditChildOpen] = useState(false);
   const [editChild, setEditChild] = useState<MinorShareholderData | null>(null);
-  const [editChildForm, setEditChildForm] = useState({ firstName: '', lastName: '', birthDate: '', phone: '' });
+  const [editChildForm, setEditChildForm] = useState({
+    firstName: '',
+    lastName: '',
+    birthDate: '',
+    phone: '',
+  });
   const [editChildSaving, setEditChildSaving] = useState(false);
 
   // Track which minor's buy/sell dialog is open
@@ -192,7 +211,12 @@ export default function SharesPage() {
 
           setShareholder(sh);
           const buyRegs = (sh.registrations || []).filter(
-            (r) => r.type !== 'SELL' && (r.status === 'ACTIVE' || r.status === 'PENDING_PAYMENT' || r.status === 'COMPLETED') && (r.sharesOwned ?? r.quantity) > 0,
+            (r) =>
+              r.type !== 'SELL' &&
+              (r.status === 'ACTIVE' ||
+                r.status === 'PENDING_PAYMENT' ||
+                r.status === 'COMPLETED') &&
+              (r.sharesOwned ?? r.quantity) > 0,
           );
           setRegistrations(buyRegs);
           setShareClasses([]);
@@ -220,7 +244,12 @@ export default function SharesPage() {
           setShareholder(sh);
           // Show BUY registrations that represent owned or in-progress shares
           const buyRegs = (sh.registrations || []).filter(
-            (r) => r.type !== 'SELL' && (r.status === 'ACTIVE' || r.status === 'PENDING_PAYMENT' || r.status === 'COMPLETED') && (r.sharesOwned ?? r.quantity) > 0,
+            (r) =>
+              r.type !== 'SELL' &&
+              (r.status === 'ACTIVE' ||
+                r.status === 'PENDING_PAYMENT' ||
+                r.status === 'COMPLETED') &&
+              (r.sharesOwned ?? r.quantity) > 0,
           );
           setRegistrations(buyRegs);
 
@@ -248,18 +277,26 @@ export default function SharesPage() {
 
   const statusVariant = (status: string) => {
     switch (status) {
-      case 'ACTIVE': return 'default' as const;
-      case 'COMPLETED': return 'default' as const;
-      case 'PENDING': return 'secondary' as const;
-      case 'PENDING_PAYMENT': return 'outline' as const;
-      case 'CANCELLED': return 'destructive' as const;
-      default: return 'outline' as const;
+      case 'ACTIVE':
+        return 'default' as const;
+      case 'COMPLETED':
+        return 'default' as const;
+      case 'PENDING':
+        return 'secondary' as const;
+      case 'PENDING_PAYMENT':
+        return 'outline' as const;
+      case 'CANCELLED':
+        return 'destructive' as const;
+      default:
+        return 'outline' as const;
     }
   };
 
   const getHoldingAcquisitionDate = (reg: RegistrationData): Date => {
     const registerDate = new Date(reg.registerDate);
-    const firstPaymentDate = reg.payments?.[0]?.bankDate ? new Date(reg.payments[0].bankDate) : null;
+    const firstPaymentDate = reg.payments?.[0]?.bankDate
+      ? new Date(reg.payments[0].bankDate)
+      : null;
     if (firstPaymentDate && firstPaymentDate < registerDate) return firstPaymentDate;
     return registerDate;
   };
@@ -332,11 +369,13 @@ export default function SharesPage() {
       const result = await api<{
         registration: { id: string };
         paymentDetails?: PaymentDetailsData;
+        confirmationEmailQueued?: boolean;
       }>(`/shareholders/${activeMinorId || shareholder.id}/buy`, {
         method: 'POST',
         body: { shareClassId: buyShareClassId, quantity: buyQuantity },
       });
       setBuySuccess(true);
+      setBuyEmailQueued(result.confirmationEmailQueued === true);
       if (result.paymentDetails) {
         setBuyPaymentDetails(result.paymentDetails);
       }
@@ -349,7 +388,10 @@ export default function SharesPage() {
         const sh = profile.shareholders[0];
         setShareholder(sh);
         const buyRegs = (sh.registrations || []).filter(
-          (r) => r.type !== 'SELL' && (r.status === 'ACTIVE' || r.status === 'PENDING_PAYMENT' || r.status === 'COMPLETED') && (r.sharesOwned ?? r.quantity) > 0,
+          (r) =>
+            r.type !== 'SELL' &&
+            (r.status === 'ACTIVE' || r.status === 'PENDING_PAYMENT' || r.status === 'COMPLETED') &&
+            (r.sharesOwned ?? r.quantity) > 0,
         );
         setRegistrations(buyRegs);
       }
@@ -383,7 +425,10 @@ export default function SharesPage() {
         const sh = profile.shareholders[0];
         setShareholder(sh);
         const buyRegs = (sh.registrations || []).filter(
-          (r) => r.type !== 'SELL' && (r.status === 'ACTIVE' || r.status === 'PENDING_PAYMENT' || r.status === 'COMPLETED') && (r.sharesOwned ?? r.quantity) > 0,
+          (r) =>
+            r.type !== 'SELL' &&
+            (r.status === 'ACTIVE' || r.status === 'PENDING_PAYMENT' || r.status === 'COMPLETED') &&
+            (r.sharesOwned ?? r.quantity) > 0,
         );
         setRegistrations(buyRegs);
       }
@@ -417,6 +462,7 @@ export default function SharesPage() {
     setBuySuccess(false);
     setBuyError('');
     setBuyPaymentDetails(null);
+    setBuyEmailQueued(false);
     setBuyShareClassId('');
     setBuyQuantity(1);
 
@@ -509,11 +555,7 @@ export default function SharesPage() {
         <Alert className="mb-6">
           <AlertDescription className="flex items-center justify-between">
             <span>{t('shares.previewMode')}</span>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => window.history.back()}
-            >
+            <Button variant="outline" size="sm" onClick={() => window.history.back()}>
               <ArrowLeft className="h-4 w-4 mr-1" />
               {t('common.back')}
             </Button>
@@ -524,15 +566,18 @@ export default function SharesPage() {
         <CardHeader className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <CardTitle>{t('shares.myShares')}</CardTitle>
           {!isPreviewMode && shareClasses.length > 0 && (
-            <Button onClick={() => {
-              setActiveMinorId(null);
-              setBuyOpen(true);
-              setBuySuccess(false);
-              setBuyError('');
-              setBuyPaymentDetails(null);
-              setBuyShareClassId('');
-              setBuyQuantity(1);
-            }}>
+            <Button
+              onClick={() => {
+                setActiveMinorId(null);
+                setBuyOpen(true);
+                setBuySuccess(false);
+                setBuyError('');
+                setBuyPaymentDetails(null);
+                setBuyEmailQueued(false);
+                setBuyShareClassId('');
+                setBuyQuantity(1);
+              }}
+            >
               {t('shares.buyShares')}
             </Button>
           )}
@@ -566,50 +611,66 @@ export default function SharesPage() {
                       {formatCurrency(Number(reg.pricePerShare), locale)}
                     </TableCell>
                     <TableCell className="text-right">
-                      {formatCurrency((reg.sharesOwned ?? reg.quantity) * Number(reg.pricePerShare), locale)}
+                      {formatCurrency(
+                        (reg.sharesOwned ?? reg.quantity) * Number(reg.pricePerShare),
+                        locale,
+                      )}
                     </TableCell>
-                    <TableCell>
-                      {new Date(reg.registerDate).toLocaleDateString(locale)}
-                    </TableCell>
+                    <TableCell>{new Date(reg.registerDate).toLocaleDateString(locale)}</TableCell>
                     <TableCell>
                       <div className="flex flex-col gap-1">
-                        <Badge variant={statusVariant(reg.status)}>{t(`transactions.statuses.${reg.status}`)}</Badge>
-                        {reg.isSavings && reg.totalPaid !== undefined && reg.totalAmount !== undefined && !reg.fullyPaid && (
-                          <span className="text-xs text-muted-foreground">
-                            {t('admin.transactions.savingsProgress', {
-                              paid: formatCurrency(Number(reg.totalPaid), locale),
-                              total: formatCurrency(Number(reg.totalAmount), locale),
-                            })}
-                          </span>
-                        )}
+                        <Badge variant={statusVariant(reg.status)}>
+                          {t(`transactions.statuses.${reg.status}`)}
+                        </Badge>
+                        {reg.isSavings &&
+                          reg.totalPaid !== undefined &&
+                          reg.totalAmount !== undefined &&
+                          !reg.fullyPaid && (
+                            <span className="text-xs text-muted-foreground">
+                              {t('admin.transactions.savingsProgress', {
+                                paid: formatCurrency(Number(reg.totalPaid), locale),
+                                total: formatCurrency(Number(reg.totalAmount), locale),
+                              })}
+                            </span>
+                          )}
                         {reg.isGift && (
-                          <Badge variant="outline" className="gap-1 text-amber-700 border-amber-300 bg-amber-50">
+                          <Badge
+                            variant="outline"
+                            className="gap-1 text-amber-700 border-amber-300 bg-amber-50"
+                          >
                             <Gift className="h-3 w-3" />
                             {reg.giftClaimedAt
-                              ? t('gift.badge.claimed', { name: `${reg.giftClaimedByShareholder?.firstName || ''} ${reg.giftClaimedByShareholder?.lastName || ''}`.trim() })
+                              ? t('gift.badge.claimed', {
+                                  name: `${reg.giftClaimedByShareholder?.firstName || ''} ${reg.giftClaimedByShareholder?.lastName || ''}`.trim(),
+                                })
                               : reg.giftCode
                                 ? t('gift.badge.awaitingClaim')
-                                : t('gift.badge.awaitingPayment')
-                            }
+                                : t('gift.badge.awaitingPayment')}
                           </Badge>
                         )}
                       </div>
                     </TableCell>
                     <TableCell>
-                      {!isPreviewMode && reg.isGift && reg.giftCode && !reg.giftClaimedAt && shareholder && (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() =>
-                            downloadGiftCertificate(shareholder.id, reg.id, reg.giftCode!).catch(() => {
-                              // ignore — download may fail if the file is not ready
-                            })
-                          }
-                        >
-                          <Download className="h-4 w-4 mr-1" />
-                          {t('gift.downloadCertificate')}
-                        </Button>
-                      )}
+                      {!isPreviewMode &&
+                        reg.isGift &&
+                        reg.giftCode &&
+                        !reg.giftClaimedAt &&
+                        shareholder && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() =>
+                              downloadGiftCertificate(shareholder.id, reg.id, reg.giftCode!).catch(
+                                () => {
+                                  // ignore — download may fail if the file is not ready
+                                },
+                              )
+                            }
+                          >
+                            <Download className="h-4 w-4 mr-1" />
+                            {t('gift.downloadCertificate')}
+                          </Button>
+                        )}
                       {!isPreviewMode && reg.status === 'COMPLETED' && !reg.isGift && (
                         <Button
                           variant="ghost"
@@ -621,26 +682,29 @@ export default function SharesPage() {
                           {t('common.certificate')}
                         </Button>
                       )}
-                      {!isPreviewMode && (reg.status === 'ACTIVE' || reg.status === 'COMPLETED') && !reg.isGift && (() => {
-                        const holdingMonths = shareholder?.coop?.minimumHoldingPeriod || 0;
-                        const minDate = new Date(getHoldingAcquisitionDate(reg));
-                        minDate.setMonth(minDate.getMonth() + holdingMonths);
-                        const canSell = holdingMonths === 0 || new Date() >= minDate;
-                        return canSell ? (
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => openSellDialog(reg.id)}
-                          >
-                            <TrendingDown className="h-4 w-4 mr-1" />
-                            {t('shares.sellBack')}
-                          </Button>
-                        ) : (
-                          <span className="text-xs text-muted-foreground">
-                            {t('shares.reasonMinHoldingPeriod', { months: holdingMonths })}
-                          </span>
-                        );
-                      })()}
+                      {!isPreviewMode &&
+                        (reg.status === 'ACTIVE' || reg.status === 'COMPLETED') &&
+                        !reg.isGift &&
+                        (() => {
+                          const holdingMonths = shareholder?.coop?.minimumHoldingPeriod || 0;
+                          const minDate = new Date(getHoldingAcquisitionDate(reg));
+                          minDate.setMonth(minDate.getMonth() + holdingMonths);
+                          const canSell = holdingMonths === 0 || new Date() >= minDate;
+                          return canSell ? (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => openSellDialog(reg.id)}
+                            >
+                              <TrendingDown className="h-4 w-4 mr-1" />
+                              {t('shares.sellBack')}
+                            </Button>
+                          ) : (
+                            <span className="text-xs text-muted-foreground">
+                              {t('shares.reasonMinHoldingPeriod', { months: holdingMonths })}
+                            </span>
+                          );
+                        })()}
                       {reg.status === 'PENDING_PAYMENT' && (
                         <Button
                           variant="ghost"
@@ -663,7 +727,10 @@ export default function SharesPage() {
       {/* Minor shareholder sections */}
       {minorShareholders.map((minor) => {
         const minorRegs = (minor.registrations || []).filter(
-          (r) => r.type !== 'SELL' && (r.status === 'ACTIVE' || r.status === 'PENDING_PAYMENT' || r.status === 'COMPLETED') && (r.sharesOwned ?? r.quantity) > 0,
+          (r) =>
+            r.type !== 'SELL' &&
+            (r.status === 'ACTIVE' || r.status === 'PENDING_PAYMENT' || r.status === 'COMPLETED') &&
+            (r.sharesOwned ?? r.quantity) > 0,
         );
         return (
           <Card key={minor.id} className="mt-6">
@@ -677,9 +744,7 @@ export default function SharesPage() {
                 )}
               </CardTitle>
               {!isPreviewMode && (
-                <Button onClick={() => handleMinorBuy(minor.id)}>
-                  {t('shares.buyShares')}
-                </Button>
+                <Button onClick={() => handleMinorBuy(minor.id)}>{t('shares.buyShares')}</Button>
               )}
             </CardHeader>
             <CardContent>
@@ -706,40 +771,49 @@ export default function SharesPage() {
                           {reg.shareClass.name} ({reg.shareClass.code})
                         </TableCell>
                         <TableCell>{reg.project?.name || '-'}</TableCell>
-                        <TableCell className="text-right">{reg.sharesOwned ?? reg.quantity}</TableCell>
+                        <TableCell className="text-right">
+                          {reg.sharesOwned ?? reg.quantity}
+                        </TableCell>
                         <TableCell className="text-right">
                           {formatCurrency(Number(reg.pricePerShare), locale)}
                         </TableCell>
                         <TableCell className="text-right">
-                          {formatCurrency((reg.sharesOwned ?? reg.quantity) * Number(reg.pricePerShare), locale)}
+                          {formatCurrency(
+                            (reg.sharesOwned ?? reg.quantity) * Number(reg.pricePerShare),
+                            locale,
+                          )}
                         </TableCell>
                         <TableCell>
                           {new Date(reg.registerDate).toLocaleDateString(locale)}
                         </TableCell>
                         <TableCell>
-                          <Badge variant={statusVariant(reg.status)}>{t(`transactions.statuses.${reg.status}`)}</Badge>
+                          <Badge variant={statusVariant(reg.status)}>
+                            {t(`transactions.statuses.${reg.status}`)}
+                          </Badge>
                         </TableCell>
                         <TableCell>
-                          {!isPreviewMode && (reg.status === 'ACTIVE' || reg.status === 'COMPLETED') && (() => {
-                            const holdingMonths = minor?.coop?.minimumHoldingPeriod || 0;
-                            const minDate = new Date(getHoldingAcquisitionDate(reg));
-                            minDate.setMonth(minDate.getMonth() + holdingMonths);
-                            const canSell = holdingMonths === 0 || new Date() >= minDate;
-                            return canSell ? (
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => handleMinorSellDialog(minor.id, reg.id)}
-                              >
-                                <TrendingDown className="h-4 w-4 mr-1" />
-                                {t('shares.sellBack')}
-                              </Button>
-                            ) : (
-                              <span className="text-xs text-muted-foreground">
-                                {t('shares.reasonMinHoldingPeriod', { months: holdingMonths })}
-                              </span>
-                            );
-                          })()}
+                          {!isPreviewMode &&
+                            (reg.status === 'ACTIVE' || reg.status === 'COMPLETED') &&
+                            (() => {
+                              const holdingMonths = minor?.coop?.minimumHoldingPeriod || 0;
+                              const minDate = new Date(getHoldingAcquisitionDate(reg));
+                              minDate.setMonth(minDate.getMonth() + holdingMonths);
+                              const canSell = holdingMonths === 0 || new Date() >= minDate;
+                              return canSell ? (
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => handleMinorSellDialog(minor.id, reg.id)}
+                                >
+                                  <TrendingDown className="h-4 w-4 mr-1" />
+                                  {t('shares.sellBack')}
+                                </Button>
+                              ) : (
+                                <span className="text-xs text-muted-foreground">
+                                  {t('shares.reasonMinHoldingPeriod', { months: holdingMonths })}
+                                </span>
+                              );
+                            })()}
                           {reg.status === 'PENDING_PAYMENT' && (
                             <Button
                               variant="ghost"
@@ -802,62 +876,26 @@ export default function SharesPage() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{t('shares.buySharesTitle')}</DialogTitle>
-            {!buySuccess && (
-              <DialogDescription>{t('shares.scanToPayMessage')}</DialogDescription>
-            )}
+            {!buySuccess && <DialogDescription>{t('shares.scanToPayMessage')}</DialogDescription>}
           </DialogHeader>
           {buySuccess && buyPaymentDetails ? (
             <div className="space-y-4">
               <Alert>
                 <AlertDescription>{t('shares.purchaseSubmitted')}</AlertDescription>
               </Alert>
-              {buyPaymentDetails.iban && (
-                <div className="flex justify-center">
-                  <EpcQrCode
-                    bic={buyPaymentDetails.bic}
-                    beneficiaryName={buyPaymentDetails.beneficiaryName}
-                    iban={buyPaymentDetails.iban}
-                    amount={buyPaymentDetails.amount}
-                    reference={buyPaymentDetails.ogmCode}
-                    unstructured={t('payments.sharePurchase', { quantity: buyPaymentDetails.quantity ?? '' })}
-                    label={t('payments.sharePurchase', { quantity: buyPaymentDetails.quantity ?? '' })}
-                  />
-                </div>
-              )}
-              <div className="space-y-2 text-sm">
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">{t('payments.beneficiary')}</span>
-                  <span className="font-medium">{buyPaymentDetails.beneficiaryName}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">{t('payments.iban')}</span>
-                  <span className="font-mono text-xs">{formatIban(buyPaymentDetails.iban)}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">{t('common.amount')}</span>
-                  <span className="font-medium tabular-nums">{formatCurrency(buyPaymentDetails.amount, locale)}</span>
-                </div>
-                {buyPaymentDetails.ogmCode && (
-                  <div className="flex justify-between items-center">
-                    <span className="text-muted-foreground">{t('payments.ogmCode')}</span>
-                    <div className="flex items-center gap-1.5">
-                      <span className="font-mono text-xs">{buyPaymentDetails.ogmCode}</span>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          navigator.clipboard.writeText(buyPaymentDetails.ogmCode!);
-                          setCopiedOgm(true);
-                          setTimeout(() => setCopiedOgm(false), 2000);
-                        }}
-                        className="text-muted-foreground hover:text-foreground transition-colors"
-                        aria-label="Copy reference"
-                      >
-                        {copiedOgm ? <Check className="h-3.5 w-3.5 text-green-500" /> : <Copy className="h-3.5 w-3.5" />}
-                      </button>
-                    </div>
-                  </div>
-                )}
-              </div>
+              <PaymentDetails
+                beneficiaryName={buyPaymentDetails.beneficiaryName}
+                iban={buyPaymentDetails.iban}
+                bic={buyPaymentDetails.bic}
+                amount={buyPaymentDetails.amount}
+                ogmCode={buyPaymentDetails.ogmCode}
+                unstructured={t('payments.sharePurchase', {
+                  quantity: buyPaymentDetails.quantity ?? '',
+                })}
+                locale={locale}
+                qrCaption={t('registration.scanDesktopHint')}
+                showEmailQrHint={buyEmailQueued}
+              />
               <DialogFooter>
                 <Button onClick={() => setBuyOpen(false)}>{t('common.confirm')}</Button>
               </DialogFooter>
@@ -899,7 +937,11 @@ export default function SharesPage() {
                     <span className="text-muted-foreground">{t('shares.totalCost')}</span>
                     <span className="font-bold tabular-nums">
                       {formatCurrency(
-                        buyQuantity * Number(shareClasses.find((sc) => sc.id === buyShareClassId)?.pricePerShare || 0),
+                        buyQuantity *
+                          Number(
+                            shareClasses.find((sc) => sc.id === buyShareClassId)?.pricePerShare ||
+                              0,
+                          ),
                         locale,
                       )}
                     </span>
@@ -928,53 +970,20 @@ export default function SharesPage() {
           </DialogHeader>
           {paymentQrDetails && (
             <div className="space-y-4">
-              {paymentQrDetails.iban && (
-                <div className="flex justify-center">
-                  <EpcQrCode
-                    bic={paymentQrDetails.bic}
-                    beneficiaryName={paymentQrDetails.beneficiaryName}
-                    iban={paymentQrDetails.iban}
-                    amount={paymentQrDetails.amount}
-                    reference={paymentQrDetails.ogmCode}
-                    unstructured={t('payments.sharePurchase', { quantity: paymentQrDetails.quantity ?? '' })}
-                    label={t('payments.sharePurchase', { quantity: paymentQrDetails.quantity ?? '' })}
-                  />
-                </div>
-              )}
-              <div className="space-y-2 text-sm">
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">{t('payments.beneficiary')}</span>
-                  <span className="font-medium">{paymentQrDetails.beneficiaryName}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">{t('payments.iban')}</span>
-                  <span className="font-mono text-xs">{formatIban(paymentQrDetails.iban)}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">{t('common.amount')}</span>
-                  <span className="font-medium tabular-nums">{formatCurrency(paymentQrDetails.amount, locale)}</span>
-                </div>
-                {paymentQrDetails.ogmCode && (
-                  <div className="flex justify-between items-center">
-                    <span className="text-muted-foreground">{t('payments.ogmCode')}</span>
-                    <div className="flex items-center gap-1.5">
-                      <span className="font-mono text-xs">{paymentQrDetails.ogmCode}</span>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          navigator.clipboard.writeText(paymentQrDetails.ogmCode!);
-                          setCopiedOgm(true);
-                          setTimeout(() => setCopiedOgm(false), 2000);
-                        }}
-                        className="text-muted-foreground hover:text-foreground transition-colors"
-                        aria-label="Copy reference"
-                      >
-                        {copiedOgm ? <Check className="h-3.5 w-3.5 text-green-500" /> : <Copy className="h-3.5 w-3.5" />}
-                      </button>
-                    </div>
-                  </div>
-                )}
-              </div>
+              {/* No "QR is in your email" hint here: this purchase's email may predate the
+                  email QR, or may never have been sent. */}
+              <PaymentDetails
+                beneficiaryName={paymentQrDetails.beneficiaryName}
+                iban={paymentQrDetails.iban}
+                bic={paymentQrDetails.bic}
+                amount={paymentQrDetails.amount}
+                ogmCode={paymentQrDetails.ogmCode}
+                unstructured={t('payments.sharePurchase', {
+                  quantity: paymentQrDetails.quantity ?? '',
+                })}
+                locale={locale}
+                qrCaption={t('registration.scanDesktopHint')}
+              />
               <DialogFooter>
                 <Button onClick={() => setPaymentQrOpen(false)}>{t('common.confirm')}</Button>
               </DialogFooter>
@@ -999,7 +1008,8 @@ export default function SharesPage() {
               </Alert>
               {shareholder?.bankIban && (
                 <p className="text-sm text-muted-foreground">
-                  {t('admin.transactions.refundToIban')}: <span className="font-mono">{formatIban(shareholder.bankIban)}</span>
+                  {t('admin.transactions.refundToIban')}:{' '}
+                  <span className="font-mono">{formatIban(shareholder.bankIban)}</span>
                 </p>
               )}
               <DialogFooter>
@@ -1018,7 +1028,8 @@ export default function SharesPage() {
                   <div className="space-y-1">
                     <p className="text-sm font-medium">{selectedSellReg.shareClass.name}</p>
                     <p className="text-xs text-muted-foreground">
-                      {t('shares.sellPrice')}: {formatCurrency(Number(selectedSellReg.pricePerShare), locale)}
+                      {t('shares.sellPrice')}:{' '}
+                      {formatCurrency(Number(selectedSellReg.pricePerShare), locale)}
                     </p>
                   </div>
                   <div className="space-y-2">
@@ -1028,23 +1039,40 @@ export default function SharesPage() {
                       min={1}
                       max={selectedSellReg.sharesOwned ?? selectedSellReg.quantity}
                       value={sellQuantity}
-                      onChange={(e) => setSellQuantity(Math.max(1, Math.min(selectedSellReg.sharesOwned ?? selectedSellReg.quantity, parseInt(e.target.value) || 1)))}
+                      onChange={(e) =>
+                        setSellQuantity(
+                          Math.max(
+                            1,
+                            Math.min(
+                              selectedSellReg.sharesOwned ?? selectedSellReg.quantity,
+                              parseInt(e.target.value) || 1,
+                            ),
+                          ),
+                        )
+                      }
                     />
                     <p className="text-xs text-muted-foreground">
-                      {t('shares.maxQuantity', { max: selectedSellReg.sharesOwned ?? selectedSellReg.quantity })}
+                      {t('shares.maxQuantity', {
+                        max: selectedSellReg.sharesOwned ?? selectedSellReg.quantity,
+                      })}
                     </p>
                   </div>
                   <div className="border-t pt-3">
                     <div className="flex justify-between text-sm">
                       <span className="text-muted-foreground">{t('shares.totalRefund')}</span>
                       <span className="font-bold tabular-nums">
-                        {formatCurrency(sellQuantity * Number(selectedSellReg.pricePerShare), locale)}
+                        {formatCurrency(
+                          sellQuantity * Number(selectedSellReg.pricePerShare),
+                          locale,
+                        )}
                       </span>
                     </div>
                     {shareholder?.bankIban && (
                       <div className="flex justify-between text-sm mt-1">
                         <span className="text-muted-foreground">{t('payments.iban')}</span>
-                        <span className="font-mono text-xs">{formatIban(shareholder.bankIban)}</span>
+                        <span className="font-mono text-xs">
+                          {formatIban(shareholder.bankIban)}
+                        </span>
                       </div>
                     )}
                   </div>
@@ -1067,7 +1095,11 @@ export default function SharesPage() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>
-              {editChild ? t('shares.childProfileTitle', { name: `${editChild.firstName} ${editChild.lastName}` }) : ''}
+              {editChild
+                ? t('shares.childProfileTitle', {
+                    name: `${editChild.firstName} ${editChild.lastName}`,
+                  })
+                : ''}
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
@@ -1109,7 +1141,12 @@ export default function SharesPage() {
               </Button>
               <Button
                 onClick={handleSaveChildProfile}
-                disabled={editChildSaving || !editChildForm.firstName || !editChildForm.lastName || !editChildForm.birthDate}
+                disabled={
+                  editChildSaving ||
+                  !editChildForm.firstName ||
+                  !editChildForm.lastName ||
+                  !editChildForm.birthDate
+                }
               >
                 {editChildSaving ? t('common.loading') : t('common.save')}
               </Button>
