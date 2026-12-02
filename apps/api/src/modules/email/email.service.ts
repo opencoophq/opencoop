@@ -269,7 +269,7 @@ export class EmailService {
   ) {
     const language = await this.resolveRecipientLanguage(to);
     const subjects: Record<string, string> = {
-      nl: 'Bevestiging van je aandelenaankoop',
+      nl: 'Bevestiging van uw aandelenaankoop',
       en: 'Share Purchase Confirmation',
       fr: "Confirmation d'achat d'actions",
       de: 'Bestätigung Ihres Anteilskaufs',
