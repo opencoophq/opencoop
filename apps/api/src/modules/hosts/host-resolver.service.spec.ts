@@ -1,0 +1,476 @@
+import { PLATFORM_HOSTS } from '@opencoop/shared';
+import { HostResolverCache } from './host-resolver.cache';
+import { HostResolverService } from './host-resolver.service';
+import { FakeHostCache } from '../../test-utils/fake-host-cache';
+
+type Status = 'NONE' | 'PENDING_DNS' | 'PENDING_CERT' | 'ACTIVE' | 'FAILED';
+interface FakeCoop {
+  id: string;
+  slug: string;
+  active: boolean;
+  aliasEnabled: boolean;
+  customDomain: string | null;
+  customDomainStatus: Status;
+}
+interface FakeSlugRow {
+  slug: string;
+  coopId: string | null;
+  retiredAt: Date | null;
+}
+
+function pick<T extends object>(row: T, select: Record<string, unknown>) {
+  const out: Record<string, unknown> = {};
+  for (const key of Object.keys(select)) out[key] = (row as Record<string, unknown>)[key];
+  return out;
+}
+
+/** A Prisma stand-in for the two models the resolver reads. Unique lookups only. */
+function fakePrisma(coops: FakeCoop[], slugRows: FakeSlugRow[] = []) {
+  const coopFindUnique = jest.fn(
+    async ({
+      where,
+      select,
+    }: {
+      where: { id?: string; slug?: string; customDomain?: string };
+      select: Record<string, unknown>;
+    }) => {
+      const keys = Object.keys(where);
+      if (keys.length !== 1) throw new Error('findUnique needs exactly one unique key');
+      const coop = coops.find((c) =>
+        where.id !== undefined
+          ? c.id === where.id
+          : where.slug !== undefined
+            ? c.slug === where.slug
+            : c.customDomain === where.customDomain,
+      );
+      if (!coop) return null;
+      const out = pick(coop, select);
+      if (select.slugHistory) {
+        out.slugHistory = slugRows
+          .filter((row) => row.coopId === coop.id)
+          .map((row) => ({ slug: row.slug }));
+      }
+      return out;
+    },
+  );
+  const coopSlugFindUnique = jest.fn(
+    async ({
+      where,
+      select,
+    }: {
+      where: { slug: string };
+      select: { coop: { select: Record<string, unknown> } };
+    }) => {
+      const row = slugRows.find((r) => r.slug === where.slug);
+      if (!row) return null;
+      const coop = coops.find((c) => c.id === row.coopId);
+      return { coop: coop ? pick(coop, select.coop.select) : null };
+    },
+  );
+  return {
+    coop: { findUnique: coopFindUnique },
+    coopSlug: { findUnique: coopSlugFindUnique },
+  };
+}
+
+function coop(overrides: Partial<FakeCoop> & { id: string; slug: string }): FakeCoop {
+  return {
+    active: true,
+    aliasEnabled: false,
+    customDomain: null,
+    customDomainStatus: 'NONE',
+    ...overrides,
+  };
+}
+
+function setup(coops: FakeCoop[], slugRows: FakeSlugRow[] = []) {
+  const prisma = fakePrisma(coops, slugRows);
+  const cache = new FakeHostCache();
+  const service = new HostResolverService(prisma as never, cache as unknown as HostResolverCache);
+  const dbCalls = () =>
+    prisma.coop.findUnique.mock.calls.length + prisma.coopSlug.findUnique.mock.calls.length;
+  return { prisma, cache, service, dbCalls };
+}
+
+const COOP_A = coop({
+  id: 'coop-a',
+  slug: 'alpha',
+  customDomain: 'leden.alpha.be',
+  customDomainStatus: 'ACTIVE',
+});
+const COOP_B = coop({
+  id: 'coop-b',
+  slug: 'bravo',
+  customDomain: 'leden.bravo.be',
+  customDomainStatus: 'ACTIVE',
+});
+
+describe('HostResolverService', () => {
+  describe('custom domains', () => {
+    it('resolves an ACTIVE custom domain to its coop', async () => {
+      const { service } = setup([COOP_A]);
+      await expect(service.resolve('leden.alpha.be')).resolves.toEqual({
+        coopSlug: 'alpha',
+        kind: 'custom',
+      });
+    });
+
+    it('never returns coop B for coop A host (exact match, normalised lookup)', async () => {
+      const { service, prisma } = setup([COOP_A, COOP_B]);
+      await expect(service.resolve('LEDEN.ALPHA.BE:443')).resolves.toEqual({
+        coopSlug: 'alpha',
+        kind: 'custom',
+      });
+      await expect(service.resolve('leden.bravo.be')).resolves.toEqual({
+        coopSlug: 'bravo',
+        kind: 'custom',
+      });
+      expect(prisma.coop.findUnique.mock.calls.map(([arg]) => arg.where)).toEqual([
+        { customDomain: 'leden.alpha.be' },
+        { customDomain: 'leden.bravo.be' },
+      ]);
+    });
+
+    it('keeps tenants apart when the hosts are swapped', async () => {
+      const swappedA = { ...COOP_A, customDomain: 'leden.bravo.be' };
+      const swappedB = { ...COOP_B, customDomain: 'leden.alpha.be' };
+      const { service } = setup([swappedA, swappedB]);
+      await expect(service.resolve('leden.alpha.be')).resolves.toEqual({
+        coopSlug: 'bravo',
+        kind: 'custom',
+      });
+      await expect(service.resolve('leden.bravo.be')).resolves.toEqual({
+        coopSlug: 'alpha',
+        kind: 'custom',
+      });
+    });
+
+    it('does not match a parent or child of a stored host', async () => {
+      const { service } = setup([COOP_A]);
+      await expect(service.resolve('alpha.be')).resolves.toBeNull();
+      await expect(service.resolve('x.leden.alpha.be')).resolves.toBeNull();
+    });
+
+    it.each(['PENDING_DNS', 'PENDING_CERT', 'FAILED', 'NONE'] as const)(
+      'returns null for status %s',
+      async (status) => {
+        const { service } = setup([{ ...COOP_A, customDomainStatus: status }]);
+        await expect(service.resolve('leden.alpha.be')).resolves.toBeNull();
+      },
+    );
+
+    it('returns null for an inactive coop', async () => {
+      const { service } = setup([{ ...COOP_A, active: false }]);
+      await expect(service.resolve('leden.alpha.be')).resolves.toBeNull();
+    });
+
+    it('returns null for a removed host (no row)', async () => {
+      const { service } = setup([{ ...COOP_A, customDomain: null }]);
+      await expect(service.resolve('leden.alpha.be')).resolves.toBeNull();
+    });
+
+    it.each(['LEDEN.Alpha.BE', 'leden.alpha.be.', 'leden.alpha.be:8443', ' leden.alpha.be '])(
+      'normalises %p to the stored host',
+      async (raw) => {
+        const { service, prisma } = setup([COOP_A]);
+        await expect(service.resolve(raw)).resolves.toEqual({
+          coopSlug: 'alpha',
+          kind: 'custom',
+        });
+        expect(prisma.coop.findUnique).toHaveBeenCalledWith(
+          expect.objectContaining({ where: { customDomain: 'leden.alpha.be' } }),
+        );
+      },
+    );
+
+    it('matches a punycode host stored as punycode', async () => {
+      const { service } = setup([{ ...COOP_A, customDomain: 'leden.xn--cop-wra.be' }]);
+      await expect(service.resolve('LEDEN.XN--COP-WRA.BE')).resolves.toEqual({
+        coopSlug: 'alpha',
+        kind: 'custom',
+      });
+    });
+
+    it.each([
+      'leden.coöp.be', // raw Unicode
+      'leden.alpha.beK', // Kelvin sign
+      'le_den.alpha.be',
+      'user@leden.alpha.be',
+      '127.0.0.1',
+      '[::1]',
+      '10.0.0.1:3001',
+      '',
+      '   ',
+      'leden.alpha.be:abc',
+      'leden..alpha.be',
+    ])('rejects %p without a cache or DB call', async (raw) => {
+      const { service, cache, dbCalls } = setup([COOP_A]);
+      await expect(service.resolve(raw)).resolves.toBeNull();
+      expect(dbCalls()).toBe(0);
+      expect(cache.get).not.toHaveBeenCalled();
+      expect(cache.set).not.toHaveBeenCalled();
+    });
+
+    it.each([undefined, null, 42, ['leden.alpha.be'], { host: 'leden.alpha.be' }])(
+      'rejects the non-string %p',
+      async (raw) => {
+        const { service, dbCalls } = setup([COOP_A]);
+        await expect(service.resolve(raw)).resolves.toBeNull();
+        expect(dbCalls()).toBe(0);
+      },
+    );
+  });
+
+  describe('platform hosts', () => {
+    it.each([...PLATFORM_HOSTS])('%s is never a tenant and is never looked up', async (host) => {
+      // A row claiming the platform host must not matter.
+      const { service, cache, dbCalls } = setup([
+        { ...COOP_A, customDomain: host },
+        coop({ id: 'c', slug: host.split('.')[0], aliasEnabled: true }),
+      ]);
+      await expect(service.resolve(host)).resolves.toBeNull();
+      await expect(service.resolve(`${host.toUpperCase()}.:443`)).resolves.toBeNull();
+      expect(dbCalls()).toBe(0);
+      expect(cache.get).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('aliases', () => {
+    const ALIAS = coop({ id: 'coop-c', slug: 'charlie', aliasEnabled: true });
+
+    it.each([
+      'charlie.opencoop.be',
+      'charlie.opencoop.eu',
+      'acc-charlie.opencoop.be',
+      'acc-charlie.opencoop.eu',
+      'Charlie.OpenCoop.BE.',
+    ])('resolves %s', async (host) => {
+      const { service } = setup([ALIAS]);
+      await expect(service.resolve(host)).resolves.toEqual({
+        coopSlug: 'charlie',
+        kind: 'alias',
+      });
+    });
+
+    it('returns null when aliasEnabled is false', async () => {
+      const { service } = setup([{ ...ALIAS, aliasEnabled: false }]);
+      await expect(service.resolve('charlie.opencoop.be')).resolves.toBeNull();
+      await expect(service.resolve('acc-charlie.opencoop.eu')).resolves.toBeNull();
+    });
+
+    it('returns null for an inactive coop', async () => {
+      const { service } = setup([{ ...ALIAS, active: false }]);
+      await expect(service.resolve('charlie.opencoop.be')).resolves.toBeNull();
+    });
+
+    it('returns null for an unknown slug', async () => {
+      const { service } = setup([ALIAS]);
+      await expect(service.resolve('delta.opencoop.be')).resolves.toBeNull();
+    });
+
+    it('resolves a retired slug to the coop current slug', async () => {
+      const { service } = setup(
+        [ALIAS],
+        [
+          { slug: 'charlie', coopId: 'coop-c', retiredAt: null },
+          { slug: 'old-charlie', coopId: 'coop-c', retiredAt: new Date('2026-01-01') },
+        ],
+      );
+      await expect(service.resolve('old-charlie.opencoop.be')).resolves.toEqual({
+        coopSlug: 'charlie',
+        kind: 'alias',
+      });
+      await expect(service.resolve('acc-old-charlie.opencoop.eu')).resolves.toEqual({
+        coopSlug: 'charlie',
+        kind: 'alias',
+      });
+    });
+
+    it('returns null for a retired slug whose coop has aliasEnabled false', async () => {
+      const { service } = setup(
+        [{ ...ALIAS, aliasEnabled: false }],
+        [{ slug: 'old-charlie', coopId: 'coop-c', retiredAt: new Date('2026-01-01') }],
+      );
+      await expect(service.resolve('old-charlie.opencoop.be')).resolves.toBeNull();
+    });
+
+    it('returns null for a retired slug whose coop is gone', async () => {
+      const { service } = setup(
+        [],
+        [{ slug: 'old-charlie', coopId: null, retiredAt: new Date('2026-01-01') }],
+      );
+      await expect(service.resolve('old-charlie.opencoop.be')).resolves.toBeNull();
+    });
+
+    it.each([
+      'a.b.opencoop.be',
+      'charlie.acc.opencoop.be',
+      '-charlie.opencoop.be',
+      'acc-.opencoop.eu',
+    ])('returns null for %s without a DB call', async (host) => {
+      const { service, dbCalls } = setup([ALIAS]);
+      await expect(service.resolve(host)).resolves.toBeNull();
+      expect(dbCalls()).toBe(0);
+    });
+
+    it('never looks up a host under the platform zones as a custom domain', async () => {
+      const { service, prisma } = setup([
+        coop({
+          id: 'evil',
+          slug: 'evil',
+          customDomain: 'charlie.opencoop.be',
+          customDomainStatus: 'ACTIVE',
+        }),
+        coop({
+          id: 'evil2',
+          slug: 'evil2',
+          customDomain: 'x.y.opencoop.eu',
+          customDomainStatus: 'ACTIVE',
+        }),
+      ]);
+      await expect(service.resolve('charlie.opencoop.be')).resolves.toBeNull();
+      await expect(service.resolve('x.y.opencoop.eu')).resolves.toBeNull();
+      for (const [arg] of prisma.coop.findUnique.mock.calls) {
+        expect(arg.where).not.toHaveProperty('customDomain');
+      }
+    });
+
+    it('does not treat a lookalike zone as an alias', async () => {
+      const { service, prisma } = setup([ALIAS]);
+      await expect(service.resolve('charlie.opencoop.be.evil.com')).resolves.toBeNull();
+      await expect(service.resolve('charlie-opencoop.be')).resolves.toBeNull();
+      expect(prisma.coopSlug.findUnique).not.toHaveBeenCalled();
+      expect(prisma.coop.findUnique.mock.calls.map(([arg]) => arg.where)).toEqual([
+        { customDomain: 'charlie.opencoop.be.evil.com' },
+        { customDomain: 'charlie-opencoop.be' },
+      ]);
+    });
+  });
+
+  describe('cache', () => {
+    it('returns a cached result without a DB call', async () => {
+      const { service, cache, dbCalls } = setup([]);
+      cache.store.set('leden.alpha.be', { value: { coopSlug: 'alpha', kind: 'custom' }, ttl: 60 });
+      await expect(service.resolve('LEDEN.alpha.be')).resolves.toEqual({
+        coopSlug: 'alpha',
+        kind: 'custom',
+      });
+      expect(dbCalls()).toBe(0);
+    });
+
+    it('returns a cached negative without a DB call', async () => {
+      const { service, cache, dbCalls } = setup([COOP_A]);
+      cache.store.set('leden.alpha.be', { value: null, ttl: 15 });
+      await expect(service.resolve('leden.alpha.be')).resolves.toBeNull();
+      expect(dbCalls()).toBe(0);
+    });
+
+    it('stores a positive result for 60 s after a miss, then hits', async () => {
+      const { service, cache, dbCalls } = setup([COOP_A]);
+      await service.resolve('leden.alpha.be');
+      expect(cache.set).toHaveBeenCalledWith('leden.alpha.be', {
+        coopSlug: 'alpha',
+        kind: 'custom',
+      });
+      expect(cache.store.get('leden.alpha.be')?.ttl).toBe(60);
+      await service.resolve('leden.alpha.be');
+      expect(dbCalls()).toBe(1);
+    });
+
+    it('stores a negative result for 15 s', async () => {
+      const { service, cache } = setup([]);
+      await service.resolve('unknown.example.be');
+      expect(cache.set).toHaveBeenCalledWith('unknown.example.be', null);
+      expect(cache.store.get('unknown.example.be')).toEqual({ value: null, ttl: 15 });
+    });
+
+    it('falls back to the DB when the cache fails, and stays correct', async () => {
+      const { service, cache, dbCalls } = setup([COOP_A, COOP_B]);
+      cache.failing = true;
+      await expect(service.resolve('leden.alpha.be')).resolves.toEqual({
+        coopSlug: 'alpha',
+        kind: 'custom',
+      });
+      await expect(service.resolve('leden.bravo.be')).resolves.toEqual({
+        coopSlug: 'bravo',
+        kind: 'custom',
+      });
+      await expect(service.resolve('nope.example.be')).resolves.toBeNull();
+      expect(dbCalls()).toBe(3);
+    });
+
+    it('stays correct with a real HostResolverCache whose Redis throws', async () => {
+      const prisma = fakePrisma([COOP_A]);
+      const broken = {
+        get: jest.fn().mockRejectedValue(new Error('ECONNREFUSED')),
+        set: jest.fn().mockRejectedValue(new Error('ECONNREFUSED')),
+        del: jest.fn().mockRejectedValue(new Error('ECONNREFUSED')),
+      };
+      const cache = new HostResolverCache({ get: () => undefined } as never, broken as never);
+      const service = new HostResolverService(prisma as never, cache);
+      await expect(service.resolve('leden.alpha.be')).resolves.toEqual({
+        coopSlug: 'alpha',
+        kind: 'custom',
+      });
+      await expect(service.invalidateCoop('coop-a')).resolves.toBeUndefined();
+    });
+  });
+
+  describe('invalidation', () => {
+    it('invalidateHost deletes the normalised key', async () => {
+      const { service, cache } = setup([]);
+      await service.invalidateHost('LEDEN.Alpha.be.:443');
+      expect(cache.deleted).toEqual(['leden.alpha.be']);
+    });
+
+    it('invalidateHost ignores an invalid host', async () => {
+      const { service, cache } = setup([]);
+      await service.invalidateHost('user@x');
+      expect(cache.del).not.toHaveBeenCalled();
+    });
+
+    it('invalidateCoop deletes the custom host and every alias host of every slug', async () => {
+      const { service, cache } = setup(
+        [{ ...COOP_A, aliasEnabled: true }],
+        [
+          { slug: 'alpha', coopId: 'coop-a', retiredAt: null },
+          { slug: 'old-alpha', coopId: 'coop-a', retiredAt: new Date('2026-01-01') },
+        ],
+      );
+      await service.invalidateCoop('coop-a');
+      expect([...cache.deleted].sort()).toEqual(
+        [
+          'leden.alpha.be',
+          'alpha.opencoop.be',
+          'alpha.opencoop.eu',
+          'acc-alpha.opencoop.be',
+          'acc-alpha.opencoop.eu',
+          'old-alpha.opencoop.be',
+          'old-alpha.opencoop.eu',
+          'acc-old-alpha.opencoop.be',
+          'acc-old-alpha.opencoop.eu',
+        ].sort(),
+      );
+    });
+
+    it('invalidateCoop makes the next resolve read the DB again', async () => {
+      const coops = [{ ...COOP_A }];
+      const { service, dbCalls } = setup(coops);
+      await service.resolve('leden.alpha.be');
+      coops[0].customDomainStatus = 'FAILED';
+      await expect(service.resolve('leden.alpha.be')).resolves.toEqual({
+        coopSlug: 'alpha',
+        kind: 'custom',
+      });
+      await service.invalidateCoop('coop-a');
+      await expect(service.resolve('leden.alpha.be')).resolves.toBeNull();
+      expect(dbCalls()).toBe(3);
+    });
+
+    it('invalidateCoop does nothing for an unknown coop', async () => {
+      const { service, cache } = setup([]);
+      await service.invalidateCoop('missing');
+      expect(cache.del).not.toHaveBeenCalled();
+    });
+  });
+});

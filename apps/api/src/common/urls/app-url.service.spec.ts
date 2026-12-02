@@ -50,7 +50,7 @@ describe('AppUrlService', () => {
   });
 
   describe('forCoop / link', () => {
-    it('ignores the coop and returns the platform base URL', () => {
+    it('returns the platform base URL for a coop without an active custom domain', () => {
       setUrl('https://acc.opencoop.be');
       expect(service.forCoop({ id: 'c1', slug: 'demo' })).toBe('https://acc.opencoop.be');
       expect(service.forCoop(null)).toBe('https://acc.opencoop.be');
@@ -70,6 +70,92 @@ describe('AppUrlService', () => {
       expect(service.link({ slug: 'demo' }, '/login')).toBe('https://opencoop.be/login');
       setUrl('https://opencoop.be/');
       expect(service.link({ slug: 'demo' }, '/login')).toBe('https://opencoop.be//login');
+    });
+  });
+
+  describe('forCoop with a custom domain (CD-5)', () => {
+    const originalFlag = process.env.CUSTOM_DOMAINS_ENABLED;
+    const setFlag = (value: string | undefined) => {
+      if (value === undefined) delete process.env.CUSTOM_DOMAINS_ENABLED;
+      else process.env.CUSTOM_DOMAINS_ENABLED = value;
+    };
+    const ACTIVE = {
+      id: 'c1',
+      slug: 'demo',
+      customDomain: 'leden.example-coop.be',
+      customDomainStatus: 'ACTIVE',
+    };
+
+    beforeEach(() => setUrl('https://opencoop.be/'));
+    afterEach(() => setFlag(originalFlag));
+
+    it('flag off: an ACTIVE coop gets the platform URL, byte for byte as before', () => {
+      setFlag(undefined);
+      expect(service.forCoop(ACTIVE)).toBe('https://opencoop.be/');
+      expect(service.forCoop(ACTIVE, { trimTrailingSlash: true })).toBe('https://opencoop.be');
+      expect(service.link(ACTIVE, '/nl/demo')).toBe('https://opencoop.be//nl/demo');
+      setFlag('false');
+      expect(service.forCoop(ACTIVE)).toBe('https://opencoop.be/');
+    });
+
+    it('flag on: an ACTIVE coop gets its own host, with no trailing slash', () => {
+      setFlag('true');
+      expect(service.forCoop(ACTIVE)).toBe('https://leden.example-coop.be');
+      expect(service.forCoop(ACTIVE, { trimTrailingSlash: true })).toBe(
+        'https://leden.example-coop.be',
+      );
+      expect(service.link(ACTIVE, '/nl/login')).toBe('https://leden.example-coop.be/nl/login');
+    });
+
+    it.each(['NONE', 'PENDING_DNS', 'PENDING_CERT', 'FAILED', 'active', '', null, undefined])(
+      'flag on: status %p gets the platform URL',
+      (status) => {
+        setFlag('true');
+        expect(service.forCoop({ ...ACTIVE, customDomainStatus: status })).toBe(
+          'https://opencoop.be/',
+        );
+      },
+    );
+
+    it.each([
+      ['missing', undefined],
+      ['null', null],
+      ['empty', ''],
+      ['upper-case', 'Leden.Example-Coop.be'],
+      ['with a port', 'leden.example-coop.be:8443'],
+      ['with a trailing dot', 'leden.example-coop.be.'],
+      ['with a path', 'leden.example-coop.be/x'],
+      ['with userinfo', 'evil@leden.example-coop.be'],
+      ['raw Unicode', 'leden.coöp.be'],
+      ['an IP literal', '203.0.113.7'],
+      ['the platform apex', 'opencoop.be'],
+      ['a platform host', 'acc.opencoop.eu'],
+      ['under a platform zone', 'demo.opencoop.be'],
+    ])('flag on: a stored host that is %s gets the platform URL', (_label, customDomain) => {
+      setFlag('true');
+      expect(service.forCoop({ ...ACTIVE, customDomain })).toBe('https://opencoop.be/');
+    });
+
+    it('flag on: a coop ref without custom-domain fields gets the platform URL', () => {
+      setFlag('true');
+      expect(service.forCoop({ id: 'c1', slug: 'demo' })).toBe('https://opencoop.be/');
+      expect(service.forCoop(null)).toBe('https://opencoop.be/');
+      expect(service.forCoop()).toBe('https://opencoop.be/');
+    });
+
+    it.each(['1', 'TRUE', 'True', 'yes', 'on', ' true', 'true '])(
+      'CUSTOM_DOMAINS_ENABLED=%p is off',
+      (flag) => {
+        setFlag(flag);
+        expect(service.forCoop(ACTIVE)).toBe('https://opencoop.be/');
+      },
+    );
+
+    it('reads the flag on every call', () => {
+      setFlag('true');
+      expect(service.forCoop(ACTIVE)).toBe('https://leden.example-coop.be');
+      setFlag(undefined);
+      expect(service.forCoop(ACTIVE)).toBe('https://opencoop.be/');
     });
   });
 
