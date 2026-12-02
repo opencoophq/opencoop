@@ -27,6 +27,7 @@ import {
 } from '@/components/ui/dialog';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { api } from '@/lib/api';
+import { isPlanLimitError } from '@/lib/plan-limit';
 import { dividendFractionToPercentInput, dividendPercentToFraction } from '@/lib/dividend-rate';
 import {
   applyColumnFiltersAndSort,
@@ -149,8 +150,9 @@ export default function ShareClassesPage() {
       );
       setSuccess(t('admin.importSuccess', { imported: result.imported, skipped: result.skipped }));
       loadData();
-    } catch {
-      setError(t('common.error'));
+    } catch (err) {
+      // PLAN_LIMIT is shown by PlanLimitDialog.
+      if (!isPlanLimitError(err)) setError(t('common.error'));
     } finally {
       setImporting(false);
       e.target.value = '';
@@ -181,9 +183,10 @@ export default function ShareClassesPage() {
       await api(url, { method: editing ? 'PUT' : 'POST', body });
       setDialogOpen(false);
       loadData();
-    } catch {
+    } catch (err) {
       setDialogOpen(false);
-      setError(t('common.error'));
+      // PLAN_LIMIT is shown by PlanLimitDialog.
+      if (!isPlanLimitError(err)) setError(t('common.error'));
     }
   };
 

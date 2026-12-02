@@ -24,7 +24,6 @@ import {
   ChevronDown,
   Github,
   ArrowRight,
-  Sparkles,
   Server,
   Shield,
   Database,
@@ -33,15 +32,6 @@ import {
 import { useState } from 'react';
 
 const GITHUB_URL = 'https://github.com/opencoophq/opencoop';
-
-const FREE_FEATURES = [
-  'unlimitedShareholders',
-  'shareholders',
-  'oneShareClass',
-  'oneDividendRun',
-  'documents',
-  'emailNotifications',
-] as const;
 
 const ESSENTIALS_FEATURES = [
   'unlimitedShareholders',
@@ -64,7 +54,17 @@ const PROFESSIONAL_FEATURES = [
   'prioritySupport',
 ] as const;
 
-const FAQ_KEYS = ['q1', 'q2', 'q3', 'q4'] as const;
+const FAQ_ITEMS = [
+  { q: 'faq.q1', a: 'faq.a1' },
+  { q: 'faq.q2', a: 'faq.a2' },
+  { q: 'faq.q3', a: 'faq.a3' },
+  { q: 'faq.q4', a: 'faq.a4' },
+  { q: 'faq.q5', a: 'faq.a5' },
+  { q: 'faq.q6', a: 'faq.a6' },
+] as const;
+
+// Every plan button starts the same trial: 30 days of Essentials.
+const TRIAL_HREF = '/onboarding?plan=essentials';
 
 export function PricingPage({ isWaitlistMode }: { isWaitlistMode: boolean }) {
   const t = useTranslations('pricing');
@@ -80,6 +80,25 @@ export function PricingPage({ isWaitlistMode }: { isWaitlistMode: boolean }) {
   const [waitlistSubmitting, setWaitlistSubmitting] = useState(false);
   const [waitlistSuccess, setWaitlistSuccess] = useState(false);
   const [waitlistError, setWaitlistError] = useState(false);
+
+  /** Link to the trial signup, or the waitlist dialog while LAUNCH_MODE=waitlist. */
+  function renderTrialCta(
+    label: string,
+    { variant, className }: { variant?: 'outline'; className: string },
+  ) {
+    const button = (
+      <Button
+        size="lg"
+        variant={variant}
+        className={className}
+        onClick={isWaitlistMode ? () => openWaitlistDialog('essentials') : undefined}
+      >
+        {label}
+        <ArrowRight className="w-4 h-4 ml-1" />
+      </Button>
+    );
+    return isWaitlistMode ? button : <Link href={TRIAL_HREF}>{button}</Link>;
+  }
 
   function openWaitlistDialog(plan: string) {
     setWaitlistPlan(plan);
@@ -120,8 +139,7 @@ export function PricingPage({ isWaitlistMode }: { isWaitlistMode: boolean }) {
         <AnimatedGridBg />
         <div className="relative max-w-4xl mx-auto px-6 text-center">
           <FadeIn>
-            <Badge variant="secondary" className="mb-6 px-4 py-1.5 text-sm font-medium gap-1.5">
-              <Sparkles className="w-3.5 h-3.5" />
+            <Badge variant="secondary" className="mb-6 px-4 py-1.5 text-sm font-medium">
               {t('hero.badge')}
             </Badge>
           </FadeIn>
@@ -167,53 +185,26 @@ export function PricingPage({ isWaitlistMode }: { isWaitlistMode: boolean }) {
         </div>
       </FadeIn>
 
-      {/* Pricing cards */}
-      <section className="max-w-6xl mx-auto px-6 pb-24">
-        <div className="grid md:grid-cols-3 gap-8">
-          {/* Free — Early Access */}
-          <FadeIn>
-            <div className="rounded-2xl border-2 border-green-500 bg-card p-8 flex flex-col h-full relative">
-              <Badge className="absolute -top-3 left-8 bg-green-500 text-white">
-                {t('free.badge')}
-              </Badge>
-
-              <div className="mb-6">
-                <h3 className="text-xl font-bold">{t('free.name')}</h3>
-                <p className="text-sm text-muted-foreground mt-1">{t('free.description')}</p>
-              </div>
-
-              <div className="mb-8">
-                <div className="flex items-baseline gap-1">
-                  <span className="text-5xl font-extrabold tracking-tight tabular-nums">
-                    &euro;0
-                  </span>
-                </div>
-                <p className="text-sm text-muted-foreground mt-1">{t('free.earlyAccessNote')}</p>
-              </div>
-
-              <Link href="/onboarding?plan=free">
-                <Button
-                  size="lg"
-                  className="w-full text-base h-12 mb-8 bg-green-500 hover:bg-green-600"
-                >
-                  {t('free.cta')}
-                  <ArrowRight className="w-4 h-4 ml-1" />
-                </Button>
-              </Link>
-
-              <ul className="space-y-3 flex-1">
-                {FREE_FEATURES.map((key) => (
-                  <li key={key} className="flex items-start gap-3 text-sm">
-                    <Check className="w-4 h-4 text-green-500 mt-0.5 shrink-0" />
-                    <span>{t(`features.${key}`)}</span>
-                  </li>
-                ))}
-              </ul>
+      {/* Trial bar */}
+      <section className="max-w-4xl mx-auto px-6 pb-10">
+        <FadeIn>
+          <div className="rounded-2xl border border-primary/30 bg-primary/5 p-6 md:p-8 flex flex-col md:flex-row md:items-center gap-6">
+            <div className="flex-1 min-w-0">
+              <h2 className="text-xl md:text-2xl font-bold tracking-tight">{t('trial.title')}</h2>
+              <p className="mt-2 text-muted-foreground leading-normal">{t('trial.text')}</p>
             </div>
-          </FadeIn>
+            <div className="md:shrink-0">
+              {renderTrialCta(t('trial.cta'), { className: 'w-full md:w-auto text-base h-12' })}
+            </div>
+          </div>
+        </FadeIn>
+      </section>
 
+      {/* Pricing cards */}
+      <section className="max-w-4xl mx-auto px-6 pb-12">
+        <div className="grid md:grid-cols-2 gap-8">
           {/* Essentials */}
-          <FadeIn delay={100}>
+          <FadeIn>
             <div className="rounded-2xl border bg-card p-8 flex flex-col h-full">
               <div className="mb-6">
                 <h3 className="text-xl font-bold">{t('essentials.name')}</h3>
@@ -224,7 +215,9 @@ export function PricingPage({ isWaitlistMode }: { isWaitlistMode: boolean }) {
                 <div className="flex flex-wrap items-baseline gap-x-1">
                   <span className="text-5xl font-extrabold tracking-tight tabular-nums">
                     &euro;
-                    {yearly ? PLAN_PRICES.ESSENTIALS.yearlyPerMonth : PLAN_PRICES.ESSENTIALS.monthly}
+                    {yearly
+                      ? PLAN_PRICES.ESSENTIALS.yearlyPerMonth
+                      : PLAN_PRICES.ESSENTIALS.monthly}
                   </span>
                   <span className="text-muted-foreground text-lg">{t('billing.perMonth')}</span>
                   <span className="text-muted-foreground text-sm">{tCommon('exclVat')}</span>
@@ -234,27 +227,15 @@ export function PricingPage({ isWaitlistMode }: { isWaitlistMode: boolean }) {
                     ? `${t('billing.billedYearlyAt', { total: PLAN_PRICES.ESSENTIALS.yearly })} (${tCommon('exclVat')})`
                     : t('billing.billedMonthly')}
                 </p>
-                <p className="text-sm text-primary font-medium mt-1">{t('billing.freeTrial')}</p>
+                <p className="text-sm text-primary font-medium mt-1 md:min-h-10">
+                  {t('essentials.trialLine')}
+                </p>
               </div>
 
-              {isWaitlistMode ? (
-                <Button
-                  size="lg"
-                  variant="outline"
-                  className="w-full text-base h-12 mb-8"
-                  onClick={() => openWaitlistDialog('essentials')}
-                >
-                  {t('essentials.cta')}
-                  <ArrowRight className="w-4 h-4 ml-1" />
-                </Button>
-              ) : (
-                <Link href={`/onboarding?plan=essentials&billing=${yearly ? 'yearly' : 'monthly'}`}>
-                  <Button size="lg" variant="outline" className="w-full text-base h-12 mb-8">
-                    {t('essentials.cta')}
-                    <ArrowRight className="w-4 h-4 ml-1" />
-                  </Button>
-                </Link>
-              )}
+              {renderTrialCta(t('essentials.cta'), {
+                variant: 'outline',
+                className: 'w-full text-base h-12 mb-8',
+              })}
 
               <ul className="space-y-3 flex-1">
                 {ESSENTIALS_FEATURES.map((key) => (
@@ -268,7 +249,7 @@ export function PricingPage({ isWaitlistMode }: { isWaitlistMode: boolean }) {
           </FadeIn>
 
           {/* Professional */}
-          <FadeIn delay={200}>
+          <FadeIn delay={100}>
             <div className="rounded-2xl border-2 border-primary bg-card p-8 flex flex-col h-full relative">
               <Badge className="absolute -top-3 left-8 bg-primary text-primary-foreground">
                 {t('professional.badge')}
@@ -297,28 +278,12 @@ export function PricingPage({ isWaitlistMode }: { isWaitlistMode: boolean }) {
                     ? `${t('billing.billedYearlyAt', { total: PLAN_PRICES.PROFESSIONAL.yearly })} (${tCommon('exclVat')})`
                     : t('billing.billedMonthly')}
                 </p>
-                <p className="text-sm text-primary font-medium mt-1">{t('billing.freeTrial')}</p>
+                <p className="text-sm text-primary font-medium mt-1 md:min-h-10">
+                  {t('professional.switchLine')}
+                </p>
               </div>
 
-              {isWaitlistMode ? (
-                <Button
-                  size="lg"
-                  className="w-full text-base h-12 mb-8"
-                  onClick={() => openWaitlistDialog('professional')}
-                >
-                  {t('professional.cta')}
-                  <ArrowRight className="w-4 h-4 ml-1" />
-                </Button>
-              ) : (
-                <Link
-                  href={`/onboarding?plan=professional&billing=${yearly ? 'yearly' : 'monthly'}`}
-                >
-                  <Button size="lg" className="w-full text-base h-12 mb-8">
-                    {t('professional.cta')}
-                    <ArrowRight className="w-4 h-4 ml-1" />
-                  </Button>
-                </Link>
-              )}
+              {renderTrialCta(t('professional.cta'), { className: 'w-full text-base h-12 mb-8' })}
 
               <ul className="space-y-3 flex-1">
                 {PROFESSIONAL_FEATURES.map((key) => (
@@ -331,6 +296,25 @@ export function PricingPage({ isWaitlistMode }: { isWaitlistMode: boolean }) {
             </div>
           </FadeIn>
         </div>
+      </section>
+
+      {/* REScoop discount and what happens after the trial */}
+      <section className="max-w-4xl mx-auto px-6 pb-24 text-center space-y-4">
+        <p className="text-sm md:text-base text-foreground leading-normal text-balance">
+          {t.rich('rescoop', {
+            link: (chunks) => (
+              <Link
+                href="/contact"
+                className="font-medium text-primary underline underline-offset-4 [@media(hover:hover)]:hover:no-underline"
+              >
+                {chunks}
+              </Link>
+            ),
+          })}
+        </p>
+        <p className="text-sm text-muted-foreground leading-normal max-w-[70ch] mx-auto text-balance">
+          {t('afterTrial')}
+        </p>
       </section>
 
       {/* Self-hosted banner */}
@@ -379,40 +363,37 @@ export function PricingPage({ isWaitlistMode }: { isWaitlistMode: boolean }) {
           </FadeIn>
 
           <div className="space-y-4">
-            {FAQ_KEYS.map((key, i) => (
-              <FadeIn key={key} delay={i * 60}>
-                <div className="rounded-xl border bg-card">
-                  <button
-                    onClick={() => setOpenFaq(openFaq === key ? null : key)}
-                    className="w-full flex items-center justify-between p-5 text-left"
-                  >
-                    <span className="font-medium pr-4">{t(`faq.${key}`)}</span>
-                    <ChevronDown
-                      className={`w-5 h-5 text-muted-foreground shrink-0 transition-transform duration-200 ${
-                        openFaq === key ? 'rotate-180' : ''
+            {FAQ_ITEMS.map((item, i) => {
+              const key = item.q;
+              return (
+                <FadeIn key={key} delay={i * 60}>
+                  <div className="rounded-xl border bg-card">
+                    <button
+                      onClick={() => setOpenFaq(openFaq === key ? null : key)}
+                      className="w-full flex items-center justify-between p-5 text-left"
+                    >
+                      <span className="font-medium pr-4">{t(item.q)}</span>
+                      <ChevronDown
+                        className={`w-5 h-5 text-muted-foreground shrink-0 transition-transform duration-200 ${
+                          openFaq === key ? 'rotate-180' : ''
+                        }`}
+                      />
+                    </button>
+                    <div
+                      className={`grid transition-[grid-template-rows] duration-200 ease-out ${
+                        openFaq === key ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'
                       }`}
-                    />
-                  </button>
-                  <div
-                    className={`grid transition-[grid-template-rows] duration-200 ease-out ${
-                      openFaq === key ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'
-                    }`}
-                  >
-                    <div className="overflow-hidden">
-                      <p className="px-5 pb-5 text-sm text-muted-foreground leading-normal">
-                        {t(
-                          `faq.${key.replace('q', 'a')}` as
-                            | 'faq.a1'
-                            | 'faq.a2'
-                            | 'faq.a3'
-                            | 'faq.a4',
-                        )}
-                      </p>
+                    >
+                      <div className="overflow-hidden">
+                        <p className="px-5 pb-5 text-sm text-muted-foreground leading-normal">
+                          {t(item.a)}
+                        </p>
+                      </div>
                     </div>
                   </div>
-                </div>
-              </FadeIn>
-            ))}
+                </FadeIn>
+              );
+            })}
           </div>
         </div>
       </section>
@@ -424,23 +405,9 @@ export function PricingPage({ isWaitlistMode }: { isWaitlistMode: boolean }) {
           <h2 className="text-3xl md:text-4xl font-bold tracking-tight">{t('cta.title')}</h2>
           <p className="mt-4 text-lg text-muted-foreground max-w-xl mx-auto">{t('cta.subtitle')}</p>
           <div className="mt-10 flex flex-col sm:flex-row gap-4 justify-center">
-            {isWaitlistMode ? (
-              <Button
-                size="lg"
-                className="w-full sm:w-auto text-base px-8 h-12"
-                onClick={() => openWaitlistDialog('essentials')}
-              >
-                <ArrowRight className="w-4 h-4" />
-                {t('cta.primary')}
-              </Button>
-            ) : (
-              <Link href="/onboarding?plan=free">
-                <Button size="lg" className="w-full sm:w-auto text-base px-8 h-12">
-                  <ArrowRight className="w-4 h-4" />
-                  {t('cta.primary')}
-                </Button>
-              </Link>
-            )}
+            {renderTrialCta(t('cta.primary'), {
+              className: 'w-full sm:w-auto text-base px-8 h-12',
+            })}
             <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer">
               <Button size="lg" variant="outline" className="w-full sm:w-auto text-base px-8 h-12">
                 <Github className="w-4 h-4" />

@@ -6,7 +6,7 @@
     },
     "pricing": {
       "title": "Prijzen voor coöperaties",
-      "description": "Eenvoudige, transparante prijzen voor coöperatief aandeelhoudersbeheer. Start gratis of kies een plan dat bij uw coöperatie past."
+      "description": "Probeer Essentials 30 dagen gratis, zonder creditcard. Daarna €39 per maand voor Essentials of €89 per maand voor Professional, excl. btw."
     },
     "demo": {
       "title": "Probeer de demo",
@@ -1181,8 +1181,20 @@
       "checkoutSuccess": "Betaling gelukt! Je abonnement is nu actief.",
       "checkoutCanceled": "Afrekenen geannuleerd. Je kunt het op elk moment opnieuw proberen.",
       "readOnlyBanner": "Je proefperiode is verlopen. Neem een abonnement om je coöperatie te blijven beheren.",
-      "trialBanner": "Nog {days} dagen in je gratis proefperiode — abonneer nu om onderbreking te voorkomen.",
-      "upgradeToUnlock": "Abonneer om te ontgrendelen"
+      "trialBanner": "Je proefperiode eindigt over {days} dagen. Kies een plan om onderbreking te voorkomen.",
+      "upgradeToUnlock": "Abonneer om te ontgrendelen",
+      "trialBannerLastDay": "Vandaag is de laatste dag van je proefperiode. Kies een plan om onderbreking te voorkomen.",
+      "choosePlan": "Plan kiezen",
+      "invoiceMode": "Gefactureerd per factuur. Je hoeft geen abonnement af te sluiten.",
+      "planLimit": {
+        "title": "Beschikbaar in Professional",
+        "shareClasses": "Met Essentials kun je {limit, plural, one {# aandelenklasse} other {# aandelenklassen}} gebruiken. Upgrade naar Professional voor onbeperkt aandelenklassen.",
+        "bankImport": "Bank import en OGM-matching zijn onderdeel van Professional. Upgrade om ze te gebruiken.",
+        "branding": "Een eigen huisstijl is onderdeel van Professional. Upgrade om die te gebruiken.",
+        "upgrade": "Upgrade naar Professional",
+        "close": "Sluiten"
+      },
+      "statusInvoiced": "Gefactureerd"
     }
   },
   "system": {
@@ -1622,7 +1634,7 @@
     "hero": {
       "badge": "Eenvoudige, transparante prijzen",
       "title": "Eerlijke prijzen voor elke coöperatie",
-      "subtitle": "Geen installatiekosten, geen verborgen kosten. Alles wat u nodig heeft om uw aandeelhouders te beheren — voor een fractie van wat traditionele aanbieders vragen."
+      "subtitle": "Geen installatiekosten, geen verborgen kosten. Alles wat u nodig heeft om uw aandeelhouders te beheren, voor een fractie van wat traditionele aanbieders vragen."
     },
     "billing": {
       "monthly": "Maandelijks",
@@ -1632,15 +1644,7 @@
       "perYear": "/jaar",
       "billedMonthly": "Maandelijks gefactureerd",
       "billedYearly": "Jaarlijks gefactureerd",
-      "billedYearlyAt": "€{total} per jaar gefactureerd",
-      "freeTrial": "30 dagen gratis proefperiode inbegrepen"
-    },
-    "free": {
-      "name": "Early Access",
-      "badge": "Gratis",
-      "description": "Begin vandaag met het beheren van uw coöperatie — geen creditcard nodig.",
-      "cta": "Gratis starten",
-      "earlyAccessNote": "Gratis tijdens de early access periode"
+      "billedYearlyAt": "€{total} per jaar gefactureerd"
     },
     "essentials": {
       "name": "Essentials",
@@ -1648,7 +1652,8 @@
       "priceMonthly": "39",
       "priceYearly": "399",
       "priceYearlyPerMonth": "33",
-      "cta": "Aan de slag"
+      "cta": "Start uw proefperiode",
+      "trialLine": "Eerste 30 dagen gratis, zonder creditcard"
     },
     "professional": {
       "name": "Professional",
@@ -1657,7 +1662,8 @@
       "priceMonthly": "89",
       "priceYearly": "899",
       "priceYearlyPerMonth": "75",
-      "cta": "Aan de slag"
+      "cta": "Start uw proefperiode",
+      "switchLine": "Tijdens de proef van Essentials kunt u op elk moment overstappen naar Professional"
     },
     "features": {
       "shareholders": "Aandeelhoudersbeheer",
@@ -1684,18 +1690,22 @@
     "faq": {
       "title": "Veelgestelde vragen",
       "q1": "Wat als ik meer aandelenklassen of dividenduitkeringen nodig heb?",
-      "a1": "Upgrade op elk moment naar Professional. Uw gegevens en instellingen blijven behouden — geen migratie nodig.",
+      "a1": "Upgrade op elk moment naar Professional. Uw gegevens en instellingen blijven behouden, er is geen migratie nodig.",
       "q2": "Kan ik wisselen tussen maandelijkse en jaarlijkse facturatie?",
       "a2": "Ja, u kunt op elk moment wisselen. Bij overstap naar jaarlijkse facturatie ontvangt u een pro-rata tegoed voor uw huidige facturatieperiode.",
       "q3": "Wat is inbegrepen bij prioriteitssupport?",
       "a3": "Prioriteitssupport omvat snellere reactietijden via e-mail en hulp bij configuratie, data-imports en algemene platformvragen.",
       "q4": "Kan ik migreren van self-hosted naar het SaaS-platform?",
-      "a4": "Ja. Neem contact met ons op en we helpen u met de migratie van uw self-hosted installatie naar het beheerde platform."
+      "a4": "Ja. Neem contact met ons op en we helpen u met de migratie van uw self-hosted installatie naar het beheerde platform.",
+      "q5": "Moet ik een creditcard opgeven voor de proefperiode?",
+      "a5": "Nee. U maakt uw coöperatie aan met een e-mailadres en een wachtwoord. Pas als u na de proef een plan kiest, vult u uw betaalgegevens in.",
+      "q6": "Wat gebeurt er na 30 dagen?",
+      "a6": "U kiest Essentials of Professional, maandelijks of jaarlijks. Dat kunt u ook al tijdens de proef. Kiest u niet, dan gaat uw coöperatie in leesmodus: u ziet uw gegevens nog, maar u kunt niets wijzigen. Zodra u een plan kiest, werkt alles weer zoals voordien."
     },
     "cta": {
       "title": "Klaar om te starten?",
-      "subtitle": "Maak uw coöperatie aan in enkele minuten — gratis tijdens early access.",
-      "primary": "Gratis starten",
+      "subtitle": "Maak uw coöperatie aan in enkele minuten en probeer Essentials 30 dagen gratis.",
+      "primary": "Start uw proefperiode",
       "secondary": "Bekijk op GitHub"
     },
     "waitlist": {
@@ -1705,7 +1715,14 @@
       "submit": "Inschrijven",
       "success": "Je staat op de lijst! We nemen snel contact op.",
       "error": "Er is iets misgegaan. Probeer het opnieuw."
-    }
+    },
+    "trial": {
+      "title": "Probeer Essentials 30 dagen gratis",
+      "text": "Maak uw coöperatie aan en gebruik alle functies van Essentials, zonder creditcard. Tijdens of na die 30 dagen kiest u Essentials of Professional.",
+      "cta": "Start uw proefperiode"
+    },
+    "rescoop": "Lid van REScoop Vlaanderen? Dan krijgt uw coöperatie 20% korting op de geldende lijstprijs. Professional jaarlijks kost dan €719,20 per jaar excl. btw in plaats van €899. <link>Plan een gesprek</link>",
+    "afterTrial": "Tijdens of na de 30 dagen kiest u Essentials of Professional. Kiest u niet, dan gaat uw coöperatie in leesmodus: u ziet al uw gegevens nog, maar u kunt niets wijzigen tot u een plan kiest. Een plan kiezen kan op elk moment in het beheerdersdashboard, onder Facturatie."
   },
   "onboarding": {
     "title": "Start uw coöperatie",
@@ -1728,20 +1745,14 @@
       "slug": "URL",
       "slugPrefix": "opencoop.be/",
       "plan": "Plan",
-      "billing": "Facturatie",
-      "freePlan": "Gratis — Early Access",
-      "countryHint": "Alleen OpenCoop-support kan dit later nog wijzigen."
+      "countryHint": "Alleen OpenCoop-support kan dit later nog wijzigen.",
+      "trialNote": "30 dagen Essentials gratis, zonder creditcard. Tijdens of na de proefperiode kiest u een plan."
     },
     "done": {
       "title": "Alles klaar!",
       "subtitle": "Uw coöperatie is aangemaakt. Ons team zal deze binnenkort beoordelen en activeren.",
-      "verifySubtitle": "Uw coöperatie is aangemaakt! Check uw e-mail om uw account te verifiëren en te starten.",
       "goToDashboard": "Ga naar dashboard",
-      "trialSubtitle": "Je 30 dagen gratis proefperiode is gestart. Ontdek alle functies — nog geen betaling nodig."
-    },
-    "billing": {
-      "monthly": "Maandelijks",
-      "yearly": "Jaarlijks"
+      "trialSubtitle": "Uw 30 dagen gratis proefperiode van Essentials is gestart. Ontdek alle functies, nog geen betaling nodig."
     },
     "validation": {
       "emailRequired": "E-mailadres is verplicht",

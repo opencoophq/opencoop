@@ -6,7 +6,7 @@
     },
     "pricing": {
       "title": "Tarifs pour les coopératives",
-      "description": "Des tarifs simples et transparents pour la gestion coopérative des coopérateurs. Commencez gratuitement ou choisissez un plan adapté."
+      "description": "Essayez Essentials gratuitement pendant 30 jours, sans carte de crédit. Ensuite €39 par mois pour Essentials ou €89 par mois pour Professional, HTVA."
     },
     "demo": {
       "title": "Essayer la démo",
@@ -1179,8 +1179,20 @@
       "checkoutSuccess": "Paiement réussi ! Votre abonnement est maintenant actif.",
       "checkoutCanceled": "Le paiement a été annulé. Vous pouvez réessayer à tout moment.",
       "readOnlyBanner": "Votre période d'essai a expiré. Abonnez-vous pour continuer à gérer votre coopérative.",
-      "trialBanner": "{days} jours restants dans votre essai gratuit — abonnez-vous maintenant pour éviter toute interruption.",
-      "upgradeToUnlock": "Abonnez-vous pour débloquer"
+      "trialBanner": "Votre essai se termine dans {days} jours. Choisissez une formule pour éviter toute interruption.",
+      "upgradeToUnlock": "Abonnez-vous pour débloquer",
+      "trialBannerLastDay": "Aujourd'hui, c'est le dernier jour de votre essai. Choisissez une formule pour éviter toute interruption.",
+      "choosePlan": "Choisir une formule",
+      "invoiceMode": "Facturation sur facture. Aucun abonnement n'est nécessaire.",
+      "planLimit": {
+        "title": "Disponible dans Professional",
+        "shareClasses": "Essentials inclut {limit, plural, one {# classe de parts} other {# classes de parts}}. Passez à Professional pour des classes de parts illimitées.",
+        "bankImport": "L'import bancaire et le rapprochement OGM font partie de Professional. Passez à Professional pour les utiliser.",
+        "branding": "L'image de marque personnalisée fait partie de Professional. Passez à Professional pour l'utiliser.",
+        "upgrade": "Passer à Professional",
+        "close": "Fermer"
+      },
+      "statusInvoiced": "Facturé"
     }
   },
   "system": {
@@ -1619,7 +1631,7 @@
     "hero": {
       "badge": "Tarification simple et transparente",
       "title": "Des tarifs justes pour chaque coopérative",
-      "subtitle": "Pas de frais d'installation, pas de coûts cachés. Tout ce dont vous avez besoin pour gérer vos coopérateurs — à une fraction du prix des fournisseurs traditionnels."
+      "subtitle": "Pas de frais d'installation, pas de coûts cachés. Tout ce dont vous avez besoin pour gérer vos coopérateurs, à une fraction du prix des fournisseurs traditionnels."
     },
     "billing": {
       "monthly": "Mensuel",
@@ -1629,15 +1641,7 @@
       "perYear": "/an",
       "billedMonthly": "Facturé mensuellement",
       "billedYearly": "Facturé annuellement",
-      "billedYearlyAt": "€{total} facturé annuellement",
-      "freeTrial": "Essai gratuit de 30 jours inclus"
-    },
-    "free": {
-      "name": "Early Access",
-      "badge": "Gratuit",
-      "description": "Commencez à gérer votre coopérative dès aujourd'hui — aucune carte de crédit requise.",
-      "cta": "Commencer gratuitement",
-      "earlyAccessNote": "Gratuit pendant la période d'accès anticipé"
+      "billedYearlyAt": "€{total} facturé annuellement"
     },
     "essentials": {
       "name": "Essentials",
@@ -1645,7 +1649,8 @@
       "priceMonthly": "39",
       "priceYearly": "399",
       "priceYearlyPerMonth": "33",
-      "cta": "Commencer"
+      "cta": "Commencer l'essai",
+      "trialLine": "30 premiers jours gratuits, sans carte de crédit"
     },
     "professional": {
       "name": "Professional",
@@ -1654,7 +1659,8 @@
       "priceMonthly": "89",
       "priceYearly": "899",
       "priceYearlyPerMonth": "75",
-      "cta": "Commencer"
+      "cta": "Commencer l'essai",
+      "switchLine": "Pendant l'essai d'Essentials, vous pouvez passer à Professional à tout moment"
     },
     "features": {
       "shareholders": "Gestion des coopérateurs",
@@ -1681,18 +1687,22 @@
     "faq": {
       "title": "Questions fréquemment posées",
       "q1": "Que faire si j'ai besoin de plus de classes de parts ou de distributions de dividendes ?",
-      "a1": "Passez à Professional à tout moment. Vos données et paramètres sont conservés — aucune migration nécessaire.",
+      "a1": "Passez à Professional à tout moment. Vos données et paramètres sont conservés, aucune migration n'est nécessaire.",
       "q2": "Puis-je passer d'une facturation mensuelle à annuelle ?",
       "a2": "Oui, vous pouvez changer à tout moment. Lors du passage à la facturation annuelle, vous recevrez un crédit au prorata pour votre période de facturation en cours.",
       "q3": "Que comprend le support prioritaire ?",
       "a3": "Le support prioritaire inclut des délais de réponse plus rapides par e-mail et une aide pour la configuration, l'importation de données et les questions générales sur la plateforme.",
       "q4": "Puis-je migrer de l'auto-hébergement vers la plateforme SaaS ?",
-      "a4": "Oui. Contactez-nous et nous vous aiderons à migrer vos données depuis votre instance auto-hébergée vers la plateforme gérée."
+      "a4": "Oui. Contactez-nous et nous vous aiderons à migrer vos données depuis votre instance auto-hébergée vers la plateforme gérée.",
+      "q5": "Faut-il une carte de crédit pour l'essai ?",
+      "a5": "Non. Vous créez votre coopérative avec une adresse e-mail et un mot de passe. Vous saisissez vos données de paiement seulement lorsque vous choisissez une formule après l'essai.",
+      "q6": "Que se passe-t-il après 30 jours ?",
+      "a6": "Vous choisissez Essentials ou Professional, au mois ou à l'année. Vous pouvez aussi le faire pendant l'essai. Si vous ne choisissez pas, votre coopérative passe en mode lecture seule : vous voyez toujours vos données, mais vous ne pouvez rien modifier. Dès que vous choisissez une formule, tout fonctionne à nouveau comme avant."
     },
     "cta": {
       "title": "Prêt à commencer ?",
-      "subtitle": "Créez votre coopérative en quelques minutes — gratuit pendant l'accès anticipé.",
-      "primary": "Commencer gratuitement",
+      "subtitle": "Créez votre coopérative en quelques minutes et essayez Essentials gratuitement pendant 30 jours.",
+      "primary": "Commencer l'essai",
       "secondary": "Voir sur GitHub"
     },
     "waitlist": {
@@ -1702,7 +1712,14 @@
       "submit": "Rejoindre la liste d'attente",
       "success": "Vous êtes inscrit ! Nous vous contacterons bientôt.",
       "error": "Une erreur est survenue. Veuillez réessayer."
-    }
+    },
+    "trial": {
+      "title": "Essayez Essentials gratuitement pendant 30 jours",
+      "text": "Créez votre coopérative et utilisez toutes les fonctionnalités d'Essentials, sans carte de crédit. Pendant ou après ces 30 jours, vous choisissez Essentials ou Professional.",
+      "cta": "Commencer l'essai"
+    },
+    "rescoop": "Membre de REScoop Vlaanderen ? Votre coopérative bénéficie de 20 % de réduction sur le prix catalogue en vigueur. Professional en facturation annuelle coûte alors €719,20 par an HTVA au lieu de €899. <link>Planifier un entretien</link>",
+    "afterTrial": "Pendant ou après les 30 jours, vous choisissez Essentials ou Professional. Si vous ne choisissez pas, votre coopérative passe en mode lecture seule : vous voyez toujours toutes vos données, mais vous ne pouvez rien modifier tant que vous n'avez pas choisi de formule. Vous pouvez choisir une formule à tout moment dans le tableau de bord, sous Facturation."
   },
   "onboarding": {
     "title": "Créez votre coopérative",
@@ -1725,20 +1742,14 @@
       "slug": "URL",
       "slugPrefix": "opencoop.be/",
       "plan": "Plan",
-      "billing": "Facturation",
-      "freePlan": "Gratuit — Accès anticipé",
-      "countryHint": "Seul le support OpenCoop peut le modifier par la suite."
+      "countryHint": "Seul le support OpenCoop peut le modifier par la suite.",
+      "trialNote": "30 jours d'Essentials gratuits, sans carte de crédit. Pendant ou après l'essai, vous choisissez une formule."
     },
     "done": {
       "title": "Tout est prêt !",
       "subtitle": "Votre coopérative a été créée. Notre équipe l'examinera et l'activera sous peu.",
-      "verifySubtitle": "Votre coopérative a été créée ! Vérifiez votre e-mail pour confirmer votre compte et commencer.",
       "goToDashboard": "Accéder au tableau de bord",
-      "trialSubtitle": "Votre essai gratuit de 30 jours a commencé. Explorez toutes les fonctionnalités — aucun paiement requis pour l'instant."
-    },
-    "billing": {
-      "monthly": "Mensuel",
-      "yearly": "Annuel"
+      "trialSubtitle": "Votre essai gratuit d'Essentials de 30 jours a commencé. Explorez toutes les fonctionnalités, aucun paiement requis pour l'instant."
     },
     "validation": {
       "emailRequired": "L'e-mail est obligatoire",

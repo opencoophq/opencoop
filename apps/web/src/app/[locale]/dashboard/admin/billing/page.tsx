@@ -18,6 +18,8 @@ interface BillingInfo {
   plan: 'FREE' | 'ESSENTIALS' | 'PROFESSIONAL';
   trialEndsAt?: string;
   isReadOnly: boolean;
+  /** 'INVOICE' for coops billed by invoice outside Stripe. */
+  billingMode?: string | null;
   subscription?: {
     id: string;
     status: string;
@@ -112,7 +114,12 @@ export default function BillingPage() {
     ? Math.max(0, Math.ceil((new Date(billing.trialEndsAt).getTime() - Date.now()) / (1000 * 60 * 60 * 24)))
     : 0;
 
+  const isInvoiced = billing.billingMode === 'INVOICE';
+
   const statusBadge = () => {
+    if (isInvoiced) {
+      return <Badge className="bg-green-100 text-green-700">{t('statusInvoiced')}</Badge>;
+    }
     if (billing.plan === 'FREE') {
       return <Badge className="bg-green-100 text-green-700">{t('planFree')}</Badge>;
     }
@@ -186,7 +193,12 @@ export default function BillingPage() {
       </Card>
 
       {/* Subscribe or Manage */}
-      {billing.plan !== 'FREE' && billing.subscription?.status !== 'ACTIVE' && (
+      {isInvoiced && (
+        <Card>
+          <CardContent className="pt-6 text-sm text-muted-foreground">{t('invoiceMode')}</CardContent>
+        </Card>
+      )}
+      {!isInvoiced && billing.plan !== 'FREE' && billing.subscription?.status !== 'ACTIVE' && (
         <Card>
           <CardHeader>
             <CardTitle>{t('subscribe')}</CardTitle>

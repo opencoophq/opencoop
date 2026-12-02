@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useTranslations, useLocale } from 'next-intl';
 import { useRouter, Link } from '@/i18n/routing';
@@ -23,7 +23,8 @@ import {
   type LegalLocale,
 } from '@opencoop/shared';
 import { saveSession } from '@/lib/sessions';
-import { Check, ArrowRight, ArrowLeft, Loader2, Mail } from 'lucide-react';
+import { ONBOARDING_PLAN, onboardingCanonicalQuery } from '@/lib/onboarding-plan';
+import { Check, ArrowRight, ArrowLeft, Loader2 } from 'lucide-react';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
 
@@ -47,9 +48,15 @@ export default function OnboardingPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
-  const plan = (searchParams.get('plan') as 'free' | 'essentials' | 'professional') || 'essentials';
-  const billing = (searchParams.get('billing') as 'monthly' | 'yearly') || 'yearly';
-  const isFree = plan === 'free';
+  // One trial for everyone: 30 days Essentials. Old ?plan=free and ?plan=professional
+  // links, a missing plan and unknown values are all rewritten to ?plan=essentials.
+  const plan = ONBOARDING_PLAN;
+  const billing = searchParams.get('billing') === 'monthly' ? 'monthly' : 'yearly';
+  const canonicalQuery = onboardingCanonicalQuery(searchParams.toString());
+
+  useEffect(() => {
+    if (canonicalQuery) router.replace(`/onboarding?${canonicalQuery}`);
+  }, [canonicalQuery, router]);
 
   const [step, setStep] = useState(0);
   const [error, setError] = useState<string | null>(null);
@@ -120,7 +127,7 @@ export default function OnboardingPage() {
           coopSlug: data.coopSlug,
           country,
           plan,
-          ...(!isFree && { billingPeriod: billing }),
+          billingPeriod: billing,
           termsAccepted: accountValues.acceptTerms === true,
           dpaAccepted: accountValues.acceptTerms === true,
           preferredLanguage: locale,
@@ -393,21 +400,11 @@ export default function OnboardingPage() {
                 <p className="text-xs text-muted-foreground mt-1">{t('cooperative.countryHint')}</p>
               </div>
 
-              <div className="flex gap-3 pt-2">
-                <Badge variant="secondary" className="text-sm">
-                  {t('cooperative.plan')}:{' '}
-                  {isFree
-                    ? t('cooperative.freePlan')
-                    : plan === 'essentials'
-                      ? 'Essentials'
-                      : 'Professional'}
+              <div className="rounded-lg border bg-muted/40 p-3 text-sm">
+                <Badge variant="secondary" className="mb-2 text-sm">
+                  {t('cooperative.plan')}: Essentials
                 </Badge>
-                {!isFree && (
-                  <Badge variant="secondary" className="text-sm">
-                    {t('cooperative.billing')}:{' '}
-                    {billing === 'yearly' ? t('billing.yearly') : t('billing.monthly')}
-                  </Badge>
-                )}
+                <p className="text-muted-foreground">{t('cooperative.trialNote')}</p>
               </div>
 
               <div className="flex gap-3 pt-2">
@@ -434,17 +431,11 @@ export default function OnboardingPage() {
         {/* Step 3: Done */}
         {step === 2 && (
           <div className="bg-white rounded-xl border p-6 shadow-sm text-center">
-            <div
-              className={`w-12 h-12 rounded-full flex items-center justify-center mx-auto mb-4 ${
-                isFree ? 'bg-primary/10 text-primary' : 'bg-green-100 text-green-600'
-              }`}
-            >
-              {isFree ? <Mail className="w-6 h-6" /> : <Check className="w-6 h-6" />}
+            <div className="w-12 h-12 rounded-full flex items-center justify-center mx-auto mb-4 bg-green-100 text-green-600">
+              <Check className="w-6 h-6" />
             </div>
             <h2 className="text-lg font-semibold mb-2">{t('done.title')}</h2>
-            <p className="text-sm text-muted-foreground mb-6">
-              {isFree ? t('done.verifySubtitle') : t('done.trialSubtitle')}
-            </p>
+            <p className="text-sm text-muted-foreground mb-6">{t('done.trialSubtitle')}</p>
             <Button onClick={() => router.push('/dashboard')} className="w-full">
               {t('done.goToDashboard')}
               <ArrowRight className="w-4 h-4 ml-1" />

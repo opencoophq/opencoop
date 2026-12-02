@@ -20,6 +20,7 @@ import {
   DialogDescription,
 } from '@/components/ui/dialog';
 import { api, resolveLogoUrl } from '@/lib/api';
+import { isPlanLimitError } from '@/lib/plan-limit';
 import {
   Plus,
   Pencil,
@@ -299,7 +300,10 @@ export default function ChannelsPage() {
       await fetchChannels();
       showMessage(t('common.savedSuccessfully'));
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('admin.channels.saveError'));
+      // PLAN_LIMIT is shown by PlanLimitDialog.
+      if (!isPlanLimitError(err)) {
+        setError(err instanceof Error ? err.message : t('admin.channels.saveError'));
+      }
     } finally {
       setSaving(false);
     }
@@ -374,8 +378,8 @@ export default function ChannelsPage() {
       setLogoChannelId(null);
       await fetchChannels();
       showMessage(t('common.savedSuccessfully'));
-    } catch {
-      setError(t('admin.branding.uploadError'));
+    } catch (err) {
+      if (!isPlanLimitError(err)) setError(t('admin.branding.uploadError'));
     } finally {
       setUploading(false);
     }

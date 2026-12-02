@@ -6,7 +6,7 @@
     },
     "pricing": {
       "title": "Pricing for cooperatives",
-      "description": "Simple, transparent pricing for cooperative shareholder management. Start free or choose a plan that fits your cooperative."
+      "description": "Try Essentials free for 30 days, no credit card needed. Then €39 per month for Essentials or €89 per month for Professional, excl. VAT."
     },
     "demo": {
       "title": "Try the demo",
@@ -1181,8 +1181,20 @@
       "checkoutSuccess": "Payment successful! Your subscription is now active.",
       "checkoutCanceled": "Checkout was canceled. You can try again anytime.",
       "readOnlyBanner": "Your trial has expired. Subscribe to continue managing your cooperative.",
-      "trialBanner": "{days} days left in your free trial — subscribe now to avoid interruption.",
-      "upgradeToUnlock": "Subscribe to unlock"
+      "trialBanner": "Your trial ends in {days} days. Choose a plan to avoid interruption.",
+      "upgradeToUnlock": "Subscribe to unlock",
+      "trialBannerLastDay": "Today is the last day of your trial. Choose a plan to avoid interruption.",
+      "choosePlan": "Choose a plan",
+      "invoiceMode": "Billed by invoice. You do not need to subscribe.",
+      "planLimit": {
+        "title": "Available in Professional",
+        "shareClasses": "Essentials includes {limit, plural, one {# share class} other {# share classes}}. Upgrade to Professional for unlimited share classes.",
+        "bankImport": "Bank import and OGM matching are part of Professional. Upgrade to use them.",
+        "branding": "Custom branding is part of Professional. Upgrade to use it.",
+        "upgrade": "Upgrade to Professional",
+        "close": "Close"
+      },
+      "statusInvoiced": "Invoiced"
     }
   },
   "system": {
@@ -1622,7 +1634,7 @@
     "hero": {
       "badge": "Simple, transparent pricing",
       "title": "Fair pricing for every cooperative",
-      "subtitle": "No setup fees, no hidden costs. Everything you need to manage your shareholders — at a fraction of what legacy providers charge."
+      "subtitle": "No setup fees, no hidden costs. Everything you need to manage your shareholders, at a fraction of what legacy providers charge."
     },
     "billing": {
       "monthly": "Monthly",
@@ -1632,15 +1644,7 @@
       "perYear": "/year",
       "billedMonthly": "Billed monthly",
       "billedYearly": "Billed yearly",
-      "billedYearlyAt": "€{total} billed yearly",
-      "freeTrial": "30-day free trial included"
-    },
-    "free": {
-      "name": "Early Access",
-      "badge": "Free",
-      "description": "Start managing your cooperative today — no credit card needed.",
-      "cta": "Start for free",
-      "earlyAccessNote": "Free during early access period"
+      "billedYearlyAt": "€{total} billed yearly"
     },
     "essentials": {
       "name": "Essentials",
@@ -1648,7 +1652,8 @@
       "priceMonthly": "39",
       "priceYearly": "399",
       "priceYearlyPerMonth": "33",
-      "cta": "Get started"
+      "cta": "Start your trial",
+      "trialLine": "First 30 days free, no credit card"
     },
     "professional": {
       "name": "Professional",
@@ -1657,7 +1662,8 @@
       "priceMonthly": "89",
       "priceYearly": "899",
       "priceYearlyPerMonth": "75",
-      "cta": "Get started"
+      "cta": "Start your trial",
+      "switchLine": "During the Essentials trial you can switch to Professional at any time"
     },
     "features": {
       "shareholders": "Shareholder management",
@@ -1684,18 +1690,22 @@
     "faq": {
       "title": "Frequently asked questions",
       "q1": "What if I need more share classes or dividend runs?",
-      "a1": "Upgrade to Professional at any time. Your data and settings are preserved — no migration needed.",
+      "a1": "Upgrade to Professional at any time. Your data and settings are preserved, no migration needed.",
       "q2": "Can I switch between monthly and yearly billing?",
       "a2": "Yes, you can switch at any time. When moving to yearly billing, you'll receive a prorated credit for your current billing period.",
       "q3": "What's included in priority support?",
       "a3": "Priority support includes faster response times via email and help with configuration, data imports, and general platform questions.",
       "q4": "Can I migrate from self-hosted to the SaaS platform?",
-      "a4": "Yes. Contact us and we'll help you migrate your data from your self-hosted instance to the managed platform."
+      "a4": "Yes. Contact us and we'll help you migrate your data from your self-hosted instance to the managed platform.",
+      "q5": "Do I need a credit card for the trial?",
+      "a5": "No. You create your cooperative with an email address and a password. You only enter payment details when you choose a plan after the trial.",
+      "q6": "What happens after 30 days?",
+      "a6": "You choose Essentials or Professional, monthly or yearly. You can also do that during the trial. If you do not choose, your cooperative switches to read-only mode: you can still see your data, but you cannot change anything. As soon as you choose a plan, everything works as before."
     },
     "cta": {
       "title": "Ready to get started?",
-      "subtitle": "Create your cooperative in minutes — free during early access.",
-      "primary": "Start for free",
+      "subtitle": "Create your cooperative in minutes and try Essentials free for 30 days.",
+      "primary": "Start your trial",
       "secondary": "View on GitHub"
     },
     "waitlist": {
@@ -1705,7 +1715,14 @@
       "submit": "Join waitlist",
       "success": "You're on the list! We'll be in touch soon.",
       "error": "Something went wrong. Please try again."
-    }
+    },
+    "trial": {
+      "title": "Try Essentials free for 30 days",
+      "text": "Create your cooperative and use every Essentials feature, no credit card needed. During or after those 30 days you choose Essentials or Professional.",
+      "cta": "Start your trial"
+    },
+    "rescoop": "Member of REScoop Vlaanderen? Your cooperative gets 20% off the current list price. Professional billed yearly then costs €719.20 per year excl. VAT instead of €899. <link>Book a call</link>",
+    "afterTrial": "During or after the 30 days you choose Essentials or Professional. If you do not choose a plan, your cooperative switches to read-only mode: you can still see all your data, but you cannot change anything until you choose a plan. You can choose a plan at any time in the admin dashboard, under Billing."
   },
   "onboarding": {
     "title": "Start your cooperative",
@@ -1728,20 +1745,14 @@
       "slug": "URL",
       "slugPrefix": "opencoop.be/",
       "plan": "Plan",
-      "billing": "Billing",
-      "freePlan": "Free — Early Access",
-      "countryHint": "Only OpenCoop support can change this later."
+      "countryHint": "Only OpenCoop support can change this later.",
+      "trialNote": "30 days of Essentials free, no credit card. During or after the trial you choose a plan."
     },
     "done": {
       "title": "You're all set!",
       "subtitle": "Your cooperative has been created. Our team will review and activate it shortly.",
-      "verifySubtitle": "Your cooperative has been created! Check your email to verify your account and get started.",
       "goToDashboard": "Go to dashboard",
-      "trialSubtitle": "Your 30-day free trial has started. Explore all features — no payment needed yet."
-    },
-    "billing": {
-      "monthly": "Monthly",
-      "yearly": "Yearly"
+      "trialSubtitle": "Your 30-day free Essentials trial has started. Explore all features, no payment needed yet."
     },
     "validation": {
       "emailRequired": "Email is required",
