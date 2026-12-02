@@ -5,6 +5,16 @@ description: Verbinden Sie Claude oder einen anderen MCP-Client mit einem persö
 
 OpenCoop hat einen MCP-Server (Model Context Protocol). Damit kann ein KI-Assistent wie Claude die Daten Ihrer Genossenschaft lesen und, wenn Sie es erlauben, Änderungen für Sie vornehmen. Der Assistent arbeitet mit Ihren eigenen Berechtigungen. Er kann nicht mehr sehen oder tun als Sie im Dashboard.
 
+**Was Sie tun werden**
+
+- Einen persönlichen API-Schlüssel erstellen.
+- Claude oder einen anderen MCP-Client mit diesem Schlüssel verbinden.
+
+**Voraussetzungen**
+
+- Ein Administratorkonto in der Genossenschaft. Jeder Schlüssel gehört zu Ihnen und zu einer Genossenschaft.
+- Ein MCP-Client, der den Transport Streamable HTTP unterstützt, zum Beispiel Claude.
+
 ## Server-URL
 
 ```
@@ -15,19 +25,53 @@ Der Server verwendet den MCP-Transport Streamable HTTP. Jede Anfrage braucht ein
 
 ## API-Schlüssel erstellen
 
-1. Gehen Sie in der Admin-Seitenleiste zu **Einstellungen**.
-2. Klicken Sie in der Karte **KI-API-Schlüssel** auf **API-Schlüssel erstellen**.
-3. Geben Sie dem Schlüssel einen Namen, zum Beispiel `Claude Code - laptop`.
-4. Wählen Sie die **Zugriffsebene**:
-   - **Nur lesen** (Standard) — Der Assistent kann Daten lesen, aber nicht ändern.
-   - **Lesen & schreiben** — Der Assistent kann auch Daten ändern, mit Ihren Berechtigungen.
-5. Kopieren Sie den Schlüssel. Er beginnt mit `oc_`. OpenCoop zeigt ihn nur einmal an.
+<Steps>
+<Step>
 
-Jeder Schlüssel gehört zu Ihnen und zu einer Genossenschaft. Wenn Sie mehrere Genossenschaften verwalten, erstellen Sie in jeder einen Schlüssel.
+Gehen Sie in der Admin-Seitenleiste zu **Einstellungen**. Klicken Sie in der Karte **KI-API-Schlüssel** auf **API-Schlüssel erstellen**.
+
+<Screenshot
+  src="/screenshots/de/api-keys.webp"
+  alt="Die Karte KI-API-Schlüssel unter Einstellungen mit der Schaltfläche API-Schlüssel erstellen und einer Liste bestehender Schlüssel."
+/>
+
+</Step>
+<Step>
+
+Geben Sie dem Schlüssel einen Namen, zum Beispiel `Claude Code - laptop`.
+
+</Step>
+<Step>
+
+Wählen Sie die **Zugriffsebene**:
+
+- **Nur lesen** (Standard): Der Assistent kann Daten lesen, aber nicht ändern.
+- **Lesen & schreiben**: Der Assistent kann auch Daten ändern, mit Ihren Berechtigungen.
+
+</Step>
+<Step>
+
+Kopieren Sie den Schlüssel. Er beginnt mit `oc_`.
+
+<Important>
+OpenCoop zeigt den Schlüssel nur einmal an. Behandeln Sie ihn wie ein Passwort. Geben Sie ihn nicht weiter und legen Sie ihn nicht in einem öffentlichen Repository ab.
+</Important>
+
+</Step>
+</Steps>
+
+Wenn Sie mehrere Genossenschaften verwalten, erstellen Sie in jeder einen Schlüssel.
 
 ## Client verbinden
 
-Nachdem Sie einen Schlüssel erstellt haben, öffnet sich ein Dialog mit einem Ausschnitt **Claude MCP-Konfiguration**. Klicken Sie auf das Kopiersymbol neben dem Ausschnitt und fügen Sie ihn in die MCP-Konfiguration Ihres Clients ein. Er sieht so aus:
+Nachdem Sie einen Schlüssel erstellt haben, öffnet sich ein Dialog mit einem Ausschnitt **Claude MCP-Konfiguration**. Klicken Sie auf das Kopiersymbol neben dem Ausschnitt und fügen Sie ihn in die MCP-Konfiguration Ihres Clients ein.
+
+<Screenshot
+  src="/screenshots/de/api-key-created.webp"
+  alt="Der Dialog nach dem Erstellen eines Schlüssels, mit dem maskierten Schlüssel und dem Ausschnitt Claude MCP-Konfiguration mit seinem Kopiersymbol."
+/>
+
+Der Ausschnitt sieht so aus:
 
 ```json
 {
@@ -45,23 +89,21 @@ Nachdem Sie einen Schlüssel erstellt haben, öffnet sich ein Dialog mit einem A
 
 Andere MCP-Clients brauchen dieselben zwei Angaben: die Server-URL und den Header `Authorization: Bearer <your key>`.
 
-Behandeln Sie den Schlüssel wie ein Passwort. Geben Sie ihn nicht weiter und legen Sie ihn nicht in einem öffentlichen Repository ab.
-
 ## Was der Assistent kann
 
 Die Tools folgen denselben Bereichen wie das Dashboard:
 
-- **Genossenschaft** — Informationen und Statistiken, Anteilsklassen, Projekte, Einstellungen
-- **Anteilseigner** — Anteilseigner suchen, ansehen, anlegen und bearbeiten; Haushalte
-- **Transaktionen** — Registrierungen, Genehmigungen, Käufe und Verkäufe, Zahlungen, Anteilsübertragungen
-- **Bank** — Bankimporte, nicht zugeordnete Bankbuchungen, manuelle Zuordnung
-- **Dividenden** — Dividendenrunden, Berechnungen, Exporte
-- **Berichte und Analysen** — Kapitalübersicht, Anteilseignerregister, Wachstum, Jahresübersicht, Zertifikate
-- **Nachrichten** — Nachrichten entwerfen, planen und senden; Unterhaltungen
-- **Generalversammlungen** — Versammlungen, Tagesordnung, Vollmachten, Einberufungen, Anwesenheit, Abstimmungen, Protokolle
-- **Freiwillige** — Nur wenn Freiwillige für Ihre Genossenschaft aktiviert sind. Erfordert die Berechtigung **Freiwillige ansehen und kontaktieren**.
-- **Ladekarten** — Liste, nur lesend. Nur sinnvoll, wenn Ladekarten aktiviert sind.
-- **Feedback** — Melden Sie dem OpenCoop-Team einen Fehler oder eine fehlende Funktion.
+- **Genossenschaft**: Informationen und Statistiken, Anteilsklassen, Projekte, Einstellungen.
+- **Anteilseigner**: Anteilseigner suchen, ansehen, anlegen und bearbeiten; Haushalte.
+- **Transaktionen**: Registrierungen, Genehmigungen, Käufe und Verkäufe, Zahlungen, Anteilsübertragungen.
+- **Bank**: Bankimporte, nicht zugeordnete Bankbuchungen, manuelle Zuordnung.
+- **Dividenden**: Dividendenrunden, Berechnungen, Exporte.
+- **Berichte und Analysen**: Kapitalübersicht, Anteilseignerregister, Wachstum, Jahresübersicht, Zertifikate.
+- **Nachrichten**: Nachrichten entwerfen, planen und senden; Unterhaltungen.
+- **Generalversammlungen**: Versammlungen, Tagesordnung, Vollmachten, Einberufungen, Anwesenheit, Abstimmungen, Protokolle.
+- **Freiwillige**: Freiwillige auflisten und ansehen, die Interessen-Tags auflisten, die Tags eines Freiwilligen ändern oder einen Freiwilligen zurückziehen und die Tag-Liste ändern. Erfordert die Berechtigung **Freiwillige ansehen und kontaktieren**. Das Ändern der Tag-Liste erfordert zusätzlich **Einstellungen verwalten**. Siehe [Freiwillige](/de/docs/volunteers).
+- **Ladekarten**: Eine Liste der Ladekarten, nur lesend. Siehe [Ladekarten](/de/docs/charge-cards).
+- **Feedback**: Melden Sie dem OpenCoop-Team einen Fehler oder eine fehlende Funktion.
 
 ## Berechtigungen und Grenzen
 
@@ -69,8 +111,17 @@ Die Tools folgen denselben Bereichen wie das Dashboard:
 - Ohne die Berechtigung **Persönliche Daten einsehen** werden Namen und E-Mail-Adressen maskiert, genau wie im Dashboard.
 - Tools, die Daten ändern, brauchen einen Schlüssel mit **Lesen & schreiben**. Ein Schlüssel mit Nur-Lese-Zugriff erhält einen Fehler.
 - Ist Ihre Genossenschaft schreibgeschützt, weil ihr Abonnement abgelaufen ist, werden schreibende Tools abgelehnt. Siehe [Pläne & Abrechnung](/de/docs/billing).
-- Manche Aktionen lassen sich nicht rückgängig machen, zum Beispiel eine Anteilsübertragung. Prüfen Sie den Vorschlag des Assistenten, bevor Sie bestätigen.
+
+<Warning>
+Manche Aktionen lassen sich nicht rückgängig machen, zum Beispiel eine Anteilsübertragung. Prüfen Sie den Vorschlag des Assistenten, bevor Sie bestätigen.
+</Warning>
 
 ## Schlüssel widerrufen
 
 Klicken Sie in der Karte **KI-API-Schlüssel** neben dem Schlüssel auf **Widerrufen**. Tools, die ihn verwenden, funktionieren sofort nicht mehr. Sie können Ihre eigenen Schlüssel widerrufen.
+
+## Nächste Schritte
+
+- [Genossenschaftsverwaltung](/de/docs/coop-admin): Rollen und Berechtigungen bestimmen, was der Assistent tun kann.
+- [Pläne & Abrechnung](/de/docs/billing): was bei einer schreibgeschützten Genossenschaft mit schreibenden Tools passiert.
+- [Freiwillige](/de/docs/volunteers): die Freiwilligenliste, die die Freiwilligen-Tools lesen.

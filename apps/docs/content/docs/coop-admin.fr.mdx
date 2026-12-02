@@ -1,123 +1,196 @@
 ---
 title: Administration de la coopérative
-description: Guide pour les administrateurs de coopératives sur la gestion des actionnaires, transactions et paramètres.
+description: Guide pour les administrateurs de coopératives sur la gestion des coopérateurs, des transactions et des paramètres.
 ---
 
 Ce guide couvre les fonctionnalités d'administration disponibles pour les administrateurs de coopératives dans OpenCoop.
+
+**Ce que vous allez faire**
+
+- Gérer les coopérateurs, les classes de parts, les transactions et les dividendes.
+- Donner accès à d'autres administrateurs grâce aux rôles.
+- Activer des fonctionnalités optionnelles comme les bénévoles et les cartes de recharge.
+
+**Prérequis**
+
+- Un compte administrateur dans votre coopérative. Ce que vous voyez dépend des permissions de votre rôle. Voir [Équipe et rôles](#équipe-et-rôles).
 
 ## Aperçu du tableau de bord
 
 Le tableau de bord d'administration vous donne une vue d'ensemble de votre coopérative :
 
-- **Nombre total d'actionnaires** et nombre d'actionnaires actifs
-- **Capital total** levé sur toutes les classes de parts
-- **Transactions en attente** nécessitant une approbation ou un paiement
-- **Activité récente** montrant les dernières modifications
+- **Total des coopérateurs** et le nombre de coopérateurs actifs.
+- **Capital total** levé sur toutes les classes de parts.
+- **Transactions en attente** qui nécessitent une approbation ou un paiement.
+- **Activité récente** avec les dernières modifications.
 
-## Gérer les actionnaires
+<Screenshot
+  src="/screenshots/fr/dashboard-overview.webp"
+  alt="Le tableau de bord d'administration avec les totaux des coopérateurs et du capital, les transactions en attente et l'activité récente."
+/>
 
-### Consulter les actionnaires
+## Gérer les coopérateurs
 
-La page **Actionnaires** affiche tous les actionnaires enregistrés dans un tableau consultable et triable. Vous pouvez filtrer par statut (actif, en attente, inactif) et par type (particulier, entreprise, mineur).
+La page **Coopérateurs** affiche tous les coopérateurs enregistrés dans un tableau consultable et triable. Vous pouvez filtrer par statut (actif, en attente, inactif) et par type (personne physique, société, mineur).
 
-### Ajouter un actionnaire
+<Screenshot
+  src="/screenshots/fr/shareholders-list.webp"
+  alt="La page Coopérateurs avec des filtres de statut et de type au-dessus d'un tableau de coopérateurs."
+/>
 
-Cliquez sur **Ajouter un actionnaire** et remplissez les informations requises :
+### Ajouter un coopérateur
 
-- **Type** — Particulier, Entreprise ou Mineur
-- **Données personnelles** — Nom, e-mail, adresse, numéro de registre national
-- **Données d'entreprise** (le cas échéant) — Nom de l'entreprise, numéro KBO/BCE, numéro de TVA
-- **Représentant légal** (pour les mineurs) — Nom et lien de parenté
+<Steps>
+<Step>
 
-### Modifier les actionnaires
+Cliquez sur **Ajouter un coopérateur**.
 
-Cliquez sur un actionnaire pour voir son profil complet. De là, vous pouvez mettre à jour ses données, consulter son portefeuille de parts et voir son historique de transactions.
+</Step>
+<Step>
+
+Remplissez les informations requises :
+
+- **Type** : Personne physique, Société ou Mineur.
+- **Données personnelles** : nom, e-mail, adresse, numéro de registre national.
+- **Données de la société** (le cas échéant) : nom de la société, numéro KBO/BCE, numéro de TVA.
+- **Représentant légal** (pour les mineurs) : nom et lien de parenté.
+
+</Step>
+<Step>
+
+Enregistrez le coopérateur.
+
+</Step>
+</Steps>
+
+### Modifier un coopérateur
+
+Cliquez sur un coopérateur pour ouvrir son profil complet. Vous pouvez y mettre à jour ses données, consulter son portefeuille de parts et voir son historique de transactions.
 
 ## Gérer les classes de parts
 
-Naviguez vers **Classes de parts** pour configurer les types de parts que votre coopérative propose :
+Allez dans **Classes de parts** pour configurer les types de parts que votre coopérative propose :
 
-- **Nom** — Un nom descriptif (ex. « Part A », « Part B »)
-- **Valeur nominale** — Le prix par part
-- **Parts minimum** — Nombre minimum de parts qu'un actionnaire doit détenir
-- **Parts maximum** — Nombre maximum de parts par actionnaire (optionnel)
+- **Nom** : un nom descriptif, par exemple « Part A » ou « Part B ».
+- **Valeur nominale** : le prix par part.
+- **Parts minimum** : le nombre minimum de parts qu'un coopérateur doit détenir.
+- **Parts maximum** : le nombre maximum de parts par coopérateur (optionnel).
 
 ## Traiter les transactions
 
 ### Flux d'achat
 
-Par défaut, les achats de parts passent immédiatement en **attente de paiement** et l'actionnaire reçoit un code de paiement OGM et un QR code EPC directement — aucune action de l'administrateur n'est requise.
+Par défaut, un achat de parts passe immédiatement **en attente de paiement**. Le coopérateur reçoit tout de suite un code de paiement OGM et un QR code EPC. Aucune action de l'administrateur n'est requise.
 
-Si votre coopérative a activé **Approbation requise** (dans Paramètres), les achats commencent en **attente d'approbation** et doivent être approuvés par un administrateur avant l'envoi des informations de paiement :
+Si votre coopérative a activé **Approbation requise** dans **Paramètres**, les achats commencent **en attente**. Un administrateur doit les approuver avant qu'OpenCoop n'envoie les informations de paiement :
 
-1. **Approuver** — Passer la transaction en attente de paiement pour que l'actionnaire puisse payer
-2. **Rejeter** — Refuser la transaction avec une raison optionnelle
+1. **Approuver** : passer la transaction en attente de paiement, pour que le coopérateur puisse payer.
+2. **Rejeter** : refuser la transaction, avec une raison optionnelle.
 
 ### Suivi des paiements
 
-Chaque transaction d'achat reçoit un code OGM unique (+++XXX/XXXX/XXXXX+++). OpenCoop utilise ce code pour rapprocher le paiement bancaire entrant de la transaction. Vous pouvez rapprocher les paiements de trois façons :
+Chaque transaction d'achat reçoit un code OGM unique (`+++XXX/XXXX/XXXXX+++`). OpenCoop utilise ce code pour rapprocher le paiement bancaire entrant de la transaction. Vous pouvez rapprocher les paiements de trois façons :
 
-- **Connexion bancaire Ponto** — Les paiements arrivent et sont rapprochés automatiquement. Un administrateur système doit d'abord activer Ponto pour votre coopérative.
-- **Import CSV** — Téléversez un relevé de votre banque sur la page **Import bancaire**.
-- **Manuellement** — Rapprochez vous-même une ligne bancaire d'une transaction.
+- **Connexion bancaire Ponto** : les paiements arrivent et sont rapprochés automatiquement. Un administrateur système doit d'abord activer Ponto pour votre coopérative.
+- **Import CSV** : téléversez un relevé de votre banque sur la page **Import bancaire**.
+- **Manuellement** : rapprochez vous-même une ligne bancaire d'une transaction.
 
 Voir [Paiements bancaires](/fr/docs/bank-payments) pour les détails.
 
 ## Dividendes
 
-Naviguez vers **Dividendes** pour gérer les distributions de dividendes :
+<Steps>
+<Step>
 
-1. **Créer un cycle de dividendes** — Définissez l'exercice fiscal et le taux de dividende (%)
-2. **Calculer** — OpenCoop calcule le dividende de chaque actionnaire, y compris le précompte mobilier belge (30%)
-3. **Approuver et distribuer** — Générez les relevés de dividendes et les documents fiscaux
+Allez dans **Dividendes** et créez un cycle de dividendes. Définissez l'exercice fiscal et le taux de dividende (%).
+
+</Step>
+<Step>
+
+Calculez. OpenCoop calcule le dividende de chaque coopérateur, y compris le précompte mobilier belge (30 %).
+
+</Step>
+<Step>
+
+Approuvez et distribuez. OpenCoop génère les relevés de dividendes et les documents fiscaux.
+
+</Step>
+</Steps>
 
 ## Documents
 
-Lorsqu'un paiement est complet, l'actionnaire reçoit un e-mail de confirmation de paiement. Le certificat de parts y est normalement joint en PDF. Un achat offert en cadeau et un actionnaire sans adresse e-mail ne reçoivent pas d'e-mail de confirmation de paiement. Si la génération du PDF échoue, l'e-mail part sans pièce jointe. L'actionnaire peut aussi créer un nouveau certificat dès qu'au moins une de ses parts est payée : sur sa page **Documents**, il clique sur **Générer un certificat**. Le certificat utilise le nom et la signature du signataire que vous définissez dans **Paramètres**.
+Lorsqu'un paiement est complet, le coopérateur reçoit un e-mail de confirmation de paiement. Le certificat de parts y est normalement joint en PDF.
+
+<Note>
+Les achats offerts en cadeau et les coopérateurs sans adresse e-mail ne reçoivent pas d'e-mail de confirmation de paiement. Si le PDF ne peut pas être généré, l'e-mail part sans pièce jointe.
+</Note>
+
+Les coopérateurs peuvent aussi créer un nouveau certificat dès qu'au moins une de leurs parts est payée : sur leur page **Documents**, ils cliquent sur **Générer un certificat**. Le certificat utilise le nom et la signature du signataire que vous définissez dans **Paramètres**.
 
 ## Rapports
 
 La section **Rapports** fournit des données exportables :
 
-- Registre des actionnaires (PDF/CSV)
+- Registre des coopérateurs (PDF/CSV)
 - Aperçu des transactions
 - Aperçu du capital par classe de parts
 - Rapports de distribution des dividendes
 
 ## Paramètres
 
-Dans **Paramètres**, vous pouvez gérer :
+Dans **Paramètres**, vous gérez :
 
-- **Général** — Nom de la coopérative, slug, coordonnées
-- **Image de marque** — Logo, couleur principale, modèles d'e-mail personnalisés
-- **E-mail** — Configuration SMTP et préférences de notification
-- **Compte bancaire** — IBAN et BIC pour le rapprochement des paiements
-- **Clés API IA** — Créez des clés API personnelles pour les assistants IA. Voir [Assistants IA (MCP)](/fr/docs/mcp).
+- **Général** : nom de la coopérative, slug, coordonnées.
+- **Image de marque** : logo, couleur principale, modèles d'e-mail personnalisés.
+- **E-mail** : configuration SMTP et préférences de notification.
+- **Compte bancaire** : IBAN et BIC pour le rapprochement des paiements.
+- **Clés API IA** : clés API personnelles pour les assistants IA. Voir [Assistants IA (MCP)](/fr/docs/mcp).
 
-Votre abonnement se gère sur une page **Facturation** distincte. Voir [Abonnements et facturation](/fr/docs/billing).
+Vous avez besoin de la permission **Gérer les paramètres** pour ouvrir **Paramètres**. Votre abonnement se trouve sur une page **Facturation** distincte. Voir [Abonnements et facturation](/fr/docs/billing).
 
 ## Équipe et rôles
 
-Sur la page **Équipe**, vous invitez d'autres administrateurs et leur attribuez un ou plusieurs rôles. Chaque coopérative démarre avec cinq rôles par défaut : Admin, Viewer, Meeting Admin, GDPR Viewer et GDPR Admin. Vous pouvez créer des rôles personnalisés sous **Équipe → Rôles** et modifier une permission précise pour un seul administrateur. Certaines permissions, comme la consultation des bénévoles ou des cartes de recharge, ne font partie d'aucun rôle par défaut. Vous devez les attribuer vous-même.
+Sur la page **Équipe**, vous invitez d'autres administrateurs et leur attribuez un ou plusieurs rôles. Vous avez besoin de la permission **Gérer l'équipe** pour l'ouvrir.
+
+Chaque coopérative démarre avec cinq rôles par défaut : Admin, Viewer, Meeting Admin, GDPR Viewer et GDPR Admin. Vous pouvez créer des rôles personnalisés sous **Équipe → Rôles**, et modifier une seule permission pour un administrateur.
+
+<Screenshot
+  src="/screenshots/fr/team-roles.webp"
+  alt="L'onglet Rôles de la page Équipe avec la liste des permissions, dont Voir et contacter les bénévoles et les permissions des cartes de recharge."
+/>
+
+<Important>
+Certaines permissions ne font partie d'aucun rôle par défaut : **Voir et contacter les bénévoles**, **Voir les cartes de recharge (qui s'est inscrit)** et **Gérer les cartes de recharge (marquer comme payée et remettre)**. Vous devez les attribuer vous-même.
+</Important>
 
 ## Fonctionnalités optionnelles
 
 Ces fonctionnalités sont désactivées pour chaque coopérative jusqu'à ce qu'on les active. Les coopératives qui ne les utilisent pas ne voient aucun changement.
 
+<Screenshot
+  src="/screenshots/fr/settings-optional-features.webp"
+  alt="La page Paramètres avec la carte Bénévoles et sa case Activer l'inscription des bénévoles, et la carte Cartes de recharge."
+/>
+
 ### Bénévoles
 
-Activez cette fonctionnalité dans **Paramètres → Bénévoles** avec **Activer l'inscription des bénévoles**. Vous choisissez les centres d'intérêt que les personnes peuvent cocher (par exemple flyers, ateliers ou conseil d'administration).
-
-- **Les membres** voient une carte **Je veux aider** sur leur tableau de bord. Leur inscription est active immédiatement.
-- **Toute autre personne**, membre ou non, peut s'inscrire sur la page publique `https://opencoop.be/{locale}/{your-coop-slug}/vrijwilligers`. Elle doit d'abord confirmer son adresse e-mail. Une inscription non confirmée dans les 30 jours est supprimée.
-- Chaque bénévole reçoit un e-mail de bienvenue avec un lien pour se désinscrire.
-
-Les administrateurs voient les inscriptions sur la page **Bénévoles** : nom, commune, code postal et centres d'intérêt. De là, ils peuvent exporter un fichier CSV ou envoyer un e-mail à un groupe. La liste montre uniquement les personnes inscrites comme bénévoles. Elle ne montre jamais le registre des parts. Pour voir cette page, un administrateur a besoin de la permission **Voir et contacter les bénévoles**. Aucun rôle par défaut ne l'inclut : attribuez-la sous **Équipe → Rôles**.
+Des membres et des non-membres s'inscrivent pour aider votre coopérative. Activez cette fonctionnalité dans **Paramètres → Bénévoles** avec **Activer l'inscription des bénévoles**. Le conseil voit uniquement les personnes qui se sont inscrites, jamais le registre des parts. Voir [Bénévoles](/fr/docs/volunteers).
 
 ### Cartes de recharge
 
-Activez cette fonctionnalité dans **Paramètres → Cartes de recharge**. Vous fixez le prix de la carte et le prix de remplacement, tous deux TVA comprise. Les actionnaires voient alors une page **Cartes de recharge**, et les administrateurs gèrent les cartes sur la page d'administration **Cartes de recharge**. Les frais de carte reçoivent un code OGM et sont rapprochés comme les achats de parts.
+Les coopérateurs demandent une carte de recharge pour leur voiture électrique et paient des frais uniques par virement bancaire. Activez cette fonctionnalité dans **Paramètres → Cartes de recharge** avec **Activer les cartes de recharge**. Voir [Cartes de recharge](/fr/docs/charge-cards).
 
 ### Registre des parts formel
 
-**Paramètres → Registre des parts formel** ajoute la page **Registre des parts** : le registre à une date choisie et des extraits PDF par membre ou pour le registre complet. Chaque extrait porte une empreinte vérifiable ultérieurement. Un extrait n'engage la coopérative qu'une fois signé par un administrateur de la coopérative (membre de l'organe d'administration). Une coopérative créée par l'inscription ou par un administrateur d'OpenCoop peut activer cette fonctionnalité immédiatement. Une coopérative qui existait avant cette fonctionnalité a d'abord besoin d'une préparation unique de son registre par OpenCoop. D'ici là, OpenCoop refuse d'activer le paramètre ; contactez OpenCoop dans ce cas.
+**Paramètres → Registre des parts formel** ajoute la page **Registre des parts** : le registre à une date choisie et des extraits PDF par membre ou pour le registre complet. Chaque extrait porte une empreinte qui peut être vérifiée plus tard. Un extrait n'engage la coopérative qu'une fois signé par un administrateur de la coopérative.
+
+<Important>
+Une coopérative créée par l'inscription ou par un administrateur d'OpenCoop peut activer cette fonctionnalité immédiatement. Une coopérative qui existait avant cette fonctionnalité a d'abord besoin d'une préparation unique de son registre par OpenCoop. D'ici là, OpenCoop refuse d'activer le paramètre. Dans ce cas, contactez OpenCoop.
+</Important>
+
+## Étapes suivantes
+
+- [Bénévoles](/fr/docs/volunteers) : configurez l'inscription des bénévoles et voyez qui veut aider.
+- [Cartes de recharge](/fr/docs/charge-cards) : permettez aux coopérateurs de demander et de payer des cartes de recharge.
+- [Paiements bancaires](/fr/docs/bank-payments) : connectez Ponto ou importez des relevés bancaires.
+- [Abonnements et facturation](/fr/docs/billing) : gérez votre abonnement.

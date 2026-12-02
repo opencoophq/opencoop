@@ -3,77 +3,129 @@ title: Coöperatiebeheer
 description: Een gids voor coöperatiebeheerders over het beheren van aandeelhouders, transacties en instellingen.
 ---
 
-Deze gids behandelt de beheerfuncties die beschikbaar zijn voor coöperatiebeheerders in OpenCoop.
+Deze gids behandelt de beheerfuncties die coöperatiebeheerders in OpenCoop kunnen gebruiken.
+
+**Wat u gaat doen**
+
+- Aandeelhouders, aandelenklassen, transacties en dividenden beheren.
+- Andere beheerders toegang geven met rollen.
+- Optionele functies inschakelen, zoals vrijwilligers en laadpassen.
+
+**Vereisten**
+
+- Een beheerdersaccount in uw coöperatie. Wat u ziet, hangt af van de rechten van uw rol. Zie [Team en rollen](#team-en-rollen).
 
 ## Dashboardoverzicht
 
 Het beheerdersdashboard geeft u een overzicht van uw coöperatie:
 
-- **Totaal aantal aandeelhouders** en aantal actieve aandeelhouders
-- **Totaal kapitaal** opgehaald over alle aandelenklassen
-- **Lopende transacties** die goedkeuring of betaling nodig hebben
-- **Recente activiteit** met de laatste wijzigingen
+- **Totaal aantal aandeelhouders** en het aantal actieve aandeelhouders.
+- **Totaal kapitaal** opgehaald over alle aandelenklassen.
+- **Lopende transacties** die goedkeuring of betaling nodig hebben.
+- **Recente activiteit** met de laatste wijzigingen.
+
+<Screenshot
+  src="/screenshots/nl/dashboard-overview.webp"
+  alt="Het beheerdersdashboard met totalen voor aandeelhouders en kapitaal, lopende transacties en recente activiteit."
+/>
 
 ## Aandeelhouders beheren
 
-### Aandeelhouders bekijken
+De pagina **Aandeelhouders** toont alle geregistreerde aandeelhouders in een doorzoekbare, sorteerbare tabel. U kunt filteren op status (actief, in behandeling, inactief) en type (particulier, bedrijf, minderjarige).
 
-De pagina **Aandeelhouders** toont alle geregistreerde aandeelhouders in een doorzoekbare, sorteerbare tabel. U kunt filteren op status (actief, in behandeling, inactief) en type (individu, bedrijf, minderjarige).
+<Screenshot
+  src="/screenshots/nl/shareholders-list.webp"
+  alt="De pagina Aandeelhouders met filters voor status en type boven een tabel van aandeelhouders."
+/>
 
-### Aandeelhouder toevoegen
+### Een aandeelhouder toevoegen
 
-Klik op **Aandeelhouder toevoegen** en vul de vereiste informatie in:
+<Steps>
+<Step>
 
-- **Type** — Individu, Bedrijf of Minderjarige
-- **Persoonlijke gegevens** — Naam, e-mail, adres, rijksregisternummer
-- **Bedrijfsgegevens** (indien van toepassing) — Bedrijfsnaam, KBO/BCE-nummer, BTW-nummer
-- **Wettelijke vertegenwoordiger** (voor minderjarigen) — Naam en relatie
+Klik op **Aandeelhouder toevoegen**.
 
-### Aandeelhouders bewerken
+</Step>
+<Step>
 
-Klik op een aandeelhouder om hun volledige profiel te bekijken. Van daaruit kunt u hun gegevens bijwerken, hun aandelenportefeuille bekijken en hun transactiegeschiedenis raadplegen.
+Vul de vereiste gegevens in:
+
+- **Type**: Particulier, Bedrijf of Minderjarige.
+- **Persoonlijke gegevens**: Naam, e-mail, adres, rijksregisternummer.
+- **Bedrijfsgegevens** (indien van toepassing): Bedrijfsnaam, KBO/BCE-nummer, btw-nummer.
+- **Wettelijke vertegenwoordiger** (voor minderjarigen): Naam en relatie.
+
+</Step>
+<Step>
+
+Sla de aandeelhouder op.
+
+</Step>
+</Steps>
+
+### Een aandeelhouder bewerken
+
+Klik op een aandeelhouder om het volledige profiel te openen. Daar kunt u de gegevens bijwerken, de aandelenportefeuille bekijken en de transactiegeschiedenis zien.
 
 ## Aandelenklassen beheren
 
-Navigeer naar **Aandelenklassen** om de soorten aandelen te configureren die uw coöperatie aanbiedt:
+Ga naar **Aandelenklassen** om de soorten aandelen te configureren die uw coöperatie aanbiedt:
 
-- **Naam** — Een beschrijvende naam (bijv. "Aandeel A", "Aandeel B")
-- **Nominale waarde** — De prijs per aandeel
-- **Minimum aandelen** — Minimaal aantal aandelen dat een aandeelhouder moet bezitten
-- **Maximum aandelen** — Maximaal aantal aandelen per aandeelhouder (optioneel)
+- **Naam**: Een beschrijvende naam, bijvoorbeeld "Aandeel A" of "Aandeel B".
+- **Nominale waarde**: De prijs per aandeel.
+- **Minimum aandelen**: Het minimale aantal aandelen dat een aandeelhouder moet bezitten.
+- **Maximum aandelen**: Het maximale aantal aandelen per aandeelhouder (optioneel).
 
 ## Transacties verwerken
 
 ### Aankoopflow
 
-Standaard worden aandeelaankopen onmiddellijk op **wachtend op betaling** gezet en ontvangt de aandeelhouder meteen een OGM-betalingscode en EPC QR-code — geen actie van de beheerder nodig.
+Standaard krijgt een aankoop van aandelen meteen de status **wachtend op betaling**. De aandeelhouder ontvangt meteen een OGM-betalingscode en een EPC QR-code. Er is geen actie van een beheerder nodig.
 
-Als uw coöperatie **Goedkeuring vereist** heeft ingeschakeld (in Instellingen), starten aankopen als **in behandeling** en moeten ze door een beheerder worden goedgekeurd voordat de betalingsgegevens worden verstuurd:
+Heeft uw coöperatie **Goedkeuring vereist** ingeschakeld in **Instellingen**, dan starten aankopen als **in behandeling**. Een beheerder moet ze goedkeuren voordat OpenCoop de betalingsgegevens verstuurt:
 
-1. **Goedkeuren** — Verplaats de transactie naar wachtend op betaling zodat de aandeelhouder kan betalen
-2. **Afwijzen** — Wijs de transactie af met een optionele reden
+1. **Goedkeuren**: Zet de transactie op wachtend op betaling, zodat de aandeelhouder kan betalen.
+2. **Afwijzen**: Wijs de transactie af, met een optionele reden.
 
 ### Betalingsopvolging
 
-Elke aankooptransactie krijgt een unieke OGM-code (+++XXX/XXXX/XXXXX+++). OpenCoop gebruikt die code om de inkomende bankbetaling aan de transactie te koppelen. U kunt betalingen op drie manieren koppelen:
+Elke aankooptransactie krijgt een unieke OGM-code (`+++XXX/XXXX/XXXXX+++`). OpenCoop gebruikt die code om de inkomende bankbetaling aan de transactie te koppelen. U kunt betalingen op drie manieren koppelen:
 
-- **Ponto-bankverbinding** — Betalingen komen binnen en worden automatisch gekoppeld. Een systeembeheerder moet Ponto eerst inschakelen voor uw coöperatie.
-- **CSV-import** — Upload een afschrift van uw bank op de pagina **Bank import**.
-- **Handmatig** — U koppelt zelf een bankregel aan een transactie.
+- **Ponto-bankverbinding**: Betalingen komen binnen en worden automatisch gekoppeld. Een systeembeheerder moet Ponto eerst inschakelen voor uw coöperatie.
+- **CSV-import**: Upload een afschrift van uw bank op de pagina **Bank import**.
+- **Handmatig**: U koppelt zelf een bankregel aan een transactie.
 
 Meer details vindt u in [Bankbetalingen](/nl/docs/bank-payments).
 
 ## Dividenden
 
-Navigeer naar **Dividenden** om dividenduitkeringen te beheren:
+<Steps>
+<Step>
 
-1. **Dividendronde aanmaken** — Stel het boekjaar en het dividendpercentage in
-2. **Berekenen** — OpenCoop berekent het dividend van elke aandeelhouder, inclusief Belgische roerende voorheffing (30%)
-3. **Goedkeuren en uitkeren** — Genereer dividendoverzichten en belastingdocumenten
+Ga naar **Dividenden** en maak een dividendronde aan. Stel het boekjaar en het dividendpercentage (%) in.
+
+</Step>
+<Step>
+
+Bereken. OpenCoop berekent het dividend van elke aandeelhouder, inclusief de Belgische roerende voorheffing (30%).
+
+</Step>
+<Step>
+
+Keur goed en keer uit. OpenCoop genereert dividendoverzichten en belastingdocumenten.
+
+</Step>
+</Steps>
 
 ## Documenten
 
-Wanneer een betaling volledig is, ontvangt de aandeelhouder een betalingsbevestiging per e-mail. Het aandelencertificaat zit daar normaal als PDF in bijlage bij. Bij een aankoop als geschenk en voor aandeelhouders zonder e-mailadres vertrekt geen betalingsbevestiging. Lukt het aanmaken van de PDF niet, dan vertrekt de e-mail zonder bijlage. Aandeelhouders kunnen ook zelf een nieuw certificaat aanmaken zodra minstens één van hun aandelen betaald is: op hun pagina **Documenten** klikken ze op **Certificaat genereren**. Het certificaat gebruikt de naam en de handtekening van de ondertekenaar die u instelt in **Instellingen**.
+Wanneer een betaling volledig is, ontvangt de aandeelhouder een betalingsbevestiging per e-mail. Het aandelencertificaat zit daar normaal als PDF in bijlage bij.
+
+<Note>
+Bij een aankoop als cadeau en voor aandeelhouders zonder e-mailadres vertrekt geen betalingsbevestiging. Lukt het aanmaken van de PDF niet, dan vertrekt de e-mail zonder bijlage.
+</Note>
+
+Aandeelhouders kunnen ook zelf een nieuw certificaat aanmaken zodra minstens één van hun aandelen betaald is: op hun pagina **Documenten** klikken ze op **Certificaat genereren**. Het certificaat gebruikt de naam en de handtekening van de ondertekenaar die u instelt in **Instellingen**.
 
 ## Rapporten
 
@@ -82,42 +134,63 @@ De sectie **Rapporten** biedt exporteerbare gegevens:
 - Aandeelhoudersregister (PDF/CSV)
 - Transactieoverzicht
 - Kapitaaloverzicht per aandelenklasse
-- Dividenduitkeringsrapporten
+- Rapporten over dividenduitkeringen
 
 ## Instellingen
 
-In **Instellingen** kunt u beheren:
+In **Instellingen** beheert u:
 
-- **Algemeen** — Naam coöperatie, slug, contactgegevens
-- **Huisstijl** — Logo, primaire kleur, aangepaste e-mailsjablonen
-- **E-mail** — SMTP-configuratie en meldingsvoorkeuren
-- **Bankrekening** — IBAN en BIC voor betalingsopvolging
-- **AI API-sleutels** — Maak persoonlijke API-sleutels aan voor AI-assistenten. Zie [AI-assistenten (MCP)](/nl/docs/mcp).
+- **Algemeen**: Naam van de coöperatie, slug, contactgegevens.
+- **Huisstijl**: Logo, primaire kleur, aangepaste e-mailsjablonen.
+- **E-mail**: SMTP-configuratie en meldingsvoorkeuren.
+- **Bankrekening**: IBAN en BIC om betalingen te koppelen.
+- **AI API-sleutels**: Persoonlijke API-sleutels voor AI-assistenten. Zie [AI-assistenten (MCP)](/nl/docs/mcp).
 
-Uw abonnement beheert u op een aparte pagina **Facturatie**. Zie [Abonnementen en facturatie](/nl/docs/billing).
+U hebt het recht **Instellingen beheren** nodig om **Instellingen** te openen. Uw abonnement staat op een aparte pagina **Facturatie**. Zie [Abonnementen en facturatie](/nl/docs/billing).
 
 ## Team en rollen
 
-Op de pagina **Team** nodigt u andere beheerders uit en geeft u hen een of meer rollen. Elke coöperatie start met vijf standaardrollen: Admin, Viewer, Meeting Admin, GDPR Viewer en GDPR Admin. Onder **Team → Rollen** maakt u eigen rollen aan, en u kunt voor één beheerder afzonderlijke rechten aanpassen. Sommige rechten, zoals vrijwilligers of laadpassen bekijken, zitten in geen enkele standaardrol. Die moet u zelf toekennen.
+Op de pagina **Team** nodigt u andere beheerders uit en geeft u hen een of meer rollen. U hebt het recht **Team beheren** nodig om deze pagina te openen.
+
+Elke coöperatie start met vijf standaardrollen: Admin, Viewer, Meeting Admin, GDPR Viewer en GDPR Admin. Onder **Team → Rollen** maakt u eigen rollen aan. U kunt ook voor één beheerder afzonderlijke rechten aanpassen.
+
+<Screenshot
+  src="/screenshots/nl/team-roles.webp"
+  alt="Het tabblad Rollen van de pagina Team met de lijst van rechten, waaronder Vrijwilligers bekijken en contacteren en de rechten voor laadpassen."
+/>
+
+<Important>
+Sommige rechten zitten in geen enkele standaardrol: **Vrijwilligers bekijken en contacteren**, **Laadpassen bekijken (wie registreerde)** en **Laadpassen beheren (betaling markeren en uitreiken)**. U moet ze zelf toekennen.
+</Important>
 
 ## Optionele functies
 
 Deze functies staan voor elke coöperatie uit tot ze worden ingeschakeld. Coöperaties die ze niet gebruiken, merken geen verschil.
 
+<Screenshot
+  src="/screenshots/nl/settings-optional-features.webp"
+  alt="De pagina Instellingen met de kaart Vrijwilligers en het vakje Vrijwilligersregistratie inschakelen, en de kaart Laadpassen."
+/>
+
 ### Vrijwilligers
 
-Schakel dit in via **Instellingen → Vrijwilligers** met **Vrijwilligersregistratie inschakelen**. U kiest de interesses die mensen kunnen aanduiden (bijvoorbeeld flyers, workshops of raad van bestuur).
-
-- **Leden** zien een kaart **Ik wil helpen** op hun dashboard. Hun aanmelding is meteen actief.
-- **Iedereen anders**, lid of niet, kan zich aanmelden op de openbare pagina `https://opencoop.be/{locale}/{your-coop-slug}/vrijwilligers`. Zij moeten eerst hun e-mailadres bevestigen. Een aanmelding die niet binnen 30 dagen is bevestigd, wordt verwijderd.
-- Elke vrijwilliger ontvangt een welkomstmail met een link om zich af te melden.
-
-Beheerders zien de aanmeldingen op de pagina **Vrijwilligers**: naam, gemeente, postcode en interesses. Van daaruit kunnen ze een CSV-bestand exporteren of een groep mailen. De lijst toont alleen mensen die zich als vrijwilliger hebben aangemeld. Het aandelenregister staat er nooit in. Om deze pagina te zien, heeft een beheerder het recht **Vrijwilligers bekijken en contacteren** nodig. Geen enkele standaardrol heeft dat recht, dus ken het toe onder **Team → Rollen**.
+Leden en niet-leden melden zich aan om uw coöperatie te helpen. Schakel dit in via **Instellingen → Vrijwilligers** met **Vrijwilligersregistratie inschakelen**. Het bestuur ziet alleen de mensen die zich hebben aangemeld, nooit het aandelenregister. Zie [Vrijwilligers](/nl/docs/volunteers).
 
 ### Laadpassen
 
-Schakel dit in via **Instellingen → Laadpassen**. U stelt de kostprijs van een pas en de vervangingskost in, allebei inclusief btw. Aandeelhouders zien dan een pagina **Laadpassen**, en beheerders beheren de passen op de beheerpagina **Laadpassen**. Kosten voor laadpassen krijgen een OGM-code en worden gekoppeld zoals aandelenaankopen.
+Aandeelhouders vragen een laadpas aan voor hun elektrische wagen en betalen eenmalige kosten via overschrijving. Schakel dit in via **Instellingen → Laadpassen** met **Laadpassen inschakelen**. Zie [Laadpassen](/nl/docs/charge-cards).
 
 ### Formeel aandelenregister
 
-**Instellingen → Formeel aandelenregister** voegt de pagina **Aandelenregister** toe: het register op een gekozen datum en PDF-uittreksels per lid of voor het volledige register. Elk uittreksel heeft een vingerafdruk die u later kunt controleren. Een uittreksel verbindt de coöperatie pas wanneer een bestuurder het ondertekent. Een coöperatie die via de registratie of door een beheerder van OpenCoop is aangemaakt, kan dit meteen inschakelen. Een coöperatie die al bestond vóór deze functie, heeft eerst een eenmalige voorbereiding van haar register door OpenCoop nodig. Tot dan weigert OpenCoop de instelling in te schakelen; neem in dat geval contact op met OpenCoop.
+**Instellingen → Formeel aandelenregister** voegt de pagina **Aandelenregister** toe: het register op een gekozen datum en PDF-uittreksels per lid of voor het volledige register. Elk uittreksel heeft een vingerafdruk die later kan worden gecontroleerd. Een uittreksel verbindt de coöperatie pas wanneer een bestuurder het ondertekent.
+
+<Important>
+Een coöperatie die via de registratie of door een beheerder van OpenCoop is aangemaakt, kan dit meteen inschakelen. Een coöperatie die al bestond vóór deze functie, heeft eerst een eenmalige voorbereiding van haar register door OpenCoop nodig. Tot dan weigert OpenCoop de instelling in te schakelen. Neem in dat geval contact op met OpenCoop.
+</Important>
+
+## Volgende stappen
+
+- [Vrijwilligers](/nl/docs/volunteers): stel de aanmelding van vrijwilligers in en zie wie wil helpen.
+- [Laadpassen](/nl/docs/charge-cards): laat aandeelhouders laadpassen aanvragen en betalen.
+- [Bankbetalingen](/nl/docs/bank-payments): verbind Ponto of importeer bankafschriften.
+- [Abonnementen en facturatie](/nl/docs/billing): beheer uw abonnement.

@@ -3,6 +3,17 @@ title: Abonnementen en facturatie
 description: De abonnementen van OpenCoop, prijzen, btw, de gratis proefperiode en wat er gebeurt als een abonnement afloopt.
 ---
 
+Deze pagina legt de abonnementen en prijzen van OpenCoop uit, en hoe u een abonnement neemt en beheert.
+
+**Wat u gaat doen**
+
+- Een abonnement kiezen en het afsluiten op de pagina **Facturatie**.
+- Uw betaalgegevens en facturen beheren in het facturatieportaal van Stripe.
+
+**Vereisten**
+
+- Het recht **Instellingen beheren**. Zonder dat recht ziet u de pagina **Facturatie** niet.
+
 ## Abonnementen en prijzen
 
 | Abonnement | Maandelijks | Jaarlijks |
@@ -19,19 +30,46 @@ De [prijspagina](https://opencoop.be/nl/pricing) toont wat elk abonnement bevat.
 
 Prijzen worden getoond exclusief btw. Bij het afrekenen telt OpenCoop **21%** Belgische btw bij. De btw staat op de eerste factuur en op elke verlenging.
 
+<Note>
 OpenCoop bedient coöperaties in België. Btw-verlegging voor btw-plichtige klanten in andere EU-landen is niet beschikbaar.
+</Note>
 
 ## Gratis proefperiode
 
 Een nieuwe coöperatie op Essentials of Professional krijgt een **gratis proefperiode van 30 dagen**. Tijdens de proefperiode betaalt u niets. Het Early Access-abonnement heeft geen proefperiode, want het is gratis.
 
-## Abonneren en uw abonnement beheren
+## Abonneren
 
-Ga naar **Facturatie** in de beheerderszijbalk. U hebt het recht **Instellingen beheren** nodig om deze pagina te zien.
+<Steps>
+<Step>
 
-- **Huidig abonnement** toont uw abonnement en de status ervan: actief, resterende dagen van de proefperiode, betaling mislukt, proefperiode verlopen of geen abonnement.
-- **Abonneren** start een maandelijks of jaarlijks abonnement. De knoppen tonen de prijs exclusief btw. Een coöperatie op Early Access heeft geen knoppen om te abonneren, dus deze pagina biedt haar geen upgrade aan.
-- **Facturatieportaal openen** opent het facturatieportaal van Stripe. Daar beheert u uw betaalgegevens, facturen en abonnement. Deze knop verschijnt zodra u een checkout hebt gestart, ook als u die niet hebt afgerond.
+Ga naar **Facturatie** in de beheerderszijbalk. **Huidig abonnement** toont uw abonnement en de status ervan: actief, resterende dagen van de proefperiode, betaling mislukt, proefperiode verlopen of geen abonnement.
+
+<Screenshot
+  src="/screenshots/nl/billing-page.webp"
+  alt="De pagina Facturatie met de kaart Huidig abonnement en de knoppen Abonneren voor een maandelijks en een jaarlijks abonnement."
+/>
+
+</Step>
+<Step>
+
+Klik op **Abonneren** voor een maandelijks of een jaarlijks abonnement. De knoppen tonen de prijs exclusief btw.
+
+</Step>
+<Step>
+
+Rond het afrekenen af. OpenCoop telt daar 21% btw bij.
+
+</Step>
+</Steps>
+
+<Note>
+Een coöperatie op Early Access heeft geen knoppen **Abonneren**, dus deze pagina biedt haar geen upgrade aan.
+</Note>
+
+## Uw abonnement beheren
+
+**Facturatieportaal openen** opent het facturatieportaal van Stripe. Daar beheert u uw betaalgegevens, facturen en abonnement. Deze knop verschijnt zodra u een checkout hebt gestart, ook als u die niet hebt afgerond.
 
 ## Wanneer een abonnement afloopt
 
@@ -39,7 +77,16 @@ Bij een betalend abonnement wordt uw coöperatie **alleen-lezen** wanneer de pro
 
 - U kunt nog alle gegevens bekijken en rapporten downloaden.
 - U kunt geen gegevens wijzigen. Bovenaan het dashboard staat een banner die meldt dat de coöperatie een abonnement nodig heeft, met een knop **Abonneren** die de pagina **Facturatie** opent. OpenCoop weigert elke wijziging tot u een abonnement neemt.
-- Loopt een betalend abonnement af, dan blijft de openbare registratie van aandeelhouders nog 14 dagen open. Daarna sluit ze. Eindigt een proefperiode zonder abonnement, dan blijft de openbare registratie open, zonder einddatum.
 - AI-assistenten die via [MCP](/nl/docs/mcp) verbonden zijn, kunnen nog lezen, maar niet schrijven.
 
+<Important>
+Loopt een betalend abonnement af, dan blijft de openbare registratie van aandeelhouders nog 14 dagen open. Daarna sluit ze. Eindigt een proefperiode zonder abonnement, dan blijft de openbare registratie open, zonder einddatum.
+</Important>
+
 Neem opnieuw een abonnement op de pagina **Facturatie** om uw coöperatie te ontgrendelen. Het Early Access-abonnement wordt nooit alleen-lezen.
+
+## Volgende stappen
+
+- [Aan de slag](/nl/docs/getting-started): stel uw coöperatie in.
+- [Coöperatiebeheer](/nl/docs/coop-admin): geef het recht **Instellingen beheren** aan de juiste mensen.
+- [AI-assistenten (MCP)](/nl/docs/mcp): wat een assistent kan doen in een coöperatie die alleen-lezen is.

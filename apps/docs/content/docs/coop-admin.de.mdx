@@ -5,75 +5,127 @@ description: Ein Leitfaden für Genossenschaftsadministratoren zur Verwaltung vo
 
 Dieser Leitfaden behandelt die Verwaltungsfunktionen, die Genossenschaftsadministratoren in OpenCoop zur Verfügung stehen.
 
+**Was Sie tun werden**
+
+- Anteilseigner, Anteilsklassen, Transaktionen und Dividenden verwalten.
+- Anderen Administratoren über Rollen Zugriff geben.
+- Optionale Funktionen wie Freiwillige und Ladekarten aktivieren.
+
+**Voraussetzungen**
+
+- Ein Administratorkonto in Ihrer Genossenschaft. Was Sie sehen, hängt von den Berechtigungen Ihrer Rolle ab. Siehe [Team und Rollen](#team-und-rollen).
+
 ## Dashboard-Übersicht
 
 Das Admin-Dashboard gibt Ihnen einen Überblick über Ihre Genossenschaft:
 
-- **Gesamtzahl der Anteilseigner** und Anzahl aktiver Anteilseigner
-- **Gesamtkapital** über alle Anteilsklassen hinweg
-- **Ausstehende Transaktionen**, die eine Genehmigung oder Zahlung benötigen
-- **Letzte Aktivitäten** mit den neuesten Änderungen
+- **Anteilseigner gesamt** und die Anzahl aktiver Anteilseigner.
+- **Gesamtkapital** über alle Anteilsklassen hinweg.
+- **Ausstehende Transaktionen**, die eine Genehmigung oder Zahlung benötigen.
+- **Letzte Aktivitäten** mit den neuesten Änderungen.
+
+<Screenshot
+  src="/screenshots/de/dashboard-overview.webp"
+  alt="Das Admin-Dashboard mit den Summen für Anteilseigner und Kapital, den ausstehenden Transaktionen und den letzten Aktivitäten."
+/>
 
 ## Anteilseigner verwalten
 
-### Anteilseigner anzeigen
+Die Seite **Anteilseigner** zeigt alle registrierten Anteilseigner in einer durchsuchbaren, sortierbaren Tabelle. Sie können nach Status (aktiv, ausstehend, inaktiv) und Typ (Einzelperson, Unternehmen, minderjährig) filtern.
 
-Die Seite **Anteilseigner** zeigt alle registrierten Anteilseigner in einer durchsuchbaren, sortierbaren Tabelle. Sie können nach Status (aktiv, ausstehend, inaktiv) und Typ (Einzelperson, Unternehmen, Minderjähriger) filtern.
+<Screenshot
+  src="/screenshots/de/shareholders-list.webp"
+  alt="Die Seite Anteilseigner mit Filtern für Status und Typ über einer Tabelle der Anteilseigner."
+/>
 
 ### Anteilseigner hinzufügen
 
-Klicken Sie auf **Anteilseigner hinzufügen** und füllen Sie die erforderlichen Informationen aus:
+<Steps>
+<Step>
 
-- **Typ** — Einzelperson, Unternehmen oder Minderjähriger
-- **Persönliche Daten** — Name, E-Mail, Adresse, Nationalregisternummer
-- **Unternehmensdaten** (falls zutreffend) — Firmenname, KBO/BCE-Nummer, USt-IdNr.
-- **Gesetzlicher Vertreter** (für Minderjährige) — Name und Beziehung
+Klicken Sie auf **Anteilseigner hinzufügen**.
+
+</Step>
+<Step>
+
+Füllen Sie die erforderlichen Informationen aus:
+
+- **Typ**: Einzelperson, Unternehmen oder Minderjährig.
+- **Persönliche Daten**: Name, E-Mail, Adresse, Nationalregisternummer.
+- **Unternehmensdaten** (falls zutreffend): Firmenname, KBO/BCE-Nummer, USt-IdNr.
+- **Gesetzlicher Vertreter** (für Minderjährige): Name und Beziehung.
+
+</Step>
+<Step>
+
+Speichern Sie den Anteilseigner.
+
+</Step>
+</Steps>
 
 ### Anteilseigner bearbeiten
 
-Klicken Sie auf einen Anteilseigner, um sein vollständiges Profil anzuzeigen. Von dort aus können Sie seine Daten aktualisieren, sein Anteilsportfolio einsehen und seine Transaktionshistorie anzeigen.
+Klicken Sie auf einen Anteilseigner, um das vollständige Profil zu öffnen. Dort können Sie die Daten aktualisieren, das Anteilsportfolio einsehen und die Transaktionshistorie ansehen.
 
 ## Anteilsklassen verwalten
 
-Navigieren Sie zu **Anteilsklassen**, um die Arten von Anteilen zu konfigurieren, die Ihre Genossenschaft anbietet:
+Gehen Sie zu **Anteilsklassen**, um die Arten von Anteilen zu konfigurieren, die Ihre Genossenschaft anbietet:
 
-- **Name** — Ein beschreibender Name (z.B. „Anteil A", „Anteil B")
-- **Nennwert** — Der Preis pro Anteil
-- **Mindestanteile** — Mindestanzahl von Anteilen, die ein Anteilseigner halten muss
-- **Höchstanteile** — Maximale Anzahl von Anteilen pro Anteilseigner (optional)
+- **Name**: Ein beschreibender Name, zum Beispiel „Anteil A“ oder „Anteil B“.
+- **Nennwert**: Der Preis pro Anteil.
+- **Mindestanteile**: Die Mindestanzahl von Anteilen, die ein Anteilseigner halten muss.
+- **Höchstanteile**: Die maximale Anzahl von Anteilen pro Anteilseigner (optional).
 
 ## Transaktionen verarbeiten
 
 ### Kaufablauf
 
-Standardmäßig werden Anteilskäufe sofort auf **Zahlung ausstehend** gesetzt und der Anteilseigner erhält direkt einen OGM-Zahlungscode und EPC-QR-Code — keine Aktion des Administrators erforderlich.
+Standardmäßig wird ein Anteilskauf sofort auf **Zahlung ausstehend** gesetzt. Der Anteilseigner erhält direkt einen OGM-Zahlungscode und einen EPC-QR-Code. Es ist keine Aktion eines Administrators nötig.
 
-Wenn Ihre Genossenschaft **Genehmigung erforderlich** aktiviert hat (in Einstellungen), starten Käufe als **ausstehend** und müssen von einem Administrator genehmigt werden, bevor die Zahlungsinformationen gesendet werden:
+Wenn Ihre Genossenschaft **Genehmigung erforderlich** unter **Einstellungen** aktiviert hat, starten Käufe als **ausstehend**. Ein Administrator muss sie genehmigen, bevor OpenCoop die Zahlungsinformationen sendet:
 
-1. **Genehmigen** — Transaktion auf Zahlung ausstehend setzen, damit der Anteilseigner bezahlen kann
-2. **Ablehnen** — Transaktion mit einem optionalen Grund ablehnen
+1. **Genehmigen**: Setzen Sie die Transaktion auf Zahlung ausstehend, damit der Anteilseigner bezahlen kann.
+2. **Ablehnen**: Lehnen Sie die Transaktion ab, mit einem optionalen Grund.
 
 ### Zahlungsverfolgung
 
-Jede Kauftransaktion erhält einen einzigartigen OGM-Code (+++XXX/XXXX/XXXXX+++). Über diesen Code ordnet OpenCoop die eingehende Bankzahlung der Transaktion zu. Es gibt drei Wege, Zahlungen zuzuordnen:
+Jede Kauftransaktion erhält einen einzigartigen OGM-Code (`+++XXX/XXXX/XXXXX+++`). Über diesen Code ordnet OpenCoop die eingehende Bankzahlung der Transaktion zu. Es gibt drei Wege, Zahlungen zuzuordnen:
 
-- **Ponto-Bankverbindung** — Zahlungen kommen automatisch an und werden automatisch zugeordnet. Ein Systemadministrator muss Ponto zuerst für Ihre Genossenschaft aktivieren.
-- **CSV-Import** — Laden Sie einen Kontoauszug Ihrer Bank auf der Seite **Bankimport** hoch.
-- **Von Hand** — Sie ordnen eine Bankbuchung selbst einer Transaktion zu.
+- **Ponto-Bankverbindung**: Zahlungen kommen an und werden automatisch zugeordnet. Ein Systemadministrator muss Ponto zuerst für Ihre Genossenschaft aktivieren.
+- **CSV-Import**: Laden Sie einen Kontoauszug Ihrer Bank auf der Seite **Bankimport** hoch.
+- **Von Hand**: Sie ordnen eine Bankbuchung selbst einer Transaktion zu.
 
 Einzelheiten finden Sie unter [Bankzahlungen](/de/docs/bank-payments).
 
 ## Dividenden
 
-Navigieren Sie zu **Dividenden**, um Dividendenausschüttungen zu verwalten:
+<Steps>
+<Step>
 
-1. **Dividendenrunde erstellen** — Legen Sie das Geschäftsjahr und den Dividendensatz (%) fest
-2. **Berechnen** — OpenCoop berechnet die Dividende jedes Anteilseigners, einschließlich der belgischen Quellensteuer (30%)
-3. **Genehmigen und ausschütten** — Erstellen Sie Dividendenabrechnungen und Steuerdokumente
+Gehen Sie zu **Dividenden** und erstellen Sie eine Dividendenrunde. Legen Sie das Geschäftsjahr und den Dividendensatz (%) fest.
+
+</Step>
+<Step>
+
+Berechnen Sie. OpenCoop berechnet die Dividende jedes Anteilseigners, einschließlich der belgischen Quellensteuer (30%).
+
+</Step>
+<Step>
+
+Genehmigen und schütten Sie aus. OpenCoop erstellt Dividendenabrechnungen und Steuerdokumente.
+
+</Step>
+</Steps>
 
 ## Dokumente
 
-Wenn eine Zahlung abgeschlossen ist, erhält der Anteilseigner eine Zahlungsbestätigung per E-Mail. Das Anteilszertifikat ist normalerweise als PDF angehängt. Bei einem Kauf als Geschenk und für Anteilseigner ohne E-Mail-Adresse wird keine Zahlungsbestätigung verschickt. Wenn das PDF nicht erstellt werden kann, geht die E-Mail ohne Anhang hinaus. Anteilseigner können auch selbst ein neues Zertifikat erstellen, sobald mindestens einer ihrer Anteile bezahlt ist: Auf ihrer Seite **Dokumente** klicken sie auf **Zertifikat erstellen**. Das Zertifikat verwendet den Namen und die Unterschrift des Unterzeichners, die Sie unter **Einstellungen** festlegen.
+Wenn eine Zahlung abgeschlossen ist, erhält der Anteilseigner eine Zahlungsbestätigung per E-Mail. Das Anteilszertifikat ist normalerweise als PDF angehängt.
+
+<Note>
+Bei einem Kauf als Geschenk und für Anteilseigner ohne E-Mail-Adresse wird keine Zahlungsbestätigung verschickt. Wenn das PDF nicht erstellt werden kann, geht die E-Mail ohne Anhang hinaus.
+</Note>
+
+Anteilseigner können auch selbst ein neues Zertifikat erstellen, sobald mindestens einer ihrer Anteile bezahlt ist: Auf ihrer Seite **Dokumente** klicken sie auf **Zertifikat erstellen**. Das Zertifikat verwendet den Namen und die Unterschrift des Unterzeichners, die Sie unter **Einstellungen** festlegen.
 
 ## Berichte
 
@@ -86,38 +138,59 @@ Der Bereich **Berichte** bietet exportierbare Daten:
 
 ## Einstellungen
 
-In **Einstellungen** können Sie verwalten:
+Unter **Einstellungen** verwalten Sie:
 
-- **Allgemein** — Name der Genossenschaft, Slug, Kontaktdaten
-- **Branding** — Logo, Primärfarbe, benutzerdefinierte E-Mail-Vorlagen
-- **E-Mail** — SMTP-Konfiguration und Benachrichtigungseinstellungen
-- **Bankkonto** — IBAN und BIC für den Zahlungsabgleich
-- **KI-API-Schlüssel** — Erstellen Sie persönliche API-Schlüssel für KI-Assistenten. Siehe [KI-Assistenten (MCP)](/de/docs/mcp).
+- **Allgemein**: Name der Genossenschaft, Slug, Kontaktdaten.
+- **Branding**: Logo, Primärfarbe, eigene E-Mail-Vorlagen.
+- **E-Mail**: SMTP-Konfiguration und Benachrichtigungseinstellungen.
+- **Bankkonto**: IBAN und BIC für den Zahlungsabgleich.
+- **KI-API-Schlüssel**: Persönliche API-Schlüssel für KI-Assistenten. Siehe [KI-Assistenten (MCP)](/de/docs/mcp).
 
-Ihr Abonnement verwalten Sie auf einer eigenen Seite **Abrechnung**. Siehe [Pläne & Abrechnung](/de/docs/billing).
+Um **Einstellungen** zu öffnen, brauchen Sie die Berechtigung **Einstellungen verwalten**. Ihr Abonnement finden Sie auf einer eigenen Seite **Abrechnung**. Siehe [Pläne & Abrechnung](/de/docs/billing).
 
 ## Team und Rollen
 
-Auf der Seite **Team** laden Sie weitere Administratoren ein und geben ihnen eine oder mehrere Rollen. Jede Genossenschaft beginnt mit fünf Standardrollen: Admin, Viewer, Meeting Admin, GDPR Viewer und GDPR Admin. Unter **Team → Rollen** können Sie eigene Rollen anlegen und für einen einzelnen Administrator einzelne Berechtigungen überschreiben. Einige Berechtigungen, etwa für Freiwillige oder Ladekarten, gehören zu keiner Standardrolle. Diese müssen Sie selbst zuweisen.
+Auf der Seite **Team** laden Sie weitere Administratoren ein und geben ihnen eine oder mehrere Rollen. Um die Seite zu öffnen, brauchen Sie die Berechtigung **Team verwalten**.
+
+Jede Genossenschaft beginnt mit fünf Standardrollen: Admin, Viewer, Meeting Admin, GDPR Viewer und GDPR Admin. Unter **Team → Rollen** können Sie eigene Rollen anlegen und für einen einzelnen Administrator einzelne Berechtigungen überschreiben.
+
+<Screenshot
+  src="/screenshots/de/team-roles.webp"
+  alt="Der Reiter Rollen der Seite Team mit der Liste der Berechtigungen, darunter Freiwillige ansehen und kontaktieren und die Berechtigungen für Ladekarten."
+/>
+
+<Important>
+Einige Berechtigungen gehören zu keiner Standardrolle: **Freiwillige ansehen und kontaktieren**, **Ladekarten ansehen (wer registriert hat)** und **Ladekarten verwalten (als bezahlt markieren und ausgeben)**. Diese müssen Sie selbst zuweisen.
+</Important>
 
 ## Optionale Funktionen
 
 Diese Funktionen sind für jede Genossenschaft ausgeschaltet, bis sie aktiviert werden. Genossenschaften, die sie nicht nutzen, merken keine Änderung.
 
+<Screenshot
+  src="/screenshots/de/settings-optional-features.webp"
+  alt="Die Seite Einstellungen mit der Karte Freiwillige und ihrem Kontrollkästchen Freiwilligenregistrierung aktivieren sowie der Karte Ladekarten."
+/>
+
 ### Freiwillige
 
-Aktivieren Sie diese Funktion unter **Einstellungen → Freiwillige** mit **Freiwilligenregistrierung aktivieren**. Sie legen die Interessen-Tags fest, aus denen Personen wählen können (zum Beispiel Flyer, Workshops oder Vorstand).
-
-- **Mitglieder** sehen auf ihrem Dashboard eine Karte **Ich möchte helfen**. Ihre Anmeldung ist sofort aktiv.
-- **Alle anderen**, ob Mitglied oder nicht, können sich auf der öffentlichen Seite `https://opencoop.be/{locale}/{your-coop-slug}/vrijwilligers` anmelden. Sie müssen zuerst ihre E-Mail-Adresse bestätigen. Eine Anmeldung, die nicht innerhalb von 30 Tagen bestätigt wird, wird gelöscht.
-- Jeder Freiwillige erhält eine Willkommens-E-Mail mit einem Link zum Abmelden.
-
-Administratoren sehen die Anmeldungen auf der Seite **Freiwillige**: Name, Gemeinde, Postleitzahl und Interessen. Von dort können sie eine CSV-Datei exportieren oder einer Gruppe eine E-Mail senden. Die Liste zeigt nur Personen, die sich als Freiwillige angemeldet haben. Sie zeigt nie das Anteilsregister. Um diese Seite zu sehen, braucht ein Administrator die Berechtigung **Freiwillige ansehen und kontaktieren**. Keine Standardrolle enthält sie, weisen Sie sie also unter **Team → Rollen** zu.
+Mitglieder und Nichtmitglieder melden sich an, um Ihrer Genossenschaft zu helfen. Aktivieren Sie diese Funktion unter **Einstellungen → Freiwillige** mit **Freiwilligenregistrierung aktivieren**. Der Vorstand sieht nur die Personen, die sich angemeldet haben, nie das Anteilsregister. Siehe [Freiwillige](/de/docs/volunteers).
 
 ### Ladekarten
 
-Aktivieren Sie diese Funktion unter **Einstellungen → Ladekarten**. Sie legen die Kartengebühr und die Ersatzgebühr fest, beide inklusive MwSt. Anteilseigner sehen dann eine Seite **Ladekarten**, und Administratoren verwalten die Karten auf der Admin-Seite **Ladekarten**. Kartengebühren erhalten einen OGM-Code und werden wie Anteilskäufe zugeordnet.
+Anteilseigner beantragen eine Ladekarte für ihr Elektroauto und zahlen eine einmalige Gebühr per Überweisung. Aktivieren Sie diese Funktion unter **Einstellungen → Ladekarten** mit **Ladekarten aktivieren**. Siehe [Ladekarten](/de/docs/charge-cards).
 
 ### Formelles Anteilsregister
 
-**Einstellungen → Formelles Anteilsregister** fügt die Seite **Anteilsregister** hinzu: das Register zu einem gewählten Datum sowie PDF-Auszüge pro Mitglied oder für das gesamte Register. Jeder Auszug trägt einen Fingerabdruck, der sich später prüfen lässt. Ein Auszug bindet die Genossenschaft erst, wenn ein Vorstandsmitglied ihn unterzeichnet. Eine Genossenschaft, die über die Registrierung oder von einem OpenCoop-Administrator angelegt wurde, kann die Funktion sofort aktivieren. Eine Genossenschaft, die schon vor dieser Funktion bestand, braucht zuerst eine einmalige Vorbereitung ihres Registers durch OpenCoop. Bis dahin lehnt OpenCoop das Aktivieren ab; wenden Sie sich in diesem Fall an OpenCoop.
+**Einstellungen → Formelles Anteilsregister** fügt die Seite **Anteilsregister** hinzu: das Register zu einem gewählten Datum sowie PDF-Auszüge pro Mitglied oder für das gesamte Register. Jeder Auszug trägt einen Fingerabdruck, der sich später prüfen lässt. Ein Auszug bindet die Genossenschaft erst, wenn ein Vorstandsmitglied ihn unterzeichnet.
+
+<Important>
+Eine Genossenschaft, die über die Registrierung oder von einem OpenCoop-Administrator angelegt wurde, kann die Funktion sofort aktivieren. Eine Genossenschaft, die schon vor dieser Funktion bestand, braucht zuerst eine einmalige Vorbereitung ihres Registers durch OpenCoop. Bis dahin lehnt OpenCoop das Aktivieren ab. Wenden Sie sich in diesem Fall an OpenCoop.
+</Important>
+
+## Nächste Schritte
+
+- [Freiwillige](/de/docs/volunteers): Richten Sie die Anmeldung für Freiwillige ein und sehen Sie, wer helfen möchte.
+- [Ladekarten](/de/docs/charge-cards): Lassen Sie Anteilseigner Ladekarten beantragen und bezahlen.
+- [Bankzahlungen](/de/docs/bank-payments): Verbinden Sie Ponto oder importieren Sie Kontoauszüge.
+- [Pläne & Abrechnung](/de/docs/billing): Verwalten Sie Ihr Abonnement.

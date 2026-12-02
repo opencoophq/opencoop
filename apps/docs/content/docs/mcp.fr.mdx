@@ -5,6 +5,16 @@ description: Connectez Claude ou un autre client MCP à votre coopérative avec 
 
 OpenCoop dispose d'un serveur MCP (Model Context Protocol). Grâce à lui, un assistant IA comme Claude peut lire les données de votre coopérative et, si vous l'y autorisez, effectuer des modifications pour vous. L'assistant travaille avec vos propres permissions. Il ne peut pas voir ni faire plus que vous dans le tableau de bord.
 
+**Ce que vous allez faire**
+
+- Créer une clé API personnelle.
+- Connecter Claude ou un autre client MCP avec cette clé.
+
+**Prérequis**
+
+- Un compte administrateur dans la coopérative. Chaque clé vous appartient et est liée à une seule coopérative.
+- Un client MCP qui prend en charge le transport Streamable HTTP, comme Claude.
+
 ## URL du serveur
 
 ```
@@ -15,19 +25,53 @@ Le serveur utilise le transport MCP Streamable HTTP. Chaque requête nécessite 
 
 ## Créer une clé API
 
-1. Allez dans **Paramètres** dans la barre latérale d'administration.
-2. Dans la carte **Clés API IA**, cliquez sur **Créer une clé API**.
-3. Donnez un nom à la clé, par exemple `Claude Code - laptop`.
-4. Choisissez le **Niveau d'accès** :
-   - **Lecture seule** (par défaut) — L'assistant peut lire les données, mais pas les modifier.
-   - **Lecture et écriture** — L'assistant peut aussi modifier les données, avec vos permissions.
-5. Copiez la clé. Elle commence par `oc_`. OpenCoop ne l'affiche qu'une seule fois.
+<Steps>
+<Step>
 
-Chaque clé vous appartient et est liée à une seule coopérative. Si vous gérez plusieurs coopératives, créez une clé dans chacune.
+Allez dans **Paramètres** dans la barre latérale d'administration. Dans la carte **Clés API IA**, cliquez sur **Créer une clé API**.
+
+<Screenshot
+  src="/screenshots/fr/api-keys.webp"
+  alt="La carte Clés API IA dans Paramètres, avec le bouton Créer une clé API et une liste de clés existantes."
+/>
+
+</Step>
+<Step>
+
+Donnez un nom à la clé, par exemple `Claude Code - laptop`.
+
+</Step>
+<Step>
+
+Choisissez le **Niveau d'accès** :
+
+- **Lecture seule** (par défaut) : l'assistant peut lire les données, mais pas les modifier.
+- **Lecture et écriture** : l'assistant peut aussi modifier les données, avec vos permissions.
+
+</Step>
+<Step>
+
+Copiez la clé. Elle commence par `oc_`.
+
+<Important>
+OpenCoop n'affiche la clé qu'une seule fois. Traitez-la comme un mot de passe. Ne la partagez pas et ne la placez pas dans un dépôt public.
+</Important>
+
+</Step>
+</Steps>
+
+Si vous gérez plusieurs coopératives, créez une clé dans chacune.
 
 ## Connecter votre client
 
-Après la création d'une clé, une boîte de dialogue s'ouvre avec un extrait **Configuration MCP Claude**. Cliquez sur l'icône de copie à côté de l'extrait et collez-le dans la configuration MCP de votre client. Il ressemble à ceci :
+Après la création d'une clé, une boîte de dialogue s'ouvre avec un extrait **Configuration MCP Claude**. Cliquez sur l'icône de copie à côté de l'extrait et collez-le dans la configuration MCP de votre client.
+
+<Screenshot
+  src="/screenshots/fr/api-key-created.webp"
+  alt="La boîte de dialogue affichée après la création d'une clé, avec la clé masquée et l'extrait Configuration MCP Claude avec son icône de copie."
+/>
+
+L'extrait ressemble à ceci :
 
 ```json
 {
@@ -45,23 +89,21 @@ Après la création d'une clé, une boîte de dialogue s'ouvre avec un extrait *
 
 Les autres clients MCP ont besoin des deux mêmes éléments : l'URL du serveur et l'en-tête `Authorization: Bearer <your key>`.
 
-Traitez la clé comme un mot de passe. Ne la partagez pas et ne la placez pas dans un dépôt public.
-
 ## Ce que l'assistant peut faire
 
 Les outils suivent les mêmes domaines que le tableau de bord :
 
-- **Coopérative** — Informations et statistiques de la coopérative, classes de parts, projets, paramètres
-- **Actionnaires** — Rechercher, consulter, créer et modifier des actionnaires ; ménages
-- **Transactions** — Inscriptions, approbations, achats et ventes, paiements, transferts de parts
-- **Banque** — Imports bancaires, lignes bancaires non rapprochées, rapprochement manuel
-- **Dividendes** — Périodes de dividendes, calculs, exports
-- **Rapports et analyses** — État du capital, registre des actionnaires, croissance, aperçu annuel, certificats
-- **Messages** — Rédiger, planifier et envoyer des messages ; conversations
-- **Assemblées générales** — Assemblées, ordre du jour, procurations, convocations, présences, votes, procès-verbaux
-- **Bénévoles** — Uniquement si les bénévoles sont activés pour votre coopérative. Nécessite la permission **Voir et contacter les bénévoles**.
-- **Cartes de recharge** — Liste en lecture seule. Utile uniquement si les cartes de recharge sont activées.
-- **Feedback** — Signaler un bug ou une fonctionnalité manquante à l'équipe OpenCoop.
+- **Coopérative** : informations et statistiques de la coopérative, classes de parts, projets, paramètres.
+- **Coopérateurs** : rechercher, consulter, créer et modifier des coopérateurs ; ménages.
+- **Transactions** : inscriptions, approbations, achats et ventes, paiements, transferts de parts.
+- **Banque** : imports bancaires, lignes bancaires non rapprochées, rapprochement manuel.
+- **Dividendes** : périodes de dividendes, calculs, exports.
+- **Rapports et analyses** : état du capital, registre des coopérateurs, croissance, aperçu annuel, certificats.
+- **Messages** : rédiger, planifier et envoyer des messages ; conversations.
+- **Assemblées générales** : assemblées, ordre du jour, procurations, convocations, présences, votes, procès-verbaux.
+- **Bénévoles** : lister et consulter les bénévoles, lister les étiquettes d'intérêt, modifier les étiquettes d'un bénévole ou retirer un bénévole, et modifier la liste des étiquettes. Nécessite la permission **Voir et contacter les bénévoles**. Modifier la liste des étiquettes nécessite aussi **Gérer les paramètres**. Voir [Bénévoles](/fr/docs/volunteers).
+- **Cartes de recharge** : une liste des cartes de recharge en lecture seule. Voir [Cartes de recharge](/fr/docs/charge-cards).
+- **Feedback** : signaler un bug ou une fonctionnalité manquante à l'équipe OpenCoop.
 
 ## Permissions et limites
 
@@ -69,8 +111,17 @@ Les outils suivent les mêmes domaines que le tableau de bord :
 - Sans la permission **Voir les informations personnelles**, les noms et adresses e-mail sont masqués, comme dans le tableau de bord.
 - Les outils qui modifient des données nécessitent une clé **Lecture et écriture**. Une clé en lecture seule reçoit une erreur.
 - Si votre coopérative est en lecture seule parce que son abonnement a pris fin, les outils d'écriture sont refusés. Voir [Abonnements et facturation](/fr/docs/billing).
-- Certaines actions sont irréversibles, comme un transfert de parts. Vérifiez ce que l'assistant propose avant de confirmer.
+
+<Warning>
+Certaines actions sont irréversibles, comme un transfert de parts. Vérifiez ce que l'assistant propose avant de confirmer.
+</Warning>
 
 ## Révoquer une clé
 
 Dans la carte **Clés API IA**, cliquez sur **Révoquer** à côté de la clé. Les outils qui l'utilisent cessent immédiatement de fonctionner. Vous pouvez révoquer vos propres clés.
+
+## Étapes suivantes
+
+- [Administration de la coopérative](/fr/docs/coop-admin) : les rôles et les permissions décident de ce que l'assistant peut faire.
+- [Abonnements et facturation](/fr/docs/billing) : ce qui arrive aux outils d'écriture sur une coopérative en lecture seule.
+- [Bénévoles](/fr/docs/volunteers) : la liste des bénévoles que lisent les outils bénévoles.

@@ -5,50 +5,116 @@ description: Configurez votre coopérative sur OpenCoop en quelques étapes simp
 
 Ce guide vous accompagne dans la configuration de votre coopérative sur OpenCoop.
 
+**Ce que vous allez faire**
+
+- Créer un compte et inscrire votre coopérative.
+- Configurer votre coopérative dans **Paramètres**.
+- Ajouter des coopérateurs et traiter leurs premières transactions.
+
+**Prérequis**
+
+- Une adresse e-mail que vous pouvez lire. OpenCoop y envoie un lien de vérification.
+- Le pouvoir d'engager votre coopérative. Le formulaire d'inscription vous demande de le déclarer.
+
 ## 1. Créez votre compte
 
-Rendez-vous sur [opencoop.be](https://opencoop.be), ouvrez **Tarifs** et choisissez un abonnement : l'abonnement gratuit Early Access, Essentials ou Professional. Les prix figurent dans [Abonnements et facturation](/fr/docs/billing). Le bouton de l'abonnement ouvre le formulaire d'inscription. Il comporte deux étapes :
+<Steps>
+<Step>
 
-1. **Compte** — Votre adresse e-mail et un mot de passe. Le mot de passe compte au moins 8 caractères, dont au moins une minuscule, une majuscule et un chiffre. Cette étape contient aussi une case à cocher juridique : vous acceptez les [Conditions générales](https://opencoop.be/fr/terms) et l'[Accord de traitement des données](https://opencoop.be/fr/dpa), et vous déclarez être habilité à engager la coopérative. Sans cette case, l'inscription est impossible. Le formulaire propose aussi un PDF de l'Accord de traitement des données.
-2. **Coopérative** — Le nom de votre coopérative et son URL (`opencoop.be/votre-coop`). OpenCoop remplit l'URL à partir du nom ; vous pouvez la modifier. Utilisez au moins 3 caractères : lettres minuscules, chiffres et tirets. Certains mots sont réservés aux pages d'OpenCoop (par exemple `blog` ou `contact`). Si vous en choisissez un, le formulaire indique que l'URL est déjà utilisée.
+Rendez-vous sur [opencoop.be](https://opencoop.be), ouvrez **Tarifs** et choisissez un abonnement : l'abonnement gratuit Early Access, Essentials ou Professional. Les prix figurent dans [Abonnements et facturation](/fr/docs/billing). Le bouton de l'abonnement ouvre le formulaire d'inscription.
 
-Vous recevrez un e-mail pour vérifier votre compte. Le lien est valable 24 heures. Sur un abonnement payant, un essai gratuit de 30 jours commence immédiatement.
+</Step>
+<Step>
+
+À l'étape **Compte**, saisissez votre adresse e-mail et un mot de passe. Le mot de passe compte au moins 8 caractères, dont au moins une minuscule, une majuscule et un chiffre.
+
+Cette étape contient aussi une case à cocher juridique : vous acceptez les [Conditions générales](https://opencoop.be/fr/terms) et l'[Accord de traitement des données](https://opencoop.be/fr/dpa), et vous déclarez être habilité à engager la coopérative. Sans cette case, vous ne pouvez pas vous inscrire. Le formulaire d'inscription propose aussi un PDF de l'Accord de traitement des données.
+
+<Screenshot
+  src="/screenshots/fr/signup-account.webp"
+  alt="L'étape Compte du formulaire d'inscription, avec les champs e-mail et mot de passe vides et la case à cocher juridique."
+/>
+
+</Step>
+<Step>
+
+À l'étape **Coopérative**, saisissez le nom de votre coopérative et son URL (`opencoop.be/your-coop`). OpenCoop remplit l'URL à partir du nom. Vous pouvez la modifier.
+
+<Screenshot
+  src="/screenshots/fr/signup-cooperative.webp"
+  alt="L'étape Coopérative du formulaire d'inscription, remplie avec le nom et l'URL d'une coopérative d'exemple."
+/>
+
+<Note>
+L'URL compte au moins 3 caractères : lettres minuscules, chiffres et tirets. Certains mots sont réservés aux pages d'OpenCoop, par exemple `blog` ou `contact`. Si vous en choisissez un, le formulaire indique que l'URL est déjà utilisée.
+</Note>
+
+</Step>
+<Step>
+
+Ouvrez l'e-mail de vérification et cliquez sur le lien. Le lien est valable 24 heures. Sur un abonnement payant, un essai gratuit de 30 jours commence immédiatement.
+
+</Step>
+</Steps>
 
 La [Politique de confidentialité](https://opencoop.be/fr/privacy) décrit comment OpenCoop traite les données personnelles. Les pages juridiques sont disponibles en néerlandais, anglais, français et allemand.
 
 ## 2. Configurez votre coopérative
 
-Une fois connecté, accédez aux **Paramètres** dans la barre latérale d'administration pour configurer :
+Une fois connecté, allez dans **Paramètres** dans la barre latérale d'administration et configurez :
 
-- **Image de marque** — Téléchargez votre logo et définissez les couleurs de votre coopérative
-- **Classes de parts** — Définissez une ou plusieurs classes de parts avec des prix et des règles
-- **Paramètres e-mail** — Activez les e-mails automatiques pour les confirmations de transactions et les notifications aux actionnaires
-- **Compte bancaire** — Ajoutez l'IBAN de votre coopérative pour le rapprochement des paiements
+- **Image de marque** : téléversez votre logo et définissez les couleurs de votre coopérative.
+- **Classes de parts** : définissez une ou plusieurs classes de parts avec des prix et des règles.
+- **Paramètres e-mail** : activez les e-mails automatiques pour les confirmations de transaction et les notifications aux coopérateurs.
+- **Compte bancaire** : ajoutez l'IBAN de votre coopérative pour le rapprochement des paiements.
 
-Certaines fonctionnalités restent désactivées tant que vous ne les activez pas dans **Paramètres**, par exemple l'inscription des bénévoles. Voir [Fonctionnalités optionnelles](/fr/docs/coop-admin#fonctionnalités-optionnelles).
+<Tip>
+Certaines fonctionnalités restent désactivées tant que vous ne les activez pas dans **Paramètres**, par exemple l'[inscription des bénévoles](/fr/docs/volunteers) et les [cartes de recharge](/fr/docs/charge-cards). Voir [Fonctionnalités optionnelles](/fr/docs/coop-admin#fonctionnalités-optionnelles).
+</Tip>
 
-## 3. Ajoutez des actionnaires
+## 3. Ajoutez des coopérateurs
 
-Allez dans **Actionnaires** et cliquez sur **Ajouter un actionnaire**. Vous pouvez enregistrer trois types :
+<Steps>
+<Step>
 
-- **Particulier** — Une personne physique
-- **Entreprise** — Une personne morale (numéro KBO/BCE requis)
-- **Mineur** — Une personne de moins de 18 ans (représentant légal requis)
+Allez dans **Coopérateurs** et cliquez sur **Ajouter un coopérateur**.
 
-Les actionnaires peuvent aussi s'inscrire eux-mêmes via votre page d'inscription publique. Voir [Inscription des actionnaires](/fr/docs/shareholder-registration).
+<Screenshot
+  src="/screenshots/fr/shareholders-list.webp"
+  alt="La page Coopérateurs avec un tableau de coopérateurs consultable et le bouton Ajouter un coopérateur."
+/>
+
+</Step>
+<Step>
+
+Choisissez le type :
+
+- **Personne physique** : une personne physique.
+- **Société** : une personne morale. Un numéro KBO/BCE est requis.
+- **Mineur** : une personne de moins de 18 ans. Un représentant légal est requis.
+
+</Step>
+<Step>
+
+Remplissez les données et enregistrez.
+
+</Step>
+</Steps>
+
+Les coopérateurs peuvent aussi s'inscrire eux-mêmes via votre page d'inscription publique. Voir [Inscription des actionnaires](/fr/docs/shareholder-registration).
 
 ## 4. Traitez les transactions
 
-Naviguez vers **Transactions** pour enregistrer les achats, ventes et transferts de parts. Chaque achat reçoit :
+Allez dans **Transactions** pour enregistrer les achats, les ventes et les transferts de parts. Chaque achat reçoit :
 
-- Un **code OGM** unique (communication structurée) pour le suivi des paiements
-- Une notification automatique par e-mail à l'actionnaire (si activé)
-- Un document de confirmation en PDF
+- Un **code OGM** unique (communication structurée) pour le suivi des paiements.
+- Une notification automatique par e-mail au coopérateur, si elle est activée.
+- Un document de confirmation en PDF.
 
-À réception du paiement, les parts deviennent actives. L'actionnaire reçoit un e-mail de confirmation de paiement avec, normalement, son certificat de parts en PDF en pièce jointe. Voir [Paiements bancaires](/fr/docs/bank-payments) pour le rapprochement des paiements.
+À réception du paiement, les parts deviennent actives. Le coopérateur reçoit un e-mail de confirmation de paiement avec, normalement, son certificat de parts en PDF en pièce jointe. Voir [Paiements bancaires](/fr/docs/bank-payments) pour le rapprochement des paiements.
 
 ## Étapes suivantes
 
-- Découvrez l'[Administration de la coopérative](/fr/docs/coop-admin) pour les fonctionnalités de gestion avancées
-- Configurez les [Paiements bancaires](/fr/docs/bank-payments)
-- Connectez un assistant IA avec [MCP](/fr/docs/mcp)
+- [Administration de la coopérative](/fr/docs/coop-admin) : gestion quotidienne, rôles de l'équipe et fonctionnalités optionnelles.
+- [Paiements bancaires](/fr/docs/bank-payments) : rapprochez les paiements avec Ponto, un import CSV ou manuellement.
+- [Assistants IA (MCP)](/fr/docs/mcp) : connectez un assistant IA à votre coopérative.

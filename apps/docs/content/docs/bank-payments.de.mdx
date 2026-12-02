@@ -1,11 +1,19 @@
 ---
 title: Bankzahlungen
-description: Wie OpenCoop eingehende Bankzahlungen den Anteilskäufen zuordnet — mit Ponto, per CSV-Import oder von Hand.
+description: Wie OpenCoop eingehende Bankzahlungen den Anteilskäufen zuordnet, mit Ponto, per CSV-Import oder von Hand.
 ---
 
 Jeder Anteilskauf erhält einen einzigartigen OGM-Code (strukturierte Mitteilung, `+++XXX/XXXX/XXXXX+++`). Der Anteilseigner gibt diesen Code bei der Überweisung an. OpenCoop liest den Code aus der eingehenden Zahlung und verknüpft die Zahlung mit dem richtigen Kauf. Sobald ein Kauf vollständig bezahlt ist, werden die Anteile aktiv und der Anteilseigner erhält eine Zahlungsbestätigung per E-Mail, normalerweise mit seinem Anteilszertifikat im Anhang.
 
-Wenn Ihre Genossenschaft Ladekarten nutzt, erhalten die Kartengebühren einen OGM-Code aus derselben Reihe und werden auf dieselbe Weise zugeordnet. Eine Kartenzahlung wird nur zugeordnet, wenn sie die volle Gebühr deckt. Ein niedrigerer Betrag bleibt nicht zugeordnet; OpenCoop erfasst ihn nicht als Teilzahlung.
+**Was Sie tun werden**
+
+- Ihr Bankkonto über Ponto verbinden oder einen CSV-Kontoauszug importieren.
+- Die Zahlungen zuordnen, die OpenCoop nicht selbst zuordnen konnte.
+
+**Voraussetzungen**
+
+- Die Berechtigung **Einstellungen verwalten**, um Ponto zu verbinden und seine Optionen zu ändern.
+- Die Berechtigung **Transaktionen verwalten**, um die Seite **Bankimport** zu verwenden.
 
 Es gibt drei Wege, Bankzahlungen in OpenCoop zu übernehmen. Sie können sie kombinieren.
 
@@ -15,9 +23,23 @@ Ponto (Open Banking) verbindet das Bankkonto Ihrer Genossenschaft mit OpenCoop. 
 
 ### Aktivieren
 
-1. Ein Systemadministrator von OpenCoop aktiviert Ponto für Ihre Genossenschaft. Wenden Sie sich dafür an OpenCoop.
-2. Gehen Sie zu **Einstellungen**. Die Karte **Bankverbindung** erscheint.
-3. Klicken Sie auf **Bankkonto verbinden** und autorisieren Sie das Konto über Ponto bei Ihrer Bank.
+<Steps>
+<Step>
+
+Bitten Sie OpenCoop, Ponto für Ihre Genossenschaft zu aktivieren. Nur ein Systemadministrator von OpenCoop kann das tun.
+
+</Step>
+<Step>
+
+Gehen Sie zu **Einstellungen**. Die Karte **Bankverbindung** erscheint.
+
+</Step>
+<Step>
+
+Klicken Sie auf **Bankkonto verbinden** und autorisieren Sie das Konto über Ponto bei Ihrer Bank.
+
+</Step>
+</Steps>
 
 Die Karte zeigt dann das verbundene Konto (maskierte IBAN), den Namen der Bank und unter **Letzte Synchronisation** den Zeitpunkt des letzten Abgleichs.
 
@@ -30,14 +52,36 @@ Die Karte zeigt dann das verbundene Konto (maskierte IBAN), den Namen der Bank u
 
 ### Die Verbindung aufrechterhalten
 
-Eine Bankautorisierung läuft nach einiger Zeit ab. OpenCoop prüft die Verbindung täglich und benachrichtigt die Administratoren per E-Mail, wenn sie innerhalb von 7 Tagen abläuft. Ist sie abgelaufen, zeigt die Karte **Bankverbindung** die Schaltfläche **Erneut autorisieren**. Dort können Sie das Konto auch trennen (**Bankkonto trennen**).
+Eine Bankautorisierung läuft nach einiger Zeit ab. OpenCoop prüft die Verbindung täglich und benachrichtigt die Administratoren per E-Mail, wenn sie innerhalb von 7 Tagen abläuft.
+
+<Important>
+Ist die Autorisierung abgelaufen, zeigt die Karte **Bankverbindung** die Schaltfläche **Erneut autorisieren**. Klicken Sie darauf, um die Autorisierung zu erneuern. Dort können Sie die Verbindung auch mit **Bankkonto trennen** entfernen.
+</Important>
 
 ## CSV-Import
 
-Gehen Sie zu **Bankimport**:
+<Steps>
+<Step>
 
-1. **Bank auswählen** — Belfius, KBC, BNP Paribas Fortis, ING oder Generic CSV.
-2. **CSV hochladen** — Laden Sie den Kontoauszug-Export Ihrer Bank hoch.
+Gehen Sie zu **Bankimport**.
+
+<Screenshot
+  src="/screenshots/de/bank-import.webp"
+  alt="Die Seite Bankimport mit einer Bankauswahl, einem Upload-Feld für die CSV-Datei und einer Liste nicht zugeordneter Bankbuchungen."
+/>
+
+</Step>
+<Step>
+
+**Bank auswählen**: Belfius, KBC, BNP Paribas Fortis, ING oder Generic CSV.
+
+</Step>
+<Step>
+
+**CSV hochladen**: Laden Sie den Kontoauszug-Export Ihrer Bank hoch.
+
+</Step>
+</Steps>
 
 OpenCoop liest jede Buchung, ordnet eingehende Zahlungen über den OGM-Code zu und listet die Buchungen auf, die es nicht zuordnen konnte. **Automatisch erneut zuordnen** führt die Zuordnung noch einmal aus, zum Beispiel nachdem Sie einen fehlenden Kauf hinzugefügt haben.
 
@@ -45,7 +89,16 @@ OpenCoop liest jede Buchung, ordnet eingehende Zahlungen über den OGM-Code zu u
 
 Öffnen Sie auf der Seite **Bankimport** eine nicht zugeordnete Buchung und klicken Sie auf **Zuordnen**, um sie selbst mit einem Kauf zu verknüpfen, zum Beispiel wenn ein Anteilseigner den OGM-Code vergessen hat. Klicken Sie auf **Ignorieren** bei Buchungen, die keine Zahlungen für Anteile sind.
 
-## Wer darf das
+## Zahlungen für Ladekarten
 
-- Für das Verbinden von Ponto und das Ändern der Optionen brauchen Sie die Berechtigung **Einstellungen verwalten**.
-- Für die Seite **Bankimport** brauchen Sie die Berechtigung **Transaktionen verwalten**.
+Wenn Ihre Genossenschaft [Ladekarten](/de/docs/charge-cards) nutzt, erhalten die Kartengebühren einen OGM-Code aus derselben Reihe wie Anteilskäufe. Sie werden auf dieselbe Weise zugeordnet: Ponto, CSV-Import, **Automatisch erneut zuordnen** oder von Hand.
+
+<Important>
+Eine Kartenzahlung wird nur zugeordnet, wenn sie die volle Gebühr deckt. Ein niedrigerer Betrag bleibt nicht zugeordnet. OpenCoop erfasst ihn nicht als Teilzahlung.
+</Important>
+
+## Nächste Schritte
+
+- [Ladekarten](/de/docs/charge-cards): wie Kartenzahlungen und die Kartenausgabe funktionieren.
+- [Anteilseignerregistrierung](/de/docs/shareholder-registration): was der Käufer vor dem Bezahlen sieht.
+- [Genossenschaftsverwaltung](/de/docs/coop-admin): Rollen und Berechtigungen für Ihr Team.
