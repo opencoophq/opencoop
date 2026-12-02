@@ -1064,6 +1064,20 @@
         "upgradeLink": "View plans",
         "inactiveNotice": "This was turned on earlier, but your plan no longer includes it. OpenCoop branding shows again until you upgrade. You can switch it off.",
         "forbidden": "Hiding branding needs the Professional plan. No settings were saved."
+      },
+      "alias": {
+        "title": "Coop web address",
+        "description": "Members can reach your cooperative at its own address on OpenCoop. It is also the CNAME target for a custom domain. Path addresses keep working.",
+        "host": "Address",
+        "cnameTarget": "CNAME target",
+        "enabled": "Turn on the coop address",
+        "upgradeHint": "The coop address is part of the Professional plan.",
+        "upgradeLink": "View plans",
+        "inactiveNotice": "This was turned on earlier, but your plan no longer includes it. The address does not work until you upgrade. You can switch it off.",
+        "forbidden": "The coop address needs the Professional plan. Nothing was changed.",
+        "error": "Could not save the coop address. Try again.",
+        "loadError": "Could not load the coop address.",
+        "subscriptionRequired": "Your subscription has expired. Renew it to turn on the coop address. Nothing was changed."
       }
     },
     "branding": {

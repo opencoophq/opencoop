@@ -28,6 +28,7 @@ import {
 } from '@/components/ui/select';
 import { api } from '@/lib/api';
 import { hideBrandingToggleState, type CoopPlan } from '@/lib/branding';
+import { CoopAliasCard } from '@/components/admin/coop-alias-card';
 import { useLocale } from '@/contexts/locale-context';
 import { isValidAmount } from '@/lib/charge-cards-validation';
 import {
@@ -1328,6 +1329,9 @@ export default function AdminSettingsPage({ mcpUrl }: AdminSettingsPageProps) {
             )}
           </CardContent>
         </Card>
+
+        {/* <slug>.opencoop.be alias (Professional) */}
+        <CoopAliasCard key={selectedCoop.id} coopId={selectedCoop.id} />
 
         {/* Charge cards */}
         <Card>
