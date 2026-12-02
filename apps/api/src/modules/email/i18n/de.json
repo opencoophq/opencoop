@@ -129,16 +129,16 @@
     "withdraw": "Registrierung zurückziehen"
   },
   "trial-reminder": {
-    "subjectDays7": "[Olaf] {coopName}: Ihr Testzeitraum endet in 7 Tagen",
-    "subjectDays1": "[Olaf] {coopName}: Ihr Testzeitraum endet morgen",
-    "subjectEnded": "[Olaf] {coopName}: Ihr Testzeitraum ist abgelaufen",
-    "dear": "[Olaf] Sehr geehrte Damen und Herren,",
-    "titleDays7": "[Olaf] Ihr Testzeitraum endet in 7 Tagen.",
-    "bodyDays7": "[Olaf] Der Testzeitraum von {coopName} endet am {date}. Wählen Sie ein Abonnement, um weiterzuarbeiten. Ihre restlichen Testtage bleiben kostenlos.",
-    "titleDays1": "[Olaf] Ihr Testzeitraum endet morgen.",
-    "bodyDays1": "[Olaf] Der Testzeitraum von {coopName} endet am {date}. Wählen Sie heute ein Abonnement, um weiterzuarbeiten.",
-    "titleEnded": "[Olaf] Ihr Testzeitraum ist abgelaufen.",
-    "bodyEnded": "[Olaf] Der Testzeitraum von {coopName} ist abgelaufen. Ihre Daten bleiben erhalten, Sie können sie aber nur noch lesen. Wählen Sie ein Abonnement, um wieder Änderungen vorzunehmen.",
-    "cta": "[Olaf] Abonnement wählen"
+    "subjectDays7": "{coopName}: Ihre Testphase endet in 7 Tagen",
+    "subjectDays1": "{coopName}: Ihre Testphase endet bald",
+    "subjectEnded": "{coopName}: Ihre Testphase ist abgelaufen",
+    "dear": "Guten Tag,",
+    "titleDays7": "Ihre Testphase endet in 7 Tagen.",
+    "bodyDays7": "Die Testphase von {coopName} endet am {date}. Wenn Sie jetzt einen Tarif wählen, speichern wir Ihre Zahlungsdaten und der Betrag wird erst an diesem Tag eingezogen. Alle Ihre Daten bleiben erhalten.",
+    "titleDays1": "Ihre Testphase endet bald.",
+    "bodyDays1": "Die Testphase von {coopName} endet am {date}. Wenn Sie jetzt einen Tarif wählen, beginnt die Zahlung sofort. Alle Ihre Daten bleiben erhalten.",
+    "titleEnded": "Ihre Testphase ist abgelaufen.",
+    "bodyEnded": "Die Testphase von {coopName} ist am {date} abgelaufen. Alle Ihre Daten bleiben sichtbar und nichts geht verloren, aber Sie können nichts ändern, bis Sie einen Tarif wählen.",
+    "cta": "Tarif wählen"
   }
 }

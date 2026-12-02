@@ -129,16 +129,16 @@
     "withdraw": "Retirer mon inscription"
   },
   "trial-reminder": {
-    "subjectDays7": "[Olaf] {coopName} : votre période d'essai se termine dans 7 jours",
-    "subjectDays1": "[Olaf] {coopName} : votre période d'essai se termine demain",
-    "subjectEnded": "[Olaf] {coopName} : votre période d'essai est terminée",
-    "dear": "[Olaf] Madame, Monsieur,",
-    "titleDays7": "[Olaf] Votre période d'essai se termine dans 7 jours.",
-    "bodyDays7": "[Olaf] La période d'essai de {coopName} se termine le {date}. Choisissez un abonnement pour continuer. Vos jours d'essai restants restent gratuits.",
-    "titleDays1": "[Olaf] Votre période d'essai se termine demain.",
-    "bodyDays1": "[Olaf] La période d'essai de {coopName} se termine le {date}. Choisissez un abonnement aujourd'hui pour continuer.",
-    "titleEnded": "[Olaf] Votre période d'essai est terminée.",
-    "bodyEnded": "[Olaf] La période d'essai de {coopName} est terminée. Vos données sont conservées, mais vous pouvez seulement les consulter. Choisissez un abonnement pour pouvoir les modifier à nouveau.",
-    "cta": "[Olaf] Choisir un abonnement"
+    "subjectDays7": "{coopName} : votre période d'essai se termine dans 7 jours",
+    "subjectDays1": "{coopName} : votre période d'essai est presque terminée",
+    "subjectEnded": "{coopName} : votre période d'essai est terminée",
+    "dear": "Bonjour,",
+    "titleDays7": "Votre période d'essai se termine dans 7 jours.",
+    "bodyDays7": "La période d'essai de {coopName} se termine le {date}. Si vous choisissez une formule maintenant, nous enregistrons vos données de paiement et le paiement ne commence que ce jour-là. Toutes vos données sont conservées.",
+    "titleDays1": "Votre période d'essai est presque terminée.",
+    "bodyDays1": "La période d'essai de {coopName} se termine le {date}. Si vous choisissez une formule maintenant, le paiement commence immédiatement. Toutes vos données sont conservées.",
+    "titleEnded": "Votre période d'essai est terminée.",
+    "bodyEnded": "La période d'essai de {coopName} s'est terminée le {date}. Toutes vos données restent visibles et rien n'est perdu, mais vous ne pouvez rien modifier tant que vous n'avez pas choisi de formule.",
+    "cta": "Choisir une formule"
   }
 }

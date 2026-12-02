@@ -153,8 +153,9 @@ export default function BillingPage() {
       await api(`/admin/coops/${selectedCoop.id}/billing/upgrade`, { method: 'POST' });
       setNotice({ kind: 'success', text: t('upgradeRequested') });
       loadBilling();
-    } catch {
-      // Error handled by api helper
+    } catch (e) {
+      // The api helper only throws; show why the upgrade failed (e.g. a declined card).
+      setNotice({ kind: 'error', text: e instanceof Error ? e.message : String(e) });
     } finally {
       setUpgradeLoading(false);
     }

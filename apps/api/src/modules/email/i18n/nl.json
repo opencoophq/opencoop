@@ -129,16 +129,16 @@
     "withdraw": "Trek mijn registratie in"
   },
   "trial-reminder": {
-    "subjectDays7": "[Olaf] {coopName}: uw proefperiode eindigt over 7 dagen",
-    "subjectDays1": "[Olaf] {coopName}: uw proefperiode eindigt morgen",
-    "subjectEnded": "[Olaf] {coopName}: uw proefperiode is afgelopen",
-    "dear": "[Olaf] Beste beheerder,",
-    "titleDays7": "[Olaf] Uw proefperiode eindigt over 7 dagen.",
-    "bodyDays7": "[Olaf] De proefperiode van {coopName} eindigt op {date}. Kies een abonnement om verder te werken. Uw resterende proefdagen blijven gratis.",
-    "titleDays1": "[Olaf] Uw proefperiode eindigt morgen.",
-    "bodyDays1": "[Olaf] De proefperiode van {coopName} eindigt op {date}. Kies vandaag een abonnement om verder te werken.",
-    "titleEnded": "[Olaf] Uw proefperiode is afgelopen.",
-    "bodyEnded": "[Olaf] De proefperiode van {coopName} is afgelopen. Uw gegevens blijven bewaard, maar u kunt ze alleen nog lezen. Kies een abonnement om weer te kunnen wijzigen.",
-    "cta": "[Olaf] Kies een abonnement"
+    "subjectDays7": "{coopName}: uw proefperiode eindigt over 7 dagen",
+    "subjectDays1": "{coopName}: uw proefperiode is bijna afgelopen",
+    "subjectEnded": "{coopName}: uw proefperiode is afgelopen",
+    "dear": "Beste beheerder,",
+    "titleDays7": "Uw proefperiode eindigt over 7 dagen.",
+    "bodyDays7": "De proefperiode van {coopName} eindigt op {date}. Als u nu een plan kiest, bewaren we uw betaalgegevens en start de betaling pas op die dag. Al uw gegevens blijven bewaard.",
+    "titleDays1": "Uw proefperiode is bijna afgelopen.",
+    "bodyDays1": "De proefperiode van {coopName} eindigt op {date}. Als u nu een plan kiest, start de betaling meteen. Al uw gegevens blijven bewaard.",
+    "titleEnded": "Uw proefperiode is afgelopen.",
+    "bodyEnded": "De proefperiode van {coopName} is afgelopen op {date}. Al uw gegevens blijven zichtbaar en er gaat niets verloren, maar u kunt niets wijzigen tot u een plan kiest.",
+    "cta": "Plan kiezen"
   }
 }

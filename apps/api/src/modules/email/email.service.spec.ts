@@ -78,10 +78,11 @@ describe('EmailService', () => {
 
   describe('sendTrialReminder', () => {
     it.each([
-      ['DAYS_7', 'en', '[Olaf] Zon & Co: your trial ends in 7 days'],
-      ['DAYS_1', 'nl', '[Olaf] Zon & Co: uw proefperiode eindigt morgen'],
-      ['ENDED', 'de', '[Olaf] Zon & Co: Ihr Testzeitraum ist abgelaufen'],
-      ['ENDED', 'xx', '[Olaf] Zon & Co: uw proefperiode is afgelopen'],
+      ['DAYS_7', 'en', 'Zon & Co: your trial ends in 7 days'],
+      ['DAYS_1', 'nl', 'Zon & Co: uw proefperiode is bijna afgelopen'],
+      ['DAYS_1', 'fr', "Zon & Co\u00a0: votre période d'essai est presque terminée"],
+      ['ENDED', 'de', 'Zon & Co: Ihre Testphase ist abgelaufen'],
+      ['ENDED', 'xx', 'Zon & Co: uw proefperiode is afgelopen'],
     ])('queues %s in %s with a localized subject', async (kind, language, subject) => {
       mockPrisma.emailLog.create.mockResolvedValue({ id: 'log_1' });
       const trialEndsAt = new Date('2026-12-09T08:00:00.000Z');

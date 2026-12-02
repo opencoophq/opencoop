@@ -1234,7 +1234,7 @@
       "nextBilling": "Prochaine date de facturation : {date}",
       "cancelingAtPeriodEnd": "Votre abonnement sera annulé à la fin de la période de facturation en cours.",
       "subscribe": "S'abonner",
-      "subscribeDescription": "[Olaf] Choisissez un abonnement. Pendant la période d'essai, nous enregistrons votre carte et vous payez à la fin de l'essai.",
+      "subscribeDescription": "Choisissez Essentials ou Professional, au mois ou à l'année. S'il reste plus de 48 heures d'essai, nous enregistrons vos données de paiement et le paiement commence à la fin de l'essai. S'il reste 48 heures ou moins, le paiement commence immédiatement.",
       "essentialsDescription": "Tout ce dont vous avez besoin pour gérer une coopérative.",
       "professionalDescription": "Fonctionnalités avancées pour les grandes coopératives.",
       "subscribeYearly": "S'abonner à l'année : €{price} par an",
@@ -1242,7 +1242,7 @@
       "manageBilling": "Gérer la facturation",
       "manageBillingDescription": "Modifiez votre moyen de paiement, consultez vos factures ou annulez votre abonnement.",
       "openBillingPortal": "Ouvrir le portail de facturation",
-      "checkoutSuccess": "[Olaf] Merci. Votre abonnement est en place.",
+      "checkoutSuccess": "Merci. Votre abonnement est en place.",
       "checkoutCanceled": "Le paiement a été annulé. Vous pouvez réessayer à tout moment.",
       "readOnlyBanner": "Votre période d'essai a expiré. Abonnez-vous pour continuer à gérer votre coopérative.",
       "trialBanner": "Votre essai se termine dans {days} jours. Choisissez une formule pour éviter toute interruption.",
@@ -1271,16 +1271,16 @@
         "close": "Fermer"
       },
       "statusInvoiced": "Facturé",
-      "fixPayment": "[Olaf] Régler le paiement",
-      "fixPaymentDescription": "[Olaf] Votre dernier paiement a échoué. Modifiez votre moyen de paiement pour conserver votre abonnement.",
-      "pastDueBanner": "[Olaf] Votre dernier paiement a échoué. Modifiez votre moyen de paiement pour ne pas perdre l'accès.",
-      "pastDueBannerButton": "[Olaf] Régler le paiement",
-      "upgradeTitle": "[Olaf] Passer à Professional",
-      "upgradeDescription": "[Olaf] Passez dès maintenant à Professional. Vous payez la différence pour la période en cours.",
-      "upgradeButton": "[Olaf] Passer à Professional",
-      "upgradeConfirm": "[Olaf] Passer à Professional maintenant ? Une facture pour la différence est prélevée aujourd'hui.",
-      "upgradeRequested": "[Olaf] Changement demandé. Votre formule sera mise à jour dans un instant.",
-      "checkoutConflict": "[Olaf] Vous avez déjà un abonnement. Modifiez-le via le portail de facturation."
+      "fixPayment": "Corriger le paiement",
+      "fixPaymentDescription": "Votre dernier paiement a échoué. Modifiez votre moyen de paiement pour continuer à gérer votre coopérative.",
+      "pastDueBanner": "Votre dernier paiement a échoué. Modifiez votre moyen de paiement pour continuer à gérer votre coopérative.",
+      "pastDueBannerButton": "Corriger le paiement",
+      "upgradeTitle": "Passer à Professional",
+      "upgradeDescription": "Passez à Professional. La différence pour la période en cours est facturée aujourd'hui, HTVA.",
+      "upgradeButton": "Passer à Professional",
+      "upgradeConfirm": "Voulez-vous passer à Professional maintenant ? La différence pour la période en cours sera facturée aujourd'hui.",
+      "upgradeRequested": "Votre passage à Professional a été demandé. La formule sera activée dans un instant.",
+      "checkoutConflict": "Vous avez déjà un abonnement. Vous n'avez pas besoin d'en commencer un nouveau. Vous pouvez adapter un paiement via le portail de facturation."
     }
   },
   "system": {
@@ -1782,7 +1782,7 @@
       "q4": "Puis-je migrer de l'auto-hébergement vers la plateforme SaaS ?",
       "a4": "Oui. Contactez-nous et nous vous aiderons à migrer vos données depuis votre instance auto-hébergée vers la plateforme gérée.",
       "q5": "Faut-il une carte de crédit pour l'essai ?",
-      "a5": "[Olaf] Non. Vous créez votre coopérative avec une adresse e-mail et un mot de passe. Vous saisissez vos données de paiement seulement lorsque vous choisissez une formule. Pendant l'essai, votre carte est enregistrée et débitée à la fin de l'essai.",
+      "a5": "Non. Vous créez votre coopérative avec une adresse e-mail et un mot de passe, sans carte de crédit. Vous saisissez vos données de paiement seulement lorsque vous choisissez une formule. S'il reste alors plus de 48 heures d'essai, nous enregistrons vos données de paiement et le paiement commence à la fin de l'essai. S'il reste 48 heures ou moins, le paiement commence immédiatement.",
       "q6": "Que se passe-t-il après 30 jours ?",
       "a6": "Vous choisissez Essentials ou Professional, au mois ou à l'année. Vous pouvez aussi le faire pendant l'essai. Si vous ne choisissez pas, votre coopérative passe en mode lecture seule : vous voyez toujours vos données, mais vous ne pouvez rien modifier. Dès que vous choisissez une formule, tout fonctionne à nouveau comme avant."
     },
