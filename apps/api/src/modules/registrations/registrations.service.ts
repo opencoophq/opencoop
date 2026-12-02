@@ -392,7 +392,8 @@ export class RegistrationsService {
 
     // Send payment info email (only if shareholder has resolvable email and coop has email enabled)
     const shareholderEmailForBuy = resolveShareholderEmail(shareholder);
-    if (shareholderEmailForBuy && coop.emailEnabled) {
+    const confirmationEmailQueued = !!shareholderEmailForBuy && !!coop.emailEnabled;
+    if (confirmationEmailQueued && shareholderEmailForBuy) {
       this.emailService
         .sendSharePurchaseConfirmation(data.coopId, shareholderEmailForBuy, {
           shareholderName,
@@ -433,7 +434,9 @@ export class RegistrationsService {
       })
       .catch(() => {});
 
-    return registration;
+    // confirmationEmailQueued: the member-facing UI only says "the QR is in your email"
+    // when this purchase's confirmation email was actually queued.
+    return { ...registration, confirmationEmailQueued };
   }
 
   async resendPaymentEmail(registrationId: string, coopId: string) {

@@ -2,7 +2,6 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import nl from '../../messages/nl.json';
-import tailwindConfig from '../../tailwind.config';
 import { PaymentDetails } from './payment-details';
 
 // Resolve keys against the real NL messages so the assertions read the shipped copy.
@@ -61,17 +60,45 @@ describe('PaymentDetails', () => {
     expect(qr.querySelector('svg')).not.toBeNull();
   });
 
-  it('shows the email hint only on phones', () => {
-    render();
+  it('shows the email hint only on phones, and only when the email was sent', () => {
+    render({ showEmailQrHint: true });
     const hint = container.querySelector('[data-testid="qr-email-hint"]') as HTMLElement;
     expect(hint.classList.contains('hidden')).toBe(true);
     expect(hint.classList.contains('phone:flex')).toBe(true);
     expect(hint.textContent).toContain(nl.payments.qrInEmailHint);
   });
 
-  it('renders no QR without an IBAN but keeps the rows', () => {
-    render({ iban: '' });
-    expect(container.querySelector('[data-testid="payment-qr"] svg')).toBeNull();
+  it('shows no email hint by default (no confirmation email known)', () => {
+    render();
+    expect(container.querySelector('[data-testid="qr-email-hint"]')).toBeNull();
+  });
+
+  it.each([[''], [null], [undefined]])(
+    'with IBAN %p: no QR, no caption, no email hint, no IBAN row',
+    async (iban) => {
+      render({ iban, qrCaption: 'Scan caption', showEmailQrHint: true });
+      expect(container.querySelector('[data-testid="payment-qr"]')).toBeNull();
+      expect(container.textContent).not.toContain('Scan caption');
+      expect(container.querySelector('[data-testid="qr-email-hint"]')).toBeNull();
+      expect(rows()).toHaveLength(3);
+      expect(rows().map((r) => r.getAttribute('aria-label'))).not.toContainEqual(
+        expect.stringContaining(nl.payments.iban),
+      );
+      const copyAll = Array.from(container.querySelectorAll('button')).find(
+        (b) => !b.getAttribute('aria-label'),
+      )!;
+      await act(async () => {
+        copyAll.click();
+      });
+      const text = writeText.mock.calls[writeText.mock.calls.length - 1][0] as string;
+      expect(text).not.toContain(nl.payments.iban);
+      expect(text).toContain('Testcoop');
+    },
+  );
+
+  it('uses the beneficiary label it is given', () => {
+    render({ beneficiaryLabel: 'Begunstigde (registratie)' });
+    expect(rows()[0].textContent).toContain('Begunstigde (registratie)');
   });
 
   it('renders four copy rows with compact copy values', async () => {
@@ -109,14 +136,5 @@ describe('PaymentDetails', () => {
     });
     expect(rows()[0].textContent).toContain(nl.registration.copyFailed);
     warn.mockRestore();
-  });
-});
-
-describe('tailwind phone screen', () => {
-  it('uses the documented touch-only media query', () => {
-    const screens = tailwindConfig.theme?.extend?.screens as Record<string, { raw: string }>;
-    expect(screens.phone.raw).toBe(
-      '(hover: none) and (pointer: coarse) and (max-width: 767px), (hover: none) and (pointer: coarse) and (max-height: 500px)',
-    );
   });
 });

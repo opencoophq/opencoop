@@ -378,4 +378,59 @@ describe('RegistrationsService', () => {
       );
     });
   });
+
+  describe('createBuy — confirmationEmailQueued', () => {
+    async function buy(opts: { email: string | null; emailEnabled: boolean }) {
+      prisma.shareClass = {
+        findFirst: jest.fn().mockResolvedValue({ id: 'sc-1', name: 'A', pricePerShare: 25 }),
+      };
+      prisma.shareholder = {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'sh-1',
+          firstName: 'Jan',
+          lastName: 'Peeters',
+          companyName: null,
+          email: opts.email,
+          user: null,
+        }),
+      };
+      prisma.coop.findUnique.mockResolvedValue({
+        requiresApproval: false,
+        emailEnabled: opts.emailEnabled,
+        bankIban: 'BE68539007547034',
+        bankBic: null,
+      });
+      const tx = {
+        registration: { create: jest.fn().mockResolvedValue({ id: 'reg-1', ogmCode: 'x' }) },
+      };
+      prisma.$transaction = jest.fn((cb: (t: unknown) => unknown) => cb(tx));
+      prisma.registration.count.mockResolvedValue(1);
+      ogm.nextOgmCode.mockResolvedValue('x');
+      return service.createBuy({
+        coopId: 'coop-1',
+        shareholderId: 'sh-1',
+        shareClassId: 'sc-1',
+        quantity: 1,
+      });
+    }
+
+    it('is true when the shareholder has an email and the coop sends email', async () => {
+      const result = await buy({ email: 'member@example.test', emailEnabled: true });
+      expect(result.confirmationEmailQueued).toBe(true);
+      expect(result.id).toBe('reg-1');
+      expect(emailService.sendSharePurchaseConfirmation).toHaveBeenCalled();
+    });
+
+    it('is false when the coop has email disabled', async () => {
+      const result = await buy({ email: 'member@example.test', emailEnabled: false });
+      expect(result.confirmationEmailQueued).toBe(false);
+      expect(emailService.sendSharePurchaseConfirmation).not.toHaveBeenCalled();
+    });
+
+    it('is false when the shareholder has no email', async () => {
+      const result = await buy({ email: null, emailEnabled: true });
+      expect(result.confirmationEmailQueued).toBe(false);
+      expect(emailService.sendSharePurchaseConfirmation).not.toHaveBeenCalled();
+    });
+  });
 });

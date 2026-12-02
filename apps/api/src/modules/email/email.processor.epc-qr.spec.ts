@@ -27,6 +27,7 @@ jest.mock('@microsoft/microsoft-graph-client/authProviders/azureTokenCredentials
   TokenCredentialAuthenticationProvider: jest.fn(),
 }));
 
+import { Logger } from '@nestjs/common';
 import * as QRCode from 'qrcode';
 import { EmailProcessor } from './email.processor';
 import { EPC_QR_CID } from './epc-qr-attachment';
@@ -112,6 +113,46 @@ describe('EmailProcessor share-purchase EPC-QR inline image', () => {
     const mail = sendMail.mock.calls[0][0];
     expect(mail.attachments).toBeUndefined();
     expect(mail.html).not.toContain('cid:');
+  });
+
+  it('still sends the email without an img when QR generation fails, and logs no payment data', async () => {
+    (QRCode.toBuffer as jest.Mock).mockRejectedValueOnce(new TypeError('boom BE68539007547034'));
+    const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+    const error = jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+    const log = jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
+
+    try {
+      await send(purchase);
+
+      expect(sendMail).toHaveBeenCalledTimes(1);
+      const mail = sendMail.mock.calls[0][0];
+      expect(mail.attachments).toBeUndefined();
+      expect(mail.html).not.toContain('<img');
+      expect(mail.html).not.toContain('cid:');
+      // The payment details still go out as text.
+      expect(mail.html).toContain('BE68 5390 0754 7034');
+      expect(mail.html).toContain('+++123/4567/89012+++');
+
+      const logged = [...warn.mock.calls, ...error.mock.calls, ...log.mock.calls]
+        .flat()
+        .map(String)
+        .join('\n');
+      expect(logged).toContain('EPC-QR generation failed');
+      expect(logged).toContain('TypeError');
+      for (const secret of [
+        'BE68539007547034',
+        'BE68 5390 0754 7034',
+        '5390',
+        '+++123/4567/89012+++',
+        'boom',
+      ]) {
+        expect(logged).not.toContain(secret);
+      }
+    } finally {
+      warn.mockRestore();
+      error.mockRestore();
+      log.mockRestore();
+    }
   });
 
   it('does not add a QR to other templates', async () => {

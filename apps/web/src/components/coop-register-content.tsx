@@ -191,6 +191,8 @@ export function CoopRegisterContent({
     ogmCode?: string;
     giftCode?: string;
     recipientEmail?: string | null;
+    /** The API queued this purchase's confirmation email (which carries the QR). */
+    confirmationEmailQueued?: boolean;
   } | null>(null);
   const [referrerName, setReferrerName] = useState<string | null>(null);
   const [existingShareholder, setExistingShareholder] = useState<{
@@ -630,6 +632,7 @@ export function CoopRegisterContent({
         registrationId: data.registrationId,
         ogmCode: data.ogmCode,
         recipientEmail: data.recipientEmail ?? null,
+        confirmationEmailQueued: data.confirmationEmailQueued === true,
       });
       setStep(STEP.PAYMENT);
     } catch (error) {
@@ -1315,6 +1318,7 @@ export function CoopRegisterContent({
           {!result?.giftCode && coop.bankIban && (
             <PaymentDetails
               beneficiaryName={coop.name}
+              beneficiaryLabel={t('registration.beneficiary')}
               iban={coop.bankIban}
               bic={coop.bankBic}
               amount={totalAmount}
@@ -1322,6 +1326,7 @@ export function CoopRegisterContent({
               unstructured={t('payments.sharePurchase', { quantity: watchQuantity })}
               accentColor={coop.primaryColor}
               qrCaption={t('registration.scanDesktopHint')}
+              showEmailQrHint={result?.confirmationEmailQueued === true}
             />
           )}
 

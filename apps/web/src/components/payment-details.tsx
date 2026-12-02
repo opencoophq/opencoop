@@ -113,7 +113,10 @@ export function CopyAllButton({
 
 export interface PaymentDetailsProps {
   beneficiaryName: string;
-  iban: string;
+  /** Label of the beneficiary row. Defaults to `payments.beneficiary`. */
+  beneficiaryLabel?: string;
+  /** Empty or missing: no QR, no scan caption, no email hint, no IBAN row. */
+  iban?: string | null;
   bic?: string;
   amount: number;
   ogmCode?: string;
@@ -125,12 +128,18 @@ export interface PaymentDetailsProps {
   /** Caption under the QR (desktop only, since the QR is hidden on phones). */
   qrCaption?: string;
   qrSize?: number;
+  /**
+   * Show the phone-only hint that the QR is in the confirmation email. Pass true only
+   * when this purchase's confirmation email was sent (it then carries the QR).
+   */
+  showEmailQrHint?: boolean;
 }
 
 /**
  * Payment instructions: EPC QR on top (hidden on phones, where you cannot scan your own
  * screen), then beneficiary / IBAN / amount / OGM as tap-to-copy rows, then copy-all.
- * Phones are detected with the `phone` Tailwind screen (CSS media query only).
+ * Phones are detected with the `phone` Tailwind variant (CSS media query only, see
+ * PHONE_MEDIA_QUERY in tailwind.config.ts).
  *
  * Usage:
  *   <PaymentDetails beneficiaryName="Coop" iban="BE68539007547034" amount={25}
@@ -138,6 +147,7 @@ export interface PaymentDetailsProps {
  */
 export function PaymentDetails({
   beneficiaryName,
+  beneficiaryLabel,
   iban,
   bic,
   amount,
@@ -147,16 +157,21 @@ export function PaymentDetails({
   accentColor,
   qrCaption,
   qrSize = 180,
+  showEmailQrHint = false,
 }: PaymentDetailsProps) {
   const t = useTranslations();
-  const compactIban = iban.replace(/\s+/g, '').toUpperCase();
+  const compactIban = (iban ?? '').replace(/\s+/g, '').toUpperCase();
+  const hasIban = compactIban.length > 0;
+  // Same conditions as EpcQrCode (and the email QR): without them there is no QR to show.
+  const hasQr = hasIban && !!beneficiaryName && amount > 0;
+  const beneficiaryText = beneficiaryLabel ?? t('payments.beneficiary');
   const amountDisplay = formatCurrency(amount, locale);
   const copiedLabel = t('registration.copied');
   const tapLabel = t('registration.tapToCopy');
   const failedLabel = t('registration.copyFailed');
   const copyAllText = [
-    `${t('payments.beneficiary')}: ${beneficiaryName}`,
-    `${t('payments.iban')}: ${compactIban}`,
+    `${beneficiaryText}: ${beneficiaryName}`,
+    hasIban ? `${t('payments.iban')}: ${compactIban}` : null,
     `${t('common.amount')}: ${amountDisplay}`,
     ogmCode ? `${t('payments.ogmCode')}: ${ogmCode}` : null,
   ]
@@ -165,53 +180,59 @@ export function PaymentDetails({
 
   return (
     <div className="space-y-4">
-      <div className="phone:hidden flex flex-col items-center" data-testid="payment-qr">
-        <EpcQrCode
-          bic={bic}
-          beneficiaryName={beneficiaryName}
-          iban={compactIban}
-          amount={amount}
-          reference={ogmCode}
-          unstructured={unstructured}
-          label={unstructured}
-          size={qrSize}
-        />
-        {qrCaption && (
-          <p
-            className="text-xs text-muted-foreground mt-2 text-center"
-            style={{ maxWidth: qrSize }}
-          >
-            {qrCaption}
-          </p>
-        )}
-      </div>
+      {hasQr && (
+        <div className="phone:hidden flex flex-col items-center" data-testid="payment-qr">
+          <EpcQrCode
+            bic={bic}
+            beneficiaryName={beneficiaryName}
+            iban={compactIban}
+            amount={amount}
+            reference={ogmCode}
+            unstructured={unstructured}
+            label={unstructured}
+            size={qrSize}
+          />
+          {qrCaption && (
+            <p
+              className="text-xs text-muted-foreground mt-2 text-center"
+              style={{ maxWidth: qrSize }}
+            >
+              {qrCaption}
+            </p>
+          )}
+        </div>
+      )}
 
-      <p
-        className="hidden phone:flex items-start gap-2 text-sm text-muted-foreground"
-        data-testid="qr-email-hint"
-      >
-        <Mail className="flex-shrink-0 mt-0.5" size={16} aria-hidden="true" />
-        {t('payments.qrInEmailHint')}
-      </p>
+      {hasQr && showEmailQrHint && (
+        <p
+          className="hidden phone:flex items-start gap-2 text-sm text-muted-foreground"
+          data-testid="qr-email-hint"
+        >
+          <Mail className="flex-shrink-0 mt-0.5" size={16} aria-hidden="true" />
+          {t('payments.qrInEmailHint')}
+        </p>
+      )}
 
       <div className="space-y-3">
         <h4 className="font-medium">{t('registration.paymentDetails')}</h4>
         <div className="rounded-lg border bg-background divide-y">
           <CopyRow
-            label={t('payments.beneficiary')}
+            label={beneficiaryText}
             value={beneficiaryName}
             copiedLabel={copiedLabel}
             tapLabel={tapLabel}
             failedLabel={failedLabel}
           />
-          <CopyRow
-            label={t('payments.iban')}
-            value={formatIban(compactIban)}
-            copyValue={compactIban}
-            copiedLabel={copiedLabel}
-            tapLabel={tapLabel}
-            failedLabel={failedLabel}
-          />
+          {hasIban && (
+            <CopyRow
+              label={t('payments.iban')}
+              value={formatIban(compactIban)}
+              copyValue={compactIban}
+              copiedLabel={copiedLabel}
+              tapLabel={tapLabel}
+              failedLabel={failedLabel}
+            />
+          )}
           <CopyRow
             label={t('common.amount')}
             value={amountDisplay}

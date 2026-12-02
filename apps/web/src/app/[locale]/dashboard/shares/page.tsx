@@ -139,6 +139,8 @@ export default function SharesPage() {
   const [buySuccess, setBuySuccess] = useState(false);
   const [buyError, setBuyError] = useState('');
   const [buyPaymentDetails, setBuyPaymentDetails] = useState<PaymentDetailsData | null>(null);
+  // The API queued this purchase's confirmation email, which carries the payment QR.
+  const [buyEmailQueued, setBuyEmailQueued] = useState(false);
 
   // Payment QR dialog for PENDING_PAYMENT registrations
   const [paymentQrOpen, setPaymentQrOpen] = useState(false);
@@ -367,11 +369,13 @@ export default function SharesPage() {
       const result = await api<{
         registration: { id: string };
         paymentDetails?: PaymentDetailsData;
+        confirmationEmailQueued?: boolean;
       }>(`/shareholders/${activeMinorId || shareholder.id}/buy`, {
         method: 'POST',
         body: { shareClassId: buyShareClassId, quantity: buyQuantity },
       });
       setBuySuccess(true);
+      setBuyEmailQueued(result.confirmationEmailQueued === true);
       if (result.paymentDetails) {
         setBuyPaymentDetails(result.paymentDetails);
       }
@@ -458,6 +462,7 @@ export default function SharesPage() {
     setBuySuccess(false);
     setBuyError('');
     setBuyPaymentDetails(null);
+    setBuyEmailQueued(false);
     setBuyShareClassId('');
     setBuyQuantity(1);
 
@@ -568,6 +573,7 @@ export default function SharesPage() {
                 setBuySuccess(false);
                 setBuyError('');
                 setBuyPaymentDetails(null);
+                setBuyEmailQueued(false);
                 setBuyShareClassId('');
                 setBuyQuantity(1);
               }}
@@ -888,6 +894,7 @@ export default function SharesPage() {
                 })}
                 locale={locale}
                 qrCaption={t('registration.scanDesktopHint')}
+                showEmailQrHint={buyEmailQueued}
               />
               <DialogFooter>
                 <Button onClick={() => setBuyOpen(false)}>{t('common.confirm')}</Button>
@@ -963,6 +970,8 @@ export default function SharesPage() {
           </DialogHeader>
           {paymentQrDetails && (
             <div className="space-y-4">
+              {/* No "QR is in your email" hint here: this purchase's email may predate the
+                  email QR, or may never have been sent. */}
               <PaymentDetails
                 beneficiaryName={paymentQrDetails.beneficiaryName}
                 iban={paymentQrDetails.iban}
