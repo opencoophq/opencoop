@@ -31,6 +31,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { api } from '@/lib/api';
+import { isPlanLimitError } from '@/lib/plan-limit';
 import { isSilentChargeCardsLoadFailure } from '@/lib/charge-cards-validation';
 import { formatCurrency } from '@opencoop/shared';
 import { Upload, Link2, RefreshCw, EyeOff, RotateCcw } from 'lucide-react';
@@ -197,7 +198,13 @@ export default function BankImportPage() {
       );
       loadData();
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('admin.bankImport.uploadError'));
+      setError(
+        isPlanLimitError(err)
+          ? ''
+          : err instanceof Error
+            ? err.message
+            : t('admin.bankImport.uploadError'),
+      );
       setSuccessMessage('');
     } finally {
       setUploading(false);
@@ -262,7 +269,13 @@ export default function BankImportPage() {
       setMatchingTx(null);
       loadData();
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('admin.bankImport.uploadError'));
+      setError(
+        isPlanLimitError(err)
+          ? ''
+          : err instanceof Error
+            ? err.message
+            : t('admin.bankImport.uploadError'),
+      );
     } finally {
       setMatching(false);
     }
@@ -291,7 +304,13 @@ export default function BankImportPage() {
       );
       await loadData();
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('admin.bankImport.uploadError'));
+      setError(
+        isPlanLimitError(err)
+          ? ''
+          : err instanceof Error
+            ? err.message
+            : t('admin.bankImport.uploadError'),
+      );
       setSuccessMessage('');
     } finally {
       setRematching(false);
@@ -311,7 +330,13 @@ export default function BankImportPage() {
       setSelectedIds([]);
       await loadData();
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('admin.bankImport.uploadError'));
+      setError(
+        isPlanLimitError(err)
+          ? ''
+          : err instanceof Error
+            ? err.message
+            : t('admin.bankImport.uploadError'),
+      );
     }
   };
 
@@ -324,7 +349,13 @@ export default function BankImportPage() {
       });
       await loadData();
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('admin.bankImport.uploadError'));
+      setError(
+        isPlanLimitError(err)
+          ? ''
+          : err instanceof Error
+            ? err.message
+            : t('admin.bankImport.uploadError'),
+      );
     }
   };
 

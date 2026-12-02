@@ -84,6 +84,11 @@ enum CoopPlan {
   PROFESSIONAL
 }
 
+enum BillingMode {
+  STRIPE
+  INVOICE
+}
+
 enum EcoPowerThresholdType {
   EURO
   SHARES
@@ -147,16 +152,22 @@ model Coop {
   updatedAt DateTime @updatedAt
 
   // Settings
-  active               Boolean   @default(true)
-  plan                 CoopPlan  @default(FREE)
+  active               Boolean     @default(true)
+  plan                 CoopPlan    @default(FREE)
   trialEndsAt          DateTime?
-  requiresApproval     Boolean   @default(true)
-  ogmPrefix            String    @unique // Unique prefix for OGM codes (e.g., "001")
-  ogmSequence          Int       @default(0) // last OGM sequence handed out (registrations + charge cards)
-  minimumHoldingPeriod Int       @default(0) // months, 0 = no restriction
-  minConvocationDays   Int       @default(15) // statutory notice period for AGM convocation (per-coop bylaws)
-  pontoEnabled         Boolean   @default(false)
-  autoMatchPayments    Boolean   @default(true)
+  // STRIPE: paid through a Stripe subscription (read-only without one after the trial).
+  // INVOICE: paid by invoice outside Stripe (e.g. a REScoop quote); never read-only.
+  billingMode          BillingMode @default(STRIPE)
+  // True only for coops created by onboarding after plan limits shipped. Existing
+  // coops keep false, so their current features stay (grandfathered).
+  planLimitsEnforced   Boolean     @default(false)
+  requiresApproval     Boolean     @default(true)
+  ogmPrefix            String      @unique // Unique prefix for OGM codes (e.g., "001")
+  ogmSequence          Int         @default(0) // last OGM sequence handed out (registrations + charge cards)
+  minimumHoldingPeriod Int         @default(0) // months, 0 = no restriction
+  minConvocationDays   Int         @default(15) // statutory notice period for AGM convocation (per-coop bylaws)
+  pontoEnabled         Boolean     @default(false)
+  autoMatchPayments    Boolean     @default(true)
 
   // Register writes start here: set by the backfill, or at creation for a new coop.
   registerInitialisedAt DateTime?

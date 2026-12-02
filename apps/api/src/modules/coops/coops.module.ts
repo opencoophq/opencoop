@@ -5,6 +5,7 @@ import { ShareholdersModule } from '../shareholders/shareholders.module';
 import { RegistrationsModule } from '../registrations/registrations.module';
 import { EmailModule } from '../email/email.module';
 import { AudienceSyncModule } from '../audience-sync/audience-sync.module';
+import { BillingModule } from '../billing/billing.module';
 
 @Module({
   imports: [
@@ -12,6 +13,7 @@ import { AudienceSyncModule } from '../audience-sync/audience-sync.module';
     RegistrationsModule,
     EmailModule,
     AudienceSyncModule,
+    BillingModule,
   ],
   controllers: [CoopsController],
   providers: [CoopsService],

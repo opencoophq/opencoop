@@ -116,6 +116,7 @@ describe('Coop country: who may set it', () => {
         auditService as never,
         {} as never,
         {} as never,
+        { assertFeature: jest.fn() } as never,
       );
 
       const dto = await pipe.transform({ country: 'nl' }, body(SystemUpdateCoopDto));

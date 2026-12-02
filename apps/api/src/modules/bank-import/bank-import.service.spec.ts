@@ -14,6 +14,7 @@ import { ShareholderStatusService } from '../shareholder-status/shareholder-stat
 import { OgmService } from '../ogm/ogm.service';
 import { RegisterSyncService } from '../register/register-sync.service';
 import { generateOgmCode, validateOgmCode } from '@opencoop/shared';
+import { PlanLimitsService } from '../billing/plan-limits.service';
 
 /**
  * Behavioural specs for bank-import OGM matching (importCsv).
@@ -141,6 +142,10 @@ describe('BankImportService — importCsv OGM matching', () => {
 
     const moduleRef = await Test.createTestingModule({
       providers: [
+        {
+          provide: PlanLimitsService,
+          useValue: { assertFeature: jest.fn(), assertCanAddShareClasses: jest.fn() },
+        },
         BankImportService,
         OgmService,
         { provide: PrismaService, useValue: prisma },

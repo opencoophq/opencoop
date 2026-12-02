@@ -1,4 +1,5 @@
 import { ForbiddenException } from '@nestjs/common';
+import { DEMO_COOP_SLUG } from './plan-entitlements';
 
 /** How long a lapsed coop keeps accepting public signups. Single source for the window. */
 export const LAPSED_SIGNUP_GRACE_MS = 14 * 24 * 60 * 60 * 1000;
@@ -22,21 +23,37 @@ export function isLapsedSubscriptionStatus(status: string | null | undefined): b
 
 /**
  * Public shareholder signup only. Admin read-only mode is `computeIsReadOnly`
- * and does not use this window.
+ * and does not use the lapse grace window.
  *
- * A paid coop with a lapsed subscription and no `lapsedAt` is closed. Missing
- * the timestamp is treated as already past the grace period (fail closed).
+ * Never closed for FREE, invoiced (billingMode INVOICE), or the demo coop.
+ * A paid Stripe coop closes when:
+ * - its subscription lapsed more than 14 days ago (a lapse with no `lapsedAt`
+ *   is treated as already past the grace period: fail closed); or
+ * - its trial is over (no `trialEndsAt`, or `trialEndsAt` <= now) and it has no
+ *   subscription in good standing: no row, or the `TRIALING` placeholder row
+ *   that `createCheckoutSession` writes before payment. This closes at trial
+ *   end with no grace, matching `computeIsReadOnly`.
  */
 export function publicSignupClosed(input: {
   plan: string | null | undefined;
+  slug: string | null | undefined;
+  billingMode: string | null | undefined;
+  trialEndsAt: Date | null | undefined;
   subscriptionStatus: string | null | undefined;
   lapsedAt: Date | null | undefined;
   now: Date;
 }): boolean {
   if (!input.plan || input.plan === 'FREE') return false;
-  if (!isLapsedSubscriptionStatus(input.subscriptionStatus)) return false;
-  if (!input.lapsedAt) return true;
-  return input.now.getTime() >= input.lapsedAt.getTime() + LAPSED_SIGNUP_GRACE_MS;
+  if (input.billingMode === 'INVOICE') return false;
+  if (input.slug === DEMO_COOP_SLUG) return false;
+  if (isLapsedSubscriptionStatus(input.subscriptionStatus)) {
+    if (!input.lapsedAt) return true;
+    return input.now.getTime() >= input.lapsedAt.getTime() + LAPSED_SIGNUP_GRACE_MS;
+  }
+  if (input.subscriptionStatus === 'ACTIVE') return false;
+  // No subscription, or the TRIALING placeholder: open only while the trial runs.
+  if (input.trialEndsAt && input.trialEndsAt.getTime() > input.now.getTime()) return false;
+  return true;
 }
 
 /** Keep the original lapse instant when an already-lapsed subscription changes status. Clear it when the subscription recovers. */
@@ -60,6 +77,11 @@ export class PublicSignupClosedException extends ForbiddenException {
   }
 }
 
+/**
+ * Throws `PublicSignupClosedException` when `publicSignupClosed` says so.
+ * Callers pass the coop row they already loaded; every field is required so a
+ * narrow `select` cannot silently drop one and change the outcome.
+ */
 export async function refusePublicSignupIfLapsed(
   prisma: {
     subscription: {
@@ -69,10 +91,17 @@ export async function refusePublicSignupIfLapsed(
       }): Promise<{ status: string; lapsedAt: Date | null } | null>;
     };
   },
-  coop: { id: string; plan?: string | null },
+  coop: {
+    id: string;
+    plan: string | null;
+    slug: string;
+    billingMode: string | null;
+    trialEndsAt: Date | null;
+  },
   now = new Date(),
 ): Promise<void> {
   if (!coop.plan || coop.plan === 'FREE') return;
+  if (coop.billingMode === 'INVOICE' || coop.slug === DEMO_COOP_SLUG) return;
   const subscription = await prisma.subscription.findUnique({
     where: { coopId: coop.id },
     select: { status: true, lapsedAt: true },
@@ -80,6 +109,9 @@ export async function refusePublicSignupIfLapsed(
   if (
     publicSignupClosed({
       plan: coop.plan,
+      slug: coop.slug,
+      billingMode: coop.billingMode,
+      trialEndsAt: coop.trialEndsAt,
       subscriptionStatus: subscription?.status ?? null,
       lapsedAt: subscription?.lapsedAt ?? null,
       now,

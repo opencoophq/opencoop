@@ -49,6 +49,8 @@ import { LanguageSwitcher } from '@/components/language-switcher';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { FeedbackButton } from '@/components/feedback-button';
 import { api, resolveLogoUrl } from '@/lib/api';
+import { getTrialNotice } from '@/lib/trial-notice';
+import { PlanLimitDialog } from '@/components/plan-limit-dialog';
 import {
   getAllSessions,
   switchSession,
@@ -72,6 +74,7 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
   const t = useTranslations();
   const { selectedCoop, adminCoops, setSelectedCoop, setAdminCoops } = useAdmin();
   const { hasPermission } = usePermissions();
+  const trialNotice = selectedCoop ? getTrialNotice(selectedCoop) : null;
   const [user, setUser] = useState<{
     email: string;
     name?: string;
@@ -654,66 +657,53 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
             </Alert>
           </div>
         )}
-        {selectedCoop && selectedCoop.active !== false && selectedCoop.isReadOnly && (
+        {selectedCoop && selectedCoop.active !== false && trialNotice && (
           <div className="px-4 pt-4 sm:px-6 sm:pt-6">
-            <Alert className="border-red-300 bg-red-50 text-red-800 dark:border-red-700 dark:bg-red-900/20 dark:text-red-200">
-              <AlertTriangle className="h-4 w-4 text-red-600 dark:text-red-400" />
-              <AlertDescription className="flex items-center justify-between">
-                <span>{t('admin.billing.readOnlyBanner')}</span>
+            <Alert
+              className={
+                trialNotice.kind === 'readOnly'
+                  ? 'border-red-300 bg-red-50 text-red-800 dark:border-red-700 dark:bg-red-900/20 dark:text-red-200'
+                  : 'border-blue-300 bg-blue-50 text-blue-800 dark:border-blue-700 dark:bg-blue-900/20 dark:text-blue-200'
+              }
+            >
+              <AlertTriangle
+                className={
+                  trialNotice.kind === 'readOnly'
+                    ? 'h-4 w-4 text-red-600 dark:text-red-400'
+                    : 'h-4 w-4 text-blue-600 dark:text-blue-400'
+                }
+              />
+              <AlertDescription className="flex flex-wrap items-center justify-between gap-2">
+                <span>
+                  {trialNotice.kind === 'readOnly'
+                    ? t('admin.billing.readOnlyBanner')
+                    : trialNotice.daysLeft <= 1
+                      ? t('admin.billing.trialBannerLastDay')
+                      : t('admin.billing.trialBanner', { days: trialNotice.daysLeft })}
+                </span>
                 <Link href="/dashboard/admin/billing">
                   <Button
                     size="sm"
                     variant="outline"
-                    className="ml-4 text-red-800 border-red-300 hover:bg-red-100 dark:text-red-200 dark:border-red-700"
+                    className={
+                      trialNotice.kind === 'readOnly'
+                        ? 'text-red-800 border-red-300 hover:bg-red-100 dark:text-red-200 dark:border-red-700'
+                        : 'text-blue-800 border-blue-300 hover:bg-blue-100 dark:text-blue-200 dark:border-blue-700'
+                    }
                   >
-                    {t('admin.billing.subscribe')}
+                    {t('admin.billing.choosePlan')}
                   </Button>
                 </Link>
               </AlertDescription>
             </Alert>
           </div>
         )}
-        {selectedCoop &&
-          selectedCoop.active !== false &&
-          !selectedCoop.isReadOnly &&
-          selectedCoop.plan !== 'FREE' &&
-          selectedCoop.trialEndsAt &&
-          (() => {
-            const daysLeft = Math.ceil(
-              (new Date(selectedCoop.trialEndsAt!).getTime() - Date.now()) / (1000 * 60 * 60 * 24),
-            );
-            return daysLeft > 0 && daysLeft <= 30;
-          })() && (
-            <div className="px-4 pt-4 sm:px-6 sm:pt-6">
-              <Alert className="border-blue-300 bg-blue-50 text-blue-800 dark:border-blue-700 dark:bg-blue-900/20 dark:text-blue-200">
-                <AlertTriangle className="h-4 w-4 text-blue-600 dark:text-blue-400" />
-                <AlertDescription className="flex items-center justify-between">
-                  <span>
-                    {t('admin.billing.trialBanner', {
-                      days: Math.ceil(
-                        (new Date(selectedCoop.trialEndsAt!).getTime() - Date.now()) /
-                          (1000 * 60 * 60 * 24),
-                      ),
-                    })}
-                  </span>
-                  <Link href="/dashboard/admin/billing">
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="ml-4 text-blue-800 border-blue-300 hover:bg-blue-100 dark:text-blue-200 dark:border-blue-700"
-                    >
-                      {t('admin.billing.subscribe')}
-                    </Button>
-                  </Link>
-                </AlertDescription>
-              </Alert>
-            </div>
-          )}
         {/* Bottom padding keeps the last content clear of the feedback button on phones. */}
         <div className="p-4 pb-24 sm:p-6 sm:pb-24 lg:pb-6">{children}</div>
       </main>
 
       {user && <FeedbackButton user={user} />}
+      <PlanLimitDialog />
     </div>
   );
 }

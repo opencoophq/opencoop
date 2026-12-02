@@ -26,6 +26,8 @@ import { sanitizeInterestTags } from '../volunteers/volunteer-record';
 import { countryFromAddress } from '../email/coop-signup-notice';
 import { assertCanBuyForShareholder } from '../shareholders/shareholder-access';
 import { refusePublicSignupIfLapsed } from '../billing/signup-grace';
+import { PlanLimitsService } from '../billing/plan-limits.service';
+import { changesBrandColors } from '../billing/brand-colors';
 import * as Sentry from '@sentry/nestjs';
 import sharp from 'sharp';
 import * as path from 'path';
@@ -50,6 +52,7 @@ export class CoopsService {
     private auditService: AuditService,
     private emailService: EmailService,
     @InjectQueue('audience-sync') private readonly audienceQueue: Queue,
+    private planLimits: PlanLimitsService,
   ) {}
 
   async findAll() {
@@ -689,6 +692,11 @@ export class CoopsService {
     });
     if (!channel) throw new NotFoundException('Default channel not found');
 
+    // Own colors are a Professional feature (EE-75). Re-saving the stored colors stays allowed.
+    if (changesBrandColors(channel, updateBrandingDto)) {
+      await this.planLimits.assertFeature(id, 'branding');
+    }
+
     const changes = this.auditService.diff(
       { primaryColor: channel.primaryColor, secondaryColor: channel.secondaryColor },
       updateBrandingDto as Record<string, unknown>,
@@ -722,6 +730,9 @@ export class CoopsService {
     ip?: string,
     userAgent?: string,
   ): Promise<{ logoUrl: string }> {
+    // Own logo is a Professional feature (EE-75). Removing a logo stays allowed.
+    await this.planLimits.assertFeature(coopId, 'branding');
+
     const channel = await this.prisma.channel.findFirst({
       where: { coopId, isDefault: true },
     });

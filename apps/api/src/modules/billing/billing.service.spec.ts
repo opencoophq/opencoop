@@ -1,6 +1,9 @@
 import { BadRequestException } from '@nestjs/common';
 import { BillingService } from './billing.service';
 import { AppUrlService } from '../../common/urls/app-url.service';
+import { computeIsReadOnly } from '../auth/compute-readonly';
+import { isExemptFromPlanLimits } from './plan-entitlements';
+import { publicSignupClosed } from './signup-grace';
 
 function subscriptionEvent(status: string) {
   return {
@@ -27,14 +30,147 @@ describe('BillingService Stripe subscription state', () => {
       updateMany: jest.fn(),
       findUnique: jest.fn(),
     },
+    coop: { update: jest.fn(), findUnique: jest.fn() },
+    $transaction: jest.fn(async (ops: unknown[]) => Promise.all(ops)),
   };
   const stripe = {
     subscriptions: { retrieve: jest.fn() },
   };
   const service = new BillingService(prisma as any, stripe as any, new AppUrlService());
+  const PRICE_ENV = [
+    'STRIPE_ESSENTIALS_MONTHLY_PRICE_ID',
+    'STRIPE_ESSENTIALS_YEARLY_PRICE_ID',
+    'STRIPE_PROFESSIONAL_MONTHLY_PRICE_ID',
+    'STRIPE_PROFESSIONAL_YEARLY_PRICE_ID',
+  ] as const;
+  const savedPriceEnv: Record<string, string | undefined> = {};
+
+  beforeAll(() => {
+    for (const key of PRICE_ENV) savedPriceEnv[key] = process.env[key];
+  });
+
+  afterAll(() => {
+    for (const key of PRICE_ENV) {
+      if (savedPriceEnv[key] === undefined) delete process.env[key];
+      else process.env[key] = savedPriceEnv[key];
+    }
+  });
 
   beforeEach(() => {
     jest.clearAllMocks();
+    prisma.coop.findUnique.mockResolvedValue({ plan: 'ESSENTIALS', billingMode: 'STRIPE' });
+    process.env.STRIPE_ESSENTIALS_MONTHLY_PRICE_ID = 'price_ess_monthly';
+    process.env.STRIPE_ESSENTIALS_YEARLY_PRICE_ID = 'price_ess_yearly';
+    process.env.STRIPE_PROFESSIONAL_MONTHLY_PRICE_ID = 'price_pro_monthly';
+    process.env.STRIPE_PROFESSIONAL_YEARLY_PRICE_ID = 'price_pro_yearly';
+  });
+
+  function subscriptionWithPrice(priceId: string) {
+    const event = subscriptionEvent('active');
+    event.items.data[0].price.id = priceId;
+    return event;
+  }
+
+  it('sets the coop plan from checkout metadata so a trial coop that buys Professional is not limited', async () => {
+    stripe.subscriptions.retrieve.mockResolvedValue(subscriptionEvent('active'));
+
+    await service.handleCheckoutCompleted({
+      metadata: { coopId: 'coop-1', plan: 'PROFESSIONAL', billingPeriod: 'YEARLY' },
+      subscription: 'sub_1',
+    } as any);
+
+    expect(prisma.coop.update).toHaveBeenCalledWith({
+      where: { id: 'coop-1' },
+      data: { plan: 'PROFESSIONAL' },
+    });
+    expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    [{ plan: 'FREE', billingMode: 'STRIPE' }],
+    [{ plan: 'PROFESSIONAL', billingMode: 'INVOICE' }],
+  ])(
+    'never moves a FREE or invoiced coop to a paid plan from a completed checkout (%p)',
+    async (coop) => {
+      prisma.coop.findUnique.mockResolvedValue(coop);
+      stripe.subscriptions.retrieve.mockResolvedValue(subscriptionEvent('active'));
+
+      await service.handleCheckoutCompleted({
+        metadata: { coopId: 'coop-1', plan: 'PROFESSIONAL', billingPeriod: 'YEARLY' },
+        subscription: 'sub_1',
+      } as any);
+
+      expect(prisma.subscription.update).toHaveBeenCalledTimes(1);
+      expect(prisma.coop.update).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([undefined, 'FREE', 'ENTERPRISE'])(
+    'leaves the coop plan alone when checkout metadata plan is %p',
+    async (plan) => {
+      stripe.subscriptions.retrieve.mockResolvedValue(subscriptionEvent('active'));
+
+      await service.handleCheckoutCompleted({
+        metadata: { coopId: 'coop-1', ...(plan ? { plan } : {}) },
+        subscription: 'sub_1',
+      } as any);
+
+      expect(prisma.subscription.update).toHaveBeenCalledTimes(1);
+      expect(prisma.coop.update).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    ['price_ess_monthly', 'ESSENTIALS'],
+    ['price_ess_yearly', 'ESSENTIALS'],
+    ['price_pro_monthly', 'PROFESSIONAL'],
+    ['price_pro_yearly', 'PROFESSIONAL'],
+  ])('maps subscription price %s onto plan %s (portal up/downgrade)', async (priceId, plan) => {
+    prisma.subscription.findUnique.mockResolvedValue({ id: 'row-1', coopId: 'coop-1' });
+
+    await service.handleSubscriptionUpdated(subscriptionWithPrice(priceId) as any);
+
+    expect(prisma.coop.update).toHaveBeenCalledWith({ where: { id: 'coop-1' }, data: { plan } });
+    expect(prisma.subscription.update).toHaveBeenCalledWith({
+      where: { id: 'row-1' },
+      data: expect.objectContaining({ stripePriceId: priceId }),
+    });
+  });
+
+  it.each([
+    [{ plan: 'FREE', billingMode: 'STRIPE' }],
+    [{ plan: 'PROFESSIONAL', billingMode: 'INVOICE' }],
+  ])(
+    'never changes the plan of a FREE or invoiced coop from a renewal webhook (%p)',
+    async (coop) => {
+      prisma.coop.findUnique.mockResolvedValue(coop);
+      prisma.subscription.findUnique.mockResolvedValue({ id: 'row-1', coopId: 'coop-1' });
+
+      await service.handleSubscriptionUpdated(subscriptionWithPrice('price_pro_yearly') as any);
+
+      expect(prisma.coop.update).not.toHaveBeenCalled();
+      expect(prisma.subscription.update).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it('leaves the coop plan alone for an unknown price ID', async () => {
+    prisma.subscription.findUnique.mockResolvedValue({ id: 'row-1', coopId: 'coop-1' });
+
+    await service.handleSubscriptionUpdated(subscriptionWithPrice('price_legacy') as any);
+
+    expect(prisma.coop.update).not.toHaveBeenCalled();
+    expect(prisma.subscription.update).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not match an unset price env var against a missing price', async () => {
+    delete process.env.STRIPE_ESSENTIALS_MONTHLY_PRICE_ID;
+    prisma.subscription.findUnique.mockResolvedValue({ id: 'row-1', coopId: 'coop-1' });
+    const event = subscriptionEvent('active') as any;
+    event.items.data = [];
+
+    await service.handleSubscriptionUpdated(event);
+
+    expect(prisma.coop.update).not.toHaveBeenCalled();
   });
 
   it('activates the coop subscription when checkout completes', async () => {
@@ -178,6 +314,37 @@ describe('BillingService.createCheckoutSession VAT', () => {
     stripe.checkout.sessions.create.mockResolvedValue({ url: 'https://checkout.test/s' });
   });
 
+  it('refuses an invoiced coop before any Stripe call', async () => {
+    prisma.coop.findUnique.mockResolvedValue({
+      id: 'coop_1',
+      name: 'Coop',
+      billingMode: 'INVOICE',
+      subscription: null,
+    });
+
+    await expect(service.createCheckoutSession('coop_1', 'PROFESSIONAL', 'YEARLY')).rejects.toThrow(
+      'billed by invoice',
+    );
+    expect(stripe.customers.create).not.toHaveBeenCalled();
+    expect(stripe.checkout.sessions.create).not.toHaveBeenCalled();
+  });
+
+  it('refuses a legacy FREE coop (Bronsgroen, Billberge, demo) before any Stripe call', async () => {
+    prisma.coop.findUnique.mockResolvedValue({
+      id: 'coop_1',
+      name: 'Coop',
+      plan: 'FREE',
+      billingMode: 'STRIPE',
+      subscription: null,
+    });
+
+    await expect(service.createCheckoutSession('coop_1', 'PROFESSIONAL', 'YEARLY')).rejects.toThrow(
+      'Free plan',
+    );
+    expect(stripe.customers.create).not.toHaveBeenCalled();
+    expect(stripe.checkout.sessions.create).not.toHaveBeenCalled();
+  });
+
   it('puts the configured tax rate on the line item and on the subscription', async () => {
     await expect(service.createCheckoutSession('coop_1', 'ESSENTIALS', 'YEARLY')).resolves.toEqual({
       url: 'https://checkout.test/s',
@@ -277,5 +444,106 @@ describe('BillingService Stripe return URLs', () => {
       customer: 'cus_1',
       return_url: 'https://opencoop.be/dashboard/admin/billing',
     });
+  });
+});
+
+describe('BillingService system-admin billing override', () => {
+  const freeCoop = {
+    id: 'coop-bg',
+    slug: 'bronsgroen',
+    plan: 'FREE',
+    billingMode: 'STRIPE',
+    planLimitsEnforced: false,
+    trialEndsAt: null,
+  };
+  const prisma = {
+    coop: {
+      findUnique: jest.fn(),
+      update: jest.fn(),
+    },
+  };
+  const service = new BillingService(prisma as any, null, new AppUrlService());
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    prisma.coop.findUnique.mockResolvedValue(freeCoop);
+    prisma.coop.update.mockImplementation(async ({ data }: { data: Record<string, unknown> }) => ({
+      id: freeCoop.id,
+      plan: data.plan ?? freeCoop.plan,
+      billingMode: data.billingMode ?? freeCoop.billingMode,
+      trialEndsAt: data.trialEndsAt ?? freeCoop.trialEndsAt,
+    }));
+  });
+
+  it('writes plan and billingMode in one update and returns billingMode', async () => {
+    const result = await service.adminUpdateBilling('coop-bg', {
+      plan: 'PROFESSIONAL',
+      billingMode: 'INVOICE',
+    });
+
+    expect(prisma.coop.update).toHaveBeenCalledTimes(1);
+    expect(prisma.coop.update).toHaveBeenCalledWith({
+      where: { id: 'coop-bg' },
+      data: { plan: 'PROFESSIONAL', billingMode: 'INVOICE' },
+      select: { id: true, plan: true, billingMode: true, trialEndsAt: true },
+    });
+    expect(result).toEqual({
+      id: 'coop-bg',
+      plan: 'PROFESSIONAL',
+      billingMode: 'INVOICE',
+      trialEndsAt: null,
+    });
+  });
+
+  it('moves a FREE coop to invoiced Professional without read-only, limits or closed signup', async () => {
+    const result = await service.adminUpdateBilling('coop-bg', {
+      plan: 'PROFESSIONAL',
+      billingMode: 'INVOICE',
+    });
+    const after = { ...freeCoop, ...result };
+
+    expect(computeIsReadOnly({ ...after, subscription: null })).toBe(false);
+    expect(isExemptFromPlanLimits(after)).toBe(true);
+    expect(
+      publicSignupClosed({
+        plan: after.plan,
+        slug: after.slug,
+        billingMode: after.billingMode,
+        trialEndsAt: after.trialEndsAt,
+        subscriptionStatus: null,
+        lapsedAt: null,
+        now: new Date(),
+      }),
+    ).toBe(false);
+  });
+
+  it('refuses to move a FREE coop to a paid plan that would be read-only at once', async () => {
+    await expect(service.adminUpdateBilling('coop-bg', { plan: 'PROFESSIONAL' })).rejects.toThrow(
+      'read-only',
+    );
+    expect(prisma.coop.update).not.toHaveBeenCalled();
+  });
+
+  it('refuses to switch an invoiced coop without a subscription back to STRIPE', async () => {
+    prisma.coop.findUnique.mockResolvedValue({
+      ...freeCoop,
+      plan: 'PROFESSIONAL',
+      billingMode: 'INVOICE',
+      subscription: null,
+    });
+
+    await expect(service.adminUpdateBilling('coop-bg', { billingMode: 'STRIPE' })).rejects.toThrow(
+      'read-only',
+    );
+    expect(prisma.coop.update).not.toHaveBeenCalled();
+  });
+
+  it('moves a FREE coop to a paid plan with a running trial, without billingMode', async () => {
+    await service.adminUpdateBilling('coop-bg', { plan: 'ESSENTIALS', extendTrialDays: 30 });
+
+    const data = prisma.coop.update.mock.calls[0][0].data;
+    expect(data.plan).toBe('ESSENTIALS');
+    expect(data.billingMode).toBeUndefined();
+    expect(data.trialEndsAt).toBeInstanceOf(Date);
   });
 });

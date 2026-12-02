@@ -10,6 +10,9 @@ interface AdminCoop {
   plan?: 'FREE' | 'ESSENTIALS' | 'PROFESSIONAL';
   trialEndsAt?: string;
   isReadOnly?: boolean;
+  /** Stripe subscription status and billing mode, once the API sends them (see trial-notice.ts). */
+  subscriptionStatus?: string | null;
+  billingMode?: string | null;
   logoUrl?: string;
   chargeCardsEnabled?: boolean;
   hasChargeCards?: boolean;

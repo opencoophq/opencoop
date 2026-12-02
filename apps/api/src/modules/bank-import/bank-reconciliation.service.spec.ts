@@ -13,6 +13,7 @@ import { ShareholderStatusService } from '../shareholder-status/shareholder-stat
 import { PaymentsService } from '../payments/payments.service';
 import { OgmService } from '../ogm/ogm.service';
 import { RegisterSyncService } from '../register/register-sync.service';
+import { PlanLimitsService } from '../billing/plan-limits.service';
 
 describe('bank reconciliation regressions', () => {
   let service: BankImportService;
@@ -159,6 +160,10 @@ describe('bank reconciliation regressions', () => {
 
     const moduleRef = await Test.createTestingModule({
       providers: [
+        {
+          provide: PlanLimitsService,
+          useValue: { assertFeature: jest.fn(), assertCanAddShareClasses: jest.fn() },
+        },
         BankImportService,
         BankMatchingService,
         OgmService,

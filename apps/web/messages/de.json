@@ -6,7 +6,7 @@
     },
     "pricing": {
       "title": "Preise für Genossenschaften",
-      "description": "Einfache, transparente Preise für genossenschaftliche Anteilseignerverwaltung. Starten Sie kostenlos oder wählen Sie einen passenden Plan."
+      "description": "Testen Sie Essentials 30 Tage kostenlos, ohne Kreditkarte. Danach €39 pro Monat für Essentials oder €89 pro Monat für Professional, zzgl. MwSt."
     },
     "demo": {
       "title": "Demo ausprobieren",
@@ -1193,8 +1193,20 @@
       "checkoutSuccess": "Zahlung erfolgreich! Ihr Abonnement ist jetzt aktiv.",
       "checkoutCanceled": "Bezahlung abgebrochen. Sie können es jederzeit erneut versuchen.",
       "readOnlyBanner": "Ihre Testphase ist abgelaufen. Abonnieren Sie, um Ihre Genossenschaft weiterhin zu verwalten.",
-      "trialBanner": "Noch {days} Tage in Ihrer kostenlosen Testphase — abonnieren Sie jetzt, um Unterbrechungen zu vermeiden.",
-      "upgradeToUnlock": "Abonnieren zum Freischalten"
+      "trialBanner": "Ihre Testphase endet in {days} Tagen. Wählen Sie einen Tarif, um Unterbrechungen zu vermeiden.",
+      "upgradeToUnlock": "Abonnieren zum Freischalten",
+      "trialBannerLastDay": "Heute ist der letzte Tag Ihrer Testphase. Wählen Sie einen Tarif, um Unterbrechungen zu vermeiden.",
+      "choosePlan": "Tarif wählen",
+      "invoiceMode": "Abrechnung per Rechnung. Sie müssen kein Abonnement abschließen.",
+      "planLimit": {
+        "title": "In Professional verfügbar",
+        "shareClasses": "Essentials enthält {limit, plural, one {# Anteilsklasse} other {# Anteilsklassen}}. Upgraden Sie auf Professional für unbegrenzt viele Anteilsklassen.",
+        "bankImport": "Bankimport und OGM-Abgleich sind Teil von Professional. Upgraden Sie, um sie zu nutzen.",
+        "branding": "Eigenes Branding ist Teil von Professional. Upgraden Sie, um es zu nutzen.",
+        "upgrade": "Auf Professional upgraden",
+        "close": "Schließen"
+      },
+      "statusInvoiced": "Per Rechnung"
     }
   },
   "system": {
@@ -1633,7 +1645,7 @@
     "hero": {
       "badge": "Einfache, transparente Preisgestaltung",
       "title": "Faire Preise für jede Genossenschaft",
-      "subtitle": "Keine Einrichtungsgebühren, keine versteckten Kosten. Alles, was Sie zur Verwaltung Ihrer Anteilseigner brauchen — zu einem Bruchteil dessen, was herkömmliche Anbieter verlangen."
+      "subtitle": "Keine Einrichtungsgebühren, keine versteckten Kosten. Alles, was Sie zur Verwaltung Ihrer Anteilseigner brauchen, zu einem Bruchteil dessen, was herkömmliche Anbieter verlangen."
     },
     "billing": {
       "monthly": "Monatlich",
@@ -1643,15 +1655,7 @@
       "perYear": "/Jahr",
       "billedMonthly": "Monatliche Abrechnung",
       "billedYearly": "Jährliche Abrechnung",
-      "billedYearlyAt": "€{total} jährlich abgerechnet",
-      "freeTrial": "30 Tage kostenlose Testphase inklusive"
-    },
-    "free": {
-      "name": "Early Access",
-      "badge": "Kostenlos",
-      "description": "Starten Sie noch heute mit der Verwaltung Ihrer Genossenschaft — keine Kreditkarte erforderlich.",
-      "cta": "Kostenlos starten",
-      "earlyAccessNote": "Kostenlos während der Early-Access-Phase"
+      "billedYearlyAt": "€{total} jährlich abgerechnet"
     },
     "essentials": {
       "name": "Essentials",
@@ -1659,7 +1663,8 @@
       "priceMonthly": "39",
       "priceYearly": "399",
       "priceYearlyPerMonth": "33",
-      "cta": "Jetzt starten"
+      "cta": "Testphase starten",
+      "trialLine": "Die ersten 30 Tage kostenlos, ohne Kreditkarte"
     },
     "professional": {
       "name": "Professional",
@@ -1668,15 +1673,15 @@
       "priceMonthly": "89",
       "priceYearly": "899",
       "priceYearlyPerMonth": "75",
-      "cta": "Jetzt starten"
+      "cta": "Testphase starten",
+      "switchLine": "Während der Testphase von Essentials können Sie jederzeit zu Professional wechseln"
     },
     "features": {
       "shareholders": "Anteilseignerverwaltung",
       "unlimitedShareholders": "Unbegrenzte Anteilseigner",
       "oneShareClass": "1 Anteilsklasse",
       "unlimitedShareClasses": "Unbegrenzte Anteilsklassen",
-      "oneDividendRun": "1 Dividendenausschüttung pro Jahr",
-      "unlimitedDividends": "Unbegrenzte Dividendenausschüttungen",
+      "dividendWithholding": "Dividendenausschüttung mit automatischer Quellensteuer",
       "banking": "Bankimport & OGM-Abgleich",
       "documents": "PDF-Dokumentenerstellung",
       "branding": "Eigenes Branding",
@@ -1694,19 +1699,23 @@
     },
     "faq": {
       "title": "Häufig gestellte Fragen",
-      "q1": "Was ist, wenn ich mehr Anteilsklassen oder Dividendenausschüttungen benötige?",
-      "a1": "Upgraden Sie jederzeit auf Professional. Ihre Daten und Einstellungen bleiben erhalten — keine Migration erforderlich.",
+      "q1": "Was ist, wenn ich mehr Anteilsklassen benötige?",
+      "a1": "Upgraden Sie jederzeit auf Professional. Ihre Daten und Einstellungen bleiben erhalten, eine Migration ist nicht nötig.",
       "q2": "Kann ich zwischen monatlicher und jährlicher Abrechnung wechseln?",
       "a2": "Ja, Sie können jederzeit wechseln. Beim Wechsel zur jährlichen Abrechnung erhalten Sie eine anteilige Gutschrift für Ihren aktuellen Abrechnungszeitraum.",
       "q3": "Was ist im vorrangigen Support enthalten?",
       "a3": "Vorrangiger Support umfasst schnellere Antwortzeiten per E-Mail sowie Hilfe bei Konfiguration, Datenimporten und allgemeinen Plattformfragen.",
       "q4": "Kann ich von selbst gehostet zur SaaS-Plattform migrieren?",
-      "a4": "Ja. Kontaktieren Sie uns und wir helfen Ihnen bei der Migration Ihrer Daten von Ihrer selbst gehosteten Instanz zur verwalteten Plattform."
+      "a4": "Ja. Kontaktieren Sie uns und wir helfen Ihnen bei der Migration Ihrer Daten von Ihrer selbst gehosteten Instanz zur verwalteten Plattform.",
+      "q5": "Brauche ich für die Testphase eine Kreditkarte?",
+      "a5": "Nein. Sie legen Ihre Genossenschaft mit einer E-Mail-Adresse und einem Passwort an. Zahlungsdaten geben Sie erst ein, wenn Sie während oder nach der Testphase einen Tarif wählen. Die Zahlung beginnt dann sofort.",
+      "q6": "Was passiert nach 30 Tagen?",
+      "a6": "Sie wählen Essentials oder Professional, monatlich oder jährlich. Das können Sie auch schon während der Testphase. Wenn Sie nicht wählen, wechselt Ihre Genossenschaft in den Lesemodus: Sie sehen Ihre Daten weiterhin, können aber nichts ändern. Sobald Sie einen Tarif wählen, funktioniert alles wieder wie zuvor."
     },
     "cta": {
       "title": "Bereit loszulegen?",
-      "subtitle": "Erstellen Sie Ihre Genossenschaft in wenigen Minuten — kostenlos während Early Access.",
-      "primary": "Kostenlos starten",
+      "subtitle": "Erstellen Sie Ihre Genossenschaft in wenigen Minuten und testen Sie Essentials 30 Tage kostenlos.",
+      "primary": "Testphase starten",
       "secondary": "Auf GitHub ansehen"
     },
     "waitlist": {
@@ -1716,7 +1725,14 @@
       "submit": "Auf die Warteliste",
       "success": "Sie stehen auf der Liste! Wir melden uns in Kürze.",
       "error": "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut."
-    }
+    },
+    "trial": {
+      "title": "Testen Sie Essentials 30 Tage kostenlos",
+      "text": "Legen Sie Ihre Genossenschaft an und nutzen Sie alle Funktionen von Essentials, ohne Kreditkarte. Während oder nach diesen 30 Tagen wählen Sie Essentials oder Professional.",
+      "cta": "Testphase starten"
+    },
+    "rescoop": "Mitglied von REScoop Vlaanderen? Dann erhält Ihre Genossenschaft 20 % Rabatt auf den jeweils gültigen Listenpreis. Professional mit jährlicher Abrechnung kostet dann €719,20 pro Jahr zzgl. MwSt. statt €899. <link>Gespräch vereinbaren</link>",
+    "afterTrial": "Während oder nach den 30 Tagen wählen Sie Essentials oder Professional. Wenn Sie keinen Tarif wählen, wechselt Ihre Genossenschaft in den Lesemodus: Sie sehen weiterhin alle Ihre Daten, können aber nichts ändern, bis Sie einen Tarif wählen. Einen Tarif wählen Sie jederzeit im Verwaltungsbereich unter Abrechnung."
   },
   "onboarding": {
     "title": "Starten Sie Ihre Genossenschaft",
@@ -1739,20 +1755,14 @@
       "slug": "URL",
       "slugPrefix": "opencoop.be/",
       "plan": "Plan",
-      "billing": "Abrechnung",
-      "freePlan": "Kostenlos — Early Access",
-      "countryHint": "Nur der OpenCoop-Support kann dies später ändern."
+      "countryHint": "Nur der OpenCoop-Support kann dies später ändern.",
+      "trialNote": "30 Tage Essentials kostenlos, ohne Kreditkarte. Während oder nach der Testphase wählen Sie einen Tarif."
     },
     "done": {
       "title": "Alles bereit!",
       "subtitle": "Ihre Genossenschaft wurde erstellt. Unser Team wird sie in Kürze prüfen und aktivieren.",
-      "verifySubtitle": "Ihre Genossenschaft wurde erstellt! Überprüfen Sie Ihre E-Mail, um Ihr Konto zu bestätigen und loszulegen.",
       "goToDashboard": "Zum Dashboard",
-      "trialSubtitle": "Ihre 30-tägige kostenlose Testphase hat begonnen. Entdecken Sie alle Funktionen — noch keine Zahlung erforderlich."
-    },
-    "billing": {
-      "monthly": "Monatlich",
-      "yearly": "Jährlich"
+      "trialSubtitle": "Ihre 30-tägige kostenlose Testphase von Essentials hat begonnen. Entdecken Sie alle Funktionen von Essentials, noch keine Zahlung erforderlich."
     },
     "validation": {
       "emailRequired": "E-Mail ist erforderlich",

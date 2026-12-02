@@ -11,6 +11,7 @@ import { PontoClient, PontoTransaction } from './ponto.client';
 import { EmailService } from '../email/email.service';
 import { BankMatchingService } from '../bank-import/bank-matching.service';
 import { RegisterSyncService } from '../register/register-sync.service';
+import { PlanLimitsService } from '../billing/plan-limits.service';
 import { encryptField, decryptField } from '../../common/crypto/field-encryption';
 import { extractOgmCode } from '@opencoop/shared';
 
@@ -24,6 +25,7 @@ export class PontoService {
     private readonly emailService: EmailService,
     private readonly bankMatchingService: BankMatchingService,
     private readonly registerSync: RegisterSyncService,
+    private readonly planLimits: PlanLimitsService,
   ) {}
 
   private getRedirectUri(): string {
@@ -45,6 +47,8 @@ export class PontoService {
    * Creates a PENDING PontoConnection and returns the OAuth authorization URL.
    */
   async initiateConnection(coopId: string): Promise<{ authorizationUrl: string }> {
+    // Ponto is bank import, a Professional feature (EE-75).
+    await this.planLimits.assertFeature(coopId, 'bankImport');
     const coop = await this.prisma.coop.findUnique({ where: { id: coopId } });
     if (!coop) {
       throw new NotFoundException('Coop not found');
@@ -232,6 +236,8 @@ export class PontoService {
    * Deletes the old connection and initiates a fresh one.
    */
   async reauthorize(coopId: string): Promise<{ authorizationUrl: string }> {
+    // Refuse before the old connection is deleted, not after.
+    await this.planLimits.assertFeature(coopId, 'bankImport');
     const existing = await this.prisma.pontoConnection.findUnique({
       where: { coopId },
     });

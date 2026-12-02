@@ -5,6 +5,7 @@ import { MessagesService } from './messages.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { EmailService } from '../email/email.service';
 import { BillingService } from '../billing/billing.service';
+import { AppUrlService } from '../../common/urls/app-url.service';
 import { CoopPermissionsService } from '../../common/utils/coop-permissions';
 
 describe('MessagesScheduler', () => {
@@ -231,5 +232,69 @@ describe('MessagesScheduler', () => {
     messages.send.mockRejectedValueOnce(new Error('boom')).mockResolvedValueOnce({});
     await scheduler.tick();
     expect(messages.send).toHaveBeenCalledTimes(2);
+  });
+
+  describe('with the real read-only rule (EE-75)', () => {
+    const now = new Date('2026-12-02T12:00:00.000Z');
+    let realBillingScheduler: MessagesScheduler;
+
+    beforeEach(async () => {
+      jest.useFakeTimers({ now, doNotFake: ['nextTick', 'setImmediate'] });
+      const module = await Test.createTestingModule({
+        providers: [
+          MessagesScheduler,
+          BillingService,
+          AppUrlService,
+          { provide: PrismaService, useValue: prisma },
+          { provide: MessagesService, useValue: messages },
+          { provide: EmailService, useValue: email },
+          { provide: CoopPermissionsService, useValue: coopPermissions },
+        ],
+      }).compile();
+      realBillingScheduler = module.get(MessagesScheduler);
+      prisma.conversation.findMany.mockResolvedValue([
+        { id: 'a', coopId: 'c', createdById: 'u1', subject: 'A', sendAttempts: 0 },
+      ]);
+    });
+
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
+    function coopRow(over: Record<string, unknown>) {
+      return {
+        id: 'c',
+        slug: 'c',
+        plan: 'ESSENTIALS',
+        billingMode: 'STRIPE',
+        trialEndsAt: new Date(now.getTime() - 60_000),
+        subscription: null,
+        ...over,
+      };
+    }
+
+    it('reverts instead of sending for a coop whose trial expired unpaid', async () => {
+      prisma.coop.findUnique.mockResolvedValue(coopRow({}));
+
+      await realBillingScheduler.tick();
+
+      expect(messages.send).not.toHaveBeenCalled();
+      expect(prisma.conversation.updateMany).toHaveBeenCalledWith({
+        where: { id: 'a', status: 'SCHEDULED' },
+        data: { status: 'DRAFT', scheduledAt: null },
+      });
+    });
+
+    it.each([
+      ['FREE', { plan: 'FREE', trialEndsAt: null }],
+      ['INVOICE', { plan: 'PROFESSIONAL', billingMode: 'INVOICE', trialEndsAt: null }],
+    ])('sends for a %s coop', async (_label, over) => {
+      prisma.coop.findUnique.mockResolvedValue(coopRow(over));
+
+      await realBillingScheduler.tick();
+
+      expect(messages.send).toHaveBeenCalledTimes(1);
+      expect(prisma.conversation.updateMany).not.toHaveBeenCalled();
+    });
   });
 });

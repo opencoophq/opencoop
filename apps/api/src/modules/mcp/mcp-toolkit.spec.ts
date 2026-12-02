@@ -10,6 +10,7 @@ import { ErrorCode, McpError } from '@modelcontextprotocol/sdk/types.js';
 import { Prisma } from '@opencoop/database';
 import { Decimal } from '@prisma/client/runtime/library';
 import { BillingService } from '../billing/billing.service';
+import { PlanLimitException } from '../billing/plan-entitlements';
 import { AuditService } from '../audit/audit.service';
 import { CoopPermissionsService } from '../../common/utils/coop-permissions';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -827,6 +828,20 @@ describe('McpToolkit', () => {
 
     expect(error.code).toBe(code);
     expect(error.message).toBe(message);
+  });
+
+  it('puts PLAN_LIMIT and the feature in the message and the body in data', async () => {
+    const error = await expectMcpError(
+      toolkit.run({}, undefined, async () => {
+        throw new PlanLimitException('shareClasses', 1);
+      }),
+    );
+
+    expect(error.code).toBe(ErrorCode.InvalidParams);
+    expect(error.message).toBe(
+      'PLAN_LIMIT (shareClasses): Your plan allows 1 share class. Upgrade to Professional for more.',
+    );
+    expect(error.data).toEqual({ code: 'PLAN_LIMIT', feature: 'shareClasses', limit: 1 });
   });
 
   it.each([

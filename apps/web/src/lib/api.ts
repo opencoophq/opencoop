@@ -7,6 +7,7 @@ import {
   updateActiveSessionToken,
 } from './sessions';
 import { hasPendingPostLoginRedirect, rememberPostLoginRedirect } from './post-login-redirect';
+import { PLAN_LIMIT_EVENT, parsePlanLimitError } from './plan-limit';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
 
@@ -163,6 +164,11 @@ async function fetchWithAuth(path: string, options: FetchOptions = {}): Promise<
     if (error.code === 'SUBSCRIPTION_REQUIRED') {
       window.dispatchEvent(new CustomEvent('subscription-required'));
     }
+    // Plan limits (EE-75): PlanLimitDialog in the dashboard layout listens for this.
+    const planLimit = parsePlanLimitError(error);
+    if (planLimit) {
+      window.dispatchEvent(new CustomEvent(PLAN_LIMIT_EVENT, { detail: planLimit }));
+    }
   }
 
   return response;
@@ -175,8 +181,10 @@ export async function api<T = unknown>(path: string, options: FetchOptions = {})
     const error = await response.json().catch(() => ({ message: 'Request failed' }));
     const err = new Error(error.message || `HTTP ${response.status}`) as Error & {
       status?: number;
+      code?: string;
     };
     err.status = response.status;
+    if (typeof error.code === 'string') err.code = error.code;
     throw err;
   }
 
@@ -215,8 +223,15 @@ export async function apiFetch(path: string, options: FetchOptions = {}): Promis
   const response = await fetchWithAuth(path, options);
 
   if (!response.ok) {
-    const err = new Error(`HTTP ${response.status}`) as Error & { status?: number };
+    const err = new Error(`HTTP ${response.status}`) as Error & { status?: number; code?: string };
     err.status = response.status;
+    if (response.status === 403) {
+      const body = await response
+        .clone()
+        .json()
+        .catch(() => null);
+      if (parsePlanLimitError(body)) err.code = 'PLAN_LIMIT';
+    }
     throw err;
   }
 

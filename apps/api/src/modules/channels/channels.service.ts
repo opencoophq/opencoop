@@ -17,6 +17,8 @@ import { PRIVACY_VERSION } from '@opencoop/shared';
 import { resolveShareholderEmail } from '../shareholders/shareholder-email.resolver';
 import { refusePublicSignupIfLapsed } from '../billing/signup-grace';
 import { effectiveHideBranding } from '../coops/hide-branding';
+import { PlanLimitsService } from '../billing/plan-limits.service';
+import { changesBrandColors, DEFAULT_BRAND_COLORS } from '../billing/brand-colors';
 import sharp from 'sharp';
 import * as path from 'path';
 import * as fs from 'fs';
@@ -32,6 +34,7 @@ export class ChannelsService {
     private auditService: AuditService,
     private shareholdersService: ShareholdersService,
     private registrationsService: RegistrationsService,
+    private planLimits: PlanLimitsService,
   ) {}
 
   async findAll(coopId: string) {
@@ -228,6 +231,11 @@ export class ChannelsService {
       throw new ConflictException('A channel with this slug already exists in this cooperative');
     }
 
+    // Own colors are a Professional feature (EE-75); the default colors stay free.
+    if (changesBrandColors(DEFAULT_BRAND_COLORS, dto)) {
+      await this.planLimits.assertFeature(coopId, 'branding');
+    }
+
     const {
       shareClassIds: requestedShareClassIds,
       projectIds: requestedProjectIds,
@@ -287,6 +295,11 @@ export class ChannelsService {
 
     if (!channel) {
       throw new NotFoundException('Channel not found');
+    }
+
+    // Own colors are a Professional feature (EE-75). Re-saving the stored colors stays allowed.
+    if (changesBrandColors(channel, dto)) {
+      await this.planLimits.assertFeature(coopId, 'branding');
     }
 
     const {
@@ -388,6 +401,9 @@ export class ChannelsService {
     if (!channel) {
       throw new NotFoundException('Channel not found');
     }
+
+    // Own logo is a Professional feature (EE-75). Removing a logo stays allowed.
+    await this.planLimits.assertFeature(coopId, 'branding');
 
     if (!file || !file.buffer) {
       throw new BadRequestException('No file provided');
