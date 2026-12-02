@@ -2,7 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { Prisma } from '@opencoop/database';
 import * as Sentry from '@sentry/nestjs';
 import { PrismaService } from '../../prisma/prisma.service';
-import { AppUrlService } from '../../common/urls/app-url.service';
+import { AppUrlService, type CoopUrlRef } from '../../common/urls/app-url.service';
 import { EmailService } from '../email/email.service';
 import { DEMO_COOP_SLUG } from './plan-entitlements';
 import {
@@ -53,11 +53,12 @@ export class TrialReminderService {
         name: true,
         slug: true,
         plan: true,
+        billingMode: true,
         active: true,
         customDomain: true,
         customDomainStatus: true,
         trialEndsAt: true,
-        subscription: { select: { status: true, stripeSubscriptionId: true } },
+        subscription: { select: { status: true, lapsedAt: true, stripeSubscriptionId: true } },
       },
     });
 
@@ -96,15 +97,8 @@ export class TrialReminderService {
   }
 
   private async sendToAdmins(
-    coop: {
-      id: string;
-      name: string;
-      slug: string;
-      plan: string;
-      active: boolean;
-      customDomain: string | null;
-      customDomainStatus: string;
-    },
+    // Every column `forCoop` needs to pick the coop's own host (CoopUrlRef).
+    coop: CoopUrlRef & { id: string; name: string },
     kind: 'DAYS_7' | 'DAYS_1' | 'ENDED',
     trialEndsAt: Date,
   ): Promise<void> {

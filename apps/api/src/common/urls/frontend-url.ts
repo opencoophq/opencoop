@@ -29,7 +29,7 @@ export type CoopUrlRef =
       plan: string | null;
       billingMode: string | null;
       trialEndsAt: Date | null;
-      subscription: { status: string } | null;
+      subscription: { status: string; lapsedAt: Date | null } | null;
     }
   | null
   | undefined;

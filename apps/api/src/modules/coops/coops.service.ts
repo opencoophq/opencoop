@@ -600,7 +600,7 @@ export class CoopsService {
     const coop = await this.prisma.coop.findUnique({
       where: { id },
       // isProEntitled (hideBranding below) reads the subscription status.
-      include: { subscription: { select: { status: true } } },
+      include: { subscription: { select: { status: true, lapsedAt: true } } },
     });
     if (!coop) {
       throw new NotFoundException('Cooperative not found');
