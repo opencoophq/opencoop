@@ -97,18 +97,26 @@ export function isLegacySkippedPath(pathname: string): boolean {
   return /^\/(?:api|_next|_vercel|.*\.)/.test(pathname);
 }
 
+/** Folders under `apps/web/public` whose files a tenant host serves. */
+export const TENANT_STATIC_DIRS: readonly string[] = ['legal', 'marketing'];
+
 /**
- * A plain static file on a tenant host: `/logo.png`, `/robots.txt`,
- * `/marketing/x.svg`. Only letters, digits, `.`, `_` and `-` in non-empty
- * segments, a dot somewhere, and a first segment that is not a locale. With
- * no `%` and no empty segment, Next cannot decode or collapse it into a
- * `/<locale>/...` page route, so it never reaches a coop page.
+ * A plain static file on a tenant host: a root file (`/logo.png`,
+ * `/robots.txt`, `/icon.svg`) or a file in TENANT_STATIC_DIRS
+ * (`/marketing/x.webp`). Only letters, digits, `.`, `_` and `-`, no empty,
+ * `.` or `..` segment, and a dot in the file name. Such a path can reach at
+ * most `app/[locale]/page.tsx` (a one-segment path) or a public file, never
+ * `app/[locale]/[coopSlug]/...`, so it cannot show another coop. Every other
+ * path goes through next-intl and the rewrite check in the middleware.
  */
 export function isTenantStaticPath(pathname: string, locales: readonly string[]): boolean {
-  if (!/^(?:\/[A-Za-z0-9._-]+)+$/.test(pathname) || !pathname.includes('.')) return false;
+  if (!/^(?:\/[A-Za-z0-9._-]+)+$/.test(pathname)) return false;
   const segments = pathname.split('/').slice(1);
   if (segments.some((segment) => /^\.+$/.test(segment))) return false;
-  return !locales.includes(segments[0]);
+  const file = segments[segments.length - 1];
+  if (!file.includes('.')) return false;
+  if (segments.length === 1) return !locales.includes(file);
+  return segments.length === 2 && TENANT_STATIC_DIRS.includes(segments[0]);
 }
 
 export type TenantResolution =

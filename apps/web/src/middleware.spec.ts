@@ -161,33 +161,31 @@ describe('flag on, resolved tenant host', () => {
     expect(res.headers.get('location')).toBeNull();
   });
 
+  // Exact outcomes. 404: next-intl decodes or collapses the path into another
+  // coop, so the rewrite check refuses it. 307: a locale redirect on the same
+  // host; the next request is nested under the resolved coop. Rewrite: stays
+  // inside the resolved coop.
+  const T = `https://${HOST}`;
   it.each([
-    '/%6e%6c/other-coop/login',
-    '/%6E%6C/other-coop',
-    '/%4EL/other-coop',
-    '//nl/other-coop/login',
-    '//nl/other-coop',
-    '/%6e%6c/other-coop/x.y/login',
-    '/%6e%6c/other-coop/x.y',
-    '/%ff',
-    '/nl/other-coop/%2e%2e/%2e%2e/en/other-coop',
-  ])('refuses %s, which next-intl or Next would decode into another coop', async (path) => {
-    const res = await middleware(req(HOST, path, { 'accept-language': 'nl' }));
-    const rewrite = res.headers.get('x-middleware-rewrite');
-    const location = res.headers.get('location');
-    if (rewrite) {
-      // A rewrite is only acceptable when it stays inside the resolved coop.
-      expect(new URL(rewrite).host).toBe(HOST);
-      expect(new URL(rewrite).pathname).toMatch(/^\/(nl|en|fr|de)\/bronsgroen(\/|$)/);
-    } else if (location) {
-      // A locale redirect is acceptable on the same host: the next request is
-      // routed (and nested under the resolved coop) by this middleware again.
-      expect(res.status).toBe(307);
-      expect(new URL(location).host).toBe(HOST);
-    } else {
-      expect(res.status).toBe(404);
-      expect(res.headers.get('x-middleware-next')).toBeNull();
-    }
+    ['/%6e%6c/other-coop/login', 404, null, null],
+    ['/%6E%6C/other-coop', 404, null, null],
+    ['//nl/other-coop/login', 404, null, null],
+    ['//nl/other-coop', 404, null, null],
+    ['/%6e%6c/other-coop/x.y/login', 404, null, null],
+    ['/%6e%6c/other-coop/x.y', 404, null, null],
+    ['/%ff', 404, null, null],
+    ['/%4EL/other-coop', 307, `${T}/nl/other-coop`, null],
+    ['/x.y/other-coop/login', 307, `${T}/nl/x.y/other-coop/login`, null],
+    ['/NL/other-coop/a.b', 307, `${T}/nl/other-coop/a.b`, null],
+    ['/nl./other-coop/login', 307, `${T}/nl/nl./other-coop/login`, null],
+    ['//evil.example/x', 307, `${T}/nl/evil.example/x`, null],
+    ['/nl/other-coop/%2e%2e/%2e%2e/en/other-coop', 200, null, `${T}/en/bronsgroen/other-coop`],
+  ])('%s never reaches another coop (%i)', async (path, status, location, rewrite) => {
+    const res = await middleware(req(HOST, path as string, { 'accept-language': 'nl' }));
+    expect(res.status).toBe(status);
+    expect(res.headers.get('location')).toBe(location);
+    expect(res.headers.get('x-middleware-rewrite')).toBe(rewrite);
+    expect(res.headers.get('x-middleware-next')).toBeNull();
   });
 
   it.each([
@@ -207,13 +205,6 @@ describe('flag on, resolved tenant host', () => {
       expect(fetchMock).toHaveBeenCalledTimes(1);
     },
   );
-
-  it('refuses a redirect that would leave the tenant host', async () => {
-    const res = await middleware(req(HOST, '//evil.example/x'));
-    const location = res.headers.get('location');
-    if (location) expect(new URL(location).host).toBe(HOST);
-    else expect(res.status).toBe(404);
-  });
 
   it('refuses a path next-intl cannot decode instead of passing it through', async () => {
     const res = await middleware(req(HOST, '/nl/%E0%A4%A'));

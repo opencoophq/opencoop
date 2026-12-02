@@ -1,6 +1,9 @@
 /** @jest-environment node */
+import fs from 'node:fs';
+import path from 'node:path';
 import {
   isLegacySkippedPath,
+  TENANT_STATIC_DIRS,
   isTenantStaticPath,
   TENANT_PASSTHROUGH_SEGMENTS,
   customDomainsEnabled,
@@ -331,5 +334,19 @@ describe('isTenantStaticPath', () => {
     '/logo',
     '/',
     '/NL%2Fother/x.y',
+    '/x.y/other-coop/login',
+    '/NL/other-coop/a.b',
+    '/nl./other-coop/login',
+    '/marketing/sub/x.png',
+    '/marketing/x',
+    '/other/x.png',
   ])('%s is not', (path) => expect(isTenantStaticPath(path, LOCALES)).toBe(false));
+});
+
+describe('TENANT_STATIC_DIRS', () => {
+  it('names folders that exist in apps/web/public', () => {
+    for (const dir of TENANT_STATIC_DIRS) {
+      expect(fs.statSync(path.join(__dirname, '..', '..', 'public', dir)).isDirectory()).toBe(true);
+    }
+  });
 });
