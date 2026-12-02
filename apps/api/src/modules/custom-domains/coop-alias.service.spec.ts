@@ -15,9 +15,21 @@ function setup(row: Row | null) {
     $transaction: jest.fn((fn: (client: typeof tx) => unknown) => fn(tx)),
   };
   const audit = { log: jest.fn().mockResolvedValue(undefined) };
+  const order: string[] = [];
+  prisma.$transaction.mockImplementation(async (fn: (client: typeof tx) => unknown) => {
+    const result = await fn(tx);
+    order.push('commit');
+    return result;
+  });
+  const hosts = {
+    invalidateCoop: jest.fn(async () => {
+      order.push('invalidateCoop');
+    }),
+    invalidateHost: jest.fn().mockResolvedValue(undefined),
+  };
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const service = new CoopAliasService(prisma as any, audit as any);
-  return { service, prisma, tx, audit };
+  const service = new CoopAliasService(prisma as any, audit as any, hosts as any);
+  return { service, prisma, tx, audit, hosts, order };
 }
 
 const pro: Row = { slug: 'bronsgroen', country: 'BE', plan: 'PROFESSIONAL', aliasEnabled: false };
@@ -127,5 +139,37 @@ describe('CoopAliasService', () => {
     const { service } = setup(null);
     await expect(service.get('nope')).rejects.toBeInstanceOf(NotFoundException);
     await expect(service.set('nope', false)).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  describe('host resolver cache', () => {
+    it.each([
+      ['on', pro, true],
+      ['off', { ...pro, aliasEnabled: true, plan: 'ESSENTIALS' }, false],
+    ] as const)('clears the coop after a switch %s commits', async (_label, row, enabled) => {
+      const { service, hosts, order } = setup(row);
+
+      await service.set('coop-1', enabled, actor);
+
+      expect(hosts.invalidateCoop).toHaveBeenCalledTimes(1);
+      expect(hosts.invalidateCoop).toHaveBeenCalledWith('coop-1');
+      expect(order).toEqual(['commit', 'invalidateCoop']);
+    });
+
+    it('leaves the cache alone when the value does not change', async () => {
+      const { service, hosts } = setup({ ...pro, aliasEnabled: true });
+
+      await service.set('coop-1', true, actor);
+
+      expect(hosts.invalidateCoop).not.toHaveBeenCalled();
+      expect(hosts.invalidateHost).not.toHaveBeenCalled();
+    });
+
+    it('leaves the cache alone when switching on is refused', async () => {
+      const { service, hosts } = setup({ ...pro, plan: 'ESSENTIALS' });
+
+      await service.set('coop-1', true, actor).catch(() => undefined);
+
+      expect(hosts.invalidateCoop).not.toHaveBeenCalled();
+    });
   });
 });

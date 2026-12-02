@@ -6,8 +6,19 @@
 
 export const DEFAULT_PLATFORM_URL = 'http://localhost:3002';
 
-/** A coop as far as URL building cares. Accepted now, used by later custom-domain steps. */
-export type CoopUrlRef = { id?: string | null; slug?: string | null } | null | undefined;
+/**
+ * A coop as far as URL building cares. `customDomain` and `customDomainStatus` are the
+ * Coop columns of the same name; pass them to get the coop's own host (AppUrlService.forCoop).
+ */
+export type CoopUrlRef =
+  | {
+      id?: string | null;
+      slug?: string | null;
+      customDomain?: string | null;
+      customDomainStatus?: string | null;
+    }
+  | null
+  | undefined;
 
 export interface BaseUrlOptions {
   /** Remove one trailing `/`. Some call sites always did this; others never did. */

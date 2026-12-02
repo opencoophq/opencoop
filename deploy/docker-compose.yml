@@ -93,6 +93,9 @@ services:
       NEWSLETTER_BREVO_DOI_TEMPLATE_ID_DE: ${NEWSLETTER_BREVO_DOI_TEMPLATE_ID_DE:-}
       APP_VERSION: ${TAG:-}
       WEBAUTHN_RP_NAME: ${WEBAUTHN_RP_NAME:-OpenCoop}
+      # Custom domains (epic #316). Off unless exactly "true". The secret is shared with web.
+      CUSTOM_DOMAINS_ENABLED: ${CUSTOM_DOMAINS_ENABLED:-false}
+      HOST_RESOLVER_SECRET: ${HOST_RESOLVER_SECRET:-}
       NODE_ENV: production
     volumes:
       - api_uploads:/app/uploads
@@ -129,6 +132,9 @@ services:
       LAUNCH_MODE: ${LAUNCH_MODE:-}
       MCP_PUBLIC_URL: ${MCP_PUBLIC_URL:-}
       SENTRY_DSN: ${SENTRY_DSN:-}
+      FRONTEND_URL: ${FRONTEND_URL}
+      CUSTOM_DOMAINS_ENABLED: ${CUSTOM_DOMAINS_ENABLED:-false}
+      HOST_RESOLVER_SECRET: ${HOST_RESOLVER_SECRET:-}
     depends_on:
       - api
     networks:

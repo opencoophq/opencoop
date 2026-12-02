@@ -3,8 +3,11 @@ import {
   accAliasHostFor,
   ALIAS_ZONES,
   aliasHostFor,
+  classifyRequestHost,
+  aliasZoneFor,
   cnameTargetFor,
   isPlatformHost,
+  normalizeRequestHost,
   parseAliasHost,
   PLATFORM_HOST_LABELS,
   PLATFORM_HOSTS,
@@ -167,6 +170,34 @@ describe('parseAliasHost', () => {
   });
 });
 
+describe('aliasZoneFor', () => {
+  it('returns be for a Belgian coop', () => {
+    expect(aliasZoneFor('BE')).toBe('be');
+    expect(aliasZoneFor(' be ')).toBe('be');
+  });
+
+  it('returns be for a missing or invalid country', () => {
+    expect(aliasZoneFor(undefined)).toBe('be');
+    expect(aliasZoneFor(null)).toBe('be');
+    expect(aliasZoneFor('')).toBe('be');
+    expect(aliasZoneFor('XX')).toBe('be');
+    expect(aliasZoneFor('Belgium')).toBe('be');
+    expect(aliasZoneFor('B')).toBe('be');
+  });
+
+  it('returns eu for any other valid country', () => {
+    expect(aliasZoneFor('NL')).toBe('eu');
+    expect(aliasZoneFor('de')).toBe('eu');
+    expect(aliasZoneFor(' fr ')).toBe('eu');
+  });
+
+  it('agrees with cnameTargetFor', () => {
+    for (const country of ['BE', 'NL', null, 'XX', 'de']) {
+      expect(cnameTargetFor('x', country)).toBe(aliasHostFor('x', aliasZoneFor(country)));
+    }
+  });
+});
+
 describe('cnameTargetFor', () => {
   it('uses opencoop.be for a Belgian coop', () => {
     expect(cnameTargetFor('bronsgroen', 'BE')).toBe('bronsgroen.opencoop.be');
@@ -191,4 +222,97 @@ describe('cnameTargetFor', () => {
     expect(cnameTargetFor('x', 'nl')).toBe('x.opencoop.eu');
     expect(cnameTargetFor('x', 'NL')).toBe('x.opencoop.eu');
   });
+});
+
+describe('normalizeRequestHost', () => {
+  it.each([
+    ['leden.bronsgroen.be', 'leden.bronsgroen.be'],
+    ['LEDEN.Bronsgroen.BE', 'leden.bronsgroen.be'],
+    ['leden.bronsgroen.be.', 'leden.bronsgroen.be'],
+    ['leden.bronsgroen.be:443', 'leden.bronsgroen.be'],
+    ['Leden.Bronsgroen.be.:8443', 'leden.bronsgroen.be'],
+    ['  leden.bronsgroen.be  ', 'leden.bronsgroen.be'],
+    ['XN--BCHER-KVA.example.com', 'xn--bcher-kva.example.com'],
+    ['localhost:3002', 'localhost'],
+  ])('%s -> %s', (input, expected) => {
+    expect(normalizeRequestHost(input)).toBe(expected);
+  });
+
+  it.each([
+    null,
+    undefined,
+    '',
+    '   ',
+    'bücher.example.com', // raw Unicode: browsers send punycode
+    'leden.bronsgroen.Ke', // Kelvin sign
+    'user@leden.bronsgroen.be',
+    'user:pass@leden.bronsgroen.be',
+    'le_den.bronsgroen.be',
+    'leden..bronsgroen.be',
+    '.bronsgroen.be',
+    'leden.bronsgroen.be..',
+    '-leden.bronsgroen.be',
+    'leden-.bronsgroen.be',
+    'leden.bronsgroen.be:abc',
+    'leden.bronsgroen.be:443:1',
+    'leden.bronsgroen.be:123456',
+    'leden.bronsgroen.be/path',
+    'leden.bronsgroen.be?x=1',
+    'leden.bronsgroen.be#x',
+    'leden bronsgroen.be',
+    'leden\t.bronsgroen.be',
+    '127.0.0.1',
+    '127.0.0.1:3002',
+    '10.1',
+    '[::1]',
+    '[::1]:3002',
+    '::1',
+    `${'a'.repeat(64)}.example.com`,
+    `${'a.'.repeat(127)}be`,
+  ])('rejects %p', (input) => {
+    expect(normalizeRequestHost(input as string | null | undefined)).toBeNull();
+  });
+});
+
+describe('classifyRequestHost', () => {
+  it.each(PLATFORM_HOSTS)('%s is platform', (host) => {
+    expect(classifyRequestHost(host)).toEqual({ kind: 'platform' });
+    expect(classifyRequestHost(`${host.toUpperCase()}.:443`)).toEqual({ kind: 'platform' });
+  });
+
+  it.each(['localhost', 'localhost:3002', 'web:3000', '127.0.0.1:3002', '[::1]:3002'])(
+    '%s is platform',
+    (host) => {
+      expect(classifyRequestHost(host)).toEqual({ kind: 'platform' });
+    },
+  );
+
+  it('treats the configured app hosts as platform', () => {
+    expect(classifyRequestHost('staging.example.org', ['STAGING.example.org.'])).toEqual({
+      kind: 'platform',
+    });
+    expect(classifyRequestHost('other.example.org', ['staging.example.org'])).toEqual({
+      kind: 'tenant',
+      host: 'other.example.org',
+    });
+  });
+
+  it.each([
+    ['leden.bronsgroen.be', 'leden.bronsgroen.be'],
+    ['Leden.Bronsgroen.BE.:443', 'leden.bronsgroen.be'],
+    ['bronsgroen.opencoop.be', 'bronsgroen.opencoop.be'],
+    ['acc-bronsgroen.opencoop.eu', 'acc-bronsgroen.opencoop.eu'],
+    ['unknown.opencoop.be', 'unknown.opencoop.be'],
+  ])('%s is a tenant candidate', (input, host) => {
+    expect(classifyRequestHost(input)).toEqual({ kind: 'tenant', host });
+  });
+
+  it.each([null, undefined, '', 'user@leden.bronsgroen.be', 'le_den.bronsgroen.be', 'bücher.be'])(
+    '%p is invalid',
+    (input) => {
+      expect(classifyRequestHost(input as string | null | undefined)).toEqual({
+        kind: 'invalid',
+      });
+    },
+  );
 });

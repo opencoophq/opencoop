@@ -1,4 +1,6 @@
 import { Injectable } from '@nestjs/common';
+import { isPlatformHost, normalizeRequestHost } from '@opencoop/shared';
+import { customDomainsEnabledFromEnv, isUnderPlatformZone } from './custom-domains-flag';
 import {
   applyBaseUrlOptions,
   BaseUrlOptions,
@@ -19,8 +21,8 @@ export type { BaseUrlOptions, CoopUrlRef } from './frontend-url';
  * The one place in the API that reads `FRONTEND_URL`.
  *
  * Every link the API builds (emails, redirects, CORS, WebAuthn) gets its base URL here.
- * Today that is always the platform URL. Later custom-domain steps (epic #316) make
- * `forCoop()` return a coop's own host, so callers that know the coop pass it now.
+ * `forCoop()` returns a coop's own host when custom domains are on and the coop's custom
+ * domain is ACTIVE (CD-5, #323); every other case gets the platform URL.
  *
  * Links are often built in background jobs (Bull processors, cron), where there is no
  * request. The base URL therefore never comes from the request host.
@@ -42,11 +44,20 @@ export class AppUrlService {
 
   /**
    * Base URL for links that belong to a coop.
-   * This step always returns the platform base URL and ignores `coop`.
-   * Later steps return the coop's custom host when it has a verified one.
+   *
+   * Returns `https://<customDomain>` (no trailing slash; `options` do not apply) only when
+   * all of these hold:
+   * - `CUSTOM_DOMAINS_ENABLED` is exactly `true`;
+   * - `coop.customDomainStatus` is `ACTIVE`;
+   * - `coop.customDomain` is already a normalised host (lower-case, no port, no
+   *   trailing dot) and is not a platform host or a name under the platform zones.
+   *
+   * Otherwise it returns `platformBaseUrl(options)`, as before. A caller that does not
+   * select the custom-domain columns always gets the platform URL.
    */
-  forCoop(_coop?: CoopUrlRef, options?: BaseUrlOptions): string {
-    return this.platformBaseUrl(options);
+  forCoop(coop?: CoopUrlRef, options?: BaseUrlOptions): string {
+    const customHost = activeCustomHost(coop);
+    return customHost ? `https://${customHost}` : this.platformBaseUrl(options);
   }
 
   /** `forCoop(coop)` followed by `path`, with no separator added or removed. */
@@ -66,4 +77,15 @@ export class AppUrlService {
   relyingParty(_host?: string): { rpId: string; origin: string } {
     return relyingPartyFromEnv();
   }
+}
+
+/** The coop's custom host when links may use it, else null. See `forCoop`. */
+function activeCustomHost(coop: CoopUrlRef): string | null {
+  if (!customDomainsEnabledFromEnv()) return null;
+  if (coop?.customDomainStatus !== 'ACTIVE') return null;
+  const stored = coop.customDomain;
+  const host = normalizeRequestHost(stored);
+  if (!host || host !== stored) return null;
+  if (isPlatformHost(host) || isUnderPlatformZone(host)) return null;
+  return host;
 }

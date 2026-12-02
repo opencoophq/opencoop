@@ -139,6 +139,8 @@ SENTRY_DSN=https://...  # Sentry error tracking DSN (API only, no-op if unset)
 MCP_PUBLIC_URL=https://mcp.opencoop.be/mcp  # Web, runtime: MCP URL shown in admin settings snippet
 MCP_FEEDBACK_GITHUB_TOKEN=github_pat_...    # API: enables the MCP submit_feedback tool (Issues: write on opencoophq/opencoop)
 MCP_FEEDBACK_GITHUB_REPO=opencoophq/opencoop  # API: target repo for submit_feedback (default shown)
+CUSTOM_DOMAINS_ENABLED=false  # API + web: custom domains and coop host resolution; only "true" enables
+HOST_RESOLVER_SECRET=<32+ random chars>  # API + web: shared secret for GET /hosts/resolve (404 without it)
 ```
 
 ## Feature Flags

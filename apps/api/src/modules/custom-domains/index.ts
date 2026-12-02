@@ -10,6 +10,8 @@ export * from './cloudflare-saas.errors';
 export { CUSTOM_HOSTNAME_ACTIVE } from './cloudflare-saas.types';
 export type * from './cloudflare-saas.types';
 export { CustomDomainsModule } from './custom-domains.module';
+export { invalidateCustomDomainHosts } from './custom-domain-host-cache';
+export type { HostCacheInvalidator } from './custom-domain-host-cache';
 export { CoopAliasModule } from './coop-alias.module';
 export { CoopAliasService } from './coop-alias.service';
 export { coopAliasState, effectiveAliasEnabled } from './coop-alias';
