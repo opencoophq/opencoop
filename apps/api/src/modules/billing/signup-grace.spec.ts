@@ -103,6 +103,7 @@ describe('lapsed public signup grace', () => {
         plan: 'ESSENTIALS',
         trialEndsAt: new Date(Date.now() - 60_000),
         subscription: { status: 'PAST_DUE' },
+        billingMode: 'STRIPE',
       }),
     ).toBe(true);
   });

@@ -126,6 +126,14 @@ export class BillingService {
     if (coop.billingMode === 'INVOICE') {
       throw new BadRequestException('This cooperative is billed by invoice, not through Stripe');
     }
+    // Legacy FREE coops (Bronsgroen, Billberge, demo) move to a paid plan only
+    // through a system admin, never by a self-service checkout that could later
+    // lapse and lock them.
+    if (coop.plan === 'FREE') {
+      throw new BadRequestException(
+        'This cooperative is on the Free plan. Contact OpenCoop to change plans.',
+      );
+    }
 
     const priceKey = `${plan}_${billingPeriod}`;
     const priceId = priceIdFor(priceKey);
@@ -415,21 +423,20 @@ export class BillingService {
       updateData.trialEndsAt = new Date(base.getTime() + data.extendTrialDays * 24 * 60 * 60 * 1000);
     }
 
-    // A FREE coop moved to a paid plan must not land in read-only mode by
-    // accident (e.g. Bronsgroen set to PROFESSIONAL without billingMode INVOICE).
-    // Require INVOICE, an active subscription, or a trial that is still running.
-    if (coop.plan === 'FREE' && data.plan && data.plan !== 'FREE') {
-      const after = {
-        plan: data.plan,
-        billingMode: (updateData.billingMode as string | undefined) ?? coop.billingMode,
-        trialEndsAt: (updateData.trialEndsAt as Date | undefined) ?? coop.trialEndsAt,
-        subscription: coop.subscription,
-      };
-      if (computeIsReadOnly(after)) {
-        throw new BadRequestException(
-          'Moving a FREE coop to a paid plan would make it read-only now. Also send billingMode INVOICE, trialEndsAt or extendTrialDays.',
-        );
-      }
+    // An override must never lock a writable coop by accident, e.g. Bronsgroen
+    // set to PROFESSIONAL without billingMode INVOICE, or an invoiced coop
+    // switched back to STRIPE without a subscription. Require INVOICE, an active
+    // subscription, or a trial that is still running.
+    const after = {
+      plan: (updateData.plan as string | undefined) ?? coop.plan,
+      billingMode: (updateData.billingMode as string | undefined) ?? coop.billingMode,
+      trialEndsAt: (updateData.trialEndsAt as Date | undefined) ?? coop.trialEndsAt,
+      subscription: coop.subscription,
+    };
+    if (!computeIsReadOnly(coop) && computeIsReadOnly(after)) {
+      throw new BadRequestException(
+        'This change would make the coop read-only now. Also send billingMode INVOICE, trialEndsAt or extendTrialDays.',
+      );
     }
 
     return this.prisma.coop.update({

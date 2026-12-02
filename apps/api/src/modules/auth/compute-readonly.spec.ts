@@ -6,31 +6,31 @@ describe('computeIsReadOnly', () => {
 
   it('never locks a FREE coop', () => {
     expect(
-      computeIsReadOnly({ plan: 'FREE', trialEndsAt: past, subscription: { status: 'CANCELED' } }),
+      computeIsReadOnly({ plan: 'FREE', trialEndsAt: past, subscription: { status: 'CANCELED' }, billingMode: 'STRIPE' }),
     ).toBe(false);
   });
 
   it('keeps an ACTIVE subscription writable', () => {
     expect(
-      computeIsReadOnly({ plan: 'ESSENTIALS', trialEndsAt: past, subscription: { status: 'ACTIVE' } }),
+      computeIsReadOnly({ plan: 'ESSENTIALS', trialEndsAt: past, subscription: { status: 'ACTIVE' }, billingMode: 'STRIPE' }),
     ).toBe(false);
   });
 
   it('keeps an open trial writable', () => {
     expect(
-      computeIsReadOnly({ plan: 'PROFESSIONAL', trialEndsAt: future, subscription: { status: 'PAST_DUE' } }),
+      computeIsReadOnly({ plan: 'PROFESSIONAL', trialEndsAt: future, subscription: { status: 'PAST_DUE' }, billingMode: 'STRIPE' }),
     ).toBe(false);
   });
 
   it('locks a lapsed trial whose subscription is not ACTIVE', () => {
     expect(
-      computeIsReadOnly({ plan: 'ESSENTIALS', trialEndsAt: past, subscription: { status: 'PAST_DUE' } }),
+      computeIsReadOnly({ plan: 'ESSENTIALS', trialEndsAt: past, subscription: { status: 'PAST_DUE' }, billingMode: 'STRIPE' }),
     ).toBe(true);
     expect(
-      computeIsReadOnly({ plan: 'ESSENTIALS', trialEndsAt: past, subscription: { status: 'CANCELED' } }),
+      computeIsReadOnly({ plan: 'ESSENTIALS', trialEndsAt: past, subscription: { status: 'CANCELED' }, billingMode: 'STRIPE' }),
     ).toBe(true);
     expect(
-      computeIsReadOnly({ plan: 'ESSENTIALS', trialEndsAt: null, subscription: null }),
+      computeIsReadOnly({ plan: 'ESSENTIALS', trialEndsAt: null, subscription: null, billingMode: 'STRIPE' }),
     ).toBe(true);
   });
 });

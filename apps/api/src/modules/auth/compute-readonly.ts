@@ -11,7 +11,8 @@ export function computeIsReadOnly(coop: {
   plan: string;
   trialEndsAt: Date | null;
   subscription: { status: string } | null;
-  billingMode?: string | null;
+  /** Required: a narrow select that drops it would lock an invoiced coop. */
+  billingMode: string | null;
 }): boolean {
   if (coop.plan === 'FREE') return false;
   if (coop.billingMode === 'INVOICE') return false;

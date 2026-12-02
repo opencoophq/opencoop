@@ -310,6 +310,22 @@ describe('BillingService.createCheckoutSession VAT', () => {
     expect(stripe.checkout.sessions.create).not.toHaveBeenCalled();
   });
 
+  it('refuses a legacy FREE coop (Bronsgroen, Billberge, demo) before any Stripe call', async () => {
+    prisma.coop.findUnique.mockResolvedValue({
+      id: 'coop_1',
+      name: 'Coop',
+      plan: 'FREE',
+      billingMode: 'STRIPE',
+      subscription: null,
+    });
+
+    await expect(service.createCheckoutSession('coop_1', 'PROFESSIONAL', 'YEARLY')).rejects.toThrow(
+      'Free plan',
+    );
+    expect(stripe.customers.create).not.toHaveBeenCalled();
+    expect(stripe.checkout.sessions.create).not.toHaveBeenCalled();
+  });
+
   it('puts the configured tax rate on the line item and on the subscription', async () => {
     await expect(service.createCheckoutSession('coop_1', 'ESSENTIALS', 'YEARLY')).resolves.toEqual({
       url: 'https://checkout.test/s',
@@ -484,6 +500,20 @@ describe('BillingService system-admin billing override', () => {
 
   it('refuses to move a FREE coop to a paid plan that would be read-only at once', async () => {
     await expect(service.adminUpdateBilling('coop-bg', { plan: 'PROFESSIONAL' })).rejects.toThrow(
+      'read-only',
+    );
+    expect(prisma.coop.update).not.toHaveBeenCalled();
+  });
+
+  it('refuses to switch an invoiced coop without a subscription back to STRIPE', async () => {
+    prisma.coop.findUnique.mockResolvedValue({
+      ...freeCoop,
+      plan: 'PROFESSIONAL',
+      billingMode: 'INVOICE',
+      subscription: null,
+    });
+
+    await expect(service.adminUpdateBilling('coop-bg', { billingMode: 'STRIPE' })).rejects.toThrow(
       'read-only',
     );
     expect(prisma.coop.update).not.toHaveBeenCalled();

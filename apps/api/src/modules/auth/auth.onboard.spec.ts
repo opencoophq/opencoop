@@ -293,11 +293,12 @@ describe('AuthService.onboard', () => {
       expect(await errorsFor({ country })).toContain('country');
     });
 
-    it.each(['free', 'FREE', 'enterprise', ''])('rejects plan %p', async (plan) => {
+    it.each(['free', 'FREE', 'Free'])('rejects plan %p', async (plan) => {
       expect(await errorsFor({ plan })).toContain('plan');
     });
 
-    it.each(['essentials', 'professional', undefined])('accepts plan %p', async (plan) => {
+    // Unknown values are accepted; the service starts the Essentials trial for them.
+    it.each(['essentials', 'professional', 'enterprise', '', undefined])('accepts plan %p', async (plan) => {
       expect(await errorsFor({ plan })).toEqual([]);
     });
   });
@@ -318,6 +319,7 @@ describe('AuthService.onboard', () => {
       ['essentials', 'essentials' as const],
       ['professional (old pricing link)', 'professional' as const],
       ['no plan', undefined],
+      ['unknown plan', 'enterprise'],
     ])('starts every coop on an Essentials trial with limits on: %s', async (_label, plan) => {
       const { service, tx } = build();
 
