@@ -29,7 +29,9 @@ test.describe('Pricing trial (nl)', () => {
 
   test('the REScoop line links to the contact page', async ({ page }) => {
     await page.goto('/nl/pricing');
-    await expect(page.getByRole('link', { name: 'Plan een gesprek' })).toHaveAttribute(
+    // The nav has a "Plan een gesprek" link too; scope to the REScoop line.
+    const rescoopLine = page.locator('p', { hasText: 'Lid van REScoop Vlaanderen' });
+    await expect(rescoopLine.getByRole('link', { name: 'Plan een gesprek' })).toHaveAttribute(
       'href',
       '/nl/contact',
     );
