@@ -6,7 +6,7 @@ import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import helmet from 'helmet';
 import { AppModule } from './app.module';
 import { cloudflareClientIp } from './common/http/client-ip.middleware';
-import { AppUrlService } from './common/urls/app-url.service';
+import { RequestHostService } from './modules/hosts/request-host.service';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, { rawBody: true });
@@ -28,23 +28,9 @@ async function bootstrap() {
   // Security headers
   app.use(helmet());
 
-  // CORS. A single origin is passed as a string, not a one-item array: the cors package
-  // then always echoes that origin, as before. Array mode would reflect or omit it per
-  // request and add `Vary: Origin`.
-  const origins = app.get(AppUrlService).allowedOrigins();
-  app.enableCors({
-    origin: origins.length === 1 ? origins[0] : origins,
-    credentials: true,
-    // The browser hides response headers unless they are listed. X-Session-Token
-    // carries a replacement refresh token for clients that opted into rotation;
-    // the register extract headers carry the PDF's file name, log id and fingerprint.
-    exposedHeaders: [
-      'X-Session-Token',
-      'Content-Disposition',
-      'X-Register-Extract-Hash',
-      'X-Register-Extract-Id',
-    ],
-  });
+  // CORS. Flag off: the platform origin only, as before. Flag on: platform origins plus
+  // hosts the resolver maps to a coop; any other origin gets no CORS headers (CD-6).
+  app.enableCors(app.get(RequestHostService).corsOptions());
 
   // Global validation pipe
   app.useGlobalPipes(

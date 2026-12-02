@@ -202,6 +202,36 @@ describe('AppUrlService', () => {
     });
   });
 
+  describe('platformOrigins', () => {
+    it('lists the prod host on both zones as separate exact origins', () => {
+      setUrl('https://opencoop.be/');
+      expect(service.platformOrigins()).toEqual(['https://opencoop.be', 'https://opencoop.eu']);
+    });
+
+    it('lists the acc host on both zones', () => {
+      setUrl('https://acc.opencoop.be');
+      expect(service.platformOrigins()).toEqual([
+        'https://acc.opencoop.be',
+        'https://acc.opencoop.eu',
+      ]);
+    });
+
+    it('maps an .eu FRONTEND_URL to its .be twin', () => {
+      setUrl('https://acc.opencoop.eu');
+      expect(service.platformOrigins()).toEqual([
+        'https://acc.opencoop.eu',
+        'https://acc.opencoop.be',
+      ]);
+    });
+
+    it('adds no twin for a host outside the platform zones', () => {
+      setUrl(undefined);
+      expect(service.platformOrigins()).toEqual(['http://localhost:3002']);
+      setUrl('https://notopencoop.be');
+      expect(service.platformOrigins()).toEqual(['https://notopencoop.be']);
+    });
+  });
+
   describe('relyingParty', () => {
     it('derives rpId and origin from FRONTEND_URL', () => {
       setUrl('https://acc.opencoop.be/some/path');
@@ -217,11 +247,6 @@ describe('AppUrlService', () => {
         rpId: 'localhost',
         origin: 'http://localhost:3002',
       });
-    });
-
-    it('ignores the host argument in this step', () => {
-      setUrl('https://opencoop.be');
-      expect(service.relyingParty('leden.example.be').rpId).toBe('opencoop.be');
     });
 
     it('throws the same error as before for a non-absolute URL', () => {
