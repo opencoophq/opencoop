@@ -7,6 +7,7 @@ jest.mock('@sentry/nestjs', () => ({ captureException: jest.fn() }));
 import { ConflictException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { AuthService } from './auth.service';
+import { AppUrlService } from '../../common/urls/app-url.service';
 
 function uniqueViolation(target: string[] | string): Prisma.PrismaClientKnownRequestError {
   return new Prisma.PrismaClientKnownRequestError('Unique constraint failed', {
@@ -97,6 +98,7 @@ function buildRacingService(racers = 2) {
     { generateUniqueOgmPrefix: jest.fn().mockResolvedValue('004') } as never,
     { log: jest.fn().mockResolvedValue(undefined) } as never,
     { issueJwtForUser: jest.fn().mockResolvedValue({ accessToken: 'a' }) } as never,
+    new AppUrlService(),
   );
   // Linking orphan shareholders is fire-and-forget and out of scope here.
   jest.spyOn(service as never, 'linkOrphanShareholders').mockResolvedValue(undefined as never);

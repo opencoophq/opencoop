@@ -11,6 +11,7 @@ import { validate } from 'class-validator';
 import { DPA_VERSION, TERMS_VERSION } from '@opencoop/shared';
 import { OnboardingDto } from './dto/onboarding.dto';
 import { AuthService } from './auth.service';
+import { AppUrlService } from '../../common/urls/app-url.service';
 
 describe('AuthService.onboard', () => {
   const createdAt = new Date('2026-08-13T12:00:00.000Z');
@@ -80,6 +81,7 @@ describe('AuthService.onboard', () => {
       coopsService as never,
       auditService as never,
       tokenService as never,
+      new AppUrlService(),
     );
 
     return { service, prisma, auditService, emailService, authEmail, tx, tokenService };

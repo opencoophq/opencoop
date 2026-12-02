@@ -8,6 +8,7 @@ import {
 import { InjectQueue } from '@nestjs/bull';
 import { Queue } from 'bull';
 import { PrismaService } from '../../prisma/prisma.service';
+import { AppUrlService } from '../../common/urls/app-url.service';
 import { EmailService } from '../email/email.service';
 import { EmailProcessor } from '../email/email.processor';
 import { MeetingPdfService } from './pdf.service';
@@ -60,6 +61,7 @@ export class ConvocationService {
     private emailProcessor: EmailProcessor,
     private pdf: MeetingPdfService,
     @InjectQueue('meetings-convocation') private convocationQueue: Queue,
+    private readonly urls: AppUrlService,
   ) {}
 
   /**
@@ -94,7 +96,9 @@ export class ConvocationService {
    * platform default blue if no default channel is configured. Cached per
    * send() invocation by the caller.
    */
-  private async resolveCoopBranding(coopId: string): Promise<{ logoUrl?: string; primaryColor?: string }> {
+  private async resolveCoopBranding(
+    coopId: string,
+  ): Promise<{ logoUrl?: string; primaryColor?: string }> {
     const coop = await this.prisma.coop.findUnique({
       where: { id: coopId },
       select: { logoUrl: true },
@@ -104,7 +108,7 @@ export class ConvocationService {
       select: { primaryColor: true },
     });
     return {
-      logoUrl: this.toAbsoluteUrl(coop?.logoUrl) || undefined,
+      logoUrl: this.toAbsoluteUrl(coopId, coop?.logoUrl) || undefined,
       primaryColor: defaultChannel?.primaryColor ?? undefined,
     };
   }
@@ -115,10 +119,10 @@ export class ConvocationService {
    * because there's no base URL. Always prepend `FRONTEND_URL` when
    * the input lacks a scheme.
    */
-  private toAbsoluteUrl(maybeRelative: string | null | undefined): string {
+  private toAbsoluteUrl(coopId: string, maybeRelative: string | null | undefined): string {
     if (!maybeRelative) return '';
     if (/^https?:\/\//i.test(maybeRelative)) return maybeRelative;
-    const base = process.env.FRONTEND_URL || 'http://localhost:3002';
+    const base = this.urls.forCoop({ id: coopId });
     return `${base.replace(/\/$/, '')}${maybeRelative.startsWith('/') ? '' : '/'}${maybeRelative}`;
   }
 
@@ -133,6 +137,7 @@ export class ConvocationService {
     coop: { name: string; logoUrl?: string; primaryColor?: string },
     shareholderName: string,
     rsvpToken: string,
+    coopId: string,
   ): ConvocationTemplateData {
     return {
       shareholderName,
@@ -144,7 +149,7 @@ export class ConvocationService {
         title: a.title,
         description: a.description,
       })),
-      rsvpUrl: `${process.env.FRONTEND_URL || 'http://localhost:3002'}/meetings/rsvp/${rsvpToken}`,
+      rsvpUrl: this.urls.link({ id: coopId }, `/meetings/rsvp/${rsvpToken}`),
       customBody: meeting.customBody?.trim() || undefined,
       coopName: coop.name,
       coopLogoUrl: coop.logoUrl,
@@ -358,7 +363,13 @@ export class ConvocationService {
           subject: this.buildSubject(meeting, coopForTemplate.name),
           templateKey: 'meeting-convocation',
           templateData: {
-            ...this.buildTemplateData(meeting, coopForTemplate, shareholderName, primaryToken),
+            ...this.buildTemplateData(
+              meeting,
+              coopForTemplate,
+              shareholderName,
+              primaryToken,
+              coopId,
+            ),
             language: group[0].user?.preferredLanguage ?? 'nl',
           },
           attachments: attachments.length ? attachments : undefined,
@@ -384,7 +395,9 @@ export class ConvocationService {
         data: {
           status: MeetingStatus.CONVOKED,
           convocationSentAt: meeting.convocationSentAt ?? new Date(),
-          convocationFailures: failures.length ? (failures as unknown as Prisma.InputJsonValue) : Prisma.JsonNull,
+          convocationFailures: failures.length
+            ? (failures as unknown as Prisma.InputJsonValue)
+            : Prisma.JsonNull,
         },
       });
     } else {
@@ -435,7 +448,7 @@ export class ConvocationService {
     const shareholderName = `${sh.firstName ?? ''} ${sh.lastName ?? ''}`.trim();
     const sampleToken = 'preview-token-not-real';
     const data = {
-      ...this.buildTemplateData(meeting, coopForTemplate, shareholderName, sampleToken),
+      ...this.buildTemplateData(meeting, coopForTemplate, shareholderName, sampleToken, coopId),
       language: sh.user?.preferredLanguage ?? 'nl',
     };
 
@@ -474,7 +487,13 @@ export class ConvocationService {
       primaryColor: branding.primaryColor,
     };
     const sampleToken = 'test-' + randomBytes(8).toString('base64url');
-    const data = this.buildTemplateData(meeting, coopForTemplate, 'Test Recipient', sampleToken);
+    const data = this.buildTemplateData(
+      meeting,
+      coopForTemplate,
+      'Test Recipient',
+      sampleToken,
+      coopId,
+    );
 
     // For the test, render a PDF using the first active shareholder so the
     // attachment matches what real recipients will see. Skip silently if there
@@ -573,14 +592,15 @@ export class ConvocationService {
           templateKey: 'meeting-reminder',
           templateData: {
             language: primaryAtt.shareholder.user?.preferredLanguage ?? 'nl',
-            shareholderName: `${primaryAtt.shareholder.firstName ?? ''} ${primaryAtt.shareholder.lastName ?? ''}`.trim(),
+            shareholderName:
+              `${primaryAtt.shareholder.firstName ?? ''} ${primaryAtt.shareholder.lastName ?? ''}`.trim(),
             meetingTitle: meeting.title,
             meetingDate: meeting.scheduledAt.toISOString(),
             daysUntil: Math.max(
               0,
               Math.ceil((meeting.scheduledAt.getTime() - Date.now()) / 86_400_000),
             ),
-            rsvpUrl: `${process.env.FRONTEND_URL || 'http://localhost:3002'}/meetings/rsvp/${primaryAtt.rsvpToken}`,
+            rsvpUrl: this.urls.link({ id: coopId }, `/meetings/rsvp/${primaryAtt.rsvpToken}`),
           },
         });
         sent++;

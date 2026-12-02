@@ -6,6 +6,7 @@ import {
   Logger,
 } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import { AppUrlService } from '../../common/urls/app-url.service';
 import { AuditService } from '../audit/audit.service';
 import { EmailService } from '../email/email.service';
 import { AudienceService, Audience, VolunteerRecipient } from './audience.service';
@@ -41,6 +42,7 @@ export class MessagesService {
     private auditService: AuditService,
     private emailService: EmailService,
     private audienceService: AudienceService,
+    private readonly urls: AppUrlService,
   ) {}
 
   // --- Admin methods ---
@@ -856,7 +858,7 @@ export class MessagesService {
     });
     if (!coop?.emailEnabled) return;
 
-    const appUrl = (process.env.FRONTEND_URL || 'http://localhost:3002').replace(/\/$/, '');
+    const appUrl = this.urls.forCoop({ id: coopId }, { trimTrailingSlash: true });
     const last = conversation.messages[0];
     const messageBody = !last
       ? ''
@@ -918,7 +920,7 @@ export class MessagesService {
     });
     if (!coop?.emailEnabled) return;
 
-    const appUrl = process.env.FRONTEND_URL || 'http://localhost:3002';
+    const appUrl = this.urls.forCoop({ id: coopId, slug: coop.slug });
     const last = conversation.messages[0];
     const messageBody = !last
       ? ''

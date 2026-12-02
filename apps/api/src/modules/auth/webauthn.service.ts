@@ -13,6 +13,7 @@ import type {
 } from '@simplewebauthn/server/script/types';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RedisService } from './redis.service';
+import { AppUrlService } from '../../common/urls/app-url.service';
 
 function bufferToBase64url(buf: Buffer | Uint8Array): string {
   return Buffer.from(buf).toString('base64url');
@@ -30,24 +31,12 @@ export class WebAuthnService {
     private prisma: PrismaService,
     private configService: ConfigService,
     private redisService: RedisService,
+    private readonly urls: AppUrlService,
   ) {
-    // Both are derived from FRONTEND_URL rather than configured separately: a passkey is
-    // bound to the exact hostname the user visits, so a second source for it can only
-    // ever drift out of sync with the first.
-    const frontendUrl = this.configService.get('FRONTEND_URL', 'http://localhost:3002');
-    let url: URL;
-    try {
-      url = new URL(frontendUrl);
-    } catch {
-      throw new Error(
-        `FRONTEND_URL must be an absolute URL (e.g. https://opencoop.be), got "${frontendUrl}". ` +
-          'WebAuthn cannot determine its relying party without it.',
-      );
-    }
-
+    const { rpId, origin } = this.urls.relyingParty();
     this.rpName = this.configService.get('WEBAUTHN_RP_NAME', 'OpenCoop');
-    this.rpId = url.hostname;
-    this.origin = url.origin;
+    this.rpId = rpId;
+    this.origin = origin;
   }
 
   async generateRegistrationOptions(userId: string) {
@@ -78,7 +67,11 @@ export class WebAuthnService {
     return options;
   }
 
-  async verifyRegistration(userId: string, response: RegistrationResponseJSON, friendlyName?: string) {
+  async verifyRegistration(
+    userId: string,
+    response: RegistrationResponseJSON,
+    friendlyName?: string,
+  ) {
     const expectedChallenge = await this.redisService.getChallenge(`webauthn:reg:${userId}`);
     if (!expectedChallenge) {
       throw new BadRequestException('Registration challenge expired');
@@ -137,7 +130,11 @@ export class WebAuthnService {
     });
 
     // Store challenge keyed by its value for lookup during verification
-    await this.redisService.setChallenge(`webauthn:auth:${options.challenge}`, options.challenge, 300);
+    await this.redisService.setChallenge(
+      `webauthn:auth:${options.challenge}`,
+      options.challenge,
+      300,
+    );
     return options;
   }
 
@@ -166,7 +163,9 @@ export class WebAuthnService {
     }
 
     // Extract challenge from clientDataJSON to look up stored challenge
-    const clientDataStr = Buffer.from(response.response.clientDataJSON, 'base64url').toString('utf-8');
+    const clientDataStr = Buffer.from(response.response.clientDataJSON, 'base64url').toString(
+      'utf-8',
+    );
     const challengeMatch = clientDataStr.match(/"challenge"\s*:\s*"([^"]+)"/);
     const challenge = challengeMatch?.[1] ?? '';
     const expectedChallenge = await this.redisService.getChallenge(`webauthn:auth:${challenge}`);

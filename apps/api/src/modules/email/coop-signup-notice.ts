@@ -1,4 +1,5 @@
 import { sentryEnvironment } from '../../sentry-environment';
+import { DEFAULT_PLATFORM_URL, frontendUrlFromEnv } from '../../common/urls/frontend-url';
 
 export const DEFAULT_COOP_SIGNUP_NOTIFY_EMAIL = 'info@opencoop.be';
 
@@ -23,9 +24,7 @@ export interface CoopCreatedNotice {
  * the environment (`[acc]`, `[development]`, …) so those mails can be filtered.
  * Production mail has no prefix and does not name its environment.
  */
-export function coopSignupNotifyRecipient(
-  raw: string | undefined,
-): string | null {
+export function coopSignupNotifyRecipient(raw: string | undefined): string | null {
   if (raw === undefined || raw.trim() === '') return DEFAULT_COOP_SIGNUP_NOTIFY_EMAIL;
   const value = raw.trim().replace(/[\r\n]/g, '');
   if (value.toLowerCase() === 'off') return null;
@@ -41,7 +40,7 @@ export function countryFromAddress(address: unknown): string | null {
 }
 
 export function coopPlatformUrl(coopId: string, frontendUrl?: string): string {
-  const base = (frontendUrl || 'http://localhost:3002').replace(/\/$/, '');
+  const base = (frontendUrl || DEFAULT_PLATFORM_URL).replace(/\/$/, '');
   return `${base}/nl/dashboard/system/coops/${encodeURIComponent(coopId)}/admins`;
 }
 
@@ -52,9 +51,14 @@ export function buildCoopCreatedMail(
   const to = coopSignupNotifyRecipient(env.COOP_SIGNUP_NOTIFY_EMAIL);
   if (!to) return null;
 
-  const environment = visibleEnvironment(env.FRONTEND_URL, env.SENTRY_ENVIRONMENT, env.NODE_ENV);
+  const environment = visibleEnvironment(
+    frontendUrlFromEnv(env),
+    env.SENTRY_ENVIRONMENT,
+    env.NODE_ENV,
+  );
   const sourceLabel = notice.source === 'self-signup' ? 'zelfregistratie' : 'superadmin';
-  const createdAt = notice.createdAt instanceof Date ? notice.createdAt : new Date(notice.createdAt);
+  const createdAt =
+    notice.createdAt instanceof Date ? notice.createdAt : new Date(notice.createdAt);
   const when = Number.isNaN(createdAt.getTime())
     ? String(notice.createdAt)
     : `${formatBrussels(createdAt)} (${createdAt.toISOString()})`;
@@ -76,7 +80,7 @@ export function buildCoopCreatedMail(
   if (notice.createdByEmail) {
     lines.push(`Aangemaakt door: ${oneLine(notice.createdByEmail)}`);
   }
-  lines.push('', `Platform: ${coopPlatformUrl(notice.coopId, env.FRONTEND_URL)}`);
+  lines.push('', `Platform: ${coopPlatformUrl(notice.coopId, frontendUrlFromEnv(env))}`);
 
   const title = `Nieuwe coöperatie: ${oneLine(notice.name).slice(0, 120)}`;
   return {
@@ -90,7 +94,11 @@ export function buildCoopCreatedMail(
  * Label for user- and admin-visible text. Same short name as the GlitchTip tag,
  * except production is unlabeled: the live site must never mention its environment.
  */
-function visibleEnvironment(appUrl?: string | null, explicit?: string, nodeEnv?: string): string | null {
+function visibleEnvironment(
+  appUrl?: string | null,
+  explicit?: string,
+  nodeEnv?: string,
+): string | null {
   const tag = sentryEnvironment(appUrl, explicit, nodeEnv);
   if (tag === 'prod') return null;
   return tag;

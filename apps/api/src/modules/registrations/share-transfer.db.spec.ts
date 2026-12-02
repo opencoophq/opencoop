@@ -16,6 +16,7 @@ import { AuditService } from '../audit/audit.service';
 import { DividendsService } from '../dividends/dividends.service';
 import { RegistrationsService } from './registrations.service';
 import { ShareTransferService } from './share-transfer.service';
+import { AppUrlService } from '../../common/urls/app-url.service';
 
 describeDb('ShareTransferService (database)', () => {
   let prisma: PrismaClient;
@@ -35,6 +36,7 @@ describeDb('ShareTransferService (database)', () => {
       status,
       {} as any,
       { syncAfterOperation } as any,
+      new AppUrlService(),
     );
     service = new ShareTransferService(
       prisma as any,

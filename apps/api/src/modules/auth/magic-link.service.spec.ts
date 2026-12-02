@@ -11,6 +11,7 @@ import { AuthEmailService } from './auth-email.service';
 import { AuditService } from '../audit/audit.service';
 import { TokenService, TokenService as RealTokenService } from './token.service';
 import * as codeModule from './magic-link-code';
+import { AppUrlService } from '../../common/urls/app-url.service';
 import {
   MAGIC_LINK_CODE_EXPIRED,
   MAGIC_LINK_CODE_INVALID,
@@ -176,9 +177,13 @@ describe('MagicLinkService one-time code', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         MagicLinkService,
+        AppUrlService,
         { provide: PrismaService, useValue: prisma },
         { provide: EmailService, useValue: emailService },
-        { provide: AuthEmailService, useValue: new AuthEmailService({} as EmailService) },
+        {
+          provide: AuthEmailService,
+          useValue: new AuthEmailService({} as EmailService, new AppUrlService()),
+        },
         { provide: AuditService, useValue: { log: jest.fn().mockResolvedValue(undefined) } },
         { provide: TokenService, useValue: tokenService },
       ],
@@ -283,6 +288,31 @@ describe('MagicLinkService one-time code', () => {
     expect(text).toContain(`/${encodeURIComponent('x"><a href=evil>')}/magic-link?token=`);
   });
 
+  describe('sign-in link URL', () => {
+    const OLD = process.env.FRONTEND_URL;
+    beforeEach(() => {
+      process.env.FRONTEND_URL = 'https://opencoop.be';
+    });
+    afterEach(() => {
+      if (OLD === undefined) delete process.env.FRONTEND_URL;
+      else process.env.FRONTEND_URL = OLD;
+    });
+
+    it('builds the platform link from FRONTEND_URL', async () => {
+      await service.requestMagicLink({ email: 'jan@x.com' });
+      const url = `https://opencoop.be/magic-link?token=${rows[0].token}`;
+      expect(sentMail().text).toContain(url);
+      expect(sentMail().html).toContain(url);
+    });
+
+    it('builds the coop-branded link from FRONTEND_URL and the coop slug', async () => {
+      await service.requestMagicLink({ email: 'jan@x.com', coopSlug: 'demo' } as any);
+      const url = `https://opencoop.be/demo/magic-link?token=${rows[0].token}`;
+      expect(sentMail().text).toContain(url);
+      expect(sentMail().html).toContain(url);
+    });
+  });
+
   it('locks the code after 5 wrong attempts and leaves the link usable', async () => {
     await service.requestMagicLink({ email: 'jan@x.com' });
     const row = rows[0];
@@ -378,7 +408,7 @@ describe('MagicLinkService one-time code', () => {
   });
 
   it('keeps magic-link copy free of em and en dashes in every language', () => {
-    const authEmail = new AuthEmailService({} as EmailService);
+    const authEmail = new AuthEmailService({} as EmailService, new AppUrlService());
     for (const lang of ['nl', 'en', 'fr', 'de', undefined]) {
       const copy = authEmail.getMagicLinkContent(lang, 'Zonnecoop');
       const text = Object.values(copy).join('\n');

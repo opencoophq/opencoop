@@ -33,6 +33,7 @@ import { decryptMfaSecret, hashRecoveryCode } from '../../common/crypto';
 import * as OTPAuth from 'otpauth';
 import { AuditService } from '../audit/audit.service';
 import { TokenService } from './token.service';
+import { AppUrlService } from '../../common/urls/app-url.service';
 import { activePendingEmail, CLEAR_PENDING_EMAIL } from './pending-email';
 import { computeIsReadOnly } from './compute-readonly';
 import { countryFromAddress } from '../email/coop-signup-notice';
@@ -76,6 +77,7 @@ export class AuthService {
     private coopsService: CoopsService,
     private auditService: AuditService,
     private tokenService: TokenService,
+    private readonly urls: AppUrlService,
   ) {}
 
   async validateUser(email: string, password: string) {
@@ -431,7 +433,7 @@ export class AuthService {
       },
     });
 
-    const baseUrl = process.env.FRONTEND_URL || 'http://localhost:3002';
+    const baseUrl = this.urls.platformBaseUrl();
     const resetUrl = `${baseUrl}/reset-password?token=${resetToken}`;
     const t = this.authEmail.getPasswordResetContent(user.preferredLanguage);
 

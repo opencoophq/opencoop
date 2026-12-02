@@ -5,6 +5,7 @@ import { EmailService } from '../email/email.service';
 import { AuthEmailService } from './auth-email.service';
 import { AuditService } from '../audit/audit.service';
 import { TokenService } from './token.service';
+import { AppUrlService } from '../../common/urls/app-url.service';
 import { RequestMagicLinkDto } from './dto/request-magic-link.dto';
 import { VerifyMagicLinkDto } from './dto/verify-magic-link.dto';
 import { VerifyMagicLinkCodeDto } from './dto/verify-magic-link-code.dto';
@@ -80,6 +81,7 @@ export class MagicLinkService {
     private authEmail: AuthEmailService,
     private auditService: AuditService,
     private tokenService: TokenService,
+    private readonly urls: AppUrlService,
   ) {}
 
   async requestMagicLink(requestMagicLinkDto: RequestMagicLinkDto) {
@@ -148,7 +150,7 @@ export class MagicLinkService {
     });
 
     // Build magic link URL with coop branding if coopSlug is provided
-    const baseUrl = process.env.FRONTEND_URL || 'http://localhost:3002';
+    const baseUrl = this.urls.forCoop(coopSlug ? { slug: coopSlug } : undefined);
     const magicLinkUrl = coopSlug
       ? `${baseUrl}/${encodeURIComponent(coopSlug)}/magic-link?token=${token}`
       : `${baseUrl}/magic-link?token=${token}`;

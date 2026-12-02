@@ -11,6 +11,7 @@ import {
   describeDb,
 } from '../../test-utils/test-db';
 import { AuthService } from './auth.service';
+import { AppUrlService } from '../../common/urls/app-url.service';
 
 // The member portal's dividends table (dashboard/dividends) renders
 // GET /auth/me's dividendPayouts in the order the API returns them.
@@ -32,6 +33,7 @@ describeDb('getProfile dividend payouts order (database)', () => {
       {} as never, // coopsService
       {} as never, // auditService
       {} as never, // tokenService
+      new AppUrlService(),
     );
   });
 

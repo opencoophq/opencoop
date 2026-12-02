@@ -20,6 +20,7 @@ throwaway Postgres; CI runs it in the `e2e` job). It allows no drift: applying
 | `no-bearer-outside-api.test.mjs` | Hand-built `Authorization: Bearer` headers in `apps/web/src` outside `src/lib/api.ts`     |
 | `declared-deps.test.mjs`         | Importing a package the app does not declare (hidden by `shamefully-hoist`); zod majors   |
 | `changelog.test.mjs`             | `[Unreleased]` not first, a duplicated version heading, versions not newest first         |
+| `frontend-url-reads.test.mjs`    | `apps/api` reading `FRONTEND_URL` outside `src/common/urls/frontend-url.ts` (#317)        |
 
 ## Allowlists
 

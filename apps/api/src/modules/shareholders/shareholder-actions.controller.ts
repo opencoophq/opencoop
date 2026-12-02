@@ -17,6 +17,7 @@ import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { CurrentUser, CurrentUserData } from '../../common/decorators/current-user.decorator';
 import { PrismaService } from '../../prisma/prisma.service';
+import { AppUrlService } from '../../common/urls/app-url.service';
 import { AuditService } from '../audit/audit.service';
 import { RegistrationsService } from '../registrations/registrations.service';
 import { MessagesService } from '../messages/messages.service';
@@ -146,6 +147,7 @@ export class ShareholderActionsController {
     private registrationsService: RegistrationsService,
     private documentsService: DocumentsService,
     private messagesService: MessagesService,
+    private readonly urls: AppUrlService,
   ) {}
 
   private async verifyShareholder(shareholderId: string, userId: string) {
@@ -631,7 +633,7 @@ export class ShareholderActionsController {
       select: { slug: true, coopWebsite: true },
     });
 
-    const appUrl = coop?.coopWebsite || process.env.FRONTEND_URL || 'http://localhost:3002';
+    const appUrl = coop?.coopWebsite || this.urls.forCoop(coop);
 
     return {
       referralCode: shareholder.referralCode,

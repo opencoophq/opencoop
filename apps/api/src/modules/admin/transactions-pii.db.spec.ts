@@ -20,6 +20,7 @@ import {
   createTestShareClass,
   describeDb,
 } from '../../test-utils/test-db';
+import { AppUrlService } from '../../common/urls/app-url.service';
 
 /**
  * Registrations, unlinked payments, bank transactions and payment details
@@ -190,6 +191,7 @@ describeDb('Member data in transactions and bank matching (database)', () => {
       {} as any, // ShareholderStatusService: not used by the methods under test
       new OgmService(prisma as any),
       registerSync,
+      new AppUrlService(),
     );
     payments = new PaymentsService(
       prisma as any,

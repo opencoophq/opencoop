@@ -3,6 +3,7 @@ import { IsString } from 'class-validator';
 import { Tool } from '@rekog/mcp-nest';
 import { z } from 'zod';
 import { PrismaService } from '../../../prisma/prisma.service';
+import { AppUrlService } from '../../../common/urls/app-url.service';
 import { AudienceService } from '../../messages/audience.service';
 import { CreateConversationDto } from '../../messages/dto/create-conversation.dto';
 import { CreateMessageDto } from '../../messages/dto/create-message.dto';
@@ -140,6 +141,7 @@ export class McpMessageTools {
     private readonly messages: MessagesService,
     private readonly prisma: PrismaService,
     private readonly audienceService: AudienceService,
+    private readonly urls: AppUrlService,
   ) {}
 
   private async resolveAudience(coopId: string, audienceInput: AudienceInput) {
@@ -190,8 +192,8 @@ export class McpMessageTools {
     }
   }
 
-  private adminUrl(conversationId: string) {
-    const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3002';
+  private adminUrl(coopId: string, conversationId: string) {
+    const frontendUrl = this.urls.forCoop({ id: coopId });
     return `${frontendUrl}/en/dashboard/admin/messages/${conversationId}`;
   }
 
@@ -212,7 +214,7 @@ export class McpMessageTools {
         shareholderIds: conv.audienceShareholderIds,
       },
       recipientCount: await this.messages.countRecipients(conversationId, coopId),
-      adminUrl: this.adminUrl(conv.id),
+      adminUrl: this.adminUrl(coopId, conv.id),
     };
   }
 

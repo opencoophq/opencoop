@@ -6,6 +6,7 @@ import { PrismaService } from '../../../prisma/prisma.service';
 import { AudienceService } from '../../messages/audience.service';
 import { McpAuthStore } from '../mcp-auth.store';
 import { McpToolkit } from '../mcp-toolkit';
+import { AppUrlService } from '../../../common/urls/app-url.service';
 import { MessagesService } from '../../messages/messages.service';
 import {
   McpMessageTools,
@@ -47,6 +48,7 @@ describe('McpMessageTools', () => {
     const module = await Test.createTestingModule({
       providers: [
         McpMessageTools,
+        AppUrlService,
         McpToolkit,
         { provide: McpAuthStore, useValue: auth },
         { provide: MessagesService, useValue: messages },

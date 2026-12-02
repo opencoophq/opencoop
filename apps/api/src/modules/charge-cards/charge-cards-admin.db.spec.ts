@@ -5,6 +5,7 @@ import { AuditService } from '../audit/audit.service';
 import { BankMatchingService } from '../bank-import/bank-matching.service';
 import { OgmService } from '../ogm/ogm.service';
 import { ChargeCardsAdminService } from './charge-cards-admin.service';
+import { AppUrlService } from '../../common/urls/app-url.service';
 import {
   cleanupTestCoops,
   createTestChargeCard,
@@ -44,6 +45,7 @@ describeDb('ChargeCardsAdminService (database)', () => {
       prisma as any,
       email as any,
       new AuditService(prisma as any),
+      new AppUrlService(),
     );
   });
 

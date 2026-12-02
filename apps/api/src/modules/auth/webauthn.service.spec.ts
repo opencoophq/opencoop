@@ -3,11 +3,17 @@ import { ConfigService } from '@nestjs/config';
 import { WebAuthnService } from './webauthn.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RedisService } from './redis.service';
+import { AppUrlService } from '../../common/urls/app-url.service';
 
+// FRONTEND_URL is read from process.env (through AppUrlService); everything else from ConfigService.
 async function buildService(env: Record<string, string>) {
+  if ('FRONTEND_URL' in env) process.env.FRONTEND_URL = env.FRONTEND_URL;
+  else delete process.env.FRONTEND_URL;
+
   const module: TestingModule = await Test.createTestingModule({
     providers: [
       WebAuthnService,
+      AppUrlService,
       { provide: PrismaService, useValue: {} },
       { provide: RedisService, useValue: {} },
       {
@@ -23,6 +29,12 @@ async function buildService(env: Record<string, string>) {
 }
 
 describe('WebAuthnService relying party config', () => {
+  const OLD = process.env.FRONTEND_URL;
+  afterEach(() => {
+    if (OLD === undefined) delete process.env.FRONTEND_URL;
+    else process.env.FRONTEND_URL = OLD;
+  });
+
   it('derives rpId and origin from FRONTEND_URL', async () => {
     const service = await buildService({ FRONTEND_URL: 'https://opencoop.be' });
 

@@ -8,6 +8,7 @@ import { MeetingDocumentsService } from './meeting-documents.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { EmailService } from '../email/email.service';
 import { EmailProcessor } from '../email/email.processor';
+import { AppUrlService } from '../../common/urls/app-url.service';
 
 describe('MeetingDocumentsService', () => {
   let service: MeetingDocumentsService;
@@ -33,19 +34,21 @@ describe('MeetingDocumentsService', () => {
     };
     shareholder: { findUnique: jest.Mock };
   };
+  let configService: { get: jest.Mock };
   let tmpUploadDir: string;
   const ORIGINAL_UPLOAD_DIR = process.env.UPLOAD_DIR;
+  const ORIGINAL_FRONTEND_URL = process.env.FRONTEND_URL;
 
   beforeEach(async () => {
     tmpUploadDir = fs.mkdtempSync(path.join(os.tmpdir(), 'opencoop-test-'));
     process.env.UPLOAD_DIR = tmpUploadDir;
+    process.env.FRONTEND_URL = 'https://opencoop.be';
 
     emailService = { queueDocumentsEmail: jest.fn().mockResolvedValue(undefined) };
     emailProcessor = { renderTemplate: jest.fn().mockReturnValue('<html>preview</html>') };
 
-    const configService = {
+    configService = {
       get: jest.fn().mockImplementation((k: string) => {
-        if (k === 'FRONTEND_URL') return 'https://opencoop.be';
         if (k === 'API_PUBLIC_URL') return 'https://opencoop.be/api';
         return null;
       }),
@@ -74,6 +77,7 @@ describe('MeetingDocumentsService', () => {
     const moduleRef = await Test.createTestingModule({
       providers: [
         MeetingDocumentsService,
+        AppUrlService,
         { provide: PrismaService, useValue: prisma },
         { provide: EmailService, useValue: emailService },
         { provide: EmailProcessor, useValue: emailProcessor },
@@ -86,6 +90,8 @@ describe('MeetingDocumentsService', () => {
   afterEach(() => {
     fs.rmSync(tmpUploadDir, { recursive: true, force: true });
     process.env.UPLOAD_DIR = ORIGINAL_UPLOAD_DIR;
+    if (ORIGINAL_FRONTEND_URL === undefined) delete process.env.FRONTEND_URL;
+    else process.env.FRONTEND_URL = ORIGINAL_FRONTEND_URL;
   });
 
   describe('upload', () => {
@@ -119,13 +125,16 @@ describe('MeetingDocumentsService', () => {
         }),
       });
       // Disk file written
-      const writtenPath = (prisma.meetingDocument.create as jest.Mock).mock.calls[0][0].data.fileUrl;
+      const writtenPath = (prisma.meetingDocument.create as jest.Mock).mock.calls[0][0].data
+        .fileUrl;
       expect(fs.existsSync(path.join(tmpUploadDir, writtenPath))).toBe(true);
     });
 
     it('rejects non-PDF mimetype', async () => {
       const bad = { ...file, mimetype: 'image/png' } as Express.Multer.File;
-      await expect(service.upload('c1', 'm1', bad, undefined, 'admin1')).rejects.toThrow(BadRequestException);
+      await expect(service.upload('c1', 'm1', bad, undefined, 'admin1')).rejects.toThrow(
+        BadRequestException,
+      );
     });
 
     it('accepts xlsx files', async () => {
@@ -169,12 +178,16 @@ describe('MeetingDocumentsService', () => {
 
     it('rejects file >10MB', async () => {
       const bad = { ...file, size: 11 * 1024 * 1024 } as Express.Multer.File;
-      await expect(service.upload('c1', 'm1', bad, undefined, 'admin1')).rejects.toThrow(BadRequestException);
+      await expect(service.upload('c1', 'm1', bad, undefined, 'admin1')).rejects.toThrow(
+        BadRequestException,
+      );
     });
 
     it('rejects when meeting belongs to a different coop', async () => {
       prisma.meeting.findUnique.mockResolvedValue({ ...meeting, coopId: 'OTHER' });
-      await expect(service.upload('c1', 'm1', file, undefined, 'admin1')).rejects.toThrow(ForbiddenException);
+      await expect(service.upload('c1', 'm1', file, undefined, 'admin1')).rejects.toThrow(
+        ForbiddenException,
+      );
     });
 
     it('replaces in place when displayName matches existing', async () => {
@@ -263,7 +276,9 @@ describe('MeetingDocumentsService', () => {
       prisma.meeting.findUnique.mockResolvedValue(meeting);
       prisma.meetingDocument.findFirst.mockResolvedValue(null);
 
-      await expect(service.update('c1', 'm1', 'dX', { displayName: 'x' })).rejects.toThrow(NotFoundException);
+      await expect(service.update('c1', 'm1', 'dX', { displayName: 'x' })).rejects.toThrow(
+        NotFoundException,
+      );
     });
   });
 
@@ -277,7 +292,11 @@ describe('MeetingDocumentsService', () => {
         documentsEmailSentAt: null,
       });
       prisma.meetingAttendance = {
-        count: jest.fn().mockResolvedValueOnce(47).mockResolvedValueOnce(0).mockResolvedValueOnce(0),
+        count: jest
+          .fn()
+          .mockResolvedValueOnce(47)
+          .mockResolvedValueOnce(0)
+          .mockResolvedValueOnce(0),
       } as any;
 
       const draft = await service.getEmailDraft('c1', 'm1');
@@ -324,18 +343,34 @@ describe('MeetingDocumentsService', () => {
 
     it('rejects when document is not part of token meeting', async () => {
       prisma.meetingAttendance.findUnique.mockResolvedValue({
-        id: 'a1', meetingId: 'm1', shareholderId: 's1', meeting: meetingFuture,
+        id: 'a1',
+        meetingId: 'm1',
+        shareholderId: 's1',
+        meeting: meetingFuture,
       });
-      prisma.meetingDocument.findUnique.mockResolvedValue({ id: 'd1', meetingId: 'mOTHER', fileUrl: 'x.pdf', fileName: 'x.pdf' });
+      prisma.meetingDocument.findUnique.mockResolvedValue({
+        id: 'd1',
+        meetingId: 'mOTHER',
+        fileUrl: 'x.pdf',
+        fileName: 'x.pdf',
+      });
       await expect(service.downloadByToken('t1', 'd1')).rejects.toThrow(ForbiddenException);
     });
 
     it('rejects when past 30-day window', async () => {
       const longAgo = { ...meetingFuture, scheduledAt: new Date(Date.now() - 31 * 86_400_000) };
       prisma.meetingAttendance.findUnique.mockResolvedValue({
-        id: 'a1', meetingId: 'm1', shareholderId: 's1', meeting: longAgo,
+        id: 'a1',
+        meetingId: 'm1',
+        shareholderId: 's1',
+        meeting: longAgo,
       });
-      prisma.meetingDocument.findUnique.mockResolvedValue({ id: 'd1', meetingId: 'm1', fileUrl: 'x.pdf', fileName: 'x.pdf' });
+      prisma.meetingDocument.findUnique.mockResolvedValue({
+        id: 'd1',
+        meetingId: 'm1',
+        fileUrl: 'x.pdf',
+        fileName: 'x.pdf',
+      });
       await expect(service.downloadByToken('t1', 'd1')).rejects.toThrow(ForbiddenException);
     });
 
@@ -345,10 +380,17 @@ describe('MeetingDocumentsService', () => {
       fs.writeFileSync(path.join(dir, 'x.pdf'), 'PDF');
 
       prisma.meetingAttendance.findUnique.mockResolvedValue({
-        id: 'a1', meetingId: 'm1', shareholderId: 's1', documentsDownloadedAt: null, meeting: meetingFuture,
+        id: 'a1',
+        meetingId: 'm1',
+        shareholderId: 's1',
+        documentsDownloadedAt: null,
+        meeting: meetingFuture,
       });
       prisma.meetingDocument.findUnique.mockResolvedValue({
-        id: 'd1', meetingId: 'm1', fileUrl: 'meeting-documents/m1/x.pdf', fileName: 'Jaarverslag 2025.pdf',
+        id: 'd1',
+        meetingId: 'm1',
+        fileUrl: 'meeting-documents/m1/x.pdf',
+        fileName: 'Jaarverslag 2025.pdf',
       });
 
       const result = await service.downloadByToken('t1', 'd1');
@@ -367,10 +409,17 @@ describe('MeetingDocumentsService', () => {
 
       const earlier = new Date('2026-05-06T08:00:00Z');
       prisma.meetingAttendance.findUnique.mockResolvedValue({
-        id: 'a1', meetingId: 'm1', shareholderId: 's1', documentsDownloadedAt: earlier, meeting: meetingFuture,
+        id: 'a1',
+        meetingId: 'm1',
+        shareholderId: 's1',
+        documentsDownloadedAt: earlier,
+        meeting: meetingFuture,
       });
       prisma.meetingDocument.findUnique.mockResolvedValue({
-        id: 'd1', meetingId: 'm1', fileUrl: 'meeting-documents/m1/x.pdf', fileName: 'x.pdf',
+        id: 'd1',
+        meetingId: 'm1',
+        fileUrl: 'meeting-documents/m1/x.pdf',
+        fileName: 'x.pdf',
       });
 
       await service.downloadByToken('t1', 'd1');
@@ -429,7 +478,9 @@ describe('MeetingDocumentsService', () => {
 
     it('sets documentsEmailOpenedAt when token is valid and field is null', async () => {
       prisma.meetingAttendance.findUnique.mockResolvedValue({
-        id: 'a1', meetingId: 'm1', documentsEmailOpenedAt: null,
+        id: 'a1',
+        meetingId: 'm1',
+        documentsEmailOpenedAt: null,
       });
       prisma.meetingAttendance.update.mockResolvedValue({});
 
@@ -443,7 +494,9 @@ describe('MeetingDocumentsService', () => {
 
     it('does NOT call update when documentsEmailOpenedAt is already set', async () => {
       prisma.meetingAttendance.findUnique.mockResolvedValue({
-        id: 'a1', meetingId: 'm1', documentsEmailOpenedAt: new Date('2026-05-08T10:00:00Z'),
+        id: 'a1',
+        meetingId: 'm1',
+        documentsEmailOpenedAt: new Date('2026-05-08T10:00:00Z'),
       });
 
       await service.pixelHit('t1');
@@ -477,9 +530,7 @@ describe('MeetingDocumentsService', () => {
         lastName: 'P',
         coopId: 'c1',
       });
-      prisma.meetingDocument.findMany.mockResolvedValue([
-        { id: 'd1', fileName: 'A.pdf' },
-      ]);
+      prisma.meetingDocument.findMany.mockResolvedValue([{ id: 'd1', fileName: 'A.pdf' }]);
 
       const result = await service.previewEmail('c1', 'm1', 's1');
 
@@ -492,6 +543,15 @@ describe('MeetingDocumentsService', () => {
         expect.objectContaining({ meetingTitle: 'AV' }),
         'TestCoop',
       );
+      const data = emailProcessor.renderTemplate.mock.calls[0][1];
+      expect(data.rsvpUrl).toBe('https://opencoop.be/meetings/rsvp/preview-token-not-real');
+      expect(data.documents).toEqual([
+        {
+          fileName: 'A.pdf',
+          downloadUrl:
+            'https://opencoop.be/api/public/meetings/rsvp/preview-token-not-real/documents/d1',
+        },
+      ]);
     });
 
     it('uses the user account email when the shareholder has none', async () => {
@@ -566,7 +626,12 @@ describe('MeetingDocumentsService', () => {
     });
 
     it('first send: enqueues to all attendances', async () => {
-      prisma.meeting.findUnique.mockResolvedValue({ ...baseMeeting, title: 'AV', documentsSubject: null, documentsIntro: null });
+      prisma.meeting.findUnique.mockResolvedValue({
+        ...baseMeeting,
+        title: 'AV',
+        documentsSubject: null,
+        documentsIntro: null,
+      });
       prisma.meetingDocument.findMany.mockResolvedValue([{ id: 'd1', fileName: 'A.pdf' }]);
       prisma.meetingAttendance.findMany.mockResolvedValue([
         { id: 'a1', shareholderId: 's1', rsvpToken: 't1' },
@@ -578,14 +643,47 @@ describe('MeetingDocumentsService', () => {
 
       expect(result.enqueued).toBe(2);
       expect(emailService.queueDocumentsEmail).toHaveBeenCalledTimes(2);
+      const firstData = emailService.queueDocumentsEmail.mock.calls[0][0].templateData;
+      expect(firstData.rsvpUrl).toBe('https://opencoop.be/meetings/rsvp/t1');
+      expect(firstData.documents).toEqual([
+        {
+          fileName: 'A.pdf',
+          downloadUrl: 'https://opencoop.be/api/public/meetings/rsvp/t1/documents/d1',
+        },
+      ]);
       expect(prisma.meeting.update).toHaveBeenCalledWith({
         where: { id: 'm1' },
         data: { documentsEmailSentAt: expect.any(Date) },
       });
     });
 
+    it('builds the API base from FRONTEND_URL when API_PUBLIC_URL is unset', async () => {
+      process.env.FRONTEND_URL = 'https://acc.opencoop.be';
+      configService.get.mockReturnValue(null);
+      prisma.meeting.findUnique.mockResolvedValue({ ...baseMeeting, title: 'AV' });
+      prisma.meetingDocument.findMany.mockResolvedValue([{ id: 'd1', fileName: 'A.pdf' }]);
+      prisma.meetingAttendance.findMany.mockResolvedValue([
+        { id: 'a1', shareholderId: 's1', rsvpToken: 't1' },
+      ]);
+      prisma.shareholder.findUnique.mockResolvedValue({ email: 'x@y.be', firstName: 'Jan' });
+
+      await service.sendEmail('c1', 'm1', 'admin1');
+
+      const data = emailService.queueDocumentsEmail.mock.calls[0][0].templateData;
+      expect(data.rsvpUrl).toBe('https://acc.opencoop.be/meetings/rsvp/t1');
+      expect(data.pixelUrl).toBe('https://acc.opencoop.be/api/public/meetings/rsvp/t1/pixel.gif');
+      expect(data.documents[0].downloadUrl).toBe(
+        'https://acc.opencoop.be/api/public/meetings/rsvp/t1/documents/d1',
+      );
+    });
+
     it('sends to the user account email when the shareholder has no email of their own', async () => {
-      prisma.meeting.findUnique.mockResolvedValue({ ...baseMeeting, title: 'AV', documentsSubject: null, documentsIntro: null });
+      prisma.meeting.findUnique.mockResolvedValue({
+        ...baseMeeting,
+        title: 'AV',
+        documentsSubject: null,
+        documentsIntro: null,
+      });
       prisma.meetingDocument.findMany.mockResolvedValue([{ id: 'd1', fileName: 'A.pdf' }]);
       prisma.meetingAttendance.findMany.mockResolvedValue([
         { id: 'a1', shareholderId: 's1', rsvpToken: 't1' },

@@ -27,6 +27,7 @@ import { OAuthService } from './oauth.service';
 import { JwtStrategy } from './strategies/jwt.strategy';
 import { TokenService } from './token.service';
 import { WebAuthnService } from './webauthn.service';
+import { AppUrlService } from '../../common/urls/app-url.service';
 
 const JWT_SECRET = 'test-only-secret';
 
@@ -171,6 +172,7 @@ describe('access tokens are revocable', () => {
       ],
       controllers: [AuthController, ShareholderMeetingsController],
       providers: [
+        AppUrlService,
         JwtStrategy,
         TokenService,
         { provide: PrismaService, useValue: prisma },
@@ -187,6 +189,7 @@ describe('access tokens are revocable', () => {
               {} as never,
               auditService as never,
               tokenService,
+              new AppUrlService(),
             );
             // /auth/me's heavy profile query is not under test; the guard is.
             jest

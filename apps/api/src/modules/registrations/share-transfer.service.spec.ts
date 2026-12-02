@@ -16,6 +16,7 @@ import { OgmService } from '../ogm/ogm.service';
 import { RegisterSyncService } from '../register/register-sync.service';
 import { RegistrationsService } from './registrations.service';
 import { ShareTransferService, TransferSharesInput } from './share-transfer.service';
+import { AppUrlService } from '../../common/urls/app-url.service';
 
 /**
  * In-memory stand-in for the Prisma calls ShareTransferService and the
@@ -293,6 +294,7 @@ describe('ShareTransferService', () => {
 
     const moduleRef = await Test.createTestingModule({
       providers: [
+        AppUrlService,
         ShareTransferService,
         RegistrationsService,
         AuditService,

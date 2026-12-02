@@ -10,6 +10,7 @@ import * as bcrypt from 'bcrypt';
 import { EmancipationReason } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { EmailService } from '../email/email.service';
+import { AppUrlService } from '../../common/urls/app-url.service';
 
 export { EmancipationReason };
 
@@ -20,6 +21,7 @@ export class EmancipationService {
   constructor(
     private prisma: PrismaService,
     private emailService: EmailService,
+    private readonly urls: AppUrlService,
   ) {}
 
   /**
@@ -49,7 +51,9 @@ export class EmancipationService {
     }
 
     if (reason === 'MINOR_COMING_OF_AGE' && shareholder.type !== 'MINOR') {
-      throw new BadRequestException('MINOR_COMING_OF_AGE emancipation requires a MINOR shareholder');
+      throw new BadRequestException(
+        'MINOR_COMING_OF_AGE emancipation requires a MINOR shareholder',
+      );
     }
 
     // Resolve the recipient based on the reason
@@ -93,7 +97,7 @@ export class EmancipationService {
     });
 
     // Compose the claim URL
-    const baseUrl = process.env.FRONTEND_URL || 'http://localhost:3002';
+    const baseUrl = this.urls.forCoop({ id: shareholder.coop.id, slug: shareholder.coop.slug });
     const claimUrl = `${baseUrl}/emancipate/${token}`;
 
     // Send the appropriate notification email

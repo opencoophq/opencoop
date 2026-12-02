@@ -1,4 +1,5 @@
 import type { NewsletterLocale } from './dto/subscribe-newsletter.dto';
+import { frontendUrlFromEnv } from '../../common/urls/frontend-url';
 
 /** Armlab Brevo list "OpenCoop - Nieuwsbrief". Only opencoop.be itself may write to it. */
 export const PRODUCTION_NEWSLETTER_LIST_ID = 8;
@@ -45,7 +46,7 @@ export function readNewsletterConfig(env: NodeJS.ProcessEnv = process.env): News
     templateIds[locale] = id;
   }
 
-  const origin = (env.FRONTEND_URL || '').replace(/\/+$/, '');
+  const origin = (frontendUrlFromEnv(env) || '').replace(/\/+$/, '');
   if (!/^https?:\/\//.test(origin)) return { ok: false, reason: 'FRONTEND_URL is not set' };
 
   // acc, staging and local runs must use a test list, never the production list.

@@ -5,6 +5,7 @@ import { ProxiesService } from './proxies.service';
 import { IcsService } from './ics.service';
 import { EmailService } from '../email/email.service';
 import { PrismaService } from '../../prisma/prisma.service';
+import { AppUrlService } from '../../common/urls/app-url.service';
 import { RSVPStatus } from '@opencoop/database';
 
 type Mock = jest.Mock;
@@ -55,6 +56,7 @@ describe('RsvpService.resolveDelegate', () => {
     const moduleRef = await Test.createTestingModule({
       providers: [
         RsvpService,
+        AppUrlService,
         { provide: PrismaService, useValue: prisma },
         { provide: ProxiesService, useValue: proxies },
         { provide: IcsService, useValue: { generate: jest.fn(() => 'ics') } },
@@ -227,5 +229,70 @@ describe('RsvpService.resolveDelegate', () => {
     await expect(
       service.updateRsvpForShareholder('c-1', 'm-1', 'gA', RSVPStatus.ATTENDING),
     ).rejects.toBeInstanceOf(ForbiddenException);
+  });
+});
+
+describe('RsvpService confirmation email URLs', () => {
+  const ORIGINAL_FRONTEND_URL = process.env.FRONTEND_URL;
+  let service: RsvpService;
+  let send: Mock;
+
+  const attendance = {
+    id: 'att-1',
+    meetingId: 'm-1',
+    shareholderId: 'gA',
+    rsvpToken: 'tok-123',
+    meeting: {
+      id: 'm-1',
+      title: 'AGM',
+      coopId: 'c-1',
+      scheduledAt: new Date('2026-05-09T10:00:00Z'),
+      location: null,
+      coop: { id: 'c-1', name: 'X', slug: 'x', logoUrl: '/uploads/logos/x.png', coopEmail: null },
+    },
+    shareholder: { firstName: 'Maria', lastName: 'de Bruyn', email: 'maria@x.be', user: null },
+  };
+
+  beforeEach(async () => {
+    send = jest.fn().mockResolvedValue(undefined);
+    const moduleRef = await Test.createTestingModule({
+      providers: [
+        RsvpService,
+        AppUrlService,
+        {
+          provide: PrismaService,
+          useValue: { channel: { findFirst: jest.fn().mockResolvedValue(null) } },
+        },
+        { provide: ProxiesService, useValue: {} },
+        { provide: IcsService, useValue: {} },
+        { provide: EmailService, useValue: { send } },
+      ],
+    }).compile();
+    service = moduleRef.get(RsvpService);
+  });
+
+  afterEach(() => {
+    if (ORIGINAL_FRONTEND_URL === undefined) delete process.env.FRONTEND_URL;
+    else process.env.FRONTEND_URL = ORIGINAL_FRONTEND_URL;
+  });
+
+  it('builds the RSVP link untrimmed and the logo URL trimmed, byte for byte', async () => {
+    process.env.FRONTEND_URL = 'https://opencoop.test/';
+
+    await (service as any).sendConfirmation(attendance, RSVPStatus.ABSENT);
+
+    const data = send.mock.calls[0][0].templateData;
+    expect(data.rsvpUrl).toBe('https://opencoop.test//meetings/rsvp/tok-123');
+    expect(data.coopLogoUrl).toBe('https://opencoop.test/uploads/logos/x.png');
+  });
+
+  it('falls back to the local default when FRONTEND_URL is unset', async () => {
+    delete process.env.FRONTEND_URL;
+
+    await (service as any).sendConfirmation(attendance, RSVPStatus.ABSENT);
+
+    const data = send.mock.calls[0][0].templateData;
+    expect(data.rsvpUrl).toBe('http://localhost:3002/meetings/rsvp/tok-123');
+    expect(data.coopLogoUrl).toBe('http://localhost:3002/uploads/logos/x.png');
   });
 });

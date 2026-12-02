@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { EmailService } from '../email/email.service';
+import { AppUrlService } from '../../common/urls/app-url.service';
 
 /**
  * Sends the email-verification and waitlist emails and holds the localized copy
@@ -9,10 +10,13 @@ import { EmailService } from '../email/email.service';
  */
 @Injectable()
 export class AuthEmailService {
-  constructor(private emailService: EmailService) {}
+  constructor(
+    private emailService: EmailService,
+    private readonly urls: AppUrlService,
+  ) {}
 
   async sendVerificationEmail(email: string, token: string, lang?: string) {
-    const baseUrl = process.env.FRONTEND_URL || 'http://localhost:3002';
+    const baseUrl = this.urls.platformBaseUrl();
     const verifyUrl = `${baseUrl}/verify-email?token=${token}`;
     const t = this.getEmailVerificationContent(lang);
 

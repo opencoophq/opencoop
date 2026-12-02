@@ -1,6 +1,7 @@
 import { Processor, Process } from '@nestjs/bull';
 import { Logger } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import { AppUrlService } from '../../common/urls/app-url.service';
 import { EmailService } from '../email/email.service';
 import { MeetingStatus, RSVPStatus } from '@opencoop/database';
 import { resolveShareholderEmail } from '../shareholders/shareholder-email.resolver';
@@ -12,6 +13,7 @@ export class ReminderProcessor {
   constructor(
     private prisma: PrismaService,
     private email: EmailService,
+    private readonly urls: AppUrlService,
   ) {}
 
   @Process('tick')
@@ -41,9 +43,7 @@ export class ReminderProcessor {
 
     const now = new Date();
     for (const meeting of meetings) {
-      const daysUntil = Math.ceil(
-        (meeting.scheduledAt.getTime() - now.getTime()) / (86400 * 1000),
-      );
+      const daysUntil = Math.ceil((meeting.scheduledAt.getTime() - now.getTime()) / (86400 * 1000));
       if (daysUntil < 0) continue;
 
       const sentMap = (meeting.remindersSent as Record<string, string> | null) ?? {};
@@ -76,11 +76,15 @@ export class ReminderProcessor {
                 templateKey: 'meeting-reminder',
                 templateData: {
                   language: primaryA.shareholder.user?.preferredLanguage ?? 'nl',
-                  shareholderName: `${primaryA.shareholder.firstName ?? ''} ${primaryA.shareholder.lastName ?? ''}`.trim(),
+                  shareholderName:
+                    `${primaryA.shareholder.firstName ?? ''} ${primaryA.shareholder.lastName ?? ''}`.trim(),
                   meetingTitle: meeting.title,
                   meetingDate: meeting.scheduledAt.toISOString(),
                   daysUntil,
-                  rsvpUrl: `${process.env.FRONTEND_URL || 'http://localhost:3002'}/meetings/rsvp/${primaryA.rsvpToken}`,
+                  rsvpUrl: this.urls.link(
+                    { id: meeting.coopId },
+                    `/meetings/rsvp/${primaryA.rsvpToken}`,
+                  ),
                 },
               });
               sent++;
@@ -99,7 +103,9 @@ export class ReminderProcessor {
                 remindersSent: { ...sentMap, [String(d)]: new Date().toISOString() },
               },
             });
-            this.logger.log(`Sent ${sent}/${inboxMap.size} reminders for meeting ${meeting.id} (T-${d} days)`);
+            this.logger.log(
+              `Sent ${sent}/${inboxMap.size} reminders for meeting ${meeting.id} (T-${d} days)`,
+            );
           }
         }
       }

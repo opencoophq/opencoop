@@ -18,6 +18,7 @@ import { WebAuthnService } from './webauthn.service';
 import { CoopAdminsService } from '../coop-admins/coop-admins.service';
 import { AuditService } from '../audit/audit.service';
 import { MAGIC_LINK_SENT_MESSAGE } from './magic-link.constants';
+import { AppUrlService } from '../../common/urls/app-url.service';
 
 /**
  * The sign-in link is a frontend URL. Scanners still GET or HEAD whatever
@@ -38,6 +39,7 @@ describe('magic-link HTTP consumption and IP rate limit', () => {
       imports: [ThrottlerModule.forRoot([{ ttl: 60_000, limit: 100 }])],
       controllers: [AuthController],
       providers: [
+        AppUrlService,
         { provide: APP_GUARD, useClass: ThrottlerGuard },
         { provide: AuthService, useValue: {} },
         { provide: TokenService, useValue: {} },
@@ -79,9 +81,12 @@ describe('magic-link HTTP consumption and IP rate limit', () => {
       method: 'HEAD',
     });
     const getCode = await fetch(`${baseUrl}/auth/magic-link/code?email=a@example.com&code=123456`);
-    const headCode = await fetch(`${baseUrl}/auth/magic-link/code?email=a@example.com&code=123456`, {
-      method: 'HEAD',
-    });
+    const headCode = await fetch(
+      `${baseUrl}/auth/magic-link/code?email=a@example.com&code=123456`,
+      {
+        method: 'HEAD',
+      },
+    );
 
     expect(getVerify.status).toBe(404);
     expect(headVerify.status).toBe(404);

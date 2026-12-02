@@ -20,6 +20,7 @@ import { createHmac, timingSafeEqual } from 'crypto';
 import { Public } from '../../common/decorators/public.decorator';
 import { PontoService } from './ponto.service';
 import { PontoWebhookPayload } from './dto/ponto-webhook.dto';
+import { AppUrlService } from '../../common/urls/app-url.service';
 
 @ApiTags('ponto')
 @Controller('ponto')
@@ -29,6 +30,7 @@ export class PontoController {
   constructor(
     private readonly pontoService: PontoService,
     @InjectQueue('ponto') private readonly pontoQueue: Queue,
+    private readonly urls: AppUrlService,
   ) {}
 
   // ==================== OAuth Callback ====================
@@ -42,15 +44,19 @@ export class PontoController {
     @Query('error') error: string,
     @Res() res: Response,
   ) {
-    const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3002';
+    const frontendUrl = this.urls.platformBaseUrl();
 
     if (error) {
       this.logger.warn(`Ponto OAuth error: ${error}`);
-      return res.redirect(`${frontendUrl}/dashboard/admin/settings?ponto=error&reason=${encodeURIComponent(error)}`);
+      return res.redirect(
+        `${frontendUrl}/dashboard/admin/settings?ponto=error&reason=${encodeURIComponent(error)}`,
+      );
     }
 
     if (!code || !state) {
-      return res.redirect(`${frontendUrl}/dashboard/admin/settings?ponto=error&reason=missing_params`);
+      return res.redirect(
+        `${frontendUrl}/dashboard/admin/settings?ponto=error&reason=missing_params`,
+      );
     }
 
     try {
@@ -89,18 +95,13 @@ export class PontoController {
     }
 
     // Compute expected HMAC-SHA256 signature
-    const expectedSignature = createHmac('sha256', signingKey)
-      .update(rawBody)
-      .digest('hex');
+    const expectedSignature = createHmac('sha256', signingKey).update(rawBody).digest('hex');
 
     // Timing-safe comparison
     const sigBuffer = Buffer.from(signature, 'hex');
     const expectedBuffer = Buffer.from(expectedSignature, 'hex');
 
-    if (
-      sigBuffer.length !== expectedBuffer.length ||
-      !timingSafeEqual(sigBuffer, expectedBuffer)
-    ) {
+    if (sigBuffer.length !== expectedBuffer.length || !timingSafeEqual(sigBuffer, expectedBuffer)) {
       this.logger.warn('Ponto webhook signature verification failed');
       throw new BadRequestException('Invalid webhook signature');
     }
@@ -109,9 +110,7 @@ export class PontoController {
     const payload: PontoWebhookPayload = JSON.parse(rawBody.toString('utf-8'));
     const { attributes } = payload.data;
 
-    this.logger.log(
-      `Ponto webhook received: ${attributes.eventType} (id: ${payload.data.id})`,
-    );
+    this.logger.log(`Ponto webhook received: ${attributes.eventType} (id: ${payload.data.id})`);
 
     // Process relevant events
     if (

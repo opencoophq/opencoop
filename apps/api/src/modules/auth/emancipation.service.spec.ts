@@ -3,6 +3,7 @@ import { BadRequestException, ConflictException, NotFoundException } from '@nest
 import { EmancipationService } from './emancipation.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { EmailService } from '../email/email.service';
+import { AppUrlService } from '../../common/urls/app-url.service';
 
 const mockShareholder = {
   id: 'sh1',
@@ -52,6 +53,7 @@ describe('EmancipationService', () => {
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
+        AppUrlService,
         EmancipationService,
         { provide: PrismaService, useValue: prisma },
         { provide: EmailService, useValue: emailService },
@@ -110,6 +112,44 @@ describe('EmancipationService', () => {
         expect.objectContaining({ minorFirstName: 'Jan', coopName: 'Test Coöperatie' }),
       );
       expect(emailService.sendEmancipationHouseholdNotification).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('startEmancipation — claim URL', () => {
+    const OLD = process.env.FRONTEND_URL;
+    afterEach(() => {
+      if (OLD === undefined) delete process.env.FRONTEND_URL;
+      else process.env.FRONTEND_URL = OLD;
+    });
+
+    it('builds the claim URL from FRONTEND_URL and the stored token', async () => {
+      process.env.FRONTEND_URL = 'https://opencoop.be';
+      prisma.shareholder.findUnique.mockResolvedValue(mockShareholder);
+      prisma.shareholderEmancipationToken.upsert.mockResolvedValue({ id: 'tok3' });
+
+      await service.startEmancipation({ shareholderId: 'sh1', reason: 'HOUSEHOLD_SPLIT' });
+
+      const token = prisma.shareholderEmancipationToken.upsert.mock.calls[0][0].create.token;
+      expect(emailService.sendEmancipationHouseholdNotification).toHaveBeenCalledWith(
+        'coop1',
+        'shared@household.com',
+        expect.objectContaining({ claimUrl: `https://opencoop.be/emancipate/${token}` }),
+      );
+    });
+
+    it('falls back to http://localhost:3002 when FRONTEND_URL is unset', async () => {
+      delete process.env.FRONTEND_URL;
+      prisma.shareholder.findUnique.mockResolvedValue(mockShareholder);
+      prisma.shareholderEmancipationToken.upsert.mockResolvedValue({ id: 'tok4' });
+
+      await service.startEmancipation({ shareholderId: 'sh1', reason: 'MINOR_COMING_OF_AGE' });
+
+      const token = prisma.shareholderEmancipationToken.upsert.mock.calls[0][0].create.token;
+      expect(emailService.sendMinorUpgradeNotification).toHaveBeenCalledWith(
+        'coop1',
+        'parent@example.com',
+        expect.objectContaining({ upgradeUrl: `http://localhost:3002/emancipate/${token}` }),
+      );
     });
   });
 
@@ -189,7 +229,9 @@ describe('EmancipationService', () => {
 
       expect(result.user.id).toBe('new-user');
       expect(txCreate).toHaveBeenCalledWith(
-        expect.objectContaining({ data: expect.objectContaining({ email: 'newuser@example.com' }) }),
+        expect.objectContaining({
+          data: expect.objectContaining({ email: 'newuser@example.com' }),
+        }),
       );
       expect(txShUpdate).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -208,7 +250,11 @@ describe('EmancipationService', () => {
       });
 
       await expect(
-        service.consumeEmancipation({ token: 'used-token', email: 'a@b.com', password: 'Pw1pass!' }),
+        service.consumeEmancipation({
+          token: 'used-token',
+          email: 'a@b.com',
+          password: 'Pw1pass!',
+        }),
       ).rejects.toThrow(BadRequestException);
     });
 
@@ -219,7 +265,11 @@ describe('EmancipationService', () => {
       });
 
       await expect(
-        service.consumeEmancipation({ token: 'expired-token', email: 'a@b.com', password: 'Pw1pass!' }),
+        service.consumeEmancipation({
+          token: 'expired-token',
+          email: 'a@b.com',
+          password: 'Pw1pass!',
+        }),
       ).rejects.toThrow(BadRequestException);
     });
 
@@ -228,7 +278,11 @@ describe('EmancipationService', () => {
       prisma.user.findUnique.mockResolvedValue({ id: 'existing-user' });
 
       await expect(
-        service.consumeEmancipation({ token: 'valid-token', email: 'taken@example.com', password: 'Pw1pass!' }),
+        service.consumeEmancipation({
+          token: 'valid-token',
+          email: 'taken@example.com',
+          password: 'Pw1pass!',
+        }),
       ).rejects.toThrow(ConflictException);
     });
 

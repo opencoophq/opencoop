@@ -4,6 +4,7 @@ jest.mock('../coops/coops.service', () => ({
 
 import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
 import { VolunteersService } from './volunteers.service';
+import { AppUrlService } from '../../common/urls/app-url.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { CoopsService } from '../coops/coops.service';
@@ -37,6 +38,7 @@ describe('VolunteersService', () => {
     email as unknown as EmailService,
     messages as unknown as MessagesService,
     coops as unknown as CoopsService,
+    new AppUrlService(),
   );
 
   beforeEach(() => {
@@ -166,6 +168,63 @@ describe('VolunteersService', () => {
         data: expect.objectContaining({ shareholderId: 'sh-1', userId: 'u1' }),
       }),
     );
+  });
+
+  describe('email links', () => {
+    const ORIGINAL_FRONTEND_URL = process.env.FRONTEND_URL;
+    afterEach(() => {
+      if (ORIGINAL_FRONTEND_URL === undefined) delete process.env.FRONTEND_URL;
+      else process.env.FRONTEND_URL = ORIGINAL_FRONTEND_URL;
+    });
+
+    it('links the welcome email to the withdraw page under FRONTEND_URL, trimmed', async () => {
+      process.env.FRONTEND_URL = 'https://opencoop.test/';
+      prisma.volunteer.findUnique.mockResolvedValue({
+        id: 'v1',
+        email: 'v@x.be',
+        name: 'V',
+        locale: 'fr',
+        status: 'PENDING_CONFIRMATION',
+        confirmExpiresAt: new Date(Date.now() + 60_000),
+        withdrawToken: 'wd-1',
+        coop: { id: 'c1', name: 'Bronsgroen', emailEnabled: true },
+      });
+      prisma.volunteer.update.mockResolvedValue({});
+      email.send.mockResolvedValue(undefined);
+
+      await service.confirm('raw-token');
+
+      expect(email.send.mock.calls[0][0].templateData.withdrawUrl).toBe(
+        'https://opencoop.test/fr/vrijwilligers/afmelden/wd-1',
+      );
+    });
+
+    it('links the signup email to the confirm page under the local default', async () => {
+      delete process.env.FRONTEND_URL;
+      prisma.coop.findUnique.mockResolvedValue({
+        id: 'c1',
+        name: 'Bronsgroen',
+        volunteersEnabled: true,
+        volunteerInterests: [],
+        emailEnabled: true,
+      });
+      prisma.volunteer.findUnique.mockResolvedValue(null);
+      prisma.volunteer.create.mockResolvedValue({ id: 'v1' });
+      email.send.mockResolvedValue(undefined);
+
+      await service.publicSignup('bronsgroen', {
+        name: 'An',
+        email: 'an@example.be',
+        postalCode: '3600',
+        municipality: 'Genk',
+        interests: ['flyers'],
+        consent: true,
+      });
+
+      expect(email.send.mock.calls[0][0].templateData.confirmUrl).toMatch(
+        /^http:\/\/localhost:3002\/nl\/vrijwilligers\/bevestig\/[0-9a-f]{64}$/,
+      );
+    });
   });
 
   it('withdraws a volunteer and writes an audit entry', async () => {

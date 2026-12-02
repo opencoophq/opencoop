@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import { AppUrlService } from '../../common/urls/app-url.service';
 import { renderToBuffer } from '@react-pdf/renderer';
 import { ShareCertificate, DividendStatement, GiftCertificate } from '@opencoop/pdf-templates';
 import React from 'react';
@@ -10,7 +11,10 @@ import { decryptField, isEncrypted } from '../../common/crypto';
 
 @Injectable()
 export class DocumentsService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private readonly urls: AppUrlService,
+  ) {}
 
   /**
    * Format a coop's coopAddress JSON into a single-line string.
@@ -326,7 +330,10 @@ export class DocumentsService {
     }
 
     const channelSlug = registration.channel?.slug || 'default';
-    const domain = process.env.FRONTEND_URL || 'http://localhost:3002';
+    const domain = this.urls.forCoop({
+      id: registration.coop.id,
+      slug: registration.coop.slug,
+    });
     const claimUrl = `${domain}/${registration.coop.slug}/${channelSlug}/claim?code=${registration.giftCode}`;
 
     // Generate QR code as data URL

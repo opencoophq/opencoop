@@ -11,6 +11,9 @@ import { BadRequestException } from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
 import { AuthService } from './auth.service';
 import { AuthController } from './auth.controller';
+import { AppUrlService } from '../../common/urls/app-url.service';
+import { AuthEmailService } from './auth-email.service';
+import { hashToken } from '../../common/crypto/hash-token';
 
 function authService() {
   const prisma = {
@@ -36,6 +39,7 @@ function authService() {
     {} as never,
     auditService as never,
     tokenService as never,
+    new AppUrlService(),
   );
   return { service, prisma, tokenService };
 }
@@ -106,11 +110,52 @@ describe('password changes revoke every session', () => {
       {} as never,
       {} as never,
       {} as never,
+      new AppUrlService(),
     );
 
     await expect(controller.logout({ id: 'user-3' } as never)).resolves.toEqual({
       message: 'Logged out successfully',
     });
     expect(tokenService.revokeAllSessions).toHaveBeenCalledWith('user-3');
+  });
+});
+
+describe('password reset link', () => {
+  const OLD = process.env.FRONTEND_URL;
+  afterEach(() => {
+    if (OLD === undefined) delete process.env.FRONTEND_URL;
+    else process.env.FRONTEND_URL = OLD;
+  });
+
+  it('mails FRONTEND_URL/reset-password?token=<token> for the stored token hash', async () => {
+    process.env.FRONTEND_URL = 'https://opencoop.be';
+    const prisma = {
+      user: {
+        findUnique: jest.fn().mockResolvedValue({ id: 'user-1', email: 'jan@x.com' }),
+        update: jest.fn().mockResolvedValue({}),
+      },
+    };
+    const emailService = { sendPlatformEmail: jest.fn().mockResolvedValue(undefined) };
+    const urls = new AppUrlService();
+    const service = new AuthService(
+      prisma as never,
+      {} as never,
+      {} as never,
+      emailService as never,
+      new AuthEmailService({} as never, urls),
+      {} as never,
+      {} as never,
+      {} as never,
+      urls,
+    );
+
+    await service.forgotPassword({ email: 'jan@x.com' });
+
+    const html: string = emailService.sendPlatformEmail.mock.calls[0][0].html;
+    const match = html.match(/<a href="([^"]+)">/);
+    expect(match).not.toBeNull();
+    const token = match![1].split('token=')[1];
+    expect(match![1]).toBe(`https://opencoop.be/reset-password?token=${token}`);
+    expect(prisma.user.update.mock.calls[0][0].data.passwordResetToken).toBe(hashToken(token));
   });
 });
