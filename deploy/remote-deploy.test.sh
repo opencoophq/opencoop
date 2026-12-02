@@ -41,6 +41,7 @@ cleanup_case() {
   unset FAKE_PULL_FAILURES FAKE_UP_FAIL FAKE_IMAGE_MISSING FAKE_DIGEST FAKE_IMAGE_TAG || true
   unset FAKE_BAD_CONTAINER_ID FAKE_API_STATUS FAKE_MIGRATE_STATUS FAKE_MIGRATE_CODE || true
   unset FAKE_MULTI_API FAKE_CONFIG_SUFFIX FAKE_CURL_FAIL FAKE_WEB_STATUS FAKE_DOCS_STATUS || true
+  unset FAKE_POSTGRES_HEALTH FAKE_REDIS_HEALTH FAKE_POSTGRES_STARTING_POLLS FAKE_REDIS_STARTING_POLLS || true
 }
 
 prepare_case() {
@@ -193,6 +194,32 @@ if [ "${1:-}" = inspect ]; then
         *) echo "no status for ${svc}" >&2; exit 1 ;;
       esac
       ;;
+    '{{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}')
+      # A stopped stack reports "starting" for FAKE_<SVC>_STARTING_POLLS polls
+      # after `up`, then FAKE_<SVC>_HEALTH (default healthy).
+      case "$svc" in
+        postgres)
+          health="${FAKE_POSTGRES_HEALTH:-healthy}"
+          starting="${FAKE_POSTGRES_STARTING_POLLS:-0}"
+          ;;
+        redis)
+          health="${FAKE_REDIS_HEALTH:-healthy}"
+          starting="${FAKE_REDIS_STARTING_POLLS:-0}"
+          ;;
+        *) echo "no health for ${svc}" >&2; exit 1 ;;
+      esac
+      polls_file="${FAKE_STATE}/health_polls_${svc}"
+      polls=0
+      if [ -f "$polls_file" ]; then
+        polls=$(cat "$polls_file")
+      fi
+      printf '%s\n' "$((polls + 1))" > "$polls_file"
+      if [ "$polls" -lt "$starting" ]; then
+        printf '%s\n' starting
+      else
+        printf '%s\n' "$health"
+      fi
+      ;;
     '{{.State.ExitCode}}')
       if [ "$svc" = migrate ]; then
         printf '%s\n' "${FAKE_MIGRATE_CODE:-0}"
@@ -259,6 +286,8 @@ STUB
   export HEALTH_DELAY_SECONDS=0
   export MIGRATE_WAIT_ATTEMPTS=30
   export MIGRATE_WAIT_DELAY_SECONDS=0
+  export DB_WAIT_ATTEMPTS=30
+  export DB_WAIT_DELAY_SECONDS=0
   export FAKE_LOG="$LAST_TMP/fake.log"
   export FAKE_STATE="$LAST_TMP/state"
   export FAKE_OLD_TAG="$OLD_TAG"
@@ -346,7 +375,7 @@ assert_app_success() {
   assert grep -q '^SMTP_PASS=SUPERSECRETVALUE$' "$file"
   assert grep -q 'SUPERSECRETVALUE@postgres' "$file"
   assert [ "$(count_log 'cmd=pull ')" -eq 3 ]
-  assert [ "$(count_log 'cmd=up ')" -eq 2 ]
+  assert [ "$(count_log 'cmd=up ')" -eq 3 ]
   assert [ "$(count_log 'cmd=curl ')" -eq 1 ]
   assert awk -v new="$NEW_TAG" -v old="$OLD_TAG" '
     index($0, "cmd=pull ") {
@@ -358,20 +387,7 @@ assert_app_success() {
     }
     END { if (n < 1) exit 1 }
   ' "$LAST_TMP/fake.log"
-  assert awk -v new="$NEW_TAG" '
-    index($0, "cmd=up ") {
-      if (index($0, "envTAG=" new) == 0 || index($0, "fileTAG=" new) == 0) exit 1
-      if (index($0, "stdin=/dev/null") == 0) exit 1
-      if (index($0, "postgres") || index($0, "redis")) exit 1
-      n++
-      line[n] = $0
-    }
-    END {
-      if (n != 2) exit 1
-      if (line[1] !~ /args=-d --no-deps migrate$/) exit 1
-      if (line[2] !~ /args=-d --no-deps api web$/) exit 1
-    }
-  ' "$LAST_TMP/fake.log"
+  assert_app_up_order "$NEW_TAG"
   local pull_line pre_line up_line ps_line curl_line
   pull_line=$(first_line 'cmd=pull ')
   pre_line=$(first_line 'cmd=image-inspect ')
@@ -421,6 +437,39 @@ assert_app_success() {
   if [ ! -f "/tmp/opencoop-deploy-${dir}.lock" ]; then
     fail "missing /tmp/opencoop-deploy-${dir}.lock"
   fi
+}
+
+# The three `up` calls of an app deploy, in order: data services without
+# recreate, then migrate, then api and web. Both data services are healthy
+# before migrate starts.
+assert_app_up_order() {
+  local tag="$1"
+  assert awk -v new="$tag" '
+    index($0, "cmd=up ") {
+      if (index($0, "envTAG=" new) == 0 || index($0, "fileTAG=" new) == 0) exit 1
+      if (index($0, "stdin=/dev/null") == 0) exit 1
+      n++
+      line[n] = $0
+      if (n == 2 && !(pg_polls && redis_polls)) exit 1
+    }
+    index($0, "cmd=inspect ") && index($0, "Health") {
+      if (n != 1) exit 1
+    }
+    index($0, "cmd=inspect ") && index($0, "Health") && index($0, "cid-postgres") { pg_polls++ }
+    index($0, "cmd=inspect ") && index($0, "Health") && index($0, "cid-redis") { redis_polls++ }
+    END {
+      if (n != 3) exit 1
+      if (line[1] !~ /args=-d --no-build --pull never --no-recreate postgres redis$/) exit 1
+      if (line[2] !~ /args=-d --no-deps migrate$/) exit 1
+      if (line[3] !~ /args=-d --no-deps api web$/) exit 1
+      if (index(line[2], "postgres") || index(line[2], "redis")) exit 1
+      if (index(line[3], "postgres") || index(line[3], "redis")) exit 1
+      if (pg_polls < 1 || redis_polls < 1) exit 1
+    }
+  ' "$LAST_TMP/fake.log"
+  # The health polls end on "healthy" before migrate starts.
+  assert grep -q '^postgres is healthy$' "$LAST_TMP/stdout"
+  assert grep -q '^redis is healthy$' "$LAST_TMP/stdout"
 }
 
 test_app_success() {
@@ -627,6 +676,88 @@ test_health_failure_keeps_tag() {
   echo "ok health failure keeps the verified tag"
 }
 
+test_stopped_stack_starts_data_first() {
+  prepare_case
+  # acc after `acc down`: postgres and redis are stopped. `up` starts them and
+  # the healthchecks report "starting" for a few polls.
+  export FAKE_PULL_FAILURES=2
+  export FAKE_POSTGRES_STARTING_POLLS=3
+  export FAKE_REDIS_STARTING_POLLS=1
+  app_env acc
+  invoke bash
+  assert_app_success acc
+  assert [ "$(cat "$LAST_TMP/state/health_polls_postgres")" -eq 4 ]
+  assert [ "$(cat "$LAST_TMP/state/health_polls_redis")" -eq 2 ]
+  cleanup_case
+  echo "ok stopped stack starts postgres and redis before migrate"
+}
+
+test_postgres_never_healthy() {
+  prepare_case
+  export FAKE_POSTGRES_HEALTH=starting
+  export DB_WAIT_ATTEMPTS=3
+  app_env acc
+  invoke bash
+  assert [ "$CODE" -eq 1 ]
+  assert_no_secrets
+  assert_mode_600 acc
+  assert [ "$(read_key TAG "$(env_file acc)")" = "$OLD_TAG" ]
+  assert grep -q '::error::postgres did not become healthy' "$LAST_TMP/stdout"
+  assert grep -q 'Restoring TAG' "$LAST_TMP/stdout"
+  assert [ "$(cat "$LAST_TMP/state/health_polls_postgres")" -eq 3 ]
+  assert [ ! -f "$LAST_TMP/state/health_polls_redis" ]
+  assert [ "$(count_log 'cmd=up ')" -eq 1 ]
+  assert [ "$(count_log 'args=-d --no-build --pull never --no-recreate postgres redis')" -eq 1 ]
+  assert [ "$(count_log 'args=-d --no-deps migrate')" -eq 0 ]
+  assert [ "$(count_log 'cmd=ps ')" -eq 1 ]
+  assert [ "$(count_log 'cmd=curl ')" -eq 0 ]
+  if grep -q 'POSTGRES_PASSWORD\|DATABASE_URL' "$LAST_TMP/stdout" "$LAST_TMP/stderr"; then
+    fail "postgres timeout printed environment details"
+  fi
+  cleanup_case
+  echo "ok postgres timeout fails before migrate and restores TAG"
+}
+
+test_redis_never_healthy() {
+  prepare_case
+  export FAKE_REDIS_HEALTH=unhealthy
+  export DB_WAIT_ATTEMPTS=2
+  app_env acc
+  invoke bash
+  assert [ "$CODE" -eq 1 ]
+  assert_no_secrets
+  assert [ "$(read_key TAG "$(env_file acc)")" = "$OLD_TAG" ]
+  assert grep -q '::error::redis did not become healthy' "$LAST_TMP/stdout"
+  assert grep -q 'Restoring TAG' "$LAST_TMP/stdout"
+  assert [ "$(count_log 'cmd=up ')" -eq 1 ]
+  assert [ "$(count_log 'args=-d --no-deps migrate')" -eq 0 ]
+  assert [ "$(count_log 'cmd=curl ')" -eq 0 ]
+  cleanup_case
+  echo "ok redis timeout fails before migrate and restores TAG"
+}
+
+test_running_stack_prod() {
+  prepare_case
+  # prod: postgres and redis already run and are healthy. The data `up` call
+  # must carry --no-recreate so it cannot touch them, and the order holds.
+  app_env prod
+  invoke bash
+  assert [ "$CODE" -eq 0 ]
+  assert_no_secrets
+  assert_mode_600 prod
+  assert [ "$(read_key TAG "$(env_file prod)")" = "$NEW_TAG" ]
+  assert_app_up_order "$NEW_TAG"
+  assert [ "$(cat "$LAST_TMP/state/health_polls_postgres")" -eq 1 ]
+  assert [ "$(cat "$LAST_TMP/state/health_polls_redis")" -eq 1 ]
+  if awk 'index($0, "cmd=up ") && (index($0, "postgres") || index($0, "redis")) && (index($0, "--no-recreate") == 0 || index($0, "--force-recreate")) { bad=1 } END { exit !bad }' "$LAST_TMP/fake.log"; then
+    fail "data services up call could recreate running containers"
+  fi
+  assert grep -q 'https://opencoop.be/api/health' "$LAST_TMP/fake.log"
+  assert grep -q 'healthcheck passed' "$LAST_TMP/stdout"
+  cleanup_case
+  echo "ok running prod stack: data up is a no-recreate no-op, order unchanged"
+}
+
 test_docs_success() {
   prepare_case
   export DEPLOY_DIR=prod
@@ -666,6 +797,9 @@ test_docs_success() {
   ' "$LAST_TMP/fake.log"
   assert grep -q 'docs verified' "$LAST_TMP/stdout"
   assert grep -q 'No HTTP healthcheck configured' "$LAST_TMP/stdout"
+  if grep -q 'postgres\|redis' "$LAST_TMP/fake.log"; then
+    fail "docs deploy touched postgres or redis"
+  fi
   if grep -q 'Restoring ' "$LAST_TMP/stdout"; then
     fail "docs success restored DOCS_TAG"
   fi
@@ -808,6 +942,8 @@ test_static_contracts() {
   assert grep -q '.deploy-envtmp.XXXXXX' "${ROOT}/deploy/remote-deploy.sh"
   assert grep -q 'mv "$ENV_TMP" .env || return 1' "${ROOT}/deploy/remote-deploy.sh"
   assert grep -q 'docker compose up -d --no-deps migrate' "${ROOT}/deploy/remote-deploy.sh"
+  assert grep -q 'docker compose up -d --no-build --pull never --no-recreate postgres redis' "${ROOT}/deploy/remote-deploy.sh"
+  assert grep -q 'DB_WAIT_ATTEMPTS:-30' "${ROOT}/deploy/remote-deploy.sh"
   assert grep -q 'docker compose up -d --no-deps api web' "${ROOT}/deploy/remote-deploy.sh"
   assert grep -qF 'docker compose up -d --no-deps "${services[@]}"' "${ROOT}/deploy/remote-deploy.sh"
   if awk '
@@ -844,6 +980,10 @@ test_image_id_mismatch
 test_api_not_running
 test_migrate_failed
 test_health_failure_keeps_tag
+test_stopped_stack_starts_data_first
+test_postgres_never_healthy
+test_redis_never_healthy
+test_running_stack_prod
 test_docs_success
 test_mv_failure_does_not_publish_tag
 test_rejects_bad_input_without_touching_env
