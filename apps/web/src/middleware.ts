@@ -99,9 +99,11 @@ function tenantResponse(request: NextRequest, coopSlug: string): NextResponse {
   return response;
 }
 
-// `_next` and `_vercel` stay outside: build assets, never a page. Everything
-// else enters, so a tenant host can refuse dotted and encoded paths that the
-// old matcher (`/((?!api|_next|_vercel|.*\\..*).*)`) let through unchecked.
+// `/_next/` and `/_vercel/` stay outside: build assets, never a page. The
+// trailing slash matters: `/_nextx/...` is an ordinary path and must enter.
+// Everything else enters, so a tenant host can refuse dotted and encoded
+// paths that the old matcher (`/((?!api|_next|_vercel|.*\\..*).*)`) let
+// through unchecked.
 export const config = {
-  matcher: ['/((?!_next|_vercel).*)'],
+  matcher: ['/((?!_next/|_vercel/).*)'],
 };

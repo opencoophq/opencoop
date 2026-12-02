@@ -387,10 +387,17 @@ describe('matcher', () => {
   const matches = (path: string) =>
     config.matcher.some((pattern) => new RegExp(`^${pattern}$`).test(path));
 
-  it.each(['/', '/nl', '/logo.png', '/nl/other-coop/x.y/login', '/api/health', '/%6e%6c/x'])(
-    'lets %s in, so a tenant host can check it',
-    (path) => expect(matches(path)).toBe(true),
-  );
+  it.each([
+    '/',
+    '/nl',
+    '/logo.png',
+    '/nl/other-coop/x.y/login',
+    '/api/health',
+    '/%6e%6c/x',
+    '/_nextx/other-coop',
+    '/_vercelx/x',
+    '/_next',
+  ])('lets %s in, so a tenant host can check it', (path) => expect(matches(path)).toBe(true));
 
   it.each(['/_next/static/chunks/a.js', '/_vercel/insights/script.js'])('keeps %s out', (path) =>
     expect(matches(path)).toBe(false),
