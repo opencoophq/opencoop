@@ -87,6 +87,33 @@ describe('ConvocationService', () => {
     service = moduleRef.get(ConvocationService);
   });
 
+  describe('previewEmail — hideBranding (CD-11)', () => {
+    beforeEach(() => {
+      prisma.shareholder.findUnique.mockResolvedValue({
+        id: 's1',
+        firstName: 'Jan',
+        lastName: 'P',
+        email: 'a@b.be',
+        coopId: 'c1',
+        user: null,
+      });
+    });
+
+    it.each([
+      ['PROFESSIONAL', true, true],
+      ['PROFESSIONAL', false, false],
+      ['ESSENTIALS', true, false],
+    ])('plan %s with stored %s renders with hideBranding %s', async (plan, stored, expected) => {
+      prisma.meeting.findUnique.mockResolvedValue(
+        makeMeeting({ coop: { name: 'Co', plan, hideBranding: stored } }),
+      );
+
+      await service.previewEmail('c1', 'm1', 's1');
+
+      expect(emailProcessor.renderTemplate.mock.calls[0][3]).toEqual({ hideBranding: expected });
+    });
+  });
+
   describe('notice-period validation', () => {
     it('rejects convocation less than the coop-configured minimum days without override', async () => {
       const scheduledAt = new Date(Date.now() + 10 * 24 * 3600 * 1000);

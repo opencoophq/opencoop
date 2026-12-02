@@ -1055,6 +1055,15 @@
         "copyConfig": "Claude-configuratie kopiëren",
         "claudeConfig": "Claude MCP-configuratie",
         "revoked": "API-sleutel ingetrokken"
+      },
+      "hideBranding": {
+        "title": "Branding",
+        "description": "Verberg de regel \"Powered by OpenCoop\" op pagina's die je leden zien, zoals de RSVP-pagina voor vergaderingen. Wettelijke vermeldingen en links blijven staan.",
+        "enabled": "OpenCoop-branding verbergen",
+        "upgradeHint": "Branding verbergen hoort bij het Professional-abonnement.",
+        "upgradeLink": "Bekijk de abonnementen",
+        "inactiveNotice": "Dit stond eerder aan, maar je abonnement bevat het niet meer. De OpenCoop-branding verschijnt opnieuw tot je upgrade.",
+        "forbidden": "Branding verbergen vereist het Professional-abonnement. Er zijn geen instellingen opgeslagen."
       }
     },
     "branding": {

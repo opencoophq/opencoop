@@ -4,6 +4,7 @@ import {
   NotFoundException,
   ConflictException,
   BadRequestException,
+  ForbiddenException,
 } from '@nestjs/common';
 import { InjectQueue } from '@nestjs/bull';
 import { Queue } from 'bull';
@@ -32,6 +33,7 @@ import * as fs from 'fs';
 import * as bcrypt from 'bcrypt';
 import { randomBytes } from 'crypto';
 import { recordSlug } from '../custom-domains/slug-history';
+import { canSetHideBranding, effectiveHideBranding } from './hide-branding';
 
 const UPLOAD_DIR = process.env.UPLOAD_DIR || './uploads';
 const LOGO_MAX_SIZE = 512;
@@ -153,6 +155,9 @@ export class CoopsService {
         bankName: true,
         bankIban: true,
         bankBic: true,
+        // Read only to compute the effective hideBranding; never returned.
+        plan: true,
+        hideBranding: true,
         channels: {
           where: { isDefault: true },
           select: {
@@ -207,6 +212,7 @@ export class CoopsService {
       termsUrl: ch?.termsUrl ?? null,
       shareClasses: coop.shareClasses,
       projects: coop.projects,
+      hideBranding: effectiveHideBranding(coop),
     };
   }
 
@@ -436,6 +442,9 @@ export class CoopsService {
         coopEmail: true,
         coopWebsite: true,
         vatNumber: true,
+        // Plan gates hideBranding (Professional only).
+        plan: true,
+        hideBranding: true,
       },
     });
 
@@ -443,7 +452,7 @@ export class CoopsService {
       throw new NotFoundException('Cooperative not found');
     }
 
-    return coop;
+    return { ...coop, hideBrandingEffective: effectiveHideBranding(coop) };
   }
 
   async create(
@@ -572,6 +581,18 @@ export class CoopsService {
       !coop.registerInitialisedAt
     ) {
       throw new ConflictException('Register not initialised for this coop; run the backfill first');
+    }
+
+    // Hiding OpenCoop branding is Professional only. Turning it off is always
+    // allowed. A downgraded coop keeps its stored true (it has no effect off
+    // Pro), so re-sending that unchanged value with the rest of the form is
+    // not refused; only switching it on is.
+    if (
+      updateCoopDto.hideBranding === true &&
+      coop.hideBranding !== true &&
+      !canSetHideBranding(coop.plan)
+    ) {
+      throw new ForbiddenException('Hiding OpenCoop branding requires the Professional plan');
     }
 
     const data: Record<string, unknown> = { ...updateCoopDto };

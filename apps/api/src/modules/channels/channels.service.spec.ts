@@ -306,3 +306,67 @@ describe('ChannelsService admin share class and project ownership', () => {
     });
   });
 });
+
+describe('ChannelsService.getPublicInfo — hideBranding (CD-11)', () => {
+  function build(plan: string, hideBranding: boolean) {
+    const prisma = {
+      coop: {
+        findUnique: jest.fn().mockResolvedValue({
+          id: 'coop-1',
+          slug: 'demo',
+          bankName: null,
+          bankIban: null,
+          bankBic: null,
+          plan,
+          hideBranding,
+        }),
+      },
+      channel: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'ch-1',
+          slug: 'default',
+          name: 'Demo',
+          description: null,
+          logoUrl: null,
+          primaryColor: '#000000',
+          secondaryColor: '#ffffff',
+          termsUrl: null,
+          shareClasses: [],
+          projects: [],
+        }),
+      },
+    };
+    const service = new ChannelsService(prisma as never, {} as never, {} as never, {} as never);
+    return { service, prisma };
+  }
+
+  it('returns the effective value and never the plan', async () => {
+    const { service, prisma } = build('PROFESSIONAL', true);
+
+    const r = await service.getPublicInfo('demo', 'default');
+
+    expect(r.hideBranding).toBe(true);
+    expect(r).not.toHaveProperty('plan');
+    expect(prisma.coop.findUnique.mock.calls[0][0].select).toEqual({
+      id: true,
+      slug: true,
+      bankName: true,
+      bankIban: true,
+      bankBic: true,
+      plan: true,
+      hideBranding: true,
+    });
+  });
+
+  it.each([
+    ['PROFESSIONAL', false],
+    ['ESSENTIALS', true],
+    ['FREE', true],
+  ])('returns false for plan %s with stored %s', async (plan, stored) => {
+    const { service } = build(plan, stored);
+
+    const r = await service.getPublicInfo('demo', 'default');
+
+    expect(r.hideBranding).toBe(false);
+  });
+});

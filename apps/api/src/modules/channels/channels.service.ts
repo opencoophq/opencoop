@@ -16,6 +16,7 @@ import { ClaimGiftDto } from './dto/claim-gift.dto';
 import { PRIVACY_VERSION } from '@opencoop/shared';
 import { resolveShareholderEmail } from '../shareholders/shareholder-email.resolver';
 import { refusePublicSignupIfLapsed } from '../billing/signup-grace';
+import { effectiveHideBranding } from '../coops/hide-branding';
 import sharp from 'sharp';
 import * as path from 'path';
 import * as fs from 'fs';
@@ -95,6 +96,9 @@ export class ChannelsService {
         bankName: true,
         bankIban: true,
         bankBic: true,
+        // Read only to compute the effective hideBranding; never returned.
+        plan: true,
+        hideBranding: true,
       },
     });
 
@@ -169,6 +173,7 @@ export class ChannelsService {
       channelSlug: channel.slug,
       shareClasses,
       projects,
+      hideBranding: effectiveHideBranding(coop),
     };
   }
 

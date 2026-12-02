@@ -12,6 +12,7 @@ import {
 } from '@microsoft/microsoft-graph-client/authProviders/azureTokenCredentials';
 import { buildCopy, getCopy } from './email-copy';
 import { escapeHtml } from './escape-html';
+import { effectiveHideBranding } from '../coops/hide-branding';
 import { decryptStoredSecret } from '../../common/crypto/stored-secret';
 
 interface EmailJob {
@@ -98,7 +99,9 @@ export class EmailProcessor {
         }
 
         // Get email content from template
-        const html = this.renderTemplate(templateKey, templateData, coop.name);
+        const html = this.renderTemplate(templateKey, templateData, coop.name, {
+          hideBranding: effectiveHideBranding(coop),
+        });
 
         // Route to the appropriate email provider
         if (coop.emailProvider === 'graph' && coop.graphClientId) {
@@ -285,6 +288,7 @@ export class EmailProcessor {
     templateKey: string,
     data: Record<string, unknown>,
     coopName: string,
+    options: { hideBranding?: boolean } = {},
   ): string {
     // Simple template rendering - in production, use a proper template engine
     const templates: Record<string, (data: Record<string, unknown>, coopName: string) => string> = {
@@ -909,7 +913,7 @@ export class EmailProcessor {
         ${content}
         <hr>
         <p style="color: #666; font-size: 12px;">
-          This email was sent by ${escapeHtml(coopName)} via OpenCoop.
+          This email was sent by ${escapeHtml(coopName)}${options.hideBranding ? '.' : ' via OpenCoop.'}
         </p>
       </body>
       </html>

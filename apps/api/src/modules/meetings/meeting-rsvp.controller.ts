@@ -18,6 +18,7 @@ import { ApiTags, ApiConsumes, ApiBody } from '@nestjs/swagger';
 import { Response, Request } from 'express';
 import { Public } from '../../common/decorators/public.decorator';
 import { RsvpService } from './rsvp.service';
+import { effectiveHideBranding } from '../coops/hide-branding';
 import { IcsService } from './ics.service';
 import { MeetingDocumentsService } from './meeting-documents.service';
 import { RsvpUpdateDto } from './dto/rsvp-update.dto';
@@ -54,7 +55,15 @@ export class MeetingRsvpController {
         type: att.meeting.type,
         agenda: att.meeting.agendaItems,
       },
-      coop: att.meeting.coop,
+      // Explicit fields: plan and the stored hideBranding stay server-side.
+      coop: {
+        id: att.meeting.coop.id,
+        name: att.meeting.coop.name,
+        slug: att.meeting.coop.slug,
+        logoUrl: att.meeting.coop.logoUrl,
+        coopEmail: att.meeting.coop.coopEmail,
+      },
+      hideBranding: effectiveHideBranding(att.meeting.coop),
       shareholder: {
         id: att.shareholder.id,
         firstName: att.shareholder.firstName,

@@ -27,6 +27,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { api } from '@/lib/api';
+import { hideBrandingToggleState, type CoopPlan } from '@/lib/branding';
 import { useLocale } from '@/contexts/locale-context';
 import { isValidAmount } from '@/lib/charge-cards-validation';
 import {
@@ -78,6 +79,7 @@ interface FormState {
   ecoPowerMinThreshold: string;
   volunteersEnabled: boolean;
   formalRegisterEnabled: boolean;
+  hideBranding: boolean;
   volunteerInterests: string;
   chargeCardsEnabled: boolean;
   chargeCardFee: string;
@@ -124,6 +126,8 @@ interface SettingsResponse {
   ecoPowerMinThreshold: number | null;
   volunteersEnabled: boolean;
   formalRegisterEnabled: boolean;
+  hideBranding?: boolean;
+  plan?: CoopPlan;
   volunteerInterests: string[] | null;
   chargeCardsEnabled: boolean;
   chargeCardFee: string | null;
@@ -245,6 +249,7 @@ export default function AdminSettingsPage({ mcpUrl }: AdminSettingsPageProps) {
     ecoPowerMinThreshold: '',
     volunteersEnabled: false,
     formalRegisterEnabled: false,
+    hideBranding: false,
     volunteerInterests: '',
     chargeCardsEnabled: false,
     chargeCardFee: '6.00',
@@ -270,6 +275,9 @@ export default function AdminSettingsPage({ mcpUrl }: AdminSettingsPageProps) {
   });
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  // Plan and stored flag as loaded; the plan comes from the settings response, else the coop context.
+  const [loadedPlan, setLoadedPlan] = useState<CoopPlan | null>(null);
+  const [loadedHideBranding, setLoadedHideBranding] = useState(false);
   const [loading, setLoading] = useState(true);
   const [isSystemAdmin, setIsSystemAdmin] = useState(false);
   const [signatureUrl, setSignatureUrl] = useState<string | null>(null);
@@ -405,6 +413,7 @@ export default function AdminSettingsPage({ mcpUrl }: AdminSettingsPageProps) {
           chargeCardsEnabled: settings.chargeCardsEnabled || false,
           volunteersEnabled: settings.volunteersEnabled || false,
           formalRegisterEnabled: settings.formalRegisterEnabled || false,
+          hideBranding: settings.hideBranding === true,
           volunteerInterests: (settings.volunteerInterests || []).join(', '),
           chargeCardFee:
             settings.chargeCardFee != null ? Number(settings.chargeCardFee).toFixed(2) : '6.00',
@@ -432,6 +441,8 @@ export default function AdminSettingsPage({ mcpUrl }: AdminSettingsPageProps) {
           brevoResignedListId: settings.brevoResignedListId || '',
           brevoProspectsListId: settings.brevoProspectsListId || '',
         });
+        setLoadedPlan(settings.plan ?? null);
+        setLoadedHideBranding(settings.hideBranding === true);
         setSignatureUrl(settings.certificateSignatureUrl || null);
         setApiKeyPrefix(settings.apiKeyPrefix || null);
         setBrevoLastSync({
@@ -535,6 +546,11 @@ export default function AdminSettingsPage({ mcpUrl }: AdminSettingsPageProps) {
             : null,
       };
 
+      // Only send a change. The API answers 403 when a non-Professional coop sets true.
+      if (form.hideBranding !== loadedHideBranding) {
+        body.hideBranding = form.hideBranding;
+      }
+
       if (isSystemAdmin) {
         body.emailEnabled = form.emailEnabled;
       }
@@ -565,12 +581,15 @@ export default function AdminSettingsPage({ mcpUrl }: AdminSettingsPageProps) {
       if (!!selectedCoop.formalRegisterEnabled !== form.formalRegisterEnabled) {
         setSelectedCoop({ ...selectedCoop, formalRegisterEnabled: form.formalRegisterEnabled });
       }
+      setLoadedHideBranding(form.hideBranding);
       showMessage(t('admin.settings.saved'));
     } catch (err) {
       // 409: the API refuses to turn on the register before the backfill, and saves nothing.
       const status = (err as { status?: number }).status;
       if (status === 409 && form.formalRegisterEnabled) {
         setError(t('register.settings.notInitialised'));
+      } else if (status === 403 && form.hideBranding !== loadedHideBranding) {
+        setError(t('admin.settings.hideBranding.forbidden'));
       } else {
         setError(t('admin.settings.error'));
       }
@@ -788,6 +807,11 @@ export default function AdminSettingsPage({ mcpUrl }: AdminSettingsPageProps) {
     );
 
   if (!selectedCoop) return <p className="text-muted-foreground">{t('admin.selectCoop')}</p>;
+
+  const brandingToggle = hideBrandingToggleState(
+    loadedPlan ?? selectedCoop?.plan,
+    form.hideBranding,
+  );
 
   if (loading) {
     return (
@@ -1268,6 +1292,40 @@ export default function AdminSettingsPage({ mcpUrl }: AdminSettingsPageProps) {
               />
               <Label htmlFor="formal-register-enabled">{t('register.settings.enabled')}</Label>
             </div>
+          </CardContent>
+        </Card>
+
+        {/* White-label branding (Professional) */}
+        <Card>
+          <CardHeader>
+            <CardTitle>{t('admin.settings.hideBranding.title')}</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <p className="text-sm text-muted-foreground">
+              {t('admin.settings.hideBranding.description')}
+            </p>
+            <div className="flex items-center gap-2">
+              <Checkbox
+                id="hide-branding"
+                checked={brandingToggle.checked}
+                disabled={!brandingToggle.canToggle}
+                onCheckedChange={(c) => setForm({ ...form, hideBranding: !!c })}
+              />
+              <Label htmlFor="hide-branding">{t('admin.settings.hideBranding.enabled')}</Label>
+            </div>
+            {brandingToggle.showInactiveNotice && (
+              <p className="text-sm text-muted-foreground">
+                {t('admin.settings.hideBranding.inactiveNotice')}
+              </p>
+            )}
+            {brandingToggle.showUpgradeHint && (
+              <p className="text-sm text-muted-foreground">
+                {t('admin.settings.hideBranding.upgradeHint')}{' '}
+                <Link href="/dashboard/admin/billing" className="underline">
+                  {t('admin.settings.hideBranding.upgradeLink')}
+                </Link>
+              </p>
+            )}
           </CardContent>
         </Card>
 

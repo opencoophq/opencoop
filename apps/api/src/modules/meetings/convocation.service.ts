@@ -11,6 +11,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { AppUrlService } from '../../common/urls/app-url.service';
 import { EmailService } from '../email/email.service';
 import { EmailProcessor } from '../email/email.processor';
+import { effectiveHideBranding } from '../coops/hide-branding';
 import { MeetingPdfService } from './pdf.service';
 import { MeetingStatus, ShareholderStatus, Prisma } from '@opencoop/database';
 import { randomBytes } from 'crypto';
@@ -418,7 +419,7 @@ export class ConvocationService {
     const meeting = await this.prisma.meeting.findUnique({
       where: { id: meetingId },
       include: {
-        coop: { select: { name: true } },
+        coop: { select: { name: true, plan: true, hideBranding: true } },
         agendaItems: { orderBy: { order: 'asc' } },
       },
     });
@@ -452,7 +453,14 @@ export class ConvocationService {
       language: sh.user?.preferredLanguage ?? 'nl',
     };
 
-    const html = this.emailProcessor.renderTemplate('meeting-convocation', data, meeting.coop.name);
+    const html = this.emailProcessor.renderTemplate(
+      'meeting-convocation',
+      data,
+      meeting.coop.name,
+      {
+        hideBranding: effectiveHideBranding(meeting.coop),
+      },
+    );
     return {
       subject: this.buildSubject(meeting, coopForTemplate.name),
       html,

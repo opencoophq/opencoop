@@ -11,6 +11,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Input } from '@/components/ui/input';
 import { CheckCircle2, XCircle, UserCheck, MapPin, Calendar, Loader2 } from 'lucide-react';
 import { formatDateTime } from '@opencoop/shared';
+import { isBrandingHidden } from '@/lib/branding';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
 
@@ -47,6 +48,8 @@ interface RsvpDetails {
   };
   rsvpStatus: RsvpStatus;
   rsvpAt?: string | null;
+  /** Effective value: true only for a Professional coop that enabled it. */
+  hideBranding?: boolean;
 }
 
 type ProxyResolveError =
@@ -514,9 +517,11 @@ export default function PublicRsvpPage() {
           </div>
         )}
 
-        <p className="text-xs text-center text-muted-foreground py-4">
-          {t('meetings.publicRsvp.poweredBy')}
-        </p>
+        {!isBrandingHidden(details) && (
+          <p className="text-xs text-center text-muted-foreground py-4">
+            {t('meetings.publicRsvp.poweredBy')}
+          </p>
+        )}
       </main>
     </div>
   );

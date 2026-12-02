@@ -1053,6 +1053,15 @@
         "copyConfig": "Claude-Konfiguration kopieren",
         "claudeConfig": "Claude MCP-Konfiguration",
         "revoked": "API-Schlüssel widerrufen"
+      },
+      "hideBranding": {
+        "title": "Branding",
+        "description": "Blenden Sie den Hinweis \"Powered by OpenCoop\" auf Seiten aus, die Ihre Mitglieder sehen, etwa die RSVP-Seite für Versammlungen. Rechtliche Hinweise und Links bleiben.",
+        "enabled": "OpenCoop-Branding ausblenden",
+        "upgradeHint": "Das Ausblenden des Brandings gehört zum Professional-Tarif.",
+        "upgradeLink": "Tarife ansehen",
+        "inactiveNotice": "Das war früher aktiviert, aber Ihr Tarif enthält es nicht mehr. Das OpenCoop-Branding erscheint wieder, bis Sie upgraden.",
+        "forbidden": "Das Ausblenden des Brandings erfordert den Professional-Tarif. Es wurden keine Einstellungen gespeichert."
       }
     },
     "branding": {

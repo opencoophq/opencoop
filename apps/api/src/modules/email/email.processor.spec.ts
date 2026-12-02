@@ -212,4 +212,86 @@ describe('EmailProcessor', () => {
       });
     });
   });
+
+  describe('hideBranding footer (CD-11)', () => {
+    const data = {
+      shareholderName: 'Jan',
+      shareClassName: 'A',
+      quantity: 1,
+      totalAmount: 250,
+      ogmCode: '+++090/9337/55493+++',
+      language: 'en',
+    };
+
+    it('keeps "via OpenCoop" by default, byte-identical to passing hideBranding false', () => {
+      const processor = createProcessor();
+      const byDefault = processor.renderTemplate('share-purchase', data, 'Coop');
+      const explicitFalse = processor.renderTemplate('share-purchase', data, 'Coop', {
+        hideBranding: false,
+      });
+
+      expect(byDefault).toBe(explicitFalse);
+      expect(byDefault).toContain('This email was sent by Coop via OpenCoop.');
+    });
+
+    it('drops only the OpenCoop mention when hideBranding is true', () => {
+      const processor = createProcessor();
+      const shown = processor.renderTemplate('share-purchase', data, 'Coop');
+      const hidden = processor.renderTemplate('share-purchase', data, 'Coop', {
+        hideBranding: true,
+      });
+
+      expect(hidden).not.toMatch(/opencoop/i);
+      expect(hidden).toContain('This email was sent by Coop.');
+      expect(hidden).toBe(
+        shown.replace('This email was sent by Coop via OpenCoop.', 'This email was sent by Coop.'),
+      );
+    });
+
+    function sendWith(coop: Record<string, unknown>) {
+      const prisma = {
+        coop: {
+          findUnique: jest.fn().mockResolvedValue({
+            id: 'coop-1',
+            name: 'Coop',
+            emailEnabled: true,
+            emailProvider: null,
+            coopEmail: null,
+            ...coop,
+          }),
+        },
+        emailLog: { update: jest.fn().mockResolvedValue({}) },
+      };
+      const processor = new EmailProcessor(prisma as any);
+      const sendViaPlatformSmtp = jest
+        .spyOn(processor as any, 'sendViaPlatformSmtp')
+        .mockResolvedValue(undefined);
+      return processor
+        .handleSend({
+          data: {
+            emailLogId: 'log-1',
+            coopId: 'coop-1',
+            to: 'a@example.com',
+            subject: 'Hi',
+            templateKey: 'share-purchase',
+            templateData: data,
+          },
+        } as any)
+        .then(() => sendViaPlatformSmtp.mock.calls[0][4] as string);
+    }
+
+    it('hides the mention in a sent email for a Professional coop with hideBranding', async () => {
+      const html = await sendWith({ plan: 'PROFESSIONAL', hideBranding: true });
+      expect(html).not.toMatch(/via OpenCoop/);
+    });
+
+    it.each([
+      ['PROFESSIONAL', false],
+      ['ESSENTIALS', true],
+      ['FREE', true],
+    ])('keeps the mention in a sent email for plan %s with stored %s', async (plan, stored) => {
+      const html = await sendWith({ plan, hideBranding: stored });
+      expect(html).toContain('This email was sent by Coop via OpenCoop.');
+    });
+  });
 });
