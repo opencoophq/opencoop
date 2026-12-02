@@ -2,12 +2,21 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-export type OAuthConfirmStatus = 'loading' | 'ready' | 'working' | 'cancelled' | 'failed';
+export type OAuthConfirmStatus =
+  | 'loading'
+  | 'ready'
+  | 'working'
+  | 'cancelled'
+  | 'failed'
+  | 'missingEmail';
+
+/** Continue stays disabled this long after the page is ready, so a stray click cannot confirm. */
+export const CONFIRM_ARM_DELAY_MS = 1000;
 
 export interface OAuthConfirmDeps {
   searchParams: { get(name: string): string | null };
   /** POST /auth/oauth/relay/ticket. */
-  describe: (ticket: string) => Promise<{ host: string; email: string | null }>;
+  describe: (ticket: string) => Promise<{ host: string; email: string }>;
   /** POST /auth/oauth/relay/confirm. */
   confirm: (ticket: string) => Promise<{ redirectUrl: string }>;
   /** POST /auth/oauth/relay/cancel. */
@@ -24,11 +33,15 @@ export interface OAuthConfirmDeps {
  * must click to continue. Only the click asks the API to log the user in and mint the
  * one-time code. Cancel uses the ticket up.
  *
- * The ticket is read once and kept in a ref, then removed from the address bar.
+ * The ticket is read once and kept in a ref, then removed from the address bar. Continue
+ * works only once the ticket is described and CONFIRM_ARM_DELAY_MS has passed.
+ * `?error=missing_email` (the provider sent no email) shows its own message.
  */
 export function useOAuthConfirm(deps: OAuthConfirmDeps) {
   const [status, setStatus] = useState<OAuthConfirmStatus>('loading');
-  const [info, setInfo] = useState<{ host: string; email: string | null } | null>(null);
+  const [info, setInfo] = useState<{ host: string; email: string } | null>(null);
+  const [armed, setArmed] = useState(false);
+  const armedRef = useRef(false);
   const ticket = useRef<string | null>(null);
   const started = useRef(false);
   const depsRef = useRef(deps);
@@ -42,7 +55,13 @@ export function useOAuthConfirm(deps: OAuthConfirmDeps) {
     started.current = true;
     const { searchParams, describe, stripQuery } = depsRef.current;
     ticket.current = searchParams.get('ticket');
+    const error = searchParams.get('error');
     stripQuery();
+    if (error === 'missing_email') {
+      ticket.current = null;
+      setStatus('missingEmail');
+      return;
+    }
     if (!ticket.current) {
       setStatus('failed');
       return;
@@ -55,9 +74,18 @@ export function useOAuthConfirm(deps: OAuthConfirmDeps) {
       .catch(() => setStatus('failed'));
   }, []);
 
+  useEffect(() => {
+    if (status !== 'ready') return;
+    const timer = setTimeout(() => {
+      armedRef.current = true;
+      setArmed(true);
+    }, CONFIRM_ARM_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [status]);
+
   const onConfirm = useCallback(() => {
     const current = ticket.current;
-    if (!current) return;
+    if (!current || !armedRef.current) return;
     ticket.current = null;
     setStatus('working');
     depsRef.current
@@ -78,5 +106,5 @@ export function useOAuthConfirm(deps: OAuthConfirmDeps) {
     if (current) depsRef.current.cancel(current).catch(() => undefined);
   }, []);
 
-  return { status, info, onConfirm, onCancel };
+  return { status, info, armed, onConfirm, onCancel };
 }

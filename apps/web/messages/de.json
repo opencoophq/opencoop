@@ -1423,12 +1423,13 @@
     "loginFailed": "Die Anmeldung mit Google oder Apple ist fehlgeschlagen. Bitte versuchen Sie es erneut oder melden Sie sich mit Ihrer E-Mail-Adresse an.",
     "confirmTitle": "Weiter zu {host}?",
     "confirmBody": "Sie sind als {email} angemeldet. Mit diesem Konto weiter zu {host}?",
-    "confirmBodyNoEmail": "Mit dem Konto, mit dem Sie sich gerade angemeldet haben, weiter zu {host}?",
     "confirmHint": "Fahren Sie nur fort, wenn Sie diese Anmeldung selbst auf {host} gestartet haben.",
     "confirmContinue": "Weiter",
     "confirmCancel": "Abbrechen",
     "confirmCancelled": "Anmeldung abgebrochen. Sie können diese Seite schließen.",
-    "confirmInvalid": "Dieser Anmeldelink ist ungültig oder abgelaufen. Starten Sie die Anmeldung erneut."
+    "confirmInvalid": "Dieser Anmeldelink ist ungültig oder abgelaufen. Starten Sie die Anmeldung erneut.",
+    "confirmScope": "Diese Sitzung gilt nur für diese eine Genossenschaft auf {host}. Sie öffnet Ihr OpenCoop-Konto nirgendwo sonst.",
+    "confirmMissingEmail": "Ihr Google- oder Apple-Konto hat keine E-Mail-Adresse übermittelt, daher können wir Sie so nicht anmelden. Gehen Sie zurück und melden Sie sich mit Ihrer E-Mail-Adresse an."
   },
   "errors": {
     "generic": "Etwas ist schiefgelaufen",

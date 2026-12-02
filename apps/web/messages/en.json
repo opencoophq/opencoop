@@ -1426,12 +1426,13 @@
     "loginFailed": "Signing in with Google or Apple failed. Please try again or sign in with your email address.",
     "confirmTitle": "Continue to {host}?",
     "confirmBody": "You signed in as {email}. Continue to {host} with this account?",
-    "confirmBodyNoEmail": "Continue to {host} with the account you just signed in with?",
     "confirmHint": "Only continue if you started this login on {host} yourself.",
     "confirmContinue": "Continue",
     "confirmCancel": "Cancel",
     "confirmCancelled": "Login cancelled. You can close this page.",
-    "confirmInvalid": "This login link is invalid or has expired. Start the login again."
+    "confirmInvalid": "This login link is invalid or has expired. Start the login again.",
+    "confirmScope": "This session only works for this one cooperative on {host}. It does not open your OpenCoop account anywhere else.",
+    "confirmMissingEmail": "Your Google or Apple account did not share an email address, so we cannot sign you in this way. Go back and sign in with your email address."
   },
   "errors": {
     "generic": "Something went wrong",

@@ -1423,12 +1423,13 @@
     "loginFailed": "La connexion avec Google ou Apple a échoué. Réessayez ou connectez-vous avec votre adresse e-mail.",
     "confirmTitle": "Continuer vers {host} ?",
     "confirmBody": "Vous êtes connecté en tant que {email}. Continuer vers {host} avec ce compte ?",
-    "confirmBodyNoEmail": "Continuer vers {host} avec le compte que vous venez d'utiliser ?",
     "confirmHint": "Ne continuez que si vous avez vous-même commencé cette connexion sur {host}.",
     "confirmContinue": "Continuer",
     "confirmCancel": "Annuler",
     "confirmCancelled": "Connexion annulée. Vous pouvez fermer cette page.",
-    "confirmInvalid": "Ce lien de connexion n'est pas valide ou a expiré. Recommencez la connexion."
+    "confirmInvalid": "Ce lien de connexion n'est pas valide ou a expiré. Recommencez la connexion.",
+    "confirmScope": "Cette session ne fonctionne que pour cette seule coopérative sur {host}. Elle n'ouvre votre compte OpenCoop nulle part ailleurs.",
+    "confirmMissingEmail": "Votre compte Google ou Apple n'a pas transmis d'adresse e-mail, nous ne pouvons donc pas vous connecter ainsi. Revenez en arrière et connectez-vous avec votre adresse e-mail."
   },
   "errors": {
     "generic": "Une erreur est survenue",

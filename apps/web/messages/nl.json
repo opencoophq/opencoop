@@ -1426,12 +1426,13 @@
     "loginFailed": "Inloggen met Google of Apple is niet gelukt. Probeer het opnieuw of log in met je e-mailadres.",
     "confirmTitle": "Doorgaan naar {host}?",
     "confirmBody": "Je bent aangemeld als {email}. Doorgaan naar {host} met dit account?",
-    "confirmBodyNoEmail": "Doorgaan naar {host} met het account waarmee je net bent aangemeld?",
     "confirmHint": "Ga alleen door als je deze aanmelding zelf op {host} bent begonnen.",
     "confirmContinue": "Doorgaan",
     "confirmCancel": "Annuleren",
     "confirmCancelled": "Aanmelding geannuleerd. Je kunt deze pagina sluiten.",
-    "confirmInvalid": "Deze aanmeldlink is ongeldig of verlopen. Begin opnieuw met aanmelden."
+    "confirmInvalid": "Deze aanmeldlink is ongeldig of verlopen. Begin opnieuw met aanmelden.",
+    "confirmScope": "Deze sessie werkt alleen voor deze ene coöperatie op {host}. Ze geeft nergens anders toegang tot je OpenCoop-account.",
+    "confirmMissingEmail": "Je Google- of Apple-account gaf geen e-mailadres door, dus zo kunnen we je niet aanmelden. Ga terug en meld je aan met je e-mailadres."
   },
   "errors": {
     "generic": "Er is iets misgegaan",

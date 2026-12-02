@@ -1,6 +1,6 @@
 import { act, createElement, useEffect } from 'react';
 import { createRoot, Root } from 'react-dom/client';
-import { OAuthConfirmDeps, useOAuthConfirm } from './use-oauth-confirm';
+import { CONFIRM_ARM_DELAY_MS, OAuthConfirmDeps, useOAuthConfirm } from './use-oauth-confirm';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -34,11 +34,21 @@ function makeDeps(overrides: Partial<OAuthConfirmDeps> = {}): OAuthConfirmDeps {
 }
 
 beforeEach(() => {
+  jest.useFakeTimers();
   root = createRoot(document.createElement('div'));
 });
 
+/** Renders and waits until Continue is armed. */
+async function renderArmed(deps: OAuthConfirmDeps) {
+  await render(deps);
+  await act(async () => {
+    jest.advanceTimersByTime(CONFIRM_ARM_DELAY_MS);
+  });
+}
+
 afterEach(async () => {
   await act(async () => root.unmount());
+  jest.useRealTimers();
 });
 
 describe('useOAuthConfirm (CD-7)', () => {
@@ -54,7 +64,7 @@ describe('useOAuthConfirm (CD-7)', () => {
 
   it('a re-render with the ticket gone keeps the ticket for the click', async () => {
     const deps = makeDeps();
-    await render(deps);
+    await renderArmed(deps);
     await render({ ...deps, searchParams: new URLSearchParams('') });
     await act(async () => latest.onConfirm());
     expect(deps.describe).toHaveBeenCalledTimes(1);
@@ -66,7 +76,7 @@ describe('useOAuthConfirm (CD-7)', () => {
 
   it('confirm is sent once even on a double click', async () => {
     const deps = makeDeps();
-    await render(deps);
+    await renderArmed(deps);
     await act(async () => {
       latest.onConfirm();
       latest.onConfirm();
@@ -88,10 +98,47 @@ describe('useOAuthConfirm (CD-7)', () => {
     const deps = makeDeps({
       confirm: jest.fn(async () => ({ redirectUrl: 'javascript:alert(1)' })),
     });
-    await render(deps);
+    await renderArmed(deps);
     await act(async () => latest.onConfirm());
     expect(deps.navigate).not.toHaveBeenCalled();
     expect(latest.status).toBe('failed');
+  });
+
+  it('Continue does nothing until the page is ready and the arm delay has passed', async () => {
+    const deps = makeDeps();
+    await render(deps);
+    expect(latest.status).toBe('ready');
+    expect(latest.armed).toBe(false);
+    await act(async () => latest.onConfirm());
+    expect(deps.confirm).not.toHaveBeenCalled();
+    await act(async () => {
+      jest.advanceTimersByTime(CONFIRM_ARM_DELAY_MS - 1);
+    });
+    expect(latest.armed).toBe(false);
+    await act(async () => {
+      jest.advanceTimersByTime(1);
+    });
+    expect(latest.armed).toBe(true);
+    await act(async () => latest.onConfirm());
+    expect(deps.confirm).toHaveBeenCalledWith('T1');
+  });
+
+  it('is never armed while the ticket is still being described', async () => {
+    const deps = makeDeps({ describe: jest.fn(() => new Promise<never>(() => undefined)) });
+    await render(deps);
+    await act(async () => {
+      jest.advanceTimersByTime(5 * CONFIRM_ARM_DELAY_MS);
+    });
+    expect(latest.status).toBe('loading');
+    expect(latest.armed).toBe(false);
+  });
+
+  it('?error=missing_email shows its own message and calls nothing', async () => {
+    const deps = makeDeps({ searchParams: new URLSearchParams('error=missing_email') });
+    await render(deps);
+    expect(latest.status).toBe('missingEmail');
+    expect(deps.describe).not.toHaveBeenCalled();
+    expect(deps.stripQuery).toHaveBeenCalled();
   });
 
   it('fails without a ticket', async () => {

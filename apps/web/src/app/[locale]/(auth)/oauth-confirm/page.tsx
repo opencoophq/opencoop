@@ -14,10 +14,10 @@ import { useOAuthConfirm } from '@/lib/use-oauth-confirm';
 export default function OAuthConfirmPage() {
   const t = useTranslations('oauth');
   const searchParams = useSearchParams();
-  const { status, info, onConfirm, onCancel } = useOAuthConfirm({
+  const { status, info, armed, onConfirm, onCancel } = useOAuthConfirm({
     searchParams,
     describe: (ticket) =>
-      api<{ host: string; email: string | null }>('/auth/oauth/relay/ticket', {
+      api<{ host: string; email: string }>('/auth/oauth/relay/ticket', {
         method: 'POST',
         body: { ticket },
       }),
@@ -31,12 +31,21 @@ export default function OAuthConfirmPage() {
     stripQuery: () => window.history.replaceState(null, '', window.location.pathname),
   });
 
-  if (status === 'failed' || status === 'cancelled') {
+  if (status === 'failed' || status === 'cancelled' || status === 'missingEmail') {
+    const message =
+      status === 'cancelled'
+        ? t('confirmCancelled')
+        : status === 'missingEmail'
+          ? t('confirmMissingEmail')
+          : t('confirmInvalid');
     return (
       <Card className="w-full max-w-md">
         <CardContent className="text-center py-8">
-          <p className={status === 'failed' ? 'text-destructive' : 'text-muted-foreground'}>
-            {status === 'failed' ? t('confirmInvalid') : t('confirmCancelled')}
+          <p
+            role={status === 'cancelled' ? undefined : 'alert'}
+            className={status === 'cancelled' ? 'text-muted-foreground' : 'text-destructive'}
+          >
+            {message}
           </p>
         </CardContent>
       </Card>
@@ -59,11 +68,8 @@ export default function OAuthConfirmPage() {
         <CardTitle className="text-2xl">{t('confirmTitle', { host: info.host })}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
-        <p className="text-center">
-          {info.email
-            ? t('confirmBody', { host: info.host, email: info.email })
-            : t('confirmBodyNoEmail', { host: info.host })}
-        </p>
+        <p className="text-center">{t('confirmBody', { host: info.host, email: info.email })}</p>
+        <p className="text-center text-sm">{t('confirmScope', { host: info.host })}</p>
         <p className="text-center text-sm text-muted-foreground">
           {t('confirmHint', { host: info.host })}
         </p>
@@ -76,7 +82,7 @@ export default function OAuthConfirmPage() {
           >
             {t('confirmCancel')}
           </Button>
-          <Button className="flex-1" onClick={onConfirm} disabled={status === 'working'}>
+          <Button className="flex-1" onClick={onConfirm} disabled={!armed || status === 'working'}>
             {t('confirmContinue')}
           </Button>
         </div>

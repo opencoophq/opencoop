@@ -39,6 +39,11 @@ const nextConfig = {
           { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
         ],
       },
+      {
+        // OAuth relay confirmation (CD-7): no other window keeps a handle on this page.
+        source: '/:locale(nl|en|fr|de)/oauth-confirm',
+        headers: [{ key: 'Cross-Origin-Opener-Policy', value: 'same-origin' }],
+      },
     ];
   },
 };
