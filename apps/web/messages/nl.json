@@ -1332,7 +1332,15 @@
       "pontoEnabled": "Ingeschakeld",
       "pontoDisabled": "Uitgeschakeld",
       "plan": "Abonnement",
-      "subscriptionStatus": "Abonnementsstatus"
+      "subscriptionStatus": "Abonnementsstatus",
+      "reverseCharge": {
+        "requested": "Verlegging van btw aangevraagd: {vat}",
+        "approved": "Verlegging van btw goedgekeurd: {vat}",
+        "approve": "Goedkeuren",
+        "revoke": "Intrekken",
+        "confirmApprove": "Verlegging van btw (0% btw) goedkeuren voor {name} met {vat}? Keur pas goed nadat u hebt gecontroleerd dat dit btw-nummer van deze coöperatie is.",
+        "confirmRevoke": "De goedkeuring voor verlegging van btw intrekken voor {name}?"
+      }
     },
     "coopAdmins": {
       "title": "Coöperatie beheerders",

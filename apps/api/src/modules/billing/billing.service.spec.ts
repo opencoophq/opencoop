@@ -49,6 +49,7 @@ describe('BillingService Stripe subscription state', () => {
       check: jest.fn(),
     } as any,
     {} as any,
+    { log: jest.fn() } as any,
   );
 
   /** A subscription.updated event whose fresh Stripe read matches the payload. */
@@ -478,6 +479,7 @@ describe('BillingService Stripe trial after paying during the OpenCoop trial (#3
       check: jest.fn(),
     } as any,
     {} as any,
+    { log: jest.fn() } as any,
   );
 
   afterEach(() => jest.useRealTimers());
@@ -537,6 +539,7 @@ describe('BillingService.createCheckoutSession trial_end and second subscription
       check: jest.fn(),
     } as any,
     {} as any,
+    { log: jest.fn() } as any,
   );
   const coopWith = (extra: Record<string, unknown>) => ({
     id: 'coop_1',
@@ -756,6 +759,7 @@ describe('BillingService.upgradeToProfessional (#356)', () => {
       check: jest.fn(),
     } as any,
     {} as any,
+    { log: jest.fn() } as any,
   );
   const essentialsCoop = (extra: Record<string, unknown> = {}) => ({
     id: 'coop_1',
@@ -908,6 +912,7 @@ describe('BillingService.createCheckoutSession VAT', () => {
       check: jest.fn(),
     } as any,
     {} as any,
+    { log: jest.fn() } as any,
   );
 
   beforeAll(() => {
@@ -1038,6 +1043,7 @@ describe('BillingService Stripe return URLs', () => {
       check: jest.fn(),
     } as any,
     {} as any,
+    { log: jest.fn() } as any,
   );
 
   beforeEach(() => {
@@ -1107,6 +1113,7 @@ describe('BillingService system-admin billing override', () => {
       check: jest.fn(),
     } as any,
     {} as any,
+    { log: jest.fn() } as any,
   );
 
   beforeEach(() => {
@@ -1220,6 +1227,7 @@ describe('BillingService checkout webhooks: async payments, upsert, duplicates (
       check: jest.fn(),
     } as any,
     {} as any,
+    { log: jest.fn() } as any,
   );
 
   function session(extra: Record<string, unknown> = {}) {
@@ -1465,6 +1473,7 @@ describe('BillingService.handleSubscriptionUpdated reads Stripe fresh (#357)', (
       check: jest.fn(),
     } as any,
     {} as any,
+    { log: jest.fn() } as any,
   );
 
   beforeEach(() => {
@@ -1518,6 +1527,7 @@ describe('BillingService.handleInvoicePaymentActionRequired (#357)', () => {
     new AppUrlService(),
     { check: jest.fn() } as any,
     emailService as any,
+    { log: jest.fn() } as any,
   );
   const invoice = (extra: Record<string, unknown> = {}) =>
     ({
@@ -1654,6 +1664,7 @@ describe('BillingService.createPaymentConfirmationLink (3-D Secure)', () => {
       check: jest.fn(),
     } as any,
     {} as any,
+    { log: jest.fn() } as any,
   );
   const invoice = (
     id: string,

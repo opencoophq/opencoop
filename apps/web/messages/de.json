@@ -1330,7 +1330,15 @@
       "pontoEnabled": "Aktiviert",
       "pontoDisabled": "Deaktiviert",
       "plan": "Plan",
-      "subscriptionStatus": "Abonnementstatus"
+      "subscriptionStatus": "Abonnementstatus",
+      "reverseCharge": {
+        "requested": "Reverse Charge beantragt: {vat}",
+        "approved": "Reverse Charge genehmigt: {vat}",
+        "approve": "Genehmigen",
+        "revoke": "Widerrufen",
+        "confirmApprove": "Reverse Charge (0 % MwSt.) für {name} mit {vat} genehmigen? Genehmigen Sie erst, nachdem Sie geprüft haben, dass diese USt-IdNr. zu dieser Genossenschaft gehört.",
+        "confirmRevoke": "Die Reverse-Charge-Genehmigung für {name} widerrufen?"
+      }
     },
     "coopAdmins": {
       "title": "Genossenschaftsadministratoren",

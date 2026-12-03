@@ -173,8 +173,10 @@ export default function CoopsManagementPage() {
   const approveReverseCharge = async (coop: Coop) => {
     if (!coop.reverseChargeRequestedVat) return;
     const confirmed = window.confirm(
-      `Approve reverse charge (0% VAT) for ${coop.name} with ${coop.reverseChargeRequestedVat}? ` +
-        'Only approve after you checked that this VAT number belongs to this coop.',
+      t('system.coops.reverseCharge.confirmApprove', {
+        name: coop.name,
+        vat: coop.reverseChargeRequestedVat,
+      }),
     );
     if (!confirmed) return;
     setRcBusyId(coop.id);
@@ -195,7 +197,7 @@ export default function CoopsManagementPage() {
   };
 
   const revokeReverseCharge = async (coop: Coop) => {
-    if (!window.confirm(`Revoke reverse charge approval for ${coop.name}?`)) return;
+    if (!window.confirm(t('system.coops.reverseCharge.confirmRevoke', { name: coop.name }))) return;
     setRcBusyId(coop.id);
     setError(null);
     setSuccess(null);
@@ -270,14 +272,18 @@ export default function CoopsManagementPage() {
                         <div className="mt-1 space-y-1 text-xs font-normal text-muted-foreground">
                           {coop.reverseChargeRequestedVat && (
                             <p>
-                              Reverse charge requested: {coop.reverseChargeRequestedVat}
+                              {t('system.coops.reverseCharge.requested', {
+                                vat: coop.reverseChargeRequestedVat,
+                              })}
                               {coop.reverseChargeRequestedAt &&
                                 ` (${formatDate(coop.reverseChargeRequestedAt, locale)})`}
                             </p>
                           )}
                           {coop.reverseChargeApprovedVat && (
                             <p>
-                              Reverse charge approved: {coop.reverseChargeApprovedVat}
+                              {t('system.coops.reverseCharge.approved', {
+                                vat: coop.reverseChargeApprovedVat,
+                              })}
                               {coop.reverseChargeApprovedAt &&
                                 ` (${formatDate(coop.reverseChargeApprovedAt, locale)})`}
                             </p>
@@ -291,7 +297,7 @@ export default function CoopsManagementPage() {
                                   disabled={rcBusyId === coop.id}
                                   onClick={() => approveReverseCharge(coop)}
                                 >
-                                  Approve
+                                  {t('system.coops.reverseCharge.approve')}
                                 </Button>
                               )}
                             {coop.reverseChargeApprovedVat && (
@@ -301,7 +307,7 @@ export default function CoopsManagementPage() {
                                 disabled={rcBusyId === coop.id}
                                 onClick={() => revokeReverseCharge(coop)}
                               >
-                                Revoke
+                                {t('system.coops.reverseCharge.revoke')}
                               </Button>
                             )}
                           </div>

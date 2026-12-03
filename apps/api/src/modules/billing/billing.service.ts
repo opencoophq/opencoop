@@ -30,6 +30,7 @@ import {
 import { ViesService } from './vies.service';
 import { REVERSE_CHARGE_CUSTOM_FIELD, REVERSE_CHARGE_FOOTER } from './reverse-charge';
 import { EmailService } from '../email/email.service';
+import { AuditService } from '../audit/audit.service';
 import { DEMO_COOP_SLUG } from './plan-entitlements';
 
 /** Billing country and VAT number the admin confirmed before checkout (#351). */
@@ -203,6 +204,7 @@ export class BillingService {
     private readonly urls: AppUrlService,
     private readonly vies: ViesService,
     private readonly emailService: EmailService,
+    private readonly audit: AuditService,
   ) {}
 
   private requireStripe(): Stripe {
@@ -1045,19 +1047,19 @@ export class BillingService {
 
     const coop = await this.prisma.coop.findUnique({
       where: { id: coopId },
-      select: { id: true },
+      select: REVERSE_CHARGE_APPROVAL_SELECT,
     });
     if (!coop) throw new NotFoundException('Cooperative not found');
 
-    const updated = await this.prisma.coop.update({
-      where: { id: coopId },
-      data: {
+    const updated = await this.writeApproval(
+      coop,
+      {
         reverseChargeApprovedVat: vatNumber,
         reverseChargeApprovedAt: new Date(),
         reverseChargeApprovedById: adminUserId,
       },
-      select: REVERSE_CHARGE_APPROVAL_SELECT,
-    });
+      adminUserId,
+    );
     this.logger.log(
       `Admin ${adminUserId} approved reverse charge for coop ${coopId} with ${vatNumber}`,
     );
@@ -1065,28 +1067,123 @@ export class BillingService {
   }
 
   /**
-   * Withdraws the approval. The coop's last request stays on record. Checkout
-   * sessions opened before the revoke keep their rate until Stripe expires them.
+   * Withdraws the approval. The coop's last request stays on record. The
+   * approval is cleared first, so no new checkout gets 0%. Then every open
+   * reverse-charge Checkout session of the coop's Stripe customer is expired.
+   * A failed expire is logged and does not undo the revoke.
    */
-  async revokeReverseCharge(coopId: string, adminUserId?: string) {
+  async revokeReverseCharge(coopId: string, adminUserId: string) {
     const coop = await this.prisma.coop.findUnique({
       where: { id: coopId },
-      select: { id: true },
+      select: {
+        ...REVERSE_CHARGE_APPROVAL_SELECT,
+        subscription: { select: { stripeCustomerId: true } },
+      },
     });
     if (!coop) throw new NotFoundException('Cooperative not found');
 
-    const updated = await this.prisma.coop.update({
-      where: { id: coopId },
-      data: {
+    const updated = await this.writeApproval(
+      coop,
+      {
         reverseChargeApprovedVat: null,
         reverseChargeApprovedAt: null,
         reverseChargeApprovedById: null,
       },
-      select: REVERSE_CHARGE_APPROVAL_SELECT,
-    });
-    this.logger.log(`Admin ${adminUserId ?? 'unknown'} revoked reverse charge for coop ${coopId}`);
+      adminUserId,
+    );
+    this.logger.log(`Admin ${adminUserId} revoked reverse charge for coop ${coopId}`);
+    await this.expireReverseChargeCheckouts(coopId, coop.subscription?.stripeCustomerId);
     return updated;
   }
+
+  /**
+   * Stores the approval fields and the audit row in one transaction (#372).
+   * Unchanged fields stay out of the audit row; no change writes no row.
+   */
+  private async writeApproval(
+    before: ReverseChargeApprovalFields,
+    data: Required<Omit<ReverseChargeApprovalFields, 'id'>>,
+    actorId: string,
+  ) {
+    return this.prisma.$transaction(async (tx) => {
+      const updated = await tx.coop.update({
+        where: { id: before.id },
+        data,
+        select: REVERSE_CHARGE_APPROVAL_SELECT,
+      });
+      const changes = REVERSE_CHARGE_APPROVAL_FIELDS.map((field) => ({
+        field,
+        oldValue: before[field] ?? null,
+        newValue: updated[field] ?? null,
+      })).filter((c) => !sameValue(c.oldValue, c.newValue));
+      await this.audit.log(
+        {
+          coopId: before.id,
+          entity: 'Coop',
+          entityId: before.id,
+          action: 'UPDATE',
+          actorId,
+          changes,
+        },
+        tx,
+      );
+      return updated;
+    });
+  }
+
+  /** Expires the open 0% Checkout sessions of a customer. Other sessions stay open. */
+  private async expireReverseChargeCheckouts(
+    coopId: string,
+    customer: string | null | undefined,
+  ): Promise<void> {
+    if (!this.stripe || !customer) return;
+    let sessions: Stripe.Checkout.Session[];
+    try {
+      const list = await this.stripe.checkout.sessions.list({
+        customer,
+        status: 'open',
+        limit: 100,
+      });
+      sessions = list.data;
+    } catch (err) {
+      this.logger.warn(
+        `Coop ${coopId}: could not list open Checkout sessions after the reverse-charge revoke: ${
+          (err as Error).message
+        }`,
+      );
+      return;
+    }
+    for (const session of sessions) {
+      if (session.metadata?.vatTreatment !== 'REVERSE_CHARGE') continue;
+      try {
+        await this.stripe.checkout.sessions.expire(session.id);
+        this.logger.log(`Coop ${coopId}: expired reverse-charge Checkout session ${session.id}`);
+      } catch (err) {
+        this.logger.warn(
+          `Coop ${coopId}: could not expire reverse-charge Checkout session ${session.id}: ${
+            (err as Error).message
+          }`,
+        );
+      }
+    }
+  }
+}
+
+const REVERSE_CHARGE_APPROVAL_FIELDS = [
+  'reverseChargeApprovedVat',
+  'reverseChargeApprovedAt',
+  'reverseChargeApprovedById',
+] as const;
+
+type ReverseChargeApprovalFields = { id: string; reverseChargeApprovedAt?: Date | null } & {
+  [K in Exclude<(typeof REVERSE_CHARGE_APPROVAL_FIELDS)[number], 'reverseChargeApprovedAt'>]?:
+    | string
+    | null;
+};
+
+function sameValue(a: string | Date | null, b: string | Date | null): boolean {
+  if (a instanceof Date && b instanceof Date) return a.getTime() === b.getTime();
+  return a === b;
 }
 
 const REVERSE_CHARGE_APPROVAL_SELECT = {
