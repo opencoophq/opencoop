@@ -32,6 +32,7 @@ import { REVERSE_CHARGE_CUSTOM_FIELD, REVERSE_CHARGE_FOOTER } from './reverse-ch
 import { EmailService } from '../email/email.service';
 import { AuditService } from '../audit/audit.service';
 import { DEMO_COOP_SLUG } from './plan-entitlements';
+import { HostResolverService } from '../hosts/host-resolver.service';
 
 /** Billing country and VAT number the admin confirmed before checkout (#351). */
 export interface CheckoutBillingDetails {
@@ -205,6 +206,7 @@ export class BillingService {
     private readonly vies: ViesService,
     private readonly emailService: EmailService,
     private readonly audit: AuditService,
+    private readonly hostResolver: HostResolverService,
   ) {}
 
   private requireStripe(): Stripe {
@@ -754,6 +756,7 @@ export class BillingService {
       }),
       ...(plan ? [this.prisma.coop.update({ where: { id: coopId }, data: { plan } })] : []),
     ]);
+    await this.dropHostCache(coopId);
   }
 
   async handleInvoicePaid(invoice: Stripe.Invoice) {
@@ -805,6 +808,7 @@ export class BillingService {
         currentPeriodEnd: period.end,
       },
     });
+    await this.dropHostCache(existing.coopId);
   }
 
   /**
@@ -865,6 +869,7 @@ export class BillingService {
         ? [this.prisma.coop.update({ where: { id: existing.coopId }, data: { plan } })]
         : []),
     ]);
+    await this.dropHostCache(existing.coopId);
   }
 
   /**
@@ -945,6 +950,31 @@ export class BillingService {
         lapsedAt: nextLapsedAt('CANCELED', existing.lapsedAt, now),
       },
     });
+    await this.dropHostCache(existing.coopId);
+  }
+
+  /**
+   * The host resolver serves a coop's custom domain and alias only while the
+   * coop is Pro-entitled, and caches each host. Call this after a committed
+   * billing write that can change the entitlement, so the change applies now,
+   * not after the cache TTL. It never throws: the billing change stays
+   * committed, and a throw would make Stripe retry the webhook. A failure only
+   * delays the change by the TTL.
+   *
+   * A trial end and the end of the 14-day PAST_DUE grace have no event. After
+   * either, a resolved host can live up to the 60 s positive TTL; a recovery
+   * shows after at most the 15 s negative TTL.
+   */
+  private async dropHostCache(coopId: string): Promise<void> {
+    try {
+      await this.hostResolver.invalidateCoop(coopId);
+    } catch (error: unknown) {
+      this.logger.warn(
+        `Host cache invalidation failed after billing change for coop ${coopId}: ${
+          error instanceof Error ? error.name : typeof error
+        }`,
+      );
+    }
   }
 
   // ============================================================================

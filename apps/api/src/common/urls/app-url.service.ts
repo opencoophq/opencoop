@@ -99,7 +99,29 @@ export class AppUrlService {
   relyingParty(): { rpId: string; origin: string } {
     return relyingPartyFromEnv();
   }
+
+  /**
+   * Which alias form this deployment serves, from the `FRONTEND_URL` hostname:
+   * - `'acc'` for exactly `acc.opencoop.be` or `acc.opencoop.eu` (only `acc-<slug>.` hosts);
+   * - `'prod'` for exactly `opencoop.be` or `opencoop.eu` (only `<slug>.` hosts);
+   * - `null` for anything else (localhost, unset, another host): both forms, as in dev.
+   * Read on every call, so tests can change `process.env`.
+   */
+  aliasEnvironment(): AliasEnvironment | null {
+    let hostname: string;
+    try {
+      hostname = new URL(platformBaseUrlFromEnv()).hostname;
+    } catch {
+      return null;
+    }
+    const apexes = Object.values(PLATFORM_DOMAINS);
+    if (apexes.includes(hostname)) return 'prod';
+    if (apexes.some((apex) => hostname === `acc.${apex}`)) return 'acc';
+    return null;
+  }
 }
+
+export type AliasEnvironment = 'acc' | 'prod';
 
 /** `x.opencoop.be` <-> `x.opencoop.eu` (apex included), else null. */
 function zoneTwinHost(host: string): string | null {

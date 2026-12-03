@@ -29,6 +29,7 @@ describe('SubscriptionGuard with the real read-only rule', () => {
       { check: jest.fn() } as never,
       {} as never,
       { log: jest.fn() } as never,
+      { invalidateCoop: jest.fn().mockResolvedValue(undefined) } as never,
     ),
   );
 

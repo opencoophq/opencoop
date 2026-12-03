@@ -20,6 +20,7 @@ describe('BillingService reverse-charge approval (#366)', () => {
     vies as any,
     {} as any,
     audit as any,
+    { invalidateCoop: jest.fn().mockResolvedValue(undefined) } as any,
   );
 
   const approvalSelect = {

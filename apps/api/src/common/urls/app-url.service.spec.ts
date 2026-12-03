@@ -263,6 +263,42 @@ describe('AppUrlService', () => {
     });
   });
 
+  describe('aliasEnvironment', () => {
+    it.each([
+      'https://opencoop.be',
+      'https://opencoop.be/',
+      'https://opencoop.eu',
+      'https://OpenCoop.BE',
+    ])('is prod for %s', (url) => {
+      setUrl(url);
+      expect(service.aliasEnvironment()).toBe('prod');
+    });
+
+    it.each(['https://acc.opencoop.be', 'https://acc.opencoop.eu/', 'https://acc.opencoop.be:443'])(
+      'is acc for %s',
+      (url) => {
+        setUrl(url);
+        expect(service.aliasEnvironment()).toBe('acc');
+      },
+    );
+
+    it.each([
+      undefined,
+      '',
+      'http://localhost:3002',
+      'https://www.opencoop.be',
+      'https://acc-x.opencoop.be',
+      'https://staging.opencoop.be',
+      'https://acc.opencoop.be.evil.com',
+      'https://evilopencoop.be',
+      'https://acc.acc.opencoop.be',
+      'not a url',
+    ])('is null for %p', (url) => {
+      setUrl(url);
+      expect(service.aliasEnvironment()).toBeNull();
+    });
+  });
+
   describe('plain functions for bootstrap code', () => {
     it('take an explicit env', () => {
       expect(frontendUrlFromEnv({})).toBeUndefined();

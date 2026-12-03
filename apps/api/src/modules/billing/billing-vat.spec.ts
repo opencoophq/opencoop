@@ -40,6 +40,7 @@ describe('BillingService checkout VAT treatment (#351)', () => {
     vies as any,
     {} as any,
     { log: jest.fn() } as any,
+    { invalidateCoop: jest.fn().mockResolvedValue(undefined) } as any,
   );
 
   const coop = (overrides: Record<string, unknown> = {}) => ({
@@ -521,6 +522,7 @@ describe('BillingService checkout webhook billing-country check (#351)', () => {
     } as any,
     {} as any,
     { log: jest.fn() } as any,
+    { invalidateCoop: jest.fn().mockResolvedValue(undefined) } as any,
   );
 
   beforeEach(() => {

@@ -1,4 +1,5 @@
 import { PLATFORM_HOSTS } from '@opencoop/shared';
+import type { AppUrlService } from '../../common/urls/app-url.service';
 import { HostResolverCache } from './host-resolver.cache';
 import { HostResolverService } from './host-resolver.service';
 import { FakeHostCache } from '../../test-utils/fake-host-cache';
@@ -88,10 +89,25 @@ function coop(overrides: Partial<FakeCoop> & { id: string; slug: string }): Fake
   };
 }
 
-function setup(coops: FakeCoop[], slugRows: FakeSlugRow[] = []) {
+type AliasEnvironment = ReturnType<AppUrlService['aliasEnvironment']>;
+
+/** An AppUrlService stand-in. `null` (dev, tests, CI) accepts both alias forms. */
+function urlsFor(environment: AliasEnvironment = null) {
+  return { aliasEnvironment: () => environment } as unknown as AppUrlService;
+}
+
+function setup(
+  coops: FakeCoop[],
+  slugRows: FakeSlugRow[] = [],
+  environment: AliasEnvironment = null,
+) {
   const prisma = fakePrisma(coops, slugRows);
   const cache = new FakeHostCache();
-  const service = new HostResolverService(prisma as never, cache as unknown as HostResolverCache);
+  const service = new HostResolverService(
+    prisma as never,
+    cache as unknown as HostResolverCache,
+    urlsFor(environment),
+  );
   const dbCalls = () =>
     prisma.coop.findUnique.mock.calls.length + prisma.coopSlug.findUnique.mock.calls.length;
   return { prisma, cache, service, dbCalls };
@@ -470,6 +486,111 @@ describe('HostResolverService', () => {
     });
   });
 
+  describe('alias environment (acc vs prod)', () => {
+    const CHARLIE = coop({ id: 'coop-c', slug: 'charlie', aliasEnabled: true });
+    const LEGACY = coop({ id: 'coop-l', slug: 'legacy', aliasEnabled: true });
+    const ACC_LEGACY = coop({ id: 'coop-al', slug: 'acc-legacy', aliasEnabled: true });
+
+    it('on prod resolves <slug>. and refuses acc-<slug>.', async () => {
+      const { service } = setup([CHARLIE], [], 'prod');
+      await expect(service.resolve('charlie.opencoop.be')).resolves.toEqual({
+        coopSlug: 'charlie',
+        kind: 'alias',
+      });
+      await expect(service.resolve('acc-charlie.opencoop.be')).resolves.toBeNull();
+    });
+
+    it('on acc resolves acc-<slug>. and refuses <slug>.', async () => {
+      const { service } = setup([CHARLIE], [], 'acc');
+      await expect(service.resolve('acc-charlie.opencoop.be')).resolves.toEqual({
+        coopSlug: 'charlie',
+        kind: 'alias',
+      });
+      await expect(service.resolve('charlie.opencoop.be')).resolves.toBeNull();
+    });
+
+    it('applies the same rule on opencoop.eu', async () => {
+      const nl = coop({ id: 'coop-n', slug: 'november', aliasEnabled: true, country: 'NL' });
+      const prod = setup([nl], [], 'prod').service;
+      await expect(prod.resolve('november.opencoop.eu')).resolves.toEqual({
+        coopSlug: 'november',
+        kind: 'alias',
+      });
+      await expect(prod.resolve('acc-november.opencoop.eu')).resolves.toBeNull();
+      const acc = setup([nl], [], 'acc').service;
+      await expect(acc.resolve('acc-november.opencoop.eu')).resolves.toEqual({
+        coopSlug: 'november',
+        kind: 'alias',
+      });
+      await expect(acc.resolve('november.opencoop.eu')).resolves.toBeNull();
+    });
+
+    it('on prod gives a legacy acc- slug no alias, and never returns another coop', async () => {
+      const { service, prisma, dbCalls } = setup([LEGACY, ACC_LEGACY], [], 'prod');
+      await expect(service.resolve('acc-legacy.opencoop.be')).resolves.toBeNull();
+      expect(dbCalls()).toBe(0);
+      expect(prisma.coop.findUnique).not.toHaveBeenCalled();
+    });
+
+    it('on prod refuses a legacy acc- slug even when no coop owns the shorter slug', async () => {
+      const { service } = setup([ACC_LEGACY], [], 'prod');
+      await expect(service.resolve('acc-legacy.opencoop.be')).resolves.toBeNull();
+    });
+
+    it('on acc reads acc-<slug>. as coop <slug>, never as a coop named acc-<slug>', async () => {
+      const { service, prisma } = setup([LEGACY, ACC_LEGACY], [], 'acc');
+      await expect(service.resolve('acc-legacy.opencoop.be')).resolves.toEqual({
+        coopSlug: 'legacy',
+        kind: 'alias',
+      });
+      expect(prisma.coop.findUnique.mock.calls.map(([arg]) => arg.where)).toEqual([
+        { slug: 'legacy' },
+      ]);
+    });
+
+    it('with no environment (dev, tests) resolves both forms', async () => {
+      const { service } = setup([CHARLIE]);
+      await expect(service.resolve('charlie.opencoop.be')).resolves.toEqual({
+        coopSlug: 'charlie',
+        kind: 'alias',
+      });
+      await expect(service.resolve('acc-charlie.opencoop.be')).resolves.toEqual({
+        coopSlug: 'charlie',
+        kind: 'alias',
+      });
+    });
+
+    it('reads the environment on every resolve', async () => {
+      const prisma = fakePrisma([CHARLIE]);
+      let environment: AliasEnvironment = 'acc';
+      const urls = { aliasEnvironment: () => environment } as unknown as AppUrlService;
+      const service = new HostResolverService(
+        prisma as never,
+        new FakeHostCache() as unknown as HostResolverCache,
+        urls,
+      );
+      await expect(service.resolve('acc-charlie.opencoop.be')).resolves.toEqual({
+        coopSlug: 'charlie',
+        kind: 'alias',
+      });
+      environment = 'prod';
+      await expect(service.resolve('charlie.opencoop.be')).resolves.toEqual({
+        coopSlug: 'charlie',
+        kind: 'alias',
+      });
+    });
+
+    it('does not touch custom domains', async () => {
+      for (const environment of ['prod', 'acc'] as const) {
+        const { service } = setup([COOP_A], [], environment);
+        await expect(service.resolve('leden.alpha.be')).resolves.toEqual({
+          coopSlug: 'alpha',
+          kind: 'custom',
+        });
+      }
+    });
+  });
+
   describe('cache', () => {
     it('returns a cached result without a DB call', async () => {
       const { service, cache, dbCalls } = setup([]);
@@ -491,10 +612,11 @@ describe('HostResolverService', () => {
     it('stores a positive result for 60 s after a miss, then hits', async () => {
       const { service, cache, dbCalls } = setup([COOP_A]);
       await service.resolve('leden.alpha.be');
-      expect(cache.set).toHaveBeenCalledWith('leden.alpha.be', {
-        coopSlug: 'alpha',
-        kind: 'custom',
-      });
+      expect(cache.set).toHaveBeenCalledWith(
+        'leden.alpha.be',
+        { coopSlug: 'alpha', kind: 'custom' },
+        '0',
+      );
       expect(cache.store.get('leden.alpha.be')?.ttl).toBe(60);
       await service.resolve('leden.alpha.be');
       expect(dbCalls()).toBe(1);
@@ -503,8 +625,12 @@ describe('HostResolverService', () => {
     it('stores a negative result for 15 s', async () => {
       const { service, cache } = setup([]);
       await service.resolve('unknown.example.be');
-      expect(cache.set).toHaveBeenCalledWith('unknown.example.be', null);
-      expect(cache.store.get('unknown.example.be')).toEqual({ value: null, ttl: 15 });
+      expect(cache.set).toHaveBeenCalledWith('unknown.example.be', null, '0');
+      expect(cache.store.get('unknown.example.be')).toEqual({
+        value: null,
+        ttl: 15,
+        generation: '0',
+      });
     });
 
     it('falls back to the DB when the cache fails, and stays correct', async () => {
@@ -525,16 +651,18 @@ describe('HostResolverService', () => {
     it('stays correct with a real HostResolverCache whose Redis throws', async () => {
       const prisma = fakePrisma([COOP_A]);
       const broken = {
-        get: jest.fn().mockRejectedValue(new Error('ECONNREFUSED')),
+        mget: jest.fn().mockRejectedValue(new Error('ECONNREFUSED')),
         set: jest.fn().mockRejectedValue(new Error('ECONNREFUSED')),
         del: jest.fn().mockRejectedValue(new Error('ECONNREFUSED')),
       };
       const cache = new HostResolverCache({ get: () => undefined } as never, broken as never);
-      const service = new HostResolverService(prisma as never, cache);
+      const service = new HostResolverService(prisma as never, cache, urlsFor());
       await expect(service.resolve('leden.alpha.be')).resolves.toEqual({
         coopSlug: 'alpha',
         kind: 'custom',
       });
+      expect(broken.mget).toHaveBeenCalled();
+      expect(broken.set).not.toHaveBeenCalled();
       await expect(service.invalidateCoop('coop-a')).resolves.toBeUndefined();
     });
   });
@@ -588,6 +716,55 @@ describe('HostResolverService', () => {
       await service.invalidateCoop('coop-a');
       await expect(service.resolve('leden.alpha.be')).resolves.toBeNull();
       expect(dbCalls()).toBe(3);
+    });
+
+    /** A coop.findUnique that holds the next lookup by `where` key until released. */
+    function holdNextLookup(prisma: ReturnType<typeof fakePrisma>, key: 'customDomain' | 'slug') {
+      const real = prisma.coop.findUnique.getMockImplementation()!;
+      let release!: () => void;
+      let started!: () => void;
+      const reading = new Promise<void>((resolve) => (started = resolve));
+      const gate = new Promise<void>((resolve) => (release = resolve));
+      prisma.coop.findUnique.mockImplementationOnce(async (arg) => {
+        // Read the row now (the old state), return it only once released.
+        const row = await real(arg);
+        expect(Object.keys(arg.where)).toEqual([key]);
+        started();
+        await gate;
+        return row;
+      });
+      return { reading, release };
+    }
+
+    it('an invalidation during a DB read is not undone by that resolve (custom domain)', async () => {
+      const coops = [{ ...COOP_A }];
+      const { service, prisma, dbCalls } = setup(coops);
+      const { reading, release } = holdNextLookup(prisma, 'customDomain');
+      const first = service.resolve('leden.alpha.be');
+      await reading;
+      coops[0].customDomainStatus = 'FAILED';
+      await service.invalidateCoop('coop-a');
+      release();
+      // The first resolve read the row before the change; it still returns that answer.
+      await expect(first).resolves.toEqual({ coopSlug: 'alpha', kind: 'custom' });
+      const before = dbCalls();
+      await expect(service.resolve('leden.alpha.be')).resolves.toBeNull();
+      expect(dbCalls()).toBe(before + 1);
+    });
+
+    it('an invalidation during a DB read is not undone by that resolve (alias toggle)', async () => {
+      const coops = [coop({ id: 'coop-c', slug: 'charlie', aliasEnabled: true })];
+      const { service, prisma, dbCalls } = setup(coops);
+      const { reading, release } = holdNextLookup(prisma, 'slug');
+      const first = service.resolve('charlie.opencoop.be');
+      await reading;
+      coops[0].aliasEnabled = false;
+      await service.invalidateCoop('coop-c');
+      release();
+      await expect(first).resolves.toEqual({ coopSlug: 'charlie', kind: 'alias' });
+      const before = dbCalls();
+      await expect(service.resolve('charlie.opencoop.be')).resolves.toBeNull();
+      expect(dbCalls()).toBe(before + 1);
     });
 
     it('invalidateCoop does nothing for an unknown coop', async () => {

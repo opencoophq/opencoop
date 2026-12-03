@@ -8,6 +8,7 @@ import {
   normalizeRequestHost,
   parseAliasHost,
 } from '@opencoop/shared';
+import { AppUrlService } from '../../common/urls/app-url.service';
 import { isUnderPlatformZone } from '../../common/urls/custom-domains-flag';
 // The file, not the module index: the index re-exports Nest modules.
 import { effectiveAliasEnabled } from '../custom-domains/coop-alias';
@@ -43,8 +44,19 @@ type CoopGate = ProEntitlementCoop & {
  *   BE, opencoop.eu otherwise); the same slug on the other zone returns null (404).
  *   A retired slug resolves to the coop's current slug (slugs are permanent aliases,
  *   design 3.8), under the same Pro and zone rules, taken from the current coop.
+ * - Each environment serves one alias form (`AppUrlService.aliasEnvironment()`, from
+ *   `FRONTEND_URL`): prod (opencoop.be / opencoop.eu) resolves only `<slug>.` hosts, acc
+ *   (acc.opencoop.be / acc.opencoop.eu) only `acc-<slug>.` hosts. Any other deployment
+ *   (dev, tests, CI) resolves both. So on prod a legacy coop whose slug starts with `acc-`
+ *   has no alias (its host reads as an acc alias and is refused), and on acc
+ *   `acc-<slug>.` only ever names coop `<slug>`. Neither environment resolves an `acc-`
+ *   host to the wrong coop.
  * - Any other host is a custom domain and must match `coops.customDomain` exactly. It
  *   resolves only while the coop is ACTIVE on that domain and Pro (`isProEntitled`).
+ *
+ * Cached results are tagged with a per-host generation (see HostResolverCache), so an
+ * invalidation that runs while a resolve is reading the database is never undone by that
+ * resolve's late cache write.
  */
 @Injectable()
 export class HostResolverService {
@@ -53,6 +65,7 @@ export class HostResolverService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly cache: HostResolverCache,
+    private readonly urls: AppUrlService,
   ) {}
 
   async resolve(rawHost: unknown): Promise<HostResolution | null> {
@@ -75,7 +88,7 @@ export class HostResolverService {
     const result = isUnderPlatformZone(host)
       ? await this.resolveAlias(host)
       : await this.resolveCustom(host);
-    await this.cache.set(host, result);
+    await this.cache.set(host, result, cached.generation);
     this.logger.debug(`resolve outcome=miss result=${result?.kind ?? 'not_found'}`);
     return result;
   }
@@ -117,6 +130,10 @@ export class HostResolverService {
   private async resolveAlias(host: string): Promise<HostResolution | null> {
     const parsed = parseAliasHost(host);
     if (!parsed) return null;
+    // Read per call: FRONTEND_URL decides it, and tests change process.env.
+    const environment = this.urls.aliasEnvironment();
+    if (environment === 'prod' && parsed.acc) return null;
+    if (environment === 'acc' && !parsed.acc) return null;
     const select = {
       slug: true,
       active: true,
