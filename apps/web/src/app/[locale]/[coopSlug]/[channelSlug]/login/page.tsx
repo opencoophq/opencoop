@@ -1,12 +1,16 @@
-'use client';
-
-import { useParams } from 'next/navigation';
 import { CoopLoginContent } from '@/components/auth/coop-login-content';
+import { PlatformHostsProvider } from '@/components/auth/platform-hosts-provider';
 
-export default function ChannelLoginPage() {
-  const params = useParams<{ locale: string; coopSlug: string; channelSlug: string }>();
+export default async function ChannelLoginPage({
+  params,
+}: {
+  params: Promise<{ locale: string; coopSlug: string; channelSlug: string }>;
+}) {
+  const { coopSlug, channelSlug } = await params;
 
   return (
-    <CoopLoginContent coopSlug={params.coopSlug} channelSlug={params.channelSlug} />
+    <PlatformHostsProvider>
+      <CoopLoginContent coopSlug={coopSlug} channelSlug={channelSlug} />
+    </PlatformHostsProvider>
   );
 }

@@ -79,7 +79,8 @@ describe('useOAuthCallback: relay code (CD-7)', () => {
     expect(latest.failed).toBe(false);
   });
 
-  it('strips the code once, before the redeem starts and before any navigation', async () => {
+  it('strips the code before the redeem starts and never after navigation', async () => {
+    jest.useFakeTimers();
     const calls: string[] = [];
     const pending = deferred<OAuthResult>();
     const deps = makeDeps({
@@ -93,8 +94,13 @@ describe('useOAuthCallback: relay code (CD-7)', () => {
     });
     await render(deps);
     expect(calls).toEqual(['stripQuery', 'exchange']);
+    // The repeat strip after hydration (exchange still pending).
+    await act(async () => jest.runOnlyPendingTimers());
+    expect(calls).toEqual(['stripQuery', 'exchange', 'stripQuery']);
     await act(async () => pending.resolve(SESSION));
-    expect(calls).toEqual(['stripQuery', 'exchange', 'onSession']);
+    await act(async () => jest.runAllTimers());
+    expect(calls).toEqual(['stripQuery', 'exchange', 'stripQuery', 'onSession']);
+    jest.useRealTimers();
   });
 
   /**
@@ -162,6 +168,113 @@ describe('useOAuthCallback: relay code (CD-7)', () => {
     expect(deps.exchange).toHaveBeenCalledWith('CODE', '');
     expect(deps.onSession).not.toHaveBeenCalled();
     expect(latest.failed).toBe(true);
+  });
+});
+
+describe('useOAuthCallback: repeat strip after hydration', () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  it('strips again on the next macrotask while the exchange is pending', async () => {
+    const pending = deferred<OAuthResult>();
+    const deps = makeDeps({ query: 'relay=CODE', exchange: jest.fn(() => pending.promise) });
+    await render(deps);
+    expect(deps.stripQuery).toHaveBeenCalledTimes(1);
+    await act(async () => jest.runOnlyPendingTimers());
+    expect(deps.stripQuery).toHaveBeenCalledTimes(2);
+    expect(deps.exchange).toHaveBeenCalledTimes(1);
+  });
+
+  it('never strips after onSession', async () => {
+    const pending = deferred<OAuthResult>();
+    const deps = makeDeps({ query: 'relay=CODE', exchange: jest.fn(() => pending.promise) });
+    await render(deps);
+    await act(async () => pending.resolve(SESSION));
+    await act(async () => jest.runAllTimers());
+
+    const onSession = deps.onSession as jest.Mock;
+    const strip = deps.stripQuery as jest.Mock;
+    expect(onSession).toHaveBeenCalledTimes(1);
+    const sessionOrder = onSession.mock.invocationCallOrder[0];
+    expect(Math.max(...strip.mock.invocationCallOrder)).toBeLessThan(sessionOrder);
+    expect(strip).toHaveBeenCalledTimes(1);
+    expect(deps.exchange).toHaveBeenCalledTimes(1);
+  });
+
+  it('strips again when the exchange fails', async () => {
+    const pending = deferred<OAuthResult>();
+    const deps = makeDeps({ query: 'relay=CODE', exchange: jest.fn(() => pending.promise) });
+    await render(deps);
+    await act(async () => pending.reject(new Error('400')));
+    expect(latest.failed).toBe(true);
+    expect(deps.stripQuery).toHaveBeenCalledTimes(2);
+    expect(deps.exchange).toHaveBeenCalledTimes(1);
+  });
+
+  it('strips again when the exchange asks for MFA', async () => {
+    const pending = deferred<OAuthResult>();
+    const deps = makeDeps({ query: 'relay=CODE', exchange: jest.fn(() => pending.promise) });
+    await render(deps);
+    await act(async () => pending.resolve({ requiresMfa: true, mfaToken: 'm1' }));
+    expect(latest.mfaToken).toBe('m1');
+    expect(deps.stripQuery).toHaveBeenCalledTimes(2);
+    expect(deps.exchange).toHaveBeenCalledTimes(1);
+  });
+
+  it('a re-render does not schedule another exchange or strip', async () => {
+    const pending = deferred<OAuthResult>();
+    const deps = makeDeps({ query: 'relay=CODE', exchange: jest.fn(() => pending.promise) });
+    await render(deps);
+    await render({ ...deps, searchParams: new URLSearchParams('') });
+    await act(async () => jest.runAllTimers());
+    expect(deps.stripQuery).toHaveBeenCalledTimes(2);
+    expect(deps.exchange).toHaveBeenCalledTimes(1);
+  });
+
+  it('the platform data path does not strip', async () => {
+    const deps = makeDeps({
+      host: 'opencoop.be',
+      query: `data=${encodeURIComponent(JSON.stringify(SESSION))}`,
+    });
+    await render(deps);
+    await act(async () => jest.runAllTimers());
+    expect(deps.onSession).toHaveBeenCalledWith(SESSION);
+    expect(deps.stripQuery).not.toHaveBeenCalled();
+  });
+});
+
+describe('useOAuthCallback: extra platform host (the FRONTEND_URL host)', () => {
+  const host = 'staging.example.org';
+  const data = `data=${encodeURIComponent(JSON.stringify(SESSION))}`;
+
+  it('data logs in with platformHosts', async () => {
+    const deps = makeDeps({ host, platformHosts: [host], query: data });
+    await render(deps);
+    expect(deps.onSession).toHaveBeenCalledWith(SESSION);
+    expect(latest.failed).toBe(false);
+  });
+
+  it('mfaToken shows the MFA step with platformHosts', async () => {
+    await render(makeDeps({ host, platformHosts: [host], query: 'mfaToken=m1' }));
+    expect(latest.mfaToken).toBe('m1');
+  });
+
+  it.each([
+    ['data', data],
+    ['mfaToken', 'mfaToken=m1'],
+  ])('%s is refused without platformHosts (coop host)', async (_label, query) => {
+    const deps = makeDeps({ host, query });
+    await render(deps);
+    expect(latest.failed).toBe(true);
+    expect(latest.mfaToken).toBeNull();
+    expect(deps.onSession).not.toHaveBeenCalled();
+  });
+
+  it('relay still redeems the code with platformHosts', async () => {
+    const deps = makeDeps({ host, platformHosts: [host], query: 'relay=CODE' });
+    await render(deps);
+    expect(deps.exchange).toHaveBeenCalledWith('CODE', 'v'.repeat(43));
+    expect(deps.onSession).toHaveBeenCalledWith(SESSION);
   });
 });
 

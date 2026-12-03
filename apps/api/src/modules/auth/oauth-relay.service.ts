@@ -426,6 +426,19 @@ export class OAuthRelayService {
     return `https://${target.host}${path}`;
   }
 
+  /**
+   * `hostUrl` for a prefill path that may already carry a query or a hash. `params` go
+   * into the query, before the hash, and replace any same-named key in the path.
+   */
+  prefillUrl(target: { host: string }, path: string, params: Record<string, string>): string {
+    const url = new URL(path, `https://${target.host}`);
+    if (url.protocol !== 'https:' || url.host !== target.host) {
+      throw new OAuthRelayError('bad_request');
+    }
+    for (const [key, value] of Object.entries(params)) url.searchParams.set(key, value);
+    return this.hostUrl(target, `${url.pathname}${url.search}${url.hash}`);
+  }
+
   private async readTicket(ticket: unknown, consume: boolean): Promise<TicketRecord> {
     if (!this.isEnabled()) throw new OAuthRelayError('disabled');
     if (typeof ticket !== 'string' || !B64URL_32.test(ticket)) {
