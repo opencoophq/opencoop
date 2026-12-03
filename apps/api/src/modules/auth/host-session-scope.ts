@@ -118,6 +118,22 @@ export function accountChangeOnPlatformOnly(): ForbiddenException {
   });
 }
 
+/** Error code for onboarding (sign-up of a new coop) on a coop host. */
+export const ONBOARDING_ON_PLATFORM_ONLY = 'ONBOARDING_ON_PLATFORM_ONLY';
+
+/**
+ * The 403 for `POST /auth/onboarding` on a coop host. Onboarding creates a new coop, so
+ * neither scope fits its session: the request host belongs to another coop, and the new
+ * coop has no host yet. Sign-up happens on the platform host only.
+ */
+export function onboardingOnPlatformOnly(): ForbiddenException {
+  return new ForbiddenException({
+    statusCode: 403,
+    code: ONBOARDING_ON_PLATFORM_ONLY,
+    message: 'Create a new cooperative on opencoop.be or opencoop.eu, not on a cooperative site.',
+  });
+}
+
 export type HostSessionScope = {
   /** Id of the coop that owns `host`. */
   coopId: string;

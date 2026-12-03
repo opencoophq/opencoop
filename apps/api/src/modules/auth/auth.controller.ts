@@ -57,6 +57,7 @@ import {
   HostSessionScope,
   HostSessionScopeService,
   accountChangeOnPlatformOnly,
+  onboardingOnPlatformOnly,
   scopeFromClaims,
 } from './host-session-scope';
 import { GoogleAuthGuard } from './guards/google-auth.guard';
@@ -125,7 +126,11 @@ export class AuthController {
   @ApiOperation({ summary: 'Register user and create a new cooperative' })
   @ApiResponse({ status: 201, description: 'User and cooperative created successfully' })
   @ApiResponse({ status: 409, description: 'Email or slug already in use' })
+  @ApiResponse({ status: 403, description: 'Called on a coop host; sign up on the platform host' })
   async onboard(@Body() onboardingDto: OnboardingDto, @Req() req: Request) {
+    // A coop host may not mint an unscoped session, and the new coop's own scope would not
+    // be valid on this host. Refuse before anything is read or written (#367).
+    if (await this.scopeOf(req)) throw onboardingOnPlatformOnly();
     return this.authService.onboard(onboardingDto, req.ip, req.headers['user-agent']);
   }
 
