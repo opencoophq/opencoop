@@ -33,7 +33,10 @@ prod server env: if `SMTP_FROM` still names `noreply@opencoop.be`, change it to
 A cooperative's own SMTP server or Microsoft Graph sender is not affected. A
 coop SMTP setup without `smtpFrom` still falls back to
 `Coop name <noreply@opencoop.be>`: that mail goes through the coop's server,
-not Brevo, so the `mail.` subdomain would fail its strict DMARC there.
+not Brevo, so the `mail.` subdomain would fail its strict DMARC there. The
+root address does not align through that server either; it works only while
+the root DMARC policy is lenient. Before the root policy is tightened, every
+coop on its own SMTP server needs `smtpFrom` set.
 
 `BREVO_API_KEY` must belong to the **same Brevo account** as the SMTP relay.
 A domain authenticated in another Brevo account (including a cooperative's own

@@ -15,7 +15,6 @@ import { ProxiesService } from './proxies.service';
 import { IcsService } from './ics.service';
 import { resolveShareholderEmail } from '../shareholders/shareholder-email.resolver';
 import { matchByName } from './proxy-name-matcher';
-import { platformFromAddress } from '../email/sender-domain';
 import { PRO_ENTITLEMENT_SELECT } from '../custom-domains/pro-entitlement';
 import { RSVPStatus } from '@opencoop/database';
 
@@ -292,7 +291,7 @@ export class RsvpService {
       location: meeting.location ?? '',
       description: meeting.agendaItems.map((a) => `${a.order}. ${a.title}`).join('\n'),
       organizerName: meeting.coop.name,
-      organizerEmail: meeting.coop.coopEmail ?? platformFromAddress(),
+      organizerEmail: meeting.coop.coopEmail ?? 'noreply@opencoop.be',
     });
     fs.writeFileSync(filePath, content);
     return filePath;

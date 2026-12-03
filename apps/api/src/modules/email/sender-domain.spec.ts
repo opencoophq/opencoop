@@ -177,6 +177,10 @@ describe('platform sender defaults (AP-01)', () => {
     expect(platformReplyTo(env)).toBe('ops@example.be');
   });
 
+  it('keeps the default address when SMTP_FROM has no valid mailbox', () => {
+    expect(platformFromAddress({ SMTP_FROM: 'OpenCoop' })).toBe('noreply@mail.opencoop.be');
+  });
+
   it('keeps the default Reply-To when SMTP_REPLY_TO is not an address', () => {
     expect(platformReplyTo({ SMTP_REPLY_TO: 'not an address' })).toBe('support@opencoop.be');
   });

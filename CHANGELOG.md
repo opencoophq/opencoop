@@ -32,7 +32,7 @@ original SemVer-style tags.
 
 ### Changed
 
-- **Platform mail From is now `OpenCoop <noreply@mail.opencoop.be>` (AP-01).** The root domain `opencoop.be` is for human mail only; transactional platform mail goes from the Brevo-authenticated `mail.` subdomain. Mail sent as OpenCoop itself (no coop, no sender name) now carries Reply-To `support@opencoop.be`, configurable with the new optional `SMTP_REPLY_TO`. Coop mail through the platform relay keeps the coop's name and the coop's email as Reply-To; only the address domain changes. A verified coop sender domain, a coop's own SMTP server and Microsoft Graph are unchanged. The calendar organizer fallback for a coop without an email follows the platform address. `SMTP_FROM` still overrides the default: an environment that sets it explicitly keeps its value. `deploy/docker-compose.yml` passes `SMTP_REPLY_TO` to the api service. See `docs/sender-domain.md`.
+- **Platform mail From is now `OpenCoop <noreply@mail.opencoop.be>` (AP-01).** The root domain `opencoop.be` is for human mail only; transactional platform mail goes from the Brevo-authenticated `mail.` subdomain. Mail sent as OpenCoop itself (no coop, no sender name) now carries Reply-To `support@opencoop.be`, configurable with the new optional `SMTP_REPLY_TO`. Coop mail through the platform relay keeps the coop's name and the coop's email as Reply-To; only the address domain changes. A verified coop sender domain, a coop's own SMTP server and Microsoft Graph are unchanged. `SMTP_FROM` still overrides the default: an environment that sets it explicitly keeps its value. `deploy/docker-compose.yml` passes `SMTP_REPLY_TO` to the api service. See `docs/sender-domain.md`.
 
 ### Fixed
 

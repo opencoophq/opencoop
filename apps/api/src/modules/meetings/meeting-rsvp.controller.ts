@@ -20,7 +20,6 @@ import { Public } from '../../common/decorators/public.decorator';
 import { RsvpService } from './rsvp.service';
 import { effectiveHideBranding } from '../coops/hide-branding';
 import { IcsService } from './ics.service';
-import { platformFromAddress } from '../email/sender-domain';
 import { MeetingDocumentsService } from './meeting-documents.service';
 import { RsvpUpdateDto } from './dto/rsvp-update.dto';
 import { ProxyResolveDto } from './dto/proxy-resolve.dto';
@@ -98,7 +97,7 @@ export class MeetingRsvpController {
       location: att.meeting.location ?? '',
       description: att.meeting.agendaItems.map((a) => `${a.order}. ${a.title}`).join('\n'),
       organizerName: att.meeting.coop.name,
-      organizerEmail: att.meeting.coop.coopEmail ?? platformFromAddress(),
+      organizerEmail: att.meeting.coop.coopEmail ?? 'noreply@opencoop.be',
     });
     res.setHeader(
       'Content-Disposition',

@@ -30,9 +30,9 @@ export function platformFrom(env: MailEnv = process.env): string {
   return env.SMTP_FROM?.trim() || DEFAULT_PLATFORM_FROM;
 }
 
-/** Bare mailbox of the platform From. */
+/** Bare mailbox of the platform From. A `SMTP_FROM` with no valid address falls back. */
 export function platformFromAddress(env: MailEnv = process.env): string {
-  return parseFromHeader(platformFrom(env)).address || DEFAULT_PLATFORM_ADDRESS;
+  return normalizeEmail(parseFromHeader(platformFrom(env)).address) ?? DEFAULT_PLATFORM_ADDRESS;
 }
 
 /** Reply-To for mail sent as OpenCoop itself: `SMTP_REPLY_TO`, or support. */
