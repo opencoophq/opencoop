@@ -17,7 +17,7 @@
   },
   "devDependencies": {
     "@types/bcrypt": "^5.0.2",
-    "bcrypt": "^5.1.1",
+    "bcrypt": "^6.0.0",
     "csv-parse": "^6.1.0",
     "prisma": "^6.2.0",
     "tsx": "^4.7.0",
