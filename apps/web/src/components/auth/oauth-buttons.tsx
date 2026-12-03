@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { buildOAuthStartUrl } from '@/lib/oauth-relay';
+import { usePlatformHosts } from './platform-hosts-context';
 
 interface OAuthButtonsProps {
   brandColor?: string;
@@ -13,6 +14,7 @@ interface OAuthButtonsProps {
 export function OAuthButtons({ brandColor, mode, redirectPath }: OAuthButtonsProps) {
   const t = useTranslations();
   const apiUrl = process.env.NEXT_PUBLIC_API_URL;
+  const platformHosts = usePlatformHosts();
 
   // On a coop host the login is relayed through the platform host (CD-7).
   const start = async (provider: 'google' | 'apple') => {
@@ -21,6 +23,7 @@ export function OAuthButtons({ brandColor, mode, redirectPath }: OAuthButtonsPro
       mode,
       redirectPath,
       host: window.location.host,
+      platformHosts,
       storage: window.sessionStorage,
       cryptoImpl: window.crypto,
     });

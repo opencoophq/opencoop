@@ -1,7 +1,10 @@
-'use client';
-
 import { CoopRegisterContent } from '@/components/coop-register-content';
+import { PlatformHostsProvider } from '@/components/auth/platform-hosts-provider';
 
 export default function DemoRegisterPage() {
-  return <CoopRegisterContent coopSlug="demo" channelSlug="default" />;
+  return (
+    <PlatformHostsProvider>
+      <CoopRegisterContent coopSlug="demo" channelSlug="default" />
+    </PlatformHostsProvider>
+  );
 }

@@ -32,6 +32,31 @@ describe('isCoopBrowserHost', () => {
   ])('%p -> %p', (host, expected) => {
     expect(isCoopBrowserHost(host)).toBe(expected);
   });
+
+  describe('with extra platform hosts (the FRONTEND_URL host)', () => {
+    const extras = ['staging.example.org'];
+
+    it('treats the extra host as platform, also with a port', () => {
+      expect(isCoopBrowserHost('staging.example.org', extras)).toBe(false);
+      expect(isCoopBrowserHost('staging.example.org:8443', extras)).toBe(false);
+    });
+
+    it('without the extras the same host is a coop host', () => {
+      expect(isCoopBrowserHost('staging.example.org', [])).toBe(true);
+      expect(isCoopBrowserHost('staging.example.org')).toBe(true);
+    });
+
+    it.each(['opencoop.be', 'acc.opencoop.be', 'localhost:3002'])(
+      'default host %p stays platform',
+      (host) => {
+        expect(isCoopBrowserHost(host, extras)).toBe(false);
+      },
+    );
+
+    it('a real coop host stays a coop host', () => {
+      expect(isCoopBrowserHost('leden.bronsgroen.be', extras)).toBe(true);
+    });
+  });
 });
 
 describe('buildOAuthStartUrl', () => {
@@ -59,6 +84,19 @@ describe('buildOAuthStartUrl', () => {
     expect(params.get('relay')).toBe('1');
     expect(params.get('challenge')).toBe(createHash('sha256').update(verifier).digest('base64url'));
     expect(url).not.toContain(verifier);
+  });
+
+  it('on an extra platform host it adds no relay and stores no verifier', async () => {
+    const storage = memoryStorage();
+    const url = await buildOAuthStartUrl('google', {
+      apiUrl: '/api',
+      host: 'staging.example.org',
+      platformHosts: ['staging.example.org'],
+      storage,
+      cryptoImpl,
+    });
+    expect(url).toBe('/api/auth/google');
+    expect(storage.data.size).toBe(0);
   });
 
   it('a new login gets a new verifier', async () => {

@@ -679,14 +679,13 @@ export class AuthController {
         firstName = first;
         lastName = rest.join(' ');
       }
-      const params = new URLSearchParams({
-        prefill: '1',
-        ...(profile.email && { email: profile.email }),
-        ...(firstName && { firstName }),
-        ...(lastName && { lastName }),
-      });
       return {
-        redirectUrl: this.oauthRelay.hostUrl(ticket, `${ticket.prefill}?${params.toString()}`),
+        redirectUrl: this.oauthRelay.prefillUrl(ticket, ticket.prefill, {
+          prefill: '1',
+          ...(profile.email && { email: profile.email }),
+          ...(firstName && { firstName }),
+          ...(lastName && { lastName }),
+        }),
       };
     }
     // The session this login ends in is scoped to the coop host (CD-6). Refuse a platform

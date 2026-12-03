@@ -486,6 +486,34 @@ describe('OAuth relay for coop hosts (API level)', () => {
       );
       expect(oauthService.resolveOAuthUser).not.toHaveBeenCalled();
     });
+
+    it('prefill: a path with a query and a hash gets the params in its query, before the hash', async () => {
+      const { state } = await start(
+        'google',
+        ALPHA,
+        `relay=1&challenge=${CHALLENGE}&mode=prefill&redirect=${encodeURIComponent(
+          '/nl/alpha/register?ref=abc&email=old%40y.com#step2',
+        )}`,
+      );
+      const back = await googleCallback(state as string);
+      const redirectUrl = await confirmFrom(back);
+      expect(redirectUrl.split('?')).toHaveLength(2);
+      const parsed = new URL(redirectUrl);
+      expect(parsed.protocol).toBe('https:');
+      expect(parsed.host).toBe(ALPHA);
+      expect(parsed.pathname).toBe('/nl/alpha/register');
+      expect(parsed.hash).toBe('#step2');
+      expect(parsed.searchParams.get('ref')).toBe('abc');
+      expect(parsed.searchParams.get('prefill')).toBe('1');
+      expect(parsed.searchParams.getAll('email')).toEqual(['j@x.com']);
+      expect(parsed.searchParams.get('firstName')).toBe('Jan');
+      expect(parsed.searchParams.get('lastName')).toBe('Peeters');
+      expect(oauthService.resolveOAuthUser).not.toHaveBeenCalled();
+      expect(oauthService.issueRelaySession).not.toHaveBeenCalled();
+      expect([...redis.store.keys()].some((key) => key.startsWith('oauth-relay:code:'))).toBe(
+        false,
+      );
+    });
   });
 
   describe('start: open-redirect and input attempts are refused before the provider', () => {

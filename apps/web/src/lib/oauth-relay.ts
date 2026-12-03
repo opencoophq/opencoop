@@ -8,6 +8,11 @@
  * A code that leaks from a URL is useless without the verifier.
  *
  * On the platform host nothing changes: the button URL is the same as before.
+ *
+ * `platformHosts` is the FRONTEND_URL host that the middleware also treats as platform
+ * (`platformExtraHosts()`). FRONTEND_URL is a server-only runtime value, so the server
+ * hands it to the browser through `PlatformHostsProvider`; without it only the default
+ * platform hosts count.
  */
 import { classifyRequestHost } from '@opencoop/shared';
 
@@ -24,9 +29,16 @@ function base64Url(bytes: Uint8Array): string {
   return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
-/** True when the page runs on a possible coop host, not on the platform or localhost. */
-export function isCoopBrowserHost(host: string | undefined | null): boolean {
-  return classifyRequestHost(host ?? null).kind === 'tenant';
+/**
+ * True when the page runs on a possible coop host, not on the platform or localhost.
+ * `platformHosts` are the extra platform hosts from the server (see `usePlatformHosts`),
+ * the same list the middleware passes to `classifyRequestHost`.
+ */
+export function isCoopBrowserHost(
+  host: string | undefined | null,
+  platformHosts: readonly string[] = [],
+): boolean {
+  return classifyRequestHost(host ?? null, platformHosts).kind === 'tenant';
 }
 
 export interface OAuthStartOptions {
@@ -34,6 +46,8 @@ export interface OAuthStartOptions {
   mode?: 'login' | 'prefill';
   redirectPath?: string;
   host?: string | null;
+  /** Extra platform hosts (the FRONTEND_URL host), from `usePlatformHosts`. */
+  platformHosts?: readonly string[];
   storage?: Storage;
   cryptoImpl?: CryptoLike;
 }
@@ -41,7 +55,7 @@ export interface OAuthStartOptions {
 /** The start URL for a provider button. Async because the challenge is a SHA-256. */
 export async function buildOAuthStartUrl(
   provider: 'google' | 'apple',
-  { apiUrl, mode, redirectPath, host, storage, cryptoImpl }: OAuthStartOptions,
+  { apiUrl, mode, redirectPath, host, platformHosts, storage, cryptoImpl }: OAuthStartOptions,
 ): Promise<string> {
   const base = `${apiUrl}/auth/${provider}`;
   const params = new URLSearchParams();
@@ -49,7 +63,7 @@ export async function buildOAuthStartUrl(
     params.set('mode', 'prefill');
     params.set('redirect', redirectPath);
   }
-  if (isCoopBrowserHost(host) && storage && cryptoImpl) {
+  if (isCoopBrowserHost(host, platformHosts) && storage && cryptoImpl) {
     const verifier = base64Url(cryptoImpl.getRandomValues(new Uint8Array(32)));
     // The verifier is base64url, so ASCII: one byte per character.
     const bytes = Uint8Array.from(verifier, (char) => char.charCodeAt(0));
