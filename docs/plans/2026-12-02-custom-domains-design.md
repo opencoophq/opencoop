@@ -46,6 +46,18 @@
 - Reserved slugs and prefixes are extended so a coop slug can never collide with a platform hostname (`acc`, `acc-*`, `api`, `api-*`, `mcp`, `mcp-*`, `docs`, `www`, `mail`, `app`, `proxy-fallback`, `nieuws`), plus every retired slug (section 3.8).
 - The wildcard `*.opencoop.be` sends every unknown `x.opencoop.be` to the origin. The app returns 404 for it, as for any unknown host. Explicit DNS records (`acc`, `api-acc`, `mcp-acc`, `api`, `docs`, `mcp`, `www`) keep priority over the wildcard.
 
+#### 3.1.1 Resolver cache and invalidation (#347)
+
+- A result is cached in Redis for 60 s (a coop found) or 15 s (no coop). Every write that changes a resolver input drops the cached hosts of that coop after it commits (`HostResolverService.invalidateCoop`), so the change applies at once:
+  - custom domain status changes, release and removal (`CustomDomainService`), and the alias switch (`CoopAliasService`);
+  - `PUT /system/coops/:id/billing` (system controller);
+  - the Stripe webhooks that change the subscription or plan: checkout completed (and the two async payment results), invoice paid, invoice failed, subscription updated, subscription deleted (`BillingService`).
+- A failed invalidation never fails the write. It is logged without values, and the change waits for the TTL.
+- **Bounds that remain.** A trial that ends, and the end of the 14-day `PAST_DUE` grace, have no event, so after either a resolved host can live up to 60 s, and a coop that pays again resolves after at most 15 s. A direct database change (SQL, a script) is not invalidated either and has the same bounds.
+- **No writer renames a slug or deactivates a coop today.** `retireSlug` has no caller and neither `slug` nor `active` is in an update DTO. Whatever adds one must call `invalidateCoop` after the commit. That also covers a rename: the old slug stays in `coop_slugs`, so `invalidateCoop` still names its hosts.
+- **Late writes cannot bring back a stale result.** A resolve that read the database before a change could write its result after the invalidation. Each host therefore has a generation key (`host-resolve-gen:v1:<host>`, 24 h). A resolve reads the generation together with the cached value and tags what it writes with that generation. An invalidation writes a new random generation before it deletes the value, so a late write carries the old generation and every later read treats it as a miss. A Redis error on that read means no write at all. If the generation write itself fails, the old bound applies (60 s, or 15 s for no coop).
+- **acc and prod aliases.** The API reads its environment from `FRONTEND_URL`: `acc.opencoop.be` / `acc.opencoop.eu` is acc, the apex `opencoop.be` / `opencoop.eu` is prod, anything else (local, CI) is neither. On prod, only `<slug>.opencoop.<zone>` resolves; on acc, only `acc-<slug>.opencoop.<zone>`. With no environment both forms resolve, as before. So a prod coop never answers on an acc host, even if the edge routes one to prod.
+
 ### 3.2 URL builder (the main refactor)
 
 One injectable service replaces every `process.env.FRONTEND_URL` read:
@@ -150,6 +162,8 @@ Hide "Powered by OpenCoop" (public RSVP page, email and PDF footers), per-tenant
 - **Rollback:** every user-facing step is behind a flag. Turning the flag off makes custom hosts stop resolving while path URLs keep working.
 - **Link policy:** after a host is active, only the login and register entry pages may redirect to it. Token links are never redirected.
 - **Deploy gates:** steps that touch auth, billing or security settings get the owner a heads-up before merge and deploy, with independent review and green CI as usual.
+- **Pre-cutover check: no `acc-*` slugs (#347).** A host `acc-<x>.opencoop.<zone>` is always read as the acc alias of slug `<x>`. A coop whose own slug starts with `acc-` therefore has no alias on prod (the host is refused there), and on acc that host names coop `<x>`, never the `acc-` coop. #341 refuses new `acc-*` slugs. Before each cutover (acc pilot, prod pilot, general availability), run read-only on that environment: `SELECT slug FROM coops WHERE slug LIKE 'acc-%' UNION SELECT slug FROM coop_slugs WHERE slug LIKE 'acc-%';`. It must return no rows; on 2 Dec 2026 it returned none on prod and acc. If it returns a row, stop and rename that coop first.
+- **Pre-cutover check: `FRONTEND_URL`.** The alias environment comes from `FRONTEND_URL` (section 3.1.1). acc must have `https://acc.opencoop.be` and prod `https://opencoop.be`; any other value makes the API accept both alias forms.
 
 ## 5. Steps and dependencies
 

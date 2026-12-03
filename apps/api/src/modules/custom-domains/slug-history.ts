@@ -44,6 +44,11 @@ export async function recordSlug(db: SlugHistoryClient, coopId: string, slug: st
 /**
  * Records a rename: `oldSlug` stays the coop's as a retired alias, `newSlug`
  * becomes current. Call it in the same transaction as the coops.slug update.
+ *
+ * Nothing renames a coop yet. The caller that does must call
+ * `HostResolverService.invalidateCoop(coopId)` after the transaction commits
+ * (catch and log it; the rename stays committed). That covers the old slug's
+ * hosts too, because the old slug stays in coop_slugs (#347).
  */
 export async function retireSlug(
   db: SlugHistoryClient,

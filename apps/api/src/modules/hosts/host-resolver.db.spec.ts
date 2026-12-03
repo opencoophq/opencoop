@@ -6,6 +6,7 @@ import {
   describeDb,
 } from '../../test-utils/test-db';
 import { FakeHostCache } from '../../test-utils/fake-host-cache';
+import type { AppUrlService } from '../../common/urls/app-url.service';
 import { HostResolverCache } from './host-resolver.cache';
 import { HostResolverService } from './host-resolver.service';
 
@@ -35,7 +36,9 @@ describeDb('HostResolverService (database)', () => {
 
   beforeEach(async () => {
     cache = new FakeHostCache();
-    service = new HostResolverService(prisma as never, cache as unknown as HostResolverCache);
+    // No alias environment: both alias forms resolve, as in dev and CI.
+    const urls = { aliasEnvironment: () => null } as unknown as AppUrlService;
+    service = new HostResolverService(prisma as never, cache as unknown as HostResolverCache, urls);
     await prisma.coop.update({
       where: { id: coopA.id },
       data: {
