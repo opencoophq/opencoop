@@ -13,6 +13,7 @@ import { effectiveHideBranding } from '../coops/hide-branding';
 import { decryptStoredSecret } from '../../common/crypto/stored-secret';
 import { EmailAttachment, FileEmailAttachment, toGraphAttachment } from './email-attachments';
 import { buildEpcQrInlineAttachment } from './epc-qr-attachment';
+import { platformFromAddress } from './sender-domain';
 
 interface EmailJob {
   emailLogId: string;
@@ -222,11 +223,9 @@ export class EmailProcessor {
     const user = process.env.SMTP_USER;
     const pass = process.env.SMTP_PASS;
 
-    // Always use coop name as display name; extract address from SMTP_FROM
-    const envFrom = process.env.SMTP_FROM;
-    const addressMatch = envFrom?.match(/<([^>]+)>/);
-    const fromAddress = addressMatch ? addressMatch[1] : envFrom?.trim() || 'noreply@opencoop.be';
-    const from = `${coopName} <${fromAddress}>`;
+    // Always use coop name as display name; the address comes from SMTP_FROM
+    // or the AP-01 platform default.
+    const from = `${coopName} <${platformFromAddress()}>`;
 
     if (!host) {
       throw new Error('Platform SMTP not configured');

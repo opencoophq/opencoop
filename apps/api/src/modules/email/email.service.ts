@@ -17,6 +17,8 @@ import {
 } from './platform-email-log';
 import {
   isAuthCriticalTemplate,
+  platformFrom,
+  platformReplyTo,
   resolvePlatformEnvelopes,
   type CoopSenderFields,
   type MailEnvelope,
@@ -85,7 +87,8 @@ export class EmailService {
     const user = process.env.SMTP_USER;
     const pass = process.env.SMTP_PASS;
     const envelopes = resolvePlatformEnvelopes({
-      platformFrom: process.env.SMTP_FROM || 'OpenCoop <noreply@opencoop.be>',
+      platformFrom: platformFrom(),
+      platformReplyTo: platformReplyTo(),
       senderName: options.senderName,
       coop: await this.loadSenderCoop(options.coopId),
     });

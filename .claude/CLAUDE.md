@@ -141,6 +141,8 @@ MCP_FEEDBACK_GITHUB_TOKEN=github_pat_...    # API: enables the MCP submit_feedba
 MCP_FEEDBACK_GITHUB_REPO=opencoophq/opencoop  # API: target repo for submit_feedback (default shown)
 CUSTOM_DOMAINS_ENABLED=false  # API + web: custom domains, coop host resolution, per-host passkeys and CORS (modules/hosts/request-host.service.ts); only "true" enables
 HOST_RESOLVER_SECRET=<32+ random chars>  # API + web: shared secret for GET /hosts/resolve (404 without it)
+SMTP_FROM=OpenCoop <noreply@mail.opencoop.be>  # API: platform From; unset = this default (AP-01). An explicit value wins over the default
+SMTP_REPLY_TO=support@opencoop.be  # API: Reply-To on mail sent as OpenCoop itself; unset = this default. Coop mail keeps the coop's email
 ```
 
 ## Feature Flags

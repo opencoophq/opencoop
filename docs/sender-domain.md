@@ -1,20 +1,39 @@
 # Sender domain for platform mail
 
 Login codes, magic links, password resets and the other mail sent by
-`sendPlatformEmail` normally leave as `Coop name <noreply@opencoop.be>`.
+`sendPlatformEmail` normally leave as `Coop name <noreply@mail.opencoop.be>`.
 A cooperative can switch that From address to its own domain, for example
 `Bronsgroen <noreply@bronsgroen.be>`, after the domain is authenticated in Brevo.
 
 Queued cooperative mail (welcome, dividends, meeting mail) is unchanged. That
 path still uses the cooperative's SMTP or Microsoft Graph settings, or the
-platform relay with `noreply@opencoop.be`, as before.
+platform relay with `noreply@mail.opencoop.be`.
 
 ## Environment
 
-| Variable                                                        | Where            | Purpose                                                                                                                  |
-| --------------------------------------------------------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `BREVO_API_KEY`                                                 | API only         | Brevo REST key used to create a domain, read its DNS records, and ask Brevo to authenticate it.                          |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | API, already set | The SMTP relay that actually sends the mail. `SMTP_FROM` stays the platform fallback (`OpenCoop <noreply@opencoop.be>`). |
+| Variable                                                        | Where            | Purpose                                                                                                                                               |
+| --------------------------------------------------------------- | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `BREVO_API_KEY`                                                 | API only         | Brevo REST key used to create a domain, read its DNS records, and ask Brevo to authenticate it.                                                       |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | API, already set | The SMTP relay that actually sends the mail. `SMTP_FROM` overrides the platform fallback. Unset, it is `OpenCoop <noreply@mail.opencoop.be>`.         |
+| `SMTP_REPLY_TO`                                                 | API, optional    | Reply-To on mail sent as OpenCoop itself (no coop, no sender name). Unset, it is `support@opencoop.be`. Coop mail keeps the coop's email as Reply-To. |
+
+### Platform sender (AP-01)
+
+The root domain `opencoop.be` is for human mail only. Transactional platform
+mail leaves from `noreply@mail.opencoop.be`, a Brevo sender with SPF
+(`include:spf.brevo.com -all`), DKIM (`brevo1`, `brevo2`) and a strict DMARC
+`p=reject` on the `mail.` subdomain. Replies to mail sent as OpenCoop go to
+`support@opencoop.be`.
+
+The code default changes the From only where `SMTP_FROM` is unset or empty. An
+environment that sets `SMTP_FROM` explicitly keeps that value. Check the acc and
+prod server env: if `SMTP_FROM` still names `noreply@opencoop.be`, change it to
+`OpenCoop <noreply@mail.opencoop.be>` or remove it.
+
+A cooperative's own SMTP server or Microsoft Graph sender is not affected. A
+coop SMTP setup without `smtpFrom` still falls back to
+`Coop name <noreply@opencoop.be>`: that mail goes through the coop's server,
+not Brevo, so the `mail.` subdomain would fail its strict DMARC there.
 
 `BREVO_API_KEY` must belong to the **same Brevo account** as the SMTP relay.
 A domain authenticated in another Brevo account (including a cooperative's own
@@ -25,7 +44,7 @@ audience-sync key) is not a sender the platform relay will accept.
 The send path never calls the Brevo API. It reads the coop row and decides the
 From address from stored state only. So:
 
-- No key: coops with no verified domain send from `noreply@opencoop.be`. Nobody
+- No key: coops with no verified domain send from `noreply@mail.opencoop.be`. Nobody
   can register, check or re-read a domain (`SENDER_DOMAIN_UNAVAILABLE`).
 - A coop whose row is already `verified` **with a current DNS proof** keeps
   sending from its own domain, key or no key. That is deliberate: a Brevo or key
@@ -136,13 +155,13 @@ Settings → Email settings → Sender domain.
      have one. Leave an existing DMARC record as it is.
 4. Press **Check status**. Mail uses your address only when the status is
    **Verified** (Brevo verified and authenticated, and your ownership proof is found). Until then, and if a later
-   check fails, members still receive mail from `noreply@opencoop.be` with
+   check fails, members still receive mail from `noreply@mail.opencoop.be` with
    your cooperative's name.
 5. Replies go to the cooperative email in Coop information when that address
    is set and is different from the From address.
 
 Login codes, magic links, password resets and email verification are sent
-again from `noreply@opencoop.be` if the custom address is refused, so a DNS
+again from `noreply@mail.opencoop.be` if the custom address is refused, so a DNS
 mistake cannot lock members out. Other platform mail is not retried.
 
 **Stop using this domain** only clears the setting in OpenCoop. It does not
@@ -150,5 +169,5 @@ delete the domain in Brevo. Remove the DNS records yourself when you no longer
 want them.
 
 Password-reset mail that is not tied to a cooperative (the account page has no
-coop in the link) stays on `noreply@opencoop.be`. A magic link opened from a
+coop in the link) stays on `noreply@mail.opencoop.be`. A magic link opened from a
 coop login page is tied to that coop and can use the verified domain.
