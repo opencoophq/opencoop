@@ -8,6 +8,7 @@ import { BillingService } from '../billing/billing.service';
 import { ViesService } from '../billing/vies.service';
 import { AppUrlService } from '../../common/urls/app-url.service';
 import { CoopPermissionsService } from '../../common/utils/coop-permissions';
+import { AuditService } from '../audit/audit.service';
 
 describe('MessagesScheduler', () => {
   let scheduler: MessagesScheduler;
@@ -251,6 +252,7 @@ describe('MessagesScheduler', () => {
           { provide: MessagesService, useValue: messages },
           { provide: EmailService, useValue: email },
           { provide: CoopPermissionsService, useValue: coopPermissions },
+          { provide: AuditService, useValue: { log: jest.fn() } },
         ],
       }).compile();
       realBillingScheduler = module.get(MessagesScheduler);

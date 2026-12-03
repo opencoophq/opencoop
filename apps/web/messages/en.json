@@ -1332,7 +1332,15 @@
       "pontoEnabled": "Enabled",
       "pontoDisabled": "Disabled",
       "plan": "Plan",
-      "subscriptionStatus": "Subscription"
+      "subscriptionStatus": "Subscription",
+      "reverseCharge": {
+        "requested": "Reverse charge requested: {vat}",
+        "approved": "Reverse charge approved: {vat}",
+        "approve": "Approve",
+        "revoke": "Revoke",
+        "confirmApprove": "Approve reverse charge (0% VAT) for {name} with {vat}? Only approve after you checked that this VAT number belongs to this coop.",
+        "confirmRevoke": "Revoke the reverse-charge approval for {name}?"
+      }
     },
     "coopAdmins": {
       "title": "Coop Administrators",

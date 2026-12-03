@@ -28,6 +28,7 @@ describe('SubscriptionGuard with the real read-only rule', () => {
       new AppUrlService(),
       { check: jest.fn() } as never,
       {} as never,
+      { log: jest.fn() } as never,
     ),
   );
 

@@ -1330,7 +1330,15 @@
       "pontoEnabled": "Activé",
       "pontoDisabled": "Désactivé",
       "plan": "Abonnement",
-      "subscriptionStatus": "Statut d'abonnement"
+      "subscriptionStatus": "Statut d'abonnement",
+      "reverseCharge": {
+        "requested": "Autoliquidation demandée : {vat}",
+        "approved": "Autoliquidation approuvée : {vat}",
+        "approve": "Approuver",
+        "revoke": "Révoquer",
+        "confirmApprove": "Approuver l'autoliquidation (TVA 0 %) pour {name} avec {vat} ? N'approuvez qu'après avoir vérifié que ce numéro de TVA appartient à cette coopérative.",
+        "confirmRevoke": "Révoquer l'approbation de l'autoliquidation pour {name} ?"
+      }
     },
     "coopAdmins": {
       "title": "Administrateurs de la coopérative",
