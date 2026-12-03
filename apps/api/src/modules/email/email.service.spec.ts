@@ -216,7 +216,14 @@ describe('EmailService', () => {
   });
 
   describe('sendPlatformEmail', () => {
-    const envKeys = ['SMTP_HOST', 'SMTP_PORT', 'SMTP_USER', 'SMTP_PASS', 'SMTP_FROM'] as const;
+    const envKeys = [
+      'SMTP_HOST',
+      'SMTP_PORT',
+      'SMTP_USER',
+      'SMTP_PASS',
+      'SMTP_FROM',
+      'SMTP_REPLY_TO',
+    ] as const;
     const previous: Partial<Record<(typeof envKeys)[number], string | undefined>> = {};
     const loginCode = '482913';
     const magicToken = 'ab'.repeat(32);
@@ -238,6 +245,7 @@ describe('EmailService', () => {
       process.env.SMTP_USER = 'relay@smtp-brevo.com';
       process.env.SMTP_PASS = smtpPass;
       process.env.SMTP_FROM = 'OpenCoop <noreply@opencoop.be>';
+      delete process.env.SMTP_REPLY_TO;
 
       sendMail = jest.fn().mockResolvedValue({
         accepted: ['member@example.com'],
@@ -632,6 +640,65 @@ describe('EmailService', () => {
       );
       expect(loggedRow().fromAddress).toBe('noreply@opencoop.be');
       expect(errorLog.mock.calls.flat().join(' ')).not.toContain(loginCode);
+    });
+
+    it('defaults to OpenCoop <noreply@mail.opencoop.be> with Reply-To support (AP-01)', async () => {
+      delete process.env.SMTP_FROM;
+
+      await service.sendPlatformEmail({ ...mail, coopId: null, templateKey: 'admin-invitation' });
+
+      expect(sendMail).toHaveBeenCalledWith(
+        expect.objectContaining({
+          from: 'OpenCoop <noreply@mail.opencoop.be>',
+          replyTo: 'support@opencoop.be',
+        }),
+      );
+      expect(loggedRow().fromAddress).toBe('noreply@mail.opencoop.be');
+    });
+
+    it('lets SMTP_FROM and SMTP_REPLY_TO override the platform defaults', async () => {
+      process.env.SMTP_FROM = 'OpenCoop Acc <noreply@mail.acc.example>';
+      process.env.SMTP_REPLY_TO = 'ops@acc.example';
+
+      await service.sendPlatformEmail({ ...mail, coopId: null, templateKey: 'admin-invitation' });
+
+      expect(sendMail).toHaveBeenCalledWith(
+        expect.objectContaining({
+          from: 'OpenCoop Acc <noreply@mail.acc.example>',
+          replyTo: 'ops@acc.example',
+        }),
+      );
+    });
+
+    it('keeps the coop name and coop Reply-To on the new default address', async () => {
+      delete process.env.SMTP_FROM;
+      mockPrisma.coop.findUnique.mockResolvedValue({
+        ...verifiedCoop,
+        senderDomainStatus: 'pending',
+      });
+
+      await service.sendPlatformEmail(mail);
+
+      expect(sendMail).toHaveBeenCalledWith(
+        expect.objectContaining({
+          from: 'Bronsgroen <noreply@mail.opencoop.be>',
+          replyTo: 'info@bronsgroen.be',
+        }),
+      );
+    });
+
+    it('keeps a verified coop sender domain when the platform default changes', async () => {
+      delete process.env.SMTP_FROM;
+      mockPrisma.coop.findUnique.mockResolvedValue(verifiedCoop);
+
+      await service.sendPlatformEmail(mail);
+
+      expect(sendMail).toHaveBeenCalledWith(
+        expect.objectContaining({
+          from: 'Bronsgroen <noreply@bronsgroen.be>',
+          replyTo: 'info@bronsgroen.be',
+        }),
+      );
     });
 
     it('does not write a log when platform SMTP is not configured', async () => {

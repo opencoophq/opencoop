@@ -1,7 +1,12 @@
 import {
+  DEFAULT_PLATFORM_FROM,
+  DEFAULT_PLATFORM_REPLY_TO,
   isAuthCriticalTemplate,
   normalizeDomain,
   normalizeEmail,
+  platformFrom,
+  platformFromAddress,
+  platformReplyTo,
   resolvePlatformEnvelopes,
   type CoopSenderFields,
 } from './sender-domain';
@@ -142,5 +147,110 @@ describe('sender domain validation', () => {
   it('normalizes an email and rejects a display-name form', () => {
     expect(normalizeEmail(' NoReply@Bronsgroen.be ')).toBe('noreply@bronsgroen.be');
     expect(normalizeEmail('Bronsgroen <noreply@bronsgroen.be>')).toBeNull();
+  });
+});
+
+describe('platform sender defaults (AP-01)', () => {
+  it('sends platform mail as OpenCoop from the mail. subdomain, replies to support', () => {
+    expect(DEFAULT_PLATFORM_FROM).toBe('OpenCoop <noreply@mail.opencoop.be>');
+    expect(DEFAULT_PLATFORM_REPLY_TO).toBe('support@opencoop.be');
+    expect(platformFrom({})).toBe('OpenCoop <noreply@mail.opencoop.be>');
+    expect(platformFromAddress({})).toBe('noreply@mail.opencoop.be');
+    expect(platformReplyTo({})).toBe('support@opencoop.be');
+  });
+
+  it('treats a blank SMTP_FROM or SMTP_REPLY_TO as unset', () => {
+    expect(platformFrom({ SMTP_FROM: '  ' })).toBe(DEFAULT_PLATFORM_FROM);
+    expect(platformReplyTo({ SMTP_REPLY_TO: '' })).toBe('support@opencoop.be');
+  });
+
+  it('lets SMTP_FROM and SMTP_REPLY_TO override the defaults', () => {
+    const env = {
+      SMTP_FROM: 'Acc OpenCoop <noreply@mail.acc.example>',
+      SMTP_REPLY_TO: 'Ops@Example.be',
+    };
+    expect(platformFrom(env)).toBe('Acc OpenCoop <noreply@mail.acc.example>');
+    expect(platformFromAddress(env)).toBe('noreply@mail.acc.example');
+    expect(platformFromAddress({ SMTP_FROM: 'bare@mail.acc.example' })).toBe(
+      'bare@mail.acc.example',
+    );
+    expect(platformReplyTo(env)).toBe('ops@example.be');
+  });
+
+  it('keeps the default address when SMTP_FROM has no valid mailbox', () => {
+    expect(platformFromAddress({ SMTP_FROM: 'OpenCoop' })).toBe('noreply@mail.opencoop.be');
+  });
+
+  it('keeps the default Reply-To when SMTP_REPLY_TO is not an address', () => {
+    expect(platformReplyTo({ SMTP_REPLY_TO: 'not an address' })).toBe('support@opencoop.be');
+  });
+
+  it('defaults to the new platform From when none is passed', () => {
+    const envelopes = resolvePlatformEnvelopes({ platformFrom: '', coop: null });
+    expect(envelopes.selected).toEqual({
+      from: 'OpenCoop <noreply@mail.opencoop.be>',
+      fromAddress: 'noreply@mail.opencoop.be',
+    });
+  });
+
+  it('sets the platform Reply-To on mail sent as OpenCoop itself', () => {
+    const envelopes = resolvePlatformEnvelopes({
+      platformFrom: DEFAULT_PLATFORM_FROM,
+      platformReplyTo: DEFAULT_PLATFORM_REPLY_TO,
+      coop: null,
+    });
+    expect(envelopes.custom).toBe(false);
+    expect(envelopes.selected).toEqual({
+      from: 'OpenCoop <noreply@mail.opencoop.be>',
+      fromAddress: 'noreply@mail.opencoop.be',
+      replyTo: 'support@opencoop.be',
+    });
+  });
+
+  it('keeps the coop name and coop Reply-To on the new platform address', () => {
+    const envelopes = resolvePlatformEnvelopes({
+      platformFrom: DEFAULT_PLATFORM_FROM,
+      platformReplyTo: DEFAULT_PLATFORM_REPLY_TO,
+      coop: coop({ senderDomainStatus: 'pending' }),
+    });
+    expect(envelopes.selected).toEqual({
+      from: 'Bronsgroen <noreply@mail.opencoop.be>',
+      fromAddress: 'noreply@mail.opencoop.be',
+      replyTo: 'info@bronsgroen.be',
+    });
+  });
+
+  it('does not route a coop member reply to the platform mailbox', () => {
+    const withoutCoopEmail = resolvePlatformEnvelopes({
+      platformFrom: DEFAULT_PLATFORM_FROM,
+      platformReplyTo: DEFAULT_PLATFORM_REPLY_TO,
+      coop: coop({ coopEmail: null, senderDomainStatus: 'pending' }),
+    });
+    expect(withoutCoopEmail.selected.from).toBe('Bronsgroen <noreply@mail.opencoop.be>');
+    expect(withoutCoopEmail.selected.replyTo).toBeUndefined();
+
+    const namedOnly = resolvePlatformEnvelopes({
+      platformFrom: DEFAULT_PLATFORM_FROM,
+      platformReplyTo: DEFAULT_PLATFORM_REPLY_TO,
+      senderName: 'Zonnecoöperatie',
+      coop: null,
+    });
+    expect(namedOnly.selected.from).toBe('Zonnecoöperatie <noreply@mail.opencoop.be>');
+    expect(namedOnly.selected.replyTo).toBeUndefined();
+  });
+
+  it('keeps a verified coop sender domain unchanged', () => {
+    const envelopes = resolvePlatformEnvelopes({
+      platformFrom: DEFAULT_PLATFORM_FROM,
+      platformReplyTo: DEFAULT_PLATFORM_REPLY_TO,
+      coop: coop(),
+    });
+    expect(envelopes.custom).toBe(true);
+    expect(envelopes.selected).toEqual({
+      from: 'Bronsgroen <noreply@bronsgroen.be>',
+      fromAddress: 'noreply@bronsgroen.be',
+      replyTo: 'info@bronsgroen.be',
+    });
+    expect(envelopes.platform.fromAddress).toBe('noreply@mail.opencoop.be');
   });
 });

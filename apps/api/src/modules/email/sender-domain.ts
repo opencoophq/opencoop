@@ -13,6 +13,33 @@ export const BREVO_SPF_INCLUDE = 'include:spf.brevo.com';
 export const BREVO_SPF_NEW_RECORD = 'v=spf1 include:spf.brevo.com ~all';
 export const BREVO_DMARC_VALUE = 'v=DMARC1; p=none; rua=mailto:rua@dmarc.brevo.com';
 
+/**
+ * AP-01: the root domain is for human mail only. Transactional platform mail
+ * goes from the Brevo-authenticated `mail.` subdomain, and replies go to a
+ * monitored mailbox on the root domain. `SMTP_FROM` and `SMTP_REPLY_TO`
+ * override these defaults.
+ */
+export const DEFAULT_PLATFORM_FROM = 'OpenCoop <noreply@mail.opencoop.be>';
+export const DEFAULT_PLATFORM_ADDRESS = 'noreply@mail.opencoop.be';
+export const DEFAULT_PLATFORM_REPLY_TO = 'support@opencoop.be';
+
+type MailEnv = Record<string, string | undefined>;
+
+/** Platform From header: `SMTP_FROM`, or the AP-01 default. */
+export function platformFrom(env: MailEnv = process.env): string {
+  return env.SMTP_FROM?.trim() || DEFAULT_PLATFORM_FROM;
+}
+
+/** Bare mailbox of the platform From. A `SMTP_FROM` with no valid address falls back. */
+export function platformFromAddress(env: MailEnv = process.env): string {
+  return normalizeEmail(parseFromHeader(platformFrom(env)).address) ?? DEFAULT_PLATFORM_ADDRESS;
+}
+
+/** Reply-To for mail sent as OpenCoop itself: `SMTP_REPLY_TO`, or support. */
+export function platformReplyTo(env: MailEnv = process.env): string {
+  return normalizeEmail(env.SMTP_REPLY_TO) ?? DEFAULT_PLATFORM_REPLY_TO;
+}
+
 /** Login codes, magic links, password resets, and account verification. */
 const AUTH_CRITICAL_TEMPLATES = new Set(['magic-link', 'password-reset', 'email-verification']);
 
@@ -104,22 +131,29 @@ export function parseFromHeader(raw: string): { name: string | null; address: st
  * Custom From is eligible only when the stored status is verified and the
  * mailbox sits on that exact domain. A mismatched or unverified row falls
  * back to the platform address.
+ *
+ * Reply-To is the coop's `coopEmail`. `platformReplyTo` applies only to mail
+ * sent as OpenCoop itself (no coop and no sender name), so a member reply to
+ * coop mail never reaches the platform mailbox.
  */
 export function resolvePlatformEnvelopes(input: {
   platformFrom: string;
+  platformReplyTo?: string | null;
   senderName?: string | null;
   coop: CoopSenderFields | null;
 }): PlatformEnvelopes {
-  const parsed = parseFromHeader(input.platformFrom || 'OpenCoop <noreply@opencoop.be>');
-  const platformAddress = parsed.address || 'noreply@opencoop.be';
+  const parsed = parseFromHeader(input.platformFrom || DEFAULT_PLATFORM_FROM);
+  const platformAddress = parsed.address || DEFAULT_PLATFORM_ADDRESS;
   const displayName = chooseDisplayName(input.coop, input.senderName, parsed.name);
-  const platform = envelope(displayName, platformAddress, input.coop?.coopEmail);
+  const sentAsPlatform = !input.coop && !sanitizeDisplayName(input.senderName);
+  const reply = input.coop?.coopEmail ?? (sentAsPlatform ? input.platformReplyTo : null);
+  const platform = envelope(displayName, platformAddress, reply);
   const customAddress = eligibleCustomAddress(input.coop);
   if (!customAddress) {
     return { selected: platform, platform, custom: false };
   }
   return {
-    selected: envelope(displayName, customAddress, input.coop?.coopEmail),
+    selected: envelope(displayName, customAddress, reply),
     platform,
     custom: true,
   };
@@ -153,9 +187,9 @@ function eligibleCustomAddress(coop: CoopSenderFields | null): string | null {
 function envelope(
   name: string | null,
   address: string,
-  coopEmail: string | null | undefined,
+  replyTo: string | null | undefined,
 ): MailEnvelope {
-  const reply = normalizeEmail(coopEmail);
+  const reply = normalizeEmail(replyTo);
   return {
     from: name ? `${formatDisplayName(name)} <${address}>` : address,
     fromAddress: address,
