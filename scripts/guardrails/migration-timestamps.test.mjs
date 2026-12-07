@@ -16,7 +16,7 @@ const FILE = 'scripts/guardrails/migration-timestamps.test.mjs';
 const ALLOWLIST = {
   '20261202150000 is shared by coop_billing_mode_plan_limits, custom_domain_pending_since': {
     reason:
-      'both are applied on acc and prod; renaming an applied migration breaks `prisma migrate deploy`, so the pair stays',
+      'both merged to main, so acc has applied them; renaming an applied migration breaks `prisma migrate deploy`, so the pair stays',
   },
 };
 
