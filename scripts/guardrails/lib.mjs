@@ -1,10 +1,46 @@
 // Shared helpers for the guardrail tests. Built-ins only.
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+
+export const git = (...args) =>
+  execFileSync('git', args, {
+    cwd: ROOT,
+    encoding: 'utf8',
+    maxBuffer: 64 * 1024 * 1024,
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+
+// The commit a test compares the working tree with. In a PR, CI sets GUARDRAILS_BASE_SHA to
+// the first parent of the merge commit it checked out: the exact base the merge was built
+// on. The tip of the base branch can be newer by then. Outside a PR the branch can be behind
+// origin/main, so the base is the commit the branch started from. In a PR an unreadable base
+// fails the test. Outside a PR it skips the test with a reason and returns null.
+export function baseCommit(t) {
+  const sha = process.env.GUARDRAILS_BASE_SHA;
+  const inPr = sha || process.env.GITHUB_EVENT_NAME === 'pull_request';
+  try {
+    assert.ok(sha || !inPr, 'GUARDRAILS_BASE_SHA is not set in a pull_request run');
+    const commit = sha || git('merge-base', 'HEAD', 'origin/main').trim();
+    git('cat-file', '-e', `${commit}^{commit}`);
+    return commit;
+  } catch (err) {
+    const why = String(err.stderr || err.message).trim();
+    if (!inPr) {
+      t.skip(`no base to compare with (run \`git fetch origin main\`): ${why}`);
+      return null;
+    }
+    assert.fail(
+      `The PR base (${sha ?? 'not set'}) cannot be read, so this check cannot compare with it.\n` +
+        `Fix: set GUARDRAILS_BASE_SHA and fetch that commit before this test, as the "Repo guardrails" step in .github/workflows/build-deploy.yml does.\n` +
+        `git said: ${why}`,
+    );
+  }
+}
 
 export const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 export const readJson = (rel) => JSON.parse(read(rel));

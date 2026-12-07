@@ -10,9 +10,9 @@ pre-push:
   parallel: true
   commands:
     prettier:
-      glob: '*.{ts,tsx,js,json,md}'
+      glob: '*.{ts,tsx,js,mjs,json,md}'
       files: git diff --name-only --diff-filter=ACMR origin/main...HEAD
-      run: pnpm exec prettier --check --ignore-unknown {files}
+      run: pnpm exec prettier --ignore-path .prettierignore --check --ignore-unknown -- {files}
 
     oxlint-api:
       root: 'apps/api/'
