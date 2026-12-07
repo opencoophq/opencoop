@@ -2,14 +2,13 @@
 // two directories do not share a timestamp. #334 renamed its migration twice because its
 // timestamp collided with one on main; #348 then merged a second `20261202150000_*`.
 // Prisma applies migrations in directory-name order, so with equal timestamps the name
-// decides the order, and nobody chose that order. A new migration also sorts after every
-// migration on the base: acc and prod have applied those, and Prisma refuses a migration
-// that sorts before one it has applied.
+// decides the order, and nobody chose that order. A new migration may sort before the last
+// one on main: Prisma applies it all the same, so this check does not ask for an order.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
-import { ROOT, assertRatchet, baseCommit, git } from './lib.mjs';
+import { ROOT, assertRatchet } from './lib.mjs';
 
 const DIR = 'packages/database/prisma/migrations';
 const FILE = 'scripts/guardrails/migration-timestamps.test.mjs';
@@ -62,28 +61,7 @@ test('migration timestamps are unique', () => {
     found,
     allowlist: ALLOWLIST,
     mistake: 'two migration directories share a timestamp, so their order depends on the name.',
-    fix: 'rename the migration that is not merged yet to a timestamp later than every migration on main. Never rename a migration that acc or prod has applied.',
+    fix: 'rename the migration that is not merged yet to a timestamp that no other migration has. Never rename a migration that acc or prod has applied.',
     file: FILE,
   });
-});
-
-test('new migrations sort after every migration on the base', (t) => {
-  const ref = baseCommit(t);
-  if (!ref) return;
-  const onBase = new Set(
-    git('ls-tree', '--name-only', `${ref}:${DIR}`)
-      .split('\n')
-      .filter((n) => /^\d{14}_/.test(n)),
-  );
-  assert.ok(onBase.size > 10, `Found almost no migrations in ${ref}:${DIR}; fix the scanner.`);
-  const last = [...onBase].sort().at(-1);
-  const early = migrations().filter((n) => /^\d{14}_/.test(n) && !onBase.has(n) && n < last);
-  assert.ok(
-    early.length === 0,
-    [
-      `Mistake: a new migration sorts before ${last}, the last migration on the base.`,
-      ...early.map((n) => `EARLY ${DIR}/${n}`),
-      'Fix: rename the new directory to a timestamp later than that one. After you merge main, check again.',
-    ].join('\n'),
-  );
 });

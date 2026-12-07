@@ -24,7 +24,7 @@ throwaway Postgres; CI runs it in the `e2e` job). It allows no drift: applying
 | `frontend-url-reads.test.mjs`    | `apps/api` reading `FRONTEND_URL` outside `src/common/urls/frontend-url.ts` (#317)           |
 | `frontend-url-reads.test.mjs`    | `apps/api` reading `process.env[...]` / `env[...]` with a computed key outside `common/urls` |
 | `frontend-url-reads.test.mjs`    | `apps/api` hardcoding `localhost:3002` outside `src/common/urls/frontend-url.ts`             |
-| `migration-timestamps.test.mjs`  | Two migrations, one timestamp; a new one that sorts before the base's last (#334, #348)      |
+| `migration-timestamps.test.mjs`  | Two migrations, one timestamp; a name that is not `<14 digits>_<snake_case>` (#334, #348)    |
 
 ## Allowlists
 
@@ -54,7 +54,7 @@ Do not add lines for new files; format them instead. The check compares with a b
 `GUARDRAILS_BASE_SHA` in a PR, the merge base with `origin/main` on your machine. A new
 baseline line fails, and so does a change to a file that is still unformatted. Format a
 baseline file in a commit of its own, so the review diff stays readable. The pre-push hook
-in `lefthook.yml` checks the same files with the same ignore file. Only `.prettierignore` excludes files; `.gitignore` does not.
+in `lefthook.yml` checks the files you changed, with the same extensions and ignore file. Only `.prettierignore` excludes files; `.gitignore` does not.
 
 ## Limits
 
@@ -64,7 +64,7 @@ in `lefthook.yml` checks the same files with the same ignore file. Only `.pretti
   nothing. It cannot see an edit that lands by direct push to main. It does not compare the
   heading line, so a release date can still change. A correction to a released entry fails
   too; there is no exception, so write the correction under `[Unreleased]`.
-- The checks that need a base (`changelog`, `migration-timestamps`, Prettier) skip that part
+- The checks that need a base (`changelog`, Prettier) skip that part
   on a clone that never fetched `origin/main`, and say so. In a PR run they fail instead.
 - `migration-timestamps` reads directory names only. It does not know which migrations acc
   or prod has applied.
