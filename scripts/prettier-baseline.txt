@@ -93,7 +93,6 @@ apps/api/src/sentry-environment.ts
 apps/docs/src/app/[lang]/docs/layout.tsx
 apps/docs/src/app/[lang]/layout.tsx
 apps/docs/src/app/[lang]/page.tsx
-apps/web/messages/README.md
 apps/web/src/app/[locale]/(auth)/forgot-password/page.tsx
 apps/web/src/app/[locale]/(auth)/magic-link/page.tsx
 apps/web/src/app/[locale]/(auth)/register/page.tsx
