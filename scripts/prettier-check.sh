@@ -52,9 +52,15 @@ comm -13 "$tmp/unformatted" "$tmp/baseline" >"$tmp/stale" || { echo "FAIL: comm 
 status=0
 
 # In a PR, the "Repo guardrails" step in build-deploy.yml sets GUARDRAILS_BASE_SHA to the
-# base commit and fetches it. Compared with that base, the baseline gets no new lines, and a
+# base commit and fetches it. A local run uses the merge base with origin/main. Compared with that base, the baseline gets no new lines, and a
 # baseline file that the PR changes must be formatted (and so leave the baseline).
 base=${GUARDRAILS_BASE_SHA:-}
+if [ -z "$base" ]; then
+  [ "${GITHUB_EVENT_NAME:-}" != "pull_request" ] || { echo "FAIL: GUARDRAILS_BASE_SHA is not set in a pull_request run"; exit 1; }
+  # Local run: compare with the commit the branch started from, so the result matches CI.
+  base=$(git merge-base HEAD origin/main 2>/dev/null) || base=""
+  [ -n "$base" ] || echo "note: origin/main is not fetched, so the checks against the base are skipped."
+fi
 if [ -n "$base" ]; then
   git cat-file -e "$base^{commit}" 2>"$tmp/git.err" ||
     { echo "FAIL: base commit $base is not fetched:"; cat "$tmp/git.err"; exit 1; }
@@ -69,16 +75,17 @@ if [ -n "$base" ]; then
       sed 's/^/  /' "$tmp/added"
     fi
   fi
-  git -c core.quotePath=false diff --name-only --diff-filter=ACMR "$base" HEAD >"$tmp/changed.raw" ||
+  # -z: git prints each path as it is, without quotes. No HEAD: uncommitted edits count too.
+  git diff --name-only -z --diff-filter=ACMR "$base" >"$tmp/changed0" ||
     { echo "FAIL: git diff against $base failed"; exit 1; }
-  sort -u "$tmp/changed.raw" >"$tmp/changed" || { echo "FAIL: sort failed"; exit 1; }
+  tr '\0' '\n' <"$tmp/changed0" | sort -u >"$tmp/changed" || { echo "FAIL: sort failed"; exit 1; }
   comm -12 "$tmp/changed" "$tmp/unformatted" >"$tmp/touched" || { echo "FAIL: comm failed"; exit 1; }
   if [ -s "$tmp/touched" ]; then
     status=1
     echo "FAIL: this PR changes files that are not formatted with Prettier:"
     sed 's/^/  /' "$tmp/touched"
     echo "Fix: run this, commit the result, and remove these lines from $baseline_file:"
-    printf '  pnpm exec prettier --write'
+    printf '  pnpm exec prettier --ignore-path .prettierignore --write --'
     while IFS= read -r f; do printf ' %q' "$f"; done <"$tmp/touched"
     printf '\n'
   fi
@@ -88,7 +95,7 @@ if [ -s "$tmp/new" ]; then
   echo "FAIL: these files are not formatted with Prettier:"
   sed 's/^/  /' "$tmp/new"
   echo "Fix: run this, then commit the result:"
-  printf '  pnpm exec prettier --write'
+  printf '  pnpm exec prettier --ignore-path .prettierignore --write --'
   while IFS= read -r f; do printf ' %q' "$f"; done <"$tmp/new"
   printf '\n'
 fi

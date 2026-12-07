@@ -8,9 +8,8 @@
 // (`GUARDRAILS_BASE_SHA`), so it cannot see an edit that lands by direct push to main.
 // Outside a PR it uses the merge base of HEAD and origin/main.
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
 import { test } from 'node:test';
-import { ROOT, assertRatchet, read } from './lib.mjs';
+import { assertRatchet, baseCommit, git, read } from './lib.mjs';
 
 // Known breaks in today's file. Delete an entry if the history is reordered.
 const ALLOWLIST = {
@@ -71,39 +70,11 @@ export function changedReleasedVersions(base, head) {
   return [...releasedSections(base)].filter(([v, body]) => now.get(v) !== body).map(([v]) => v);
 }
 
-const git = (...args) =>
-  execFileSync('git', args, {
-    cwd: ROOT,
-    encoding: 'utf8',
-    maxBuffer: 64 * 1024 * 1024,
-    stdio: ['ignore', 'pipe', 'pipe'],
-  });
-
-// In a PR, CI sets GUARDRAILS_BASE_SHA to the first parent of the merge commit it checked
-// out: the exact base the merge was built on. The tip of the base branch can be newer by
-// then, and a release made in between would look like a change. Outside a PR the branch can
-// be behind origin/main, so compare with the commit the branch started from.
+// The base is the PR base in CI and the branch point locally; see baseCommit in lib.mjs.
 test('CHANGELOG released sections are identical to the base', (t) => {
-  const inPr = process.env.GITHUB_EVENT_NAME === 'pull_request';
-  const sha = process.env.GUARDRAILS_BASE_SHA;
-  const ref = sha || 'origin/main';
-  let base;
-  try {
-    assert.ok(sha || !inPr, 'GUARDRAILS_BASE_SHA is not set in a pull_request run');
-    const commit = sha || git('merge-base', 'HEAD', ref).trim();
-    base = git('show', `${commit}:CHANGELOG.md`);
-  } catch (err) {
-    const why = String(err.stderr || err.message).trim();
-    if (!sha && !inPr) {
-      t.skip(`cannot read CHANGELOG.md from ${ref} (run \`git fetch origin main\`): ${why}`);
-      return;
-    }
-    assert.fail(
-      `The PR base (${ref}) cannot be read, so released CHANGELOG sections cannot be compared.\n` +
-        `Fix: set GUARDRAILS_BASE_SHA and fetch that commit before this test, as the "Repo guardrails" step in .github/workflows/build-deploy.yml does.\n` +
-        `git said: ${why}`,
-    );
-  }
+  const ref = baseCommit(t);
+  if (!ref) return;
+  const base = git('show', `${ref}:CHANGELOG.md`);
   assert.ok(releasedSections(base).size > 10, `Found almost no versions in ${ref}:CHANGELOG.md.`);
   const changed = changedReleasedVersions(base, read('CHANGELOG.md'));
   assert.ok(

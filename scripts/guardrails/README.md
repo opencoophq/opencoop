@@ -24,7 +24,7 @@ throwaway Postgres; CI runs it in the `e2e` job). It allows no drift: applying
 | `frontend-url-reads.test.mjs`    | `apps/api` reading `FRONTEND_URL` outside `src/common/urls/frontend-url.ts` (#317)           |
 | `frontend-url-reads.test.mjs`    | `apps/api` reading `process.env[...]` / `env[...]` with a computed key outside `common/urls` |
 | `frontend-url-reads.test.mjs`    | `apps/api` hardcoding `localhost:3002` outside `src/common/urls/frontend-url.ts`             |
-| `migration-timestamps.test.mjs`  | Two migrations, one timestamp; a name that is not `<14 digits>_<snake_case>` (#334, #348)    |
+| `migration-timestamps.test.mjs`  | Two migrations, one timestamp; a new one that sorts before the base's last (#334, #348)      |
 
 ## Allowlists
 
@@ -46,23 +46,26 @@ on a listed file that is formatted now or no longer exists. When you touch a bas
 format it and delete its line:
 
 ```bash
-pnpm exec prettier --write <file>
+pnpm exec prettier --ignore-path .prettierignore --write -- <file>
 bash scripts/prettier-check.sh
 ```
 
-Do not add lines for new files; format them instead. In a PR, CI compares with the base
-commit (`GUARDRAILS_BASE_SHA`): a new baseline line fails, and so does a change to a file
-that is still unformatted. Only `.prettierignore` excludes files; `.gitignore` does not.
+Do not add lines for new files; format them instead. The check compares with a base commit:
+`GUARDRAILS_BASE_SHA` in a PR, the merge base with `origin/main` on your machine. A new
+baseline line fails, and so does a change to a file that is still unformatted. Format a
+baseline file in a commit of its own, so the review diff stays readable. The pre-push hook
+in `lefthook.yml` checks the same files with the same ignore file. Only `.prettierignore` excludes files; `.gitignore` does not.
 
 ## Limits
 
 - `env-wiring` checks the `api` service only. Runtime vars of `web` (`LAUNCH_MODE`,
   `MCP_PUBLIC_URL`) are not checked.
-- `changelog` compares released sections with the PR base (`GUARDRAILS_BASE_SHA`, set in CI).
-  Outside a PR it uses the merge base of `HEAD` and `origin/main`, so on main it compares
+- `changelog` compares released sections with the base commit, so on main it compares
   nothing. It cannot see an edit that lands by direct push to main. It does not compare the
-  heading line, so a release date can still change. Without `origin/main` (a clone that
-  never fetched it) the test skips and says so.
+  heading line, so a release date can still change. A correction to a released entry fails
+  too; there is no exception, so write the correction under `[Unreleased]`.
+- The checks that need a base (`changelog`, `migration-timestamps`, Prettier) skip that part
+  on a clone that never fetched `origin/main`, and say so. In a PR run they fail instead.
 - `migration-timestamps` reads directory names only. It does not know which migrations acc
   or prod has applied.
 - The migration check compares `prisma/migrations` with `schema.prisma` only. It does not
