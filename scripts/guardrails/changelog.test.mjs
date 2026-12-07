@@ -5,7 +5,7 @@
 // Released sections: the body of a `## [<version>]` section that exists on the PR base must
 // not change. A merge of main twice put new entries under a version that was already
 // released (#311, #334); reviewers caught it by hand. The check compares with the PR base
-// (`origin/$GITHUB_BASE_REF`), so it cannot see an edit that lands by direct push to main.
+// (`GUARDRAILS_BASE_SHA`), so it cannot see an edit that lands by direct push to main.
 // Outside a PR it uses the merge base of HEAD and origin/main.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -79,25 +79,28 @@ const git = (...args) =>
     stdio: ['ignore', 'pipe', 'pipe'],
   });
 
-// In a PR, CI checks out the merge of the PR into its base, so the base tip is the right
-// comparison. Outside a PR the branch can be behind origin/main; a version released since
-// then would look "removed". So compare with the commit the branch started from.
-test('CHANGELOG released sections are identical to the base branch', (t) => {
-  const prBase = process.env.GITHUB_BASE_REF;
-  const ref = `origin/${prBase || 'main'}`;
+// In a PR, CI sets GUARDRAILS_BASE_SHA to the first parent of the merge commit it checked
+// out: the exact base the merge was built on. The tip of the base branch can be newer by
+// then, and a release made in between would look like a change. Outside a PR the branch can
+// be behind origin/main, so compare with the commit the branch started from.
+test('CHANGELOG released sections are identical to the base', (t) => {
+  const inPr = process.env.GITHUB_EVENT_NAME === 'pull_request';
+  const sha = process.env.GUARDRAILS_BASE_SHA;
+  const ref = sha || 'origin/main';
   let base;
   try {
-    const commit = prBase ? ref : git('merge-base', 'HEAD', ref).trim();
+    assert.ok(sha || !inPr, 'GUARDRAILS_BASE_SHA is not set in a pull_request run');
+    const commit = sha || git('merge-base', 'HEAD', ref).trim();
     base = git('show', `${commit}:CHANGELOG.md`);
   } catch (err) {
     const why = String(err.stderr || err.message).trim();
-    if (!prBase) {
+    if (!sha && !inPr) {
       t.skip(`cannot read CHANGELOG.md from ${ref} (run \`git fetch origin main\`): ${why}`);
       return;
     }
     assert.fail(
-      `The base ref ${ref} was not fetched, so released CHANGELOG sections cannot be compared.\n` +
-        `Fix: fetch it before this test, as the "Repo guardrails" step in .github/workflows/build-deploy.yml does.\n` +
+      `The PR base (${ref}) cannot be read, so released CHANGELOG sections cannot be compared.\n` +
+        `Fix: set GUARDRAILS_BASE_SHA and fetch that commit before this test, as the "Repo guardrails" step in .github/workflows/build-deploy.yml does.\n` +
         `git said: ${why}`,
     );
   }

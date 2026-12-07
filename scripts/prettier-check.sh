@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Prettier check with a baseline. See "Prettier baseline" in scripts/guardrails/README.md.
 #
-# Checks every tracked *.{ts,tsx,js,mjs,json,md} file (.prettierignore applies). Fails when
+# Checks every tracked *.{ts,tsx,js,mjs,json,md} file. Only .prettierignore excludes files;
+# .gitignore does not, because a tracked file that matches it is still ours. Fails when
 #   - a file that is not in scripts/prettier-baseline.txt is not formatted, or
 #   - a baseline line names a file that is formatted now, or that is no longer checked
 #     (deleted, renamed, untracked, ignored).
@@ -33,7 +34,7 @@ count=$(tr -cd '\0' <"$tmp/files0" | wc -c | tr -d ' ')
 # Exit 2 is a real error (syntax error, bad config): turn it into 255 so xargs stops.
 # xargs splits the list, so the argument length limit is never reached.
 xargs -0 -n 200 -P 4 bash -c '
-  pnpm exec prettier --list-different "$@"
+  pnpm exec prettier --ignore-path .prettierignore --list-different -- "$@"
   rc=$?
   [ "$rc" -le 1 ] || exit 255
 ' prettier-batch <"$tmp/files0" >"$tmp/unformatted.raw" 2>"$tmp/stderr" ||
@@ -49,6 +50,39 @@ comm -23 "$tmp/unformatted" "$tmp/baseline" >"$tmp/new" || { echo "FAIL: comm fa
 comm -13 "$tmp/unformatted" "$tmp/baseline" >"$tmp/stale" || { echo "FAIL: comm failed"; exit 1; }
 
 status=0
+
+# In a PR, the "Repo guardrails" step in build-deploy.yml sets GUARDRAILS_BASE_SHA to the
+# base commit and fetches it. Compared with that base, the baseline gets no new lines, and a
+# baseline file that the PR changes must be formatted (and so leave the baseline).
+base=${GUARDRAILS_BASE_SHA:-}
+if [ -n "$base" ]; then
+  git cat-file -e "$base^{commit}" 2>"$tmp/git.err" ||
+    { echo "FAIL: base commit $base is not fetched:"; cat "$tmp/git.err"; exit 1; }
+  if git cat-file -e "$base:$baseline_file" 2>/dev/null; then
+    git show "$base:$baseline_file" >"$tmp/base-baseline.raw" || { echo "FAIL: cannot read $baseline_file at $base"; exit 1; }
+    grep -v -e '^#' -e '^[[:space:]]*$' "$tmp/base-baseline.raw" | sort -u >"$tmp/base-baseline"
+    comm -23 "$tmp/baseline" "$tmp/base-baseline" >"$tmp/added" || { echo "FAIL: comm failed"; exit 1; }
+    if [ -s "$tmp/added" ]; then
+      status=1
+      echo "FAIL: $baseline_file has new lines. The baseline only shrinks."
+      echo "Fix: format these files and remove their lines:"
+      sed 's/^/  /' "$tmp/added"
+    fi
+  fi
+  git -c core.quotePath=false diff --name-only --diff-filter=ACMR "$base" HEAD >"$tmp/changed.raw" ||
+    { echo "FAIL: git diff against $base failed"; exit 1; }
+  sort -u "$tmp/changed.raw" >"$tmp/changed" || { echo "FAIL: sort failed"; exit 1; }
+  comm -12 "$tmp/changed" "$tmp/unformatted" >"$tmp/touched" || { echo "FAIL: comm failed"; exit 1; }
+  if [ -s "$tmp/touched" ]; then
+    status=1
+    echo "FAIL: this PR changes files that are not formatted with Prettier:"
+    sed 's/^/  /' "$tmp/touched"
+    echo "Fix: run this, commit the result, and remove these lines from $baseline_file:"
+    printf '  pnpm exec prettier --write'
+    while IFS= read -r f; do printf ' %q' "$f"; done <"$tmp/touched"
+    printf '\n'
+  fi
+fi
 if [ -s "$tmp/new" ]; then
   status=1
   echo "FAIL: these files are not formatted with Prettier:"

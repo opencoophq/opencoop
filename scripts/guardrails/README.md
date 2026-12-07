@@ -50,13 +50,15 @@ pnpm exec prettier --write <file>
 bash scripts/prettier-check.sh
 ```
 
-Do not add lines for new files; format them instead.
+Do not add lines for new files; format them instead. In a PR, CI compares with the base
+commit (`GUARDRAILS_BASE_SHA`): a new baseline line fails, and so does a change to a file
+that is still unformatted. Only `.prettierignore` excludes files; `.gitignore` does not.
 
 ## Limits
 
 - `env-wiring` checks the `api` service only. Runtime vars of `web` (`LAUNCH_MODE`,
   `MCP_PUBLIC_URL`) are not checked.
-- `changelog` compares released sections with the PR base (`origin/$GITHUB_BASE_REF`).
+- `changelog` compares released sections with the PR base (`GUARDRAILS_BASE_SHA`, set in CI).
   Outside a PR it uses the merge base of `HEAD` and `origin/main`, so on main it compares
   nothing. It cannot see an edit that lands by direct push to main. It does not compare the
   heading line, so a release date can still change. Without `origin/main` (a clone that

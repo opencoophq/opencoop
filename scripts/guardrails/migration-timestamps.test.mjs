@@ -31,7 +31,7 @@ test('migration directories are named <14 digits>_<snake_case>', () => {
   const names = migrations();
   assert.ok(names.length > 10, `Found almost no directories in ${DIR}; fix the scanner.`);
   const found = new Map(
-    names.filter((n) => !/^\d{14}_[a-z0-9_]+$/.test(n)).map((n) => [`${DIR}/${n}`, 1]),
+    names.filter((n) => !/^\d{14}_[a-z0-9]+(_[a-z0-9]+)*$/.test(n)).map((n) => [`${DIR}/${n}`, 1]),
   );
   assertRatchet({
     found,

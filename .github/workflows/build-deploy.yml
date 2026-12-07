@@ -102,11 +102,17 @@ jobs:
       - id: setup
         uses: ./.github/actions/setup-workspace
       # Static checks for mistakes this repo has repeated. See scripts/guardrails/README.md.
-      # On a PR the checkout is shallow, so fetch the base: changelog.test.mjs compares with it.
+      # On a PR the checkout is the merge commit, depth 1. Its first parent is the base the
+      # merge was built on; fetch that commit. The base branch tip can already be newer.
+      # changelog.test.mjs and prettier-check.sh compare with GUARDRAILS_BASE_SHA.
       - name: Repo guardrails
         run: |
-          if [ -n "$GITHUB_BASE_REF" ]; then
-            git fetch --no-tags --depth=1 origin "+refs/heads/${GITHUB_BASE_REF}:refs/remotes/origin/${GITHUB_BASE_REF}" || { echo "FAIL: could not fetch base ${GITHUB_BASE_REF}"; exit 1; }
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            base=$(git cat-file -p HEAD | sed -n 's/^parent //p' | head -n 1)
+            [ -n "$base" ] || { echo "FAIL: HEAD has no parent, so it is not the PR merge commit"; exit 1; }
+            git fetch --no-tags --depth=1 origin "$base" || { echo "FAIL: could not fetch base commit $base"; exit 1; }
+            echo "GUARDRAILS_BASE_SHA=$base" >> "$GITHUB_ENV"
+            export GUARDRAILS_BASE_SHA="$base"
           fi
           node --test scripts/guardrails/*.test.mjs
       - name: Build workspace dependencies (shared, pdf-templates)
