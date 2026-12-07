@@ -33,4 +33,4 @@ The rule covers the Dutch copy of the app UI: the strings in `nl.json`.
 
 Write new and changed strings in the u-form. Older strings still use the je-form; a separate task converts them. When you change such a string for another reason, convert that string in the same change. Keep one form inside a screen: do not leave `u` and `je` side by side in text you touch.
 
-The verb follows `u`: `u kunt`, `u hebt`, `u bent`, `u wilt`. An imperative has no pronoun and stays as it is: `Vul uw naam in`.
+The verb takes the form that goes with `u`: `u kunt`, `u hebt`, `u bent`, `u wilt`. An imperative has no pronoun and stays as it is: `Vul uw naam in`.
