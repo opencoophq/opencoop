@@ -51,7 +51,7 @@ network with **no host ports exposed**.
    included) and redacts any match in the log. A push with no usable base commit scans all history up
    to the new head. CI reads `.gitleaks.toml` from the base commit, so a PR cannot allowlist its own
    findings. CI ignores a `.gitleaksignore` file and inline `gitleaks:allow` comments. Run a full scan
-   locally with `gitleaks git --redact --log-opts='--all --full-history --diff-merges=first-parent' .`.
+   locally with `gitleaks git --redact --log-opts='--all --full-history --diff-merges=first-parent --text --no-textconv' .`.
    Add to `.gitleaks.toml` only to allow a proven false positive.
 
    **Docs** (`.github/workflows/docs-deploy.yml`) uses the same script for `DOCS_TAG` and only the `docs`
