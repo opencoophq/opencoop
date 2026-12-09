@@ -1,0 +1,36 @@
+# gitleaks config for .github/workflows/secrets-scan.yml.
+# Uses the default rules. The allowlists below name exact placeholder and
+# test-fixture values that already sit on main. CI loads this file from the
+# base branch, so a PR cannot allowlist its own findings.
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Doc placeholders and fake test secrets (exact values)"
+regexTarget = "secret"
+regexes = [
+  # API docs and plans: curl examples with placeholder bearer tokens.
+  '''^(COOP_API_KEY|oc_YOUR_KEY_HERE|oc_invalid_key)$''',
+  # agents/founding-engineer/scripts/README.md: env var example after <key>.
+  '''^COOP_SLUG=other-coop$''',
+  # oauth-relay specs: fixed fake JWT signing secrets.
+  '''^test-(jwt-)?secret-0123456789abcdef0123456789$''',
+  # sentry-scrub.spec.ts: fake API key suffix.
+  '''^abcdef1234567890$''',
+]
+
+[[allowlists]]
+description = "Fake JWT fixtures in the scrubber specs only"
+condition = "AND"
+targetRules = ["jwt"]
+regexTarget = "secret"
+# Payloads {"sub":"1234"} and {"sub":"user-1",...}.
+regexes = [
+  '''^eyJhbGciOiJIUzI1NiJ9\.eyJzdWIiOiIxMjM0In0\.''',
+  '''^eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9\.eyJzdWIiOiJ1c2VyLTEi''',
+]
+paths = [
+  '''^apps/api/src/modules/mcp/feedback/feedback-scrubber\.spec\.ts$''',
+  '''^packages/shared/src/sentry-scrub\.spec\.ts$''',
+]

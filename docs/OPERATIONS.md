@@ -46,6 +46,17 @@ network with **no host ports exposed**.
    attempts, 2s apart, 5s curl cap). A failed pull, a tag/digest mismatch, or an unhealthy API fails the
    workflow. The script never prints `.env`.
 
+   **Secrets scan** (`.github/workflows/secrets-scan.yml`) runs gitleaks on every PR to `main` and
+   every push to `main`. It scans the commits that the PR or push adds (`base..head`, merge commits
+   included) and redacts any match in the log. A push with no usable base commit scans all history up
+   to the new head. CI reads `.gitleaks.toml` from the base commit, so a PR cannot allowlist its own
+   findings. CI ignores a `.gitleaksignore` file and inline `gitleaks:allow` comments. Run a full scan
+   locally with `gitleaks git --redact --log-opts='--all --full-history --diff-merges=first-parent --text --no-textconv' .`.
+   Add to `.gitleaks.toml` only to allow a proven false positive. An allowlist entry works only once
+   it is on `main`, so merge the allowlist PR before the PR that adds the fixture. The scan trusts the
+   workflow file itself: review any PR that edits `secrets-scan.yml` by hand. The check is advisory,
+   not required on `main`.
+
    **Docs** (`.github/workflows/docs-deploy.yml`) uses the same script for `DOCS_TAG` and only the `docs`
    service (`docker compose pull docs` / `up -d --no-deps docs`). There is no HTTP healthcheck; the image
    inspect is the gate. A failed pull leaves `DOCS_TAG` unchanged. A failed `up` or image check restores
