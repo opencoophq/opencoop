@@ -46,6 +46,12 @@ network with **no host ports exposed**.
    attempts, 2s apart, 5s curl cap). A failed pull, a tag/digest mismatch, or an unhealthy API fails the
    workflow. The script never prints `.env`.
 
+   **Secrets scan** (`.github/workflows/secrets-scan.yml`) runs gitleaks on every PR to `main` and
+   every push to `main`. It scans only the commits that the PR or push adds (`base..head`), not the
+   whole history, and it redacts any match in the log. A full history scan takes minutes; run it
+   locally with `gitleaks git --redact .` when you need it. Add `.gitleaks.toml` only to allow a
+   proven false positive.
+
    **Docs** (`.github/workflows/docs-deploy.yml`) uses the same script for `DOCS_TAG` and only the `docs`
    service (`docker compose pull docs` / `up -d --no-deps docs`). There is no HTTP healthcheck; the image
    inspect is the gate. A failed pull leaves `DOCS_TAG` unchanged. A failed `up` or image check restores
