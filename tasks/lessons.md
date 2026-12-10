@@ -27,6 +27,7 @@
 Review missed it: it checked business logic, security and spec compliance, not whether the APIs match the installed React and Next.js versions.
 
 **Rule:**
+
 1. When creating a new file in an established route tree, start by reading a sibling file in the same tree and match its import style + data-fetching + param-handling patterns. Don't freshly choose an API.
 2. For any new route page, include `grep` for `useParams\|use(params\|params:` in the same tree and mirror the majority pattern.
 3. When a risky PR adds a frontend route, its independent review checks that the new code uses the same framework APIs as sibling files. A passing typecheck and `next build` do not prove this: React runtime behaviour depends on the installed major version.

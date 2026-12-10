@@ -281,4 +281,3 @@ packages/pdf-templates/src/templates/project-investment-report.tsx
 packages/pdf-templates/src/templates/share-certificate.tsx
 packages/pdf-templates/src/templates/shareholder-register-report.tsx
 packages/shared/src/utils.ts
-tasks/lessons.md
