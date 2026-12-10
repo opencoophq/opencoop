@@ -77,7 +77,7 @@ const interestOps = {
     .max(20)
     .optional()
     .describe(
-      'Replace the ordered tags. An empty array restores flyers, stands, workshops, technical and admin, and does not add board.',
+      'Replace the ordered tags. An empty array restores flyers, stands, workshops, technical and admin, and does not add board or ambassador.',
     ),
   add: z
     .array(safeVolunteerInterest)
@@ -165,7 +165,7 @@ export class McpVolunteerTools {
   @Tool({
     name: 'list_volunteer_interests',
     description:
-      'List this coop’s sign-up form interest tags in form order, with nl, fr, de and en labels. Known tags (flyers, stands, workshops, technical, admin, board) are translated. Any other tag is shown as itself in every language. An empty configuration returns the five defaults and does not include board. Requires canViewVolunteers.',
+      'List this coop’s sign-up form interest tags in form order, with nl, fr, de and en labels. Known tags (flyers, stands, workshops, technical, admin, board, ambassador) are translated. Any other tag is shown as itself in every language. An empty configuration returns the five defaults and does not include board or ambassador. Requires canViewVolunteers.',
     parameters: z.object({}).strict(),
   })
   async listVolunteerInterests() {

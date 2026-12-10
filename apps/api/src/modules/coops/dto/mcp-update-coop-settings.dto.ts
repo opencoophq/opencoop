@@ -46,7 +46,7 @@ export class UpdateCoopSettingsDto extends PickType(UpdateCoopDto, [
     required: false,
     type: [String],
     description:
-      'Ordered volunteer interest tags. Empty restores the built-in defaults. Tags the form translates are flyers, stands, workshops, technical, admin and board.',
+      'Ordered volunteer interest tags. Empty restores the built-in defaults. Tags the form translates are flyers, stands, workshops, technical, admin, board and ambassador.',
   })
   @IsOptional()
   @IsArray()

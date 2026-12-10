@@ -2839,7 +2839,8 @@
       "workshops": "Workshops",
       "technical": "Technisch",
       "admin": "Administratie",
-      "board": "Bestuur"
+      "board": "Bestuur",
+      "ambassador": "Ambassadeur"
     },
     "consent": "Ik geef {coop} toestemming om mij te contacteren voor vrijwilligerstaken waarvoor ik mij opgeef. Ik kan deze toestemming altijd intrekken.",
     "submit": "Aanmelden",

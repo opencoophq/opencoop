@@ -33,7 +33,7 @@ export const updateCoopSettingsParameters = z
       .max(20)
       .optional()
       .describe(
-        'Ordered sign-up interest tags for this coop. Empty restores the defaults (flyers, stands, workshops, technical, admin) and does not add board. Known translated tags: flyers, stands, workshops, technical, admin, board.',
+        'Ordered sign-up interest tags for this coop. Empty restores the defaults (flyers, stands, workshops, technical, admin) and does not add board or ambassador. Known translated tags: flyers, stands, workshops, technical, admin, board, ambassador.',
       ),
   })
   .strict();

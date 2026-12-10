@@ -10,6 +10,7 @@ import {
   interestCatalog,
   sanitizeInterestTags,
   toVolunteerView,
+  volunteerInterestLabel,
   volunteerWhere,
   volunteersToCsv,
 } from './volunteer-record';
@@ -80,6 +81,13 @@ describe('volunteer records stay clear of the share register', () => {
   it('uses the default interest tags when a coop has not configured any', () => {
     expect(interestCatalog([])).toEqual(['flyers', 'stands', 'workshops', 'technical', 'admin']);
     expect(interestCatalog([])).not.toContain('board');
+    expect(interestCatalog([])).not.toContain('ambassador');
+    expect(volunteerInterestLabel('ambassador')).toEqual({
+      nl: 'Ambassadeur',
+      fr: 'Ambassadeur',
+      de: 'Botschafter',
+      en: 'Ambassador',
+    });
     expect(interestCatalog([' flyers ', 'Keuken'])).toEqual(['flyers', 'Keuken']);
     expect(interestCatalog(['evenementen/standen'])).toEqual(['evenementen/standen']);
     expect(sanitizeInterestTags(['bad!tag', "Conseil d'administration"])).toEqual([]);

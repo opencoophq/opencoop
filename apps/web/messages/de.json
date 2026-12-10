@@ -2836,7 +2836,8 @@
       "workshops": "Workshops",
       "technical": "Technik",
       "admin": "Verwaltung",
-      "board": "Vorstand"
+      "board": "Vorstand",
+      "ambassador": "Botschafter"
     },
     "consent": "Ich willige ein, dass {coop} mich zu Freiwilligenaufgaben kontaktieren darf, für die ich mich anmelde. Ich kann diese Einwilligung jederzeit widerrufen.",
     "submit": "Anmelden",

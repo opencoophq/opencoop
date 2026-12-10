@@ -2839,7 +2839,8 @@
       "workshops": "Workshops",
       "technical": "Technical",
       "admin": "Administration",
-      "board": "Board of directors"
+      "board": "Board of directors",
+      "ambassador": "Ambassador"
     },
     "consent": "I agree that {coop} may contact me about volunteer tasks I sign up for. I can withdraw this consent at any time.",
     "submit": "Sign up",
