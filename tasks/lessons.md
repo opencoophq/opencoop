@@ -10,23 +10,11 @@
 
 ---
 
-## 2026-02-23: Always run build verification before committing
+## 2026-02-23: Pricing change pushed without a build
 
-**Context:** Committed pricing and logo changes without running `pnpm build`.
+**Context:** Committed pricing and logo changes without running `pnpm build`. It compiled by luck.
 
-**Mistake:** Skipped the verification step. Got lucky that it compiled, but should have caught this before pushing to prod.
-
-**Rule:** Before any commit that touches multiple files or changes types/interfaces, run `pnpm build` and confirm it passes. No exceptions.
-
----
-
-## 2026-02-23: Apply workflow rules consistently, not selectively
-
-**Context:** User called out that workflow orchestration rules (plan mode, task tracking, verification) were not being followed despite being in CLAUDE.md.
-
-**Mistake:** Treated the rules as optional for "simple" tasks, but the pricing change (8 files, 4 languages, backend DTO) was not simple.
-
-**Rule:** The threshold for plan mode is 3+ files or any architectural decision. If in doubt, use plan mode. The cost of a 30-second checklist is always less than missing a file.
+**Rule:** CI typechecks and builds every PR, and the pre-push hook typechecks changed api/web files. Get changes to `main` through a PR so those checks run.
 
 ---
 
@@ -36,10 +24,10 @@
 
 **Mistake:** `use()` is exported from React 18 but only functions correctly in React 19. The project runs Next.js 14 + React 18 — every sibling page uses `useParams()` from `next/navigation`. I chose the newer API without checking what neighbouring files do.
 
-Code review (both automated agent + my own sanity check) missed it because both reviews focused on business-logic / security / spec compliance. Neither specifically checked "does this use React/Next.js APIs that match the project's installed versions?"
+Review missed it: it checked business logic, security and spec compliance, not whether the APIs match the installed React and Next.js versions.
 
 **Rule:**
-1. When creating a new file in an established route tree, **start by reading a sibling file in the same tree** and match its import style + data-fetching + param-handling patterns. Don't freshly choose an API.
+1. When creating a new file in an established route tree, start by reading a sibling file in the same tree and match its import style + data-fetching + param-handling patterns. Don't freshly choose an API.
 2. For any new route page, include `grep` for `useParams\|use(params\|params:` in the same tree and mirror the majority pattern.
-3. When reviewing PRs that add frontend routes, explicitly check: does the new code use framework APIs consistent with sibling files? TypeScript compilation and `next build` success are not sufficient evidence — runtime behaviour of React features depends on the installed React major version, which the type system cannot enforce.
+3. When a risky PR adds a frontend route, its independent review checks that the new code uses the same framework APIs as sibling files. A passing typecheck and `next build` do not prove this: React runtime behaviour depends on the installed major version.
 4. If the project has Playwright E2E tests, any new route should at minimum have a smoke test that renders the page. This would have caught it before merge.
