@@ -642,6 +642,52 @@ describe('VolunteersService', () => {
     expect(defaults.options.map((option) => option.tag)).not.toContain('board');
   });
 
+  it('appends ambassador after board, keeps the existing order and leaves the defaults without it', async () => {
+    prisma.coop.findUnique.mockResolvedValue({
+      id: 'c1',
+      volunteerInterests: ['flyers', 'stands', 'workshops', 'technical', 'admin', 'board'],
+      volunteersEnabled: true,
+    });
+
+    const updated = await service.adminUpdateInterests(
+      'c1',
+      { add: ['ambassador'] },
+      { userId: 'admin-1', ip: 'mcp', userAgent: 'mcp-api-key:k1' },
+    );
+
+    expect(coops.update).toHaveBeenCalledWith(
+      'c1',
+      {
+        volunteerInterests: [
+          'flyers',
+          'stands',
+          'workshops',
+          'technical',
+          'admin',
+          'board',
+          'ambassador',
+        ],
+      },
+      'admin-1',
+      'mcp',
+      'mcp-api-key:k1',
+    );
+    expect(updated.options.find((option) => option.tag === 'ambassador')?.labels).toEqual({
+      nl: 'Ambassadeur',
+      fr: 'Ambassadeur',
+      de: 'Botschafter',
+      en: 'Ambassador',
+    });
+
+    prisma.coop.findUnique.mockResolvedValue({
+      id: 'c2',
+      volunteerInterests: [],
+      volunteersEnabled: true,
+    });
+    const defaults = await service.adminInterestOptions('c2');
+    expect(defaults.options.map((option) => option.tag)).not.toContain('ambassador');
+  });
+
   it('filters sign-ups by tag inside one coop', async () => {
     prisma.coop.findUnique.mockResolvedValue({
       id: 'c1',

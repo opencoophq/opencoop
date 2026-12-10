@@ -157,10 +157,14 @@ export const DEFAULT_VOLUNTEER_INTERESTS = [
 ] as const;
 
 /**
- * Tags the signup form can translate. `board` is intentionally absent from
- * the defaults, so a coop only shows it after adding the tag itself.
+ * Tags the signup form can translate. `board` and `ambassador` are intentionally
+ * absent from the defaults, so a coop only shows them after adding the tag itself.
  */
-export const KNOWN_VOLUNTEER_INTERESTS = [...DEFAULT_VOLUNTEER_INTERESTS, 'board'] as const;
+export const KNOWN_VOLUNTEER_INTERESTS = [
+  ...DEFAULT_VOLUNTEER_INTERESTS,
+  'board',
+  'ambassador',
+] as const;
 
 export type KnownVolunteerInterest = (typeof KNOWN_VOLUNTEER_INTERESTS)[number];
 
@@ -185,6 +189,7 @@ export const VOLUNTEER_INTEREST_LABELS: Record<
     de: 'Vorstand',
     en: 'Board of directors',
   },
+  ambassador: { nl: 'Ambassadeur', fr: 'Ambassadeur', de: 'Botschafter', en: 'Ambassador' },
 };
 
 export type CoopPermissionKey = keyof CoopPermissions;

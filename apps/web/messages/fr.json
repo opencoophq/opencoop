@@ -2836,7 +2836,8 @@
       "workshops": "Ateliers",
       "technical": "Technique",
       "admin": "Administration",
-      "board": "Conseil d'administration"
+      "board": "Conseil d'administration",
+      "ambassador": "Ambassadeur"
     },
     "consent": "J'accepte que {coop} me contacte pour les tâches de bénévolat auxquelles je m'inscris. Je peux retirer ce consentement à tout moment.",
     "submit": "S'inscrire",
