@@ -154,7 +154,7 @@ Controls whether the pricing page CTAs link to `/onboarding` or open a waitlist 
 - **Not set / `live`**: CTAs link to `/onboarding` (full signup flow)
 - **`waitlist`**: CTAs open a dialog that collects email + plan via `POST /auth/waitlist`
 
-**Important**: This is a server-side env var (not `NEXT_PUBLIC_*`) because acc and prod share the same Docker image. The pricing page uses a server/client component split (`page.tsx` reads the env at runtime, passes it as a prop to `pricing-page.tsx`).
+This is a server-side env var (not `NEXT_PUBLIC_*`) because acc and prod share the same Docker image. The pricing page uses a server/client component split (`page.tsx` reads the env at runtime, passes it as a prop to `pricing-page.tsx`).
 
 ## API Documentation
 
@@ -257,30 +257,26 @@ HTML5 `<input type="date">` ignores JavaScript locale settings and displays date
 
 ## Common Tasks
 
-### Adding a new API endpoint
-
-1. Add route in controller (`apps/api/src/modules/<feature>/<feature>.controller.ts`)
-2. Implement logic in service (`<feature>.service.ts`)
-3. Create DTOs for request/response validation
-4. Add guards/decorators as needed
-
-### Adding a new frontend page
-
-1. Create route in `apps/web/src/app/[locale]/dashboard/<route>/page.tsx`
-2. Add translations in all 4 locale files: `apps/web/messages/{en,nl,fr,de}.json`
-3. Use existing UI components from `components/ui/`
-
-### Database schema changes
-
-1. Edit `packages/database/prisma/schema.prisma`
-2. Run `pnpm db:generate` to update client
-3. Run `pnpm db:push` (dev) or create migration (prod)
+- **API endpoint**: route in `apps/api/src/modules/<feature>/<feature>.controller.ts`, logic in `<feature>.service.ts`, DTOs and guards in the same module.
+- **Frontend page**: `apps/web/src/app/[locale]/dashboard/<route>/page.tsx`. Add every new key to all 4 locale files in `apps/web/messages/`.
+- **Schema change**: edit `packages/database/prisma/schema.prisma`, run `pnpm db:generate`, then `pnpm db:push` (dev) or add a migration (acc/prod).
+- **Changelog**: add entries under `## [Unreleased]` in `CHANGELOG.md`.
 
 ### Releasing changes
 
-1. Push to `main` (auto-deploys to acc.opencoop.be)
-2. Tag with `v*` for prod (e.g., `git tag -a v0.1.22 -m "description" && git push origin v0.1.22`)
-3. **Update `CHANGELOG.md`** in the repo root with the new version entry before or alongside the commit
+1. Merge to `main`. That deploys to acc.opencoop.be.
+2. A `v*` tag deploys to prod (CalVer, prefix from `date +v%G.%V.`, see `CHANGELOG.md`). Prod needs Wouter's OK.
+3. At release, move the `## [Unreleased]` entries under the new version heading in `CHANGELOG.md`.
+
+## Review and merge
+
+- Every PR gets one completion check: CI green with real test counts (no drop vs `main`), tests added or a stated reason why not, no secrets, scope matches the PR description.
+- Low-risk PRs (docs, copy, CSS, config, isolated fixes) need no separate reviewer.
+- Risky PRs (concurrency, background jobs, sync, money, migrations, auth, API contracts) get one independent review. It sends all findings in one batch and blocks only on real defects; nits are notes.
+- At most 2 review rounds. Still blocked after that: stop and escalate to Wouter.
+- A clean rebase only needs green CI.
+- Lint, typecheck, secret scan, test counts and migration safety belong in CI, not in review.
+- Needs Wouter's OK: anything in the prod env (including `v*` tags), destructive prod data changes, emailing people, spending money, auth/billing/security settings.
 
 ## Demo Coop (Production)
 
