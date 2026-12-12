@@ -10,10 +10,9 @@ test.describe('Localized 404', () => {
     await expect(page.getByTestId('locale-not-found')).toBeVisible({ timeout: 15_000 });
     await expect(page.locator('html')).toHaveAttribute('lang', 'nl');
     await expect(page.getByRole('heading', { name: 'Pagina niet gevonden' })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Naar de startpagina' })).toHaveAttribute(
-      'href',
-      '/nl',
-    );
+    await expect(
+      page.getByRole('link', { name: 'Naar de startpagina', exact: true }),
+    ).toHaveAttribute('href', '/nl');
   });
 
   test('the French locale keeps lang="fr" and French text', async ({ page }) => {

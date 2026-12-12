@@ -1,50 +1,24 @@
 'use client';
-import Image from 'next/image';
 import { useLayoutEffect, useRef, useState } from 'react';
-import { Menu, X, Sun, Moon } from 'lucide-react';
+import { Menu, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { Link } from '@/i18n/routing';
-import { resolveHomeTheme } from './home-theme';
+import { Link, usePathname } from '@/i18n/routing';
+import { Logo } from './brand';
+import { ThemeSwitch } from './theme-switch';
 
-export function Logo({ height }: { height: 24 | 26 | 28 }) {
-  return (
-    <>
-      {(['dark', 'light'] as const).map((mode) => (
-        <Image
-          unoptimized
-          loading="eager"
-          key={mode}
-          className={'logo-on-' + mode}
-          src={'/home/lockup-horizontal-' + mode + '.svg'}
-          width={Math.round((151 * height) / 28)}
-          height={height}
-          alt={height === 28 ? '' : 'OpenCoop'}
-        />
-      ))}
-    </>
-  );
-}
-export function Docs() {
+export function DocsLink() {
   const t = useTranslations('homepage');
   return <a href="https://docs.opencoop.be">{t('docs')}</a>;
 }
 
-export default function HomeHeader() {
+/** The approved one-row header (PR #389), shared by the homepage and every marketing page. */
+export function SiteHeader({ brandHref = '/' }: { brandHref?: '/' | '#top' }) {
   const t = useTranslations('homepage');
   const nav = useTranslations('landing.nav');
+  const pathname = usePathname();
   const drawer = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
-  const [dark, setDark] = useState(true);
-  const timer = useRef<number | undefined>(undefined);
 
-  function apply(mode: 'dark' | 'light') {
-    document.documentElement.dataset.theme = mode;
-    setDark(mode === 'dark');
-    const canvas = getComputedStyle(document.querySelector('.oc-home')!)
-      .getPropertyValue('--oc-canvas')
-      .trim();
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', canvas);
-  }
   useLayoutEffect(() => {
     const modal = drawer.current!;
     const dismissLink = (event: MouseEvent) => {
@@ -55,60 +29,29 @@ export default function HomeHeader() {
     const close = () => {
       if (desktop.matches) drawer.current?.close();
     };
-    const sync = () => apply(resolveHomeTheme());
-    sync();
     desktop.addEventListener('change', close);
-    window.addEventListener('popstate', sync);
     return () => {
       modal.removeEventListener('click', dismissLink);
       desktop.removeEventListener('change', close);
-      window.removeEventListener('popstate', sync);
-      clearTimeout(timer.current);
-      document.documentElement.classList.remove('theme-anim');
-      delete document.documentElement.dataset.theme;
     };
   }, []);
 
-  function toggle() {
-    const next = dark ? 'light' : 'dark';
-    const root = document.documentElement;
-    root.classList.add('theme-anim');
-    clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => root.classList.remove('theme-anim'), 320);
-    apply(next);
-    try {
-      localStorage.setItem('oc-theme', next);
-    } catch {
-      /* The current page still switches. */
-    }
-  }
-  function control(pill = false) {
-    const title = t(dark ? 'light' : 'dark');
-    return (
-      <button
-        type="button"
-        className={pill ? 'theme-btn theme-btn-text' : 'theme-btn'}
-        data-theme-toggle=""
-        onClick={toggle}
-        aria-label={t(dark ? 'switchLight' : 'switchDark')}
-        aria-describedby={pill ? 'themeLbl' : undefined}
-        title={title}
-      >
-        <Sun className="icon icon-sun" aria-hidden />
-        <Moon className="icon icon-moon" aria-hidden />
-        {pill && title}
-      </button>
-    );
-  }
-  const login = <Link href="/login">{t('login')}</Link>;
+  const current = (href: string) => (pathname === href ? 'page' : undefined);
   const links = (
     <>
-      <Link href="/pricing">{t('pricing')}</Link>
-      <Link href="/demo">{nav('demo')}</Link>
-      <Link href="/migration">{t('migration')}</Link>
-      <Docs />
+      <Link href="/pricing" aria-current={current('/pricing')}>
+        {t('pricing')}
+      </Link>
+      <Link href="/demo" aria-current={current('/demo')}>
+        {nav('demo')}
+      </Link>
+      <Link href="/migration" aria-current={current('/migration')}>
+        {t('migration')}
+      </Link>
+      <DocsLink />
     </>
   );
+  const brand = <Logo height={28} decorative />;
   return (
     <>
       <a className="skip" href="#main">
@@ -116,14 +59,20 @@ export default function HomeHeader() {
       </a>
       <header className="site-header">
         <div className="frame header-row">
-          <a className="brand" href="#top" aria-label={t('home')}>
-            <Logo height={28} />
-          </a>
+          {brandHref === '#top' ? (
+            <a className="brand" href="#top" aria-label={t('home')}>
+              {brand}
+            </a>
+          ) : (
+            <Link className="brand" href="/" aria-label={t('home')}>
+              {brand}
+            </Link>
+          )}
           <nav className="nav" aria-label={t('nav')}>
             {links}
           </nav>
           <div className="header-actions">
-            {control()}
+            <ThemeSwitch />
             <Link className="btn btn-ghost btn-sm hide-drawer" href="/login">
               {t('login')}
             </Link>
@@ -170,11 +119,11 @@ export default function HomeHeader() {
           </div>
           <nav className="drawer-nav" aria-label={t('nav')}>
             {links}
-            {login}
+            <Link href="/login">{t('login')}</Link>
           </nav>
           <div className="drawer-theme">
             <span id="themeLbl">{t('display')}</span>
-            {control(true)}
+            <ThemeSwitch pill labelId="themeLbl" />
           </div>
           <div className="drawer-cta">
             <Link href="/pricing" className="btn btn-primary">

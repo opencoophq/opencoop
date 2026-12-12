@@ -21,7 +21,9 @@ export default function InviteAcceptPage() {
   const t = useTranslations('admin.team');
   const token = params.token as string;
 
-  const [status, setStatus] = useState<'loading' | 'preview' | 'accepting' | 'success' | 'error'>('loading');
+  const [status, setStatus] = useState<'loading' | 'preview' | 'accepting' | 'success' | 'error'>(
+    'loading',
+  );
   const [invitation, setInvitation] = useState<InvitationInfo | null>(null);
   const [errorMessage, setErrorMessage] = useState('');
 
@@ -71,7 +73,7 @@ export default function InviteAcceptPage() {
   };
 
   return (
-    <div className="min-h-screen bg-muted/50 flex items-center justify-center px-4">
+    <div className="flex items-center justify-center">
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
           <div className="w-12 h-12 bg-primary/10 text-primary rounded-full flex items-center justify-center mx-auto mb-4">
@@ -104,8 +106,8 @@ export default function InviteAcceptPage() {
 
           {status === 'success' && (
             <>
-              <CheckCircle className="h-12 w-12 text-green-500 mx-auto" />
-              <p className="text-green-600 font-medium">{t('invitationAccepted')}</p>
+              <CheckCircle className="h-12 w-12 text-success mx-auto" />
+              <p className="text-success font-medium">{t('invitationAccepted')}</p>
             </>
           )}
 

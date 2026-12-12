@@ -2,8 +2,7 @@
 
 import { useState } from 'react';
 import { useTranslations, useLocale } from 'next-intl';
-import { MarketingNav } from '@/components/marketing/marketing-nav';
-import { MarketingFooter } from '@/components/marketing/marketing-footer';
+import { SiteShell } from '@/components/site/site-shell';
 import { FadeIn } from '@/components/marketing/fade-in';
 import { AnimatedGridBg } from '@/components/marketing/animated-grid-bg';
 import { Button } from '@/components/ui/button';
@@ -51,10 +50,8 @@ export default function FeatureRequestPage() {
   }
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
-      <MarketingNav />
-
-      <section className="relative pt-32 pb-24 md:pt-44 md:pb-36">
+    <SiteShell>
+      <section className="relative pt-16 pb-24 md:pt-24 md:pb-32">
         <AnimatedGridBg />
 
         <div className="relative max-w-2xl mx-auto px-6">
@@ -65,16 +62,14 @@ export default function FeatureRequestPage() {
             <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight leading-[1.1]">
               {t('title')}
             </h1>
-            <p className="mt-4 text-lg text-muted-foreground max-w-lg mx-auto">
-              {t('subtitle')}
-            </p>
+            <p className="mt-4 text-lg text-muted-foreground max-w-lg mx-auto">{t('subtitle')}</p>
           </FadeIn>
 
           <FadeIn delay={120}>
             <div className="rounded-xl border bg-card p-6 sm:p-8 shadow-sm">
               {success ? (
                 <div className="text-center py-8">
-                  <CheckCircle2 className="w-12 h-12 text-green-500 mx-auto mb-4" />
+                  <CheckCircle2 className="w-12 h-12 text-success mx-auto mb-4" />
                   <p className="text-lg font-medium">{t('success')}</p>
                 </div>
               ) : (
@@ -122,16 +117,10 @@ export default function FeatureRequestPage() {
                     />
                   </div>
 
-                  {error && (
-                    <p className="text-sm text-destructive">{t('error')}</p>
-                  )}
+                  {error && <p className="text-sm text-destructive">{t('error')}</p>}
 
                   <Button type="submit" className="w-full h-11" disabled={submitting}>
-                    {submitting ? (
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                    ) : (
-                      t('form.submit')
-                    )}
+                    {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : t('form.submit')}
                   </Button>
                 </form>
               )}
@@ -139,8 +128,6 @@ export default function FeatureRequestPage() {
           </FadeIn>
         </div>
       </section>
-
-      <MarketingFooter />
-    </div>
+    </SiteShell>
   );
 }

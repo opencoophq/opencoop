@@ -1,5 +1,5 @@
-/* Approved Day and Night palette. Night is also the no-script fallback. */
-.oc-home {
+/* Approved Day and Night palette (PR #389) for the public site and auth pages. Night is also the no-script fallback. */
+.oc-site {
   --oc-primary: #2563eb; /* Primary button, brand blue (O ring in logo). White text on it is 5.17:1 */
   --oc-primary-hover: #1d4ed8; /* Primary button hover */
   --oc-sky: #60a5fa; /* Brand sky blue (C ring in logo). Gradient end of progress bar */
@@ -83,8 +83,8 @@
   --oc-motion-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
   --oc-container: 1200px;
 }
-html:has(.oc-home),
-.oc-home {
+html:has(.oc-site),
+.oc-site {
   color-scheme: dark;
   --oc-canvas: #0b1220; /* Page background, hero, header, footer */
   --oc-surface: #111b2e; /* Secondary surface (Functionaliteiten section) */
@@ -132,8 +132,8 @@ html:has(.oc-home),
   --oc-licence-bg: #0b1220; /* Licence facts strip (always dark) */
   --oc-licence-border: rgba(96, 165, 250, 0.18); /* Licence strip border and separators */
 }
-html[data-theme='light']:has(.oc-home),
-html[data-theme='light'] .oc-home {
+html[data-theme='light']:has(.oc-site),
+html[data-theme='light'] .oc-site {
   color-scheme: light;
   --oc-canvas: #ffffff; /* Page background, hero, header, footer */
   --oc-surface: #f8fafc; /* Secondary surface (Functionaliteiten section) */
@@ -183,7 +183,7 @@ html[data-theme='light'] .oc-home {
   --oc-licence-border: rgba(96, 165, 250, 0.18); /* Licence strip border and separators */
 }
 /* Inverted band (open source section): Night page => Day values inside, Day page => Night values inside */
-:where(html:not([data-theme='light'])) .oc-home .band {
+:where(html:not([data-theme='light'])) .oc-site .band {
   color-scheme: light;
   --oc-canvas: #ffffff;
   --oc-surface: #f8fafc;
@@ -227,7 +227,7 @@ html[data-theme='light'] .oc-home {
   --oc-shadow-float: 0 14px 32px -12px rgba(15, 23, 42, 0.22), 0 1px 3px rgba(15, 23, 42, 0.06);
   --oc-shadow-card: 0 1px 2px rgba(15, 23, 42, 0.06), 0 8px 24px -12px rgba(15, 23, 42, 0.12);
 }
-html[data-theme='light'] .oc-home .band {
+html[data-theme='light'] .oc-site .band {
   color-scheme: dark;
   --oc-canvas: #0b1220;
   --oc-surface: #111b2e;

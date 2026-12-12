@@ -10,6 +10,8 @@ import { Button } from '@/components/ui/button';
 import { resolveLogoUrl } from '@/lib/api';
 import { saveSession } from '@/lib/sessions';
 import { MfaVerifyStep } from '@/components/auth/mfa-verify-step';
+import { OpenCoopMark } from '@/components/site/brand';
+import { brandFill, brandText } from '@/lib/coop-color';
 
 type VerifyState = 'confirm' | 'loading' | 'success' | 'error' | 'mfa';
 
@@ -43,7 +45,7 @@ export default function MagicLinkPage() {
     const fetchCoop = async () => {
       try {
         const response = await fetch(
-          `${process.env.NEXT_PUBLIC_API_URL}/coops/${coopSlug}/channels/default/public-info`
+          `${process.env.NEXT_PUBLIC_API_URL}/coops/${coopSlug}/channels/default/public-info`,
         );
 
         if (response.ok) {
@@ -95,7 +97,11 @@ export default function MagicLinkPage() {
         return;
       }
 
-      saveSession({ accessToken: result.accessToken, refreshToken: result.refreshToken, user: result.user });
+      saveSession({
+        accessToken: result.accessToken,
+        refreshToken: result.refreshToken,
+        user: result.user,
+      });
 
       setState('success');
 
@@ -112,117 +118,130 @@ export default function MagicLinkPage() {
 
   return (
     <Card className="w-full max-w-md">
-        <CardHeader className="text-center">
-          {/* Logo */}
-          {coop?.logoUrl ? (
-            <img
-              src={resolveLogoUrl(coop.logoUrl)!}
-              alt={coop.name}
-              className="h-12 mx-auto mb-4 object-contain"
-            />
-          ) : (
-            <div
-              className="w-12 h-12 rounded-lg flex items-center justify-center mx-auto mb-4"
-              style={{ backgroundColor: coop?.primaryColor || 'hsl(var(--primary))' }}
+      <CardHeader className="text-center">
+        {/* Logo */}
+        {coop?.logoUrl ? (
+          <img
+            src={resolveLogoUrl(coop.logoUrl)!}
+            alt={coop.name}
+            className="h-12 mx-auto mb-4 object-contain"
+          />
+        ) : coop ? (
+          <div
+            className="w-12 h-12 rounded-lg flex items-center justify-center mx-auto mb-4"
+            style={brandFill(coop.primaryColor)}
+          >
+            <span className="text-white font-bold text-2xl">
+              {coop.name.charAt(0).toUpperCase()}
+            </span>
+          </div>
+        ) : (
+          <OpenCoopMark className="mx-auto mb-4 h-10 w-auto" />
+        )}
+        <CardTitle className="text-2xl">
+          {view === 'confirm' && t('auth.magicLinkConfirmTitle')}
+          {view === 'loading' && t('auth.magicLinkVerifying')}
+          {view === 'success' && t('auth.loginSuccess')}
+          {view === 'mfa' && t('mfa.verifyTitle')}
+          {view === 'error' && t('auth.loginError')}
+        </CardTitle>
+        <CardDescription>{coop?.name || 'OpenCoop'}</CardDescription>
+      </CardHeader>
+      <CardContent>
+        {view === 'confirm' && (
+          <div className="space-y-4 text-center">
+            <p className="text-muted-foreground">{t('auth.magicLinkConfirmBody')}</p>
+            <Button
+              type="button"
+              className="w-full"
+              onClick={confirmSignIn}
+              style={brandFill(coop?.primaryColor)}
             >
-              <span className="text-white font-bold text-2xl">
-                {coop ? coop.name.charAt(0).toUpperCase() : 'O'}
-              </span>
-            </div>
-          )}
-          <CardTitle className="text-2xl">
-            {view === 'confirm' && t('auth.magicLinkConfirmTitle')}
-            {view === 'loading' && t('auth.magicLinkVerifying')}
-            {view === 'success' && t('auth.loginSuccess')}
-            {view === 'mfa' && t('mfa.verifyTitle')}
-            {view === 'error' && t('auth.loginError')}
-          </CardTitle>
-          <CardDescription>{coop?.name || 'OpenCoop'}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          {view === 'confirm' && (
-            <div className="space-y-4 text-center">
-              <p className="text-muted-foreground">{t('auth.magicLinkConfirmBody')}</p>
-              <Button
-                type="button"
-                className="w-full"
-                onClick={confirmSignIn}
-                style={coop ? { backgroundColor: coop.primaryColor } : undefined}
-              >
-                {t('auth.magicLinkConfirmButton')}
-              </Button>
-            </div>
-          )}
+              {t('auth.magicLinkConfirmButton')}
+            </Button>
+          </div>
+        )}
 
-          {view === 'loading' && (
-            <div className="text-center space-y-4">
-              <div
-                className="w-16 h-16 border-4 border-t-transparent rounded-full animate-spin mx-auto"
-                style={{ borderColor: coop?.primaryColor || 'hsl(var(--primary))', borderTopColor: 'transparent' }}
-              />
-              <p className="text-muted-foreground">{t('auth.magicLinkVerifying')}</p>
-            </div>
-          )}
-
-          {view === 'success' && (
-            <div className="text-center space-y-4">
-              <div
-                className="w-16 h-16 rounded-full flex items-center justify-center mx-auto bg-green-100 dark:bg-green-900/30"
-                style={coop ? { backgroundColor: `${coop.primaryColor}20` } : undefined}
-              >
-                <svg
-                  className="w-8 h-8 text-green-600 dark:text-green-400"
-                  style={coop ? { color: coop.primaryColor } : undefined}
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M5 13l4 4L19 7"
-                  />
-                </svg>
-              </div>
-              <p className="text-muted-foreground">{t('auth.magicLinkSuccess')}</p>
-            </div>
-          )}
-
-          {view === 'mfa' && mfaToken && (
-            <MfaVerifyStep
-              mfaToken={mfaToken}
-              brandColor={coop?.primaryColor}
-              onSuccess={(result) => {
-                saveSession({ accessToken: result.accessToken, refreshToken: result.refreshToken, user: result.user });
-                setState('success');
-                setTimeout(() => {
-                  router.push('/dashboard');
-                }, 2000);
+        {view === 'loading' && (
+          <div className="text-center space-y-4">
+            <div
+              className="w-16 h-16 border-4 border-t-transparent rounded-full animate-spin mx-auto"
+              style={{
+                borderColor: coop?.primaryColor || 'hsl(var(--primary))',
+                borderTopColor: 'transparent',
               }}
             />
-          )}
+            <p className="text-muted-foreground">{t('auth.magicLinkVerifying')}</p>
+          </div>
+        )}
 
-          {view === 'error' && (
-            <div className="space-y-4">
-              <Alert variant="destructive">
-                <AlertDescription>{viewError}</AlertDescription>
-              </Alert>
-              <div className="text-center space-y-2">
-                <p className="text-sm text-muted-foreground">{t('auth.magicLinkTryAgain')}</p>
-                <Link href={loginUrl}>
-                  <Button
-                    variant="outline"
-                    className="w-full"
-                    style={coop ? { borderColor: coop.primaryColor, color: coop.primaryColor } : undefined}
-                  >
-                    {t('auth.backToLogin')}
-                  </Button>
-                </Link>
-              </div>
+        {view === 'success' && (
+          <div className="text-center space-y-4">
+            <div
+              className="w-16 h-16 rounded-full flex items-center justify-center mx-auto bg-success/10"
+              style={coop ? { backgroundColor: `${coop.primaryColor}20` } : undefined}
+            >
+              <svg
+                className="w-8 h-8 text-success"
+                style={brandText(coop?.primaryColor)}
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M5 13l4 4L19 7"
+                />
+              </svg>
             </div>
-          )}
-        </CardContent>
-      </Card>
+            <p className="text-muted-foreground">{t('auth.magicLinkSuccess')}</p>
+          </div>
+        )}
+
+        {view === 'mfa' && mfaToken && (
+          <MfaVerifyStep
+            mfaToken={mfaToken}
+            brandColor={coop?.primaryColor}
+            onSuccess={(result) => {
+              saveSession({
+                accessToken: result.accessToken,
+                refreshToken: result.refreshToken,
+                user: result.user,
+              });
+              setState('success');
+              setTimeout(() => {
+                router.push('/dashboard');
+              }, 2000);
+            }}
+          />
+        )}
+
+        {view === 'error' && (
+          <div className="space-y-4">
+            <Alert variant="destructive">
+              <AlertDescription>{viewError}</AlertDescription>
+            </Alert>
+            <div className="text-center space-y-2">
+              <p className="text-sm text-muted-foreground">{t('auth.magicLinkTryAgain')}</p>
+              <Link href={loginUrl}>
+                <Button
+                  variant="outline"
+                  className="w-full"
+                  style={
+                    coop
+                      ? { borderColor: coop.primaryColor, ...brandText(coop.primaryColor) }
+                      : undefined
+                  }
+                >
+                  {t('auth.backToLogin')}
+                </Button>
+              </Link>
+            </div>
+          </div>
+        )}
+      </CardContent>
+    </Card>
   );
 }

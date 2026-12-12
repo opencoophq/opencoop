@@ -2,8 +2,7 @@
 
 import { useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
-import { MarketingNav } from '@/components/marketing/marketing-nav';
-import { MarketingFooter } from '@/components/marketing/marketing-footer';
+import { SiteShell } from '@/components/site/site-shell';
 import { HeroTitle } from '@/components/marketing/hero-title';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -78,10 +77,8 @@ export default function ContactPage() {
   const required = t('form.required');
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
-      <MarketingNav />
-
-      <main className="pt-32 pb-20 md:pt-40">
+    <SiteShell>
+      <div className="pt-16 pb-20 md:pt-24">
         <div className="max-w-2xl mx-auto px-4 sm:px-6">
           <HeroTitle>{t('title')}</HeroTitle>
           <p className="mt-6 text-lg text-muted-foreground leading-normal max-w-[62ch]">
@@ -91,7 +88,7 @@ export default function ContactPage() {
           <div className="mt-10 rounded-xl border bg-card p-6 sm:p-8 shadow-sm">
             {success ? (
               <output className="py-6 flex items-start gap-3">
-                <CheckCircle2 className="w-6 h-6 text-green-600 shrink-0 mt-0.5" />
+                <CheckCircle2 className="w-6 h-6 text-success shrink-0 mt-0.5" />
                 <p className="text-lg leading-normal">{t('form.success')}</p>
               </output>
             ) : (
@@ -217,9 +214,7 @@ export default function ContactPage() {
             </p>
           </section>
         </div>
-      </main>
-
-      <MarketingFooter />
-    </div>
+      </div>
+    </SiteShell>
   );
 }

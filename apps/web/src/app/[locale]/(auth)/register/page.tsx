@@ -12,6 +12,7 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader } from '@/components/ui/card';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { saveSession } from '@/lib/sessions';
+import { OpenCoopMark } from '@/components/site/brand';
 
 const registerSchema = z
   .object({
@@ -61,7 +62,11 @@ export default function RegisterPage() {
         throw new Error(result.message || t('common.error'));
       }
 
-      saveSession({ accessToken: result.accessToken, refreshToken: result.refreshToken, user: result.user });
+      saveSession({
+        accessToken: result.accessToken,
+        refreshToken: result.refreshToken,
+        user: result.user,
+      });
       router.push('/dashboard');
     } catch (err) {
       setError(err instanceof Error ? err.message : t('common.error'));
@@ -72,75 +77,66 @@ export default function RegisterPage() {
 
   return (
     <Card className="w-full max-w-md">
-        <CardHeader className="text-center">
-          <div className="w-12 h-12 rounded-lg bg-primary flex items-center justify-center mx-auto mb-4">
-            <span className="text-white font-bold text-2xl">O</span>
+      <CardHeader className="text-center">
+        <OpenCoopMark className="mx-auto mb-4 h-10 w-auto" />
+        <h1 className="text-2xl font-semibold leading-tight tracking-tight">
+          {t('registration.createAccount')}
+        </h1>
+        <CardDescription>OpenCoop</CardDescription>
+      </CardHeader>
+      <CardContent>
+        {error && (
+          <Alert variant="destructive" className="mb-4">
+            <AlertDescription>{error}</AlertDescription>
+          </Alert>
+        )}
+
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="email">{t('common.email')}</Label>
+            <Input
+              id="email"
+              type="email"
+              placeholder={t('auth.emailPlaceholder')}
+              autoFocus
+              {...register('email')}
+            />
+            {errors.email && <p className="text-sm text-destructive">{errors.email.message}</p>}
           </div>
-          <h1 className="text-2xl font-semibold leading-tight tracking-tight">
-            {t('registration.createAccount')}
-          </h1>
-          <CardDescription>OpenCoop</CardDescription>
-        </CardHeader>
-        <CardContent>
-          {error && (
-            <Alert variant="destructive" className="mb-4">
-              <AlertDescription>{error}</AlertDescription>
-            </Alert>
-          )}
 
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="email">{t('common.email')}</Label>
-              <Input
-                id="email"
-                type="email"
-                placeholder={t('auth.emailPlaceholder')}
-                autoFocus
-                {...register('email')}
-              />
-              {errors.email && (
-                <p className="text-sm text-destructive">{errors.email.message}</p>
-              )}
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="password">{t('auth.passwordPlaceholder')}</Label>
-              <Input
-                id="password"
-                type="password"
-                placeholder="••••••••"
-                {...register('password')}
-              />
-              {errors.password && (
-                <p className="text-sm text-destructive">{t('auth.passwordMinLength')}</p>
-              )}
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="confirmPassword">{t('auth.confirmPassword')}</Label>
-              <Input
-                id="confirmPassword"
-                type="password"
-                placeholder="••••••••"
-                {...register('confirmPassword')}
-              />
-              {errors.confirmPassword && (
-                <p className="text-sm text-destructive">{t('auth.passwordMismatch')}</p>
-              )}
-            </div>
-
-            <Button type="submit" className="w-full" disabled={loading}>
-              {loading ? t('common.loading') : t('auth.register')}
-            </Button>
-          </form>
-
-          <div className="mt-6 text-center text-sm">
-            <span className="text-muted-foreground">{t('registration.existingAccount')} </span>
-            <Link href="/login" className="text-primary hover:underline">
-              {t('auth.login')}
-            </Link>
+          <div className="space-y-2">
+            <Label htmlFor="password">{t('auth.passwordPlaceholder')}</Label>
+            <Input id="password" type="password" placeholder="••••••••" {...register('password')} />
+            {errors.password && (
+              <p className="text-sm text-destructive">{t('auth.passwordMinLength')}</p>
+            )}
           </div>
-        </CardContent>
-      </Card>
+
+          <div className="space-y-2">
+            <Label htmlFor="confirmPassword">{t('auth.confirmPassword')}</Label>
+            <Input
+              id="confirmPassword"
+              type="password"
+              placeholder="••••••••"
+              {...register('confirmPassword')}
+            />
+            {errors.confirmPassword && (
+              <p className="text-sm text-destructive">{t('auth.passwordMismatch')}</p>
+            )}
+          </div>
+
+          <Button type="submit" className="w-full" disabled={loading}>
+            {loading ? t('common.loading') : t('auth.register')}
+          </Button>
+        </form>
+
+        <div className="mt-6 text-center text-sm">
+          <span className="text-muted-foreground">{t('registration.existingAccount')} </span>
+          <Link href="/login" className="text-primary hover:underline">
+            {t('auth.login')}
+          </Link>
+        </div>
+      </CardContent>
+    </Card>
   );
 }

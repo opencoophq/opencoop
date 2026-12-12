@@ -83,14 +83,11 @@ export default function KioskPage() {
     setSearching(true);
     const handle = setTimeout(async () => {
       try {
-        const res = await fetch(
-          `${API_URL}/public/meetings/kiosk/${token}/search`,
-          {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ query: q }),
-          },
-        );
+        const res = await fetch(`${API_URL}/public/meetings/kiosk/${token}/search`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ query: q }),
+        });
         if (res.ok) {
           const data = (await res.json()) as ShareholderResult[];
           setResults(data);
@@ -133,17 +130,14 @@ export default function KioskPage() {
         return;
       }
       const dataUrl = sigRef.current.toDataURL('image/png');
-      const res = await fetch(
-        `${API_URL}/public/meetings/kiosk/${token}/check-in`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            shareholderId: selected.id,
-            signaturePngDataUrl: dataUrl,
-          }),
-        },
-      );
+      const res = await fetch(`${API_URL}/public/meetings/kiosk/${token}/check-in`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          shareholderId: selected.id,
+          signaturePngDataUrl: dataUrl,
+        }),
+      });
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
         setError(body?.message || t('meetings.kiosk.checkInError'));
@@ -172,12 +166,8 @@ export default function KioskPage() {
       <div className="min-h-screen flex items-center justify-center px-4">
         <Card className="max-w-md">
           <CardContent className="pt-6 text-center space-y-3">
-            <h2 className="text-xl font-semibold">
-              {t('meetings.kiosk.invalidTitle')}
-            </h2>
-            <p className="text-sm text-muted-foreground">
-              {t('meetings.kiosk.invalidBody')}
-            </p>
+            <h2 className="text-xl font-semibold">{t('meetings.kiosk.invalidTitle')}</h2>
+            <p className="text-sm text-muted-foreground">{t('meetings.kiosk.invalidBody')}</p>
           </CardContent>
         </Card>
       </div>
@@ -212,9 +202,7 @@ export default function KioskPage() {
       <main className="flex-1 max-w-3xl mx-auto w-full px-4 py-8">
         {state === 'SEARCH' && (
           <div className="space-y-6">
-            <h1 className="text-3xl font-bold text-center">
-              {t('meetings.kiosk.searchHeading')}
-            </h1>
+            <h1 className="text-3xl font-bold text-center">{t('meetings.kiosk.searchHeading')}</h1>
             <div className="relative">
               <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-6 w-6 text-muted-foreground" />
               <Input
@@ -241,9 +229,8 @@ export default function KioskPage() {
 
             <div className="space-y-2">
               {results.map((r) => {
-                const name = (`${r.firstName ?? ''} ${r.lastName ?? ''}`.trim() ||
-                  r.companyName ||
-                  '—');
+                const name =
+                  `${r.firstName ?? ''} ${r.lastName ?? ''}`.trim() || r.companyName || '—';
                 return (
                   <button
                     key={r.id}
@@ -257,9 +244,7 @@ export default function KioskPage() {
                   >
                     <p className="text-xl font-medium">{name}</p>
                     {r.memberNumber !== null && r.memberNumber !== undefined && (
-                      <p className="text-sm text-muted-foreground">
-                        #{r.memberNumber}
-                      </p>
+                      <p className="text-sm text-muted-foreground">#{r.memberNumber}</p>
                     )}
                   </button>
                 );
@@ -270,23 +255,17 @@ export default function KioskPage() {
 
         {state === 'CONFIRM' && selected && (
           <div className="space-y-8 text-center">
-            <h1 className="text-3xl font-bold pt-8">
-              {t('meetings.kiosk.confirmHeading')}
-            </h1>
+            <h1 className="text-3xl font-bold pt-8">{t('meetings.kiosk.confirmHeading')}</h1>
             <div className="py-6">
               <p className="text-4xl font-bold">
                 {`${selected.firstName ?? ''} ${selected.lastName ?? ''}`.trim() ||
                   selected.companyName}
               </p>
               {selected.memberNumber !== null && selected.memberNumber !== undefined && (
-                <p className="text-xl text-muted-foreground mt-2">
-                  #{selected.memberNumber}
-                </p>
+                <p className="text-xl text-muted-foreground mt-2">#{selected.memberNumber}</p>
               )}
               {selected.address && (
-                <p className="text-sm text-muted-foreground mt-3">
-                  {selected.address}
-                </p>
+                <p className="text-sm text-muted-foreground mt-3">{selected.address}</p>
               )}
             </div>
             <div className="grid grid-cols-2 gap-4 max-w-lg mx-auto">
@@ -305,7 +284,7 @@ export default function KioskPage() {
               <Button
                 size="lg"
                 onClick={() => setState('SIGN')}
-                className="h-16 text-base bg-green-600 hover:bg-green-700 text-white"
+                className="h-16 text-base bg-emerald-700 hover:bg-emerald-800 text-white"
               >
                 <Check className="h-5 w-5 mr-2" />
                 {t('meetings.kiosk.confirmYes')}
@@ -316,9 +295,7 @@ export default function KioskPage() {
 
         {state === 'SIGN' && selected && (
           <div className="space-y-6">
-            <h1 className="text-2xl font-bold text-center">
-              {t('meetings.kiosk.signHeading')}
-            </h1>
+            <h1 className="text-2xl font-bold text-center">{t('meetings.kiosk.signHeading')}</h1>
             <p className="text-center text-muted-foreground">
               {t('meetings.kiosk.signSubheading')}
             </p>
@@ -333,9 +310,7 @@ export default function KioskPage() {
                 }}
               />
             </div>
-            {error && (
-              <p className="text-center text-destructive text-sm">{error}</p>
-            )}
+            {error && <p className="text-center text-destructive text-sm">{error}</p>}
             <div className="grid grid-cols-3 gap-3">
               <Button
                 variant="outline"
@@ -362,7 +337,7 @@ export default function KioskPage() {
               <Button
                 onClick={handleSubmitCheckIn}
                 disabled={submitting}
-                className="h-14 bg-green-600 hover:bg-green-700 text-white"
+                className="h-14 bg-emerald-700 hover:bg-emerald-800 text-white"
               >
                 {submitting ? (
                   <Loader2 className="h-5 w-5 animate-spin mr-2" />
@@ -377,15 +352,13 @@ export default function KioskPage() {
 
         {state === 'WELCOME' && selected && (
           <div className="text-center pt-16 space-y-6">
-            <PartyPopper className="h-20 w-20 text-green-600 mx-auto" />
+            <PartyPopper className="h-20 w-20 text-success mx-auto" />
             <h1 className="text-4xl font-bold">
               {t('meetings.kiosk.welcomeHeading', {
                 name: selected.firstName || selected.companyName || '',
               })}
             </h1>
-            <p className="text-lg text-muted-foreground">
-              {t('meetings.kiosk.welcomeBody')}
-            </p>
+            <p className="text-lg text-muted-foreground">{t('meetings.kiosk.welcomeBody')}</p>
           </div>
         )}
       </main>
