@@ -15,7 +15,7 @@ Multi-tenant SaaS platform for managing cooperative shareholding. Enables cooper
 ## Quick Start
 
 ```bash
-# Prerequisites: Node.js 20+, pnpm 9+, Docker
+# Prerequisites: Node.js 24 (see .nvmrc), pnpm 9+, Docker
 
 # 1. Install dependencies
 pnpm install
@@ -58,15 +58,15 @@ opencoop/
 
 ## Scripts
 
-| Command | Description |
-|---------|-------------|
-| `pnpm dev` | Start all dev servers |
-| `pnpm build` | Build all packages |
-| `pnpm db:generate` | Generate Prisma client |
-| `pnpm db:push` | Push schema to database |
-| `pnpm db:migrate` | Run database migrations |
-| `pnpm db:studio` | Open Prisma Studio |
-| `pnpm db:seed` | Seed demo data |
+| Command            | Description             |
+| ------------------ | ----------------------- |
+| `pnpm dev`         | Start all dev servers   |
+| `pnpm build`       | Build all packages      |
+| `pnpm db:generate` | Generate Prisma client  |
+| `pnpm db:push`     | Push schema to database |
+| `pnpm db:migrate`  | Run database migrations |
+| `pnpm db:studio`   | Open Prisma Studio      |
+| `pnpm db:seed`     | Seed demo data          |
 
 ## Production
 
@@ -78,5 +78,6 @@ there is no manual migrate step.
 ## Demo Credentials
 
 After running `pnpm db:seed`:
+
 - **Coop admin**: admin@zonnecooperatie.be / demo1234
 - **Shareholder**: jan.peeters@email.be / demo1234

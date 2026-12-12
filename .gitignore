@@ -52,10 +52,6 @@ bronsgroen-*.json
 # Uploads (user-generated content — not committed)
 uploads/*
 !uploads/.gitkeep
-# Signature images are static assets committed to the repo
-!uploads/signatures/
-uploads/signatures/*
-!uploads/signatures/*.png
 
 # Docker
 .docker-data

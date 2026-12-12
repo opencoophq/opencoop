@@ -175,6 +175,7 @@ export class MessagesService {
     const format = dto.format ?? 'TEXT';
     const body = format === 'HTML' ? sanitizeMessageHtml(dto.body) : dto.body;
     if (!body) throw new BadRequestException('Message body is empty');
+    await this.assertDocumentsInCoop(coopId, dto.existingDocumentIds);
 
     const audience: AudienceDto =
       dto.type === 'DIRECT'
@@ -301,6 +302,21 @@ export class MessagesService {
       userAgent,
     });
     return conversation;
+  }
+
+  /**
+   * Every id must name a ShareholderDocument of a shareholder of this coop. An id from
+   * another coop gets the same answer as an id that does not exist.
+   */
+  private async assertDocumentsInCoop(coopId: string, documentIds?: string[]) {
+    if (!documentIds?.length) return;
+    const unique = [...new Set(documentIds)];
+    const found = await this.prisma.shareholderDocument.count({
+      where: { id: { in: unique }, shareholder: { coopId } },
+    });
+    if (found !== unique.length) {
+      throw new NotFoundException('Document not found');
+    }
   }
 
   private async loadForAdmin(conversationId: string, coopId: string) {
@@ -571,6 +587,7 @@ export class MessagesService {
         'Only sent conversations can be replied to; edit the draft instead',
       );
     }
+    await this.assertDocumentsInCoop(coopId, dto.existingDocumentIds);
 
     const message = await this.prisma.$transaction(async (tx) => {
       const msg = await tx.message.create({

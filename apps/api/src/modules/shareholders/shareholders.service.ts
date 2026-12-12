@@ -454,10 +454,19 @@ export class ShareholdersService {
     }
 
     if (resolvedRegisteredByUserId) {
-      const parentUser = await this.prisma.user.findUnique({
-        where: { id: resolvedRegisteredByUserId },
+      // The guardian must already be linked to this coop: the user (or guardian) of one of
+      // its shareholders. A user of another coop gets the same answer as an unknown id.
+      const guardianLink = await this.prisma.shareholder.findFirst({
+        where: {
+          coopId,
+          OR: [
+            { userId: resolvedRegisteredByUserId },
+            { registeredByUserId: resolvedRegisteredByUserId },
+          ],
+        },
+        select: { id: true },
       });
-      if (!parentUser) {
+      if (!guardianLink) {
         throw new BadRequestException('Parent/guardian user not found');
       }
     }
