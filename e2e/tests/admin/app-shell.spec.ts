@@ -165,6 +165,12 @@ test.describe('Tablet shell', () => {
       await page.keyboard.press('Tab');
       expect(await inside()).toBe(true);
     }
+    // Row and app shortcuts stand down behind the modal drawer.
+    for (const key of ['j', 'k', '[', '?']) await page.keyboard.press(key);
+    expect(await inside()).toBe(true);
+    await expect(sidebar).toBeVisible();
+    await expect(page.locator('.oc-shell')).toHaveAttribute('data-insp-open', 'false');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
     await page.keyboard.press('Escape');
     await expect(sidebar).toBeHidden();
     await expect(toggle).toBeFocused();

@@ -6,31 +6,38 @@
  *   - by their owner when it unmounts or its context (the coop) changes;
  *   - on `pagehide` (reload, tab close, hard navigation); the flush then has to use
  *     `fetch(..., { keepalive: true })` so the request outlives the page;
- *   - by logout and account switching, before the access token changes, so the write still
- *     goes out under the account that made it.
+ *   - by logout and account switching, before the access token changes. A flush must send
+ *     with the access token of the session that made the write (`api(..., { pinnedAccessToken })`),
+ *     so neither the request nor its response handling can touch another session.
  */
-type Flush = () => void;
+type Flush = () => void | Promise<unknown>;
 
 const writes = new Map<string, Flush>();
 let listening = false;
 
-/** Sends every pending write now. Each flush runs once. */
-export function flushPendingWrites(): void {
+/**
+ * Sends every pending write now. Each flush runs once. The promise settles when every write
+ * has settled (logout waits on it before it revokes the session); it never rejects.
+ */
+export function flushPendingWrites(): Promise<void> {
   const all = [...writes.values()];
   writes.clear();
-  for (const flush of all) {
+  const sent = all.map((flush) => {
     try {
-      flush();
-    } catch {
-      /* one failing flush must not stop the others */
+      return Promise.resolve(flush());
+    } catch (error) {
+      return Promise.reject(error);
     }
-  }
+  });
+  return Promise.allSettled(sent).then(() => undefined);
 }
 
 function listen() {
   if (listening || typeof window === 'undefined') return;
   listening = true;
-  window.addEventListener('pagehide', flushPendingWrites);
+  window.addEventListener('pagehide', () => {
+    void flushPendingWrites();
+  });
 }
 
 /** Registers a pending write under a unique key. Returns a function that drops it unsent. */
@@ -47,7 +54,7 @@ export function flushPendingWrite(key: string): void {
   const flush = writes.get(key);
   if (!flush) return;
   writes.delete(key);
-  flush();
+  void flush();
 }
 
 export function hasPendingWrite(key: string): boolean {

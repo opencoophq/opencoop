@@ -7,6 +7,20 @@ import {
 
 afterEach(() => flushPendingWrites());
 
+it('resolves once every flushed write has settled, even when one fails', async () => {
+  let finish!: () => void;
+  const slow = new Promise<void>((resolve) => (finish = resolve));
+  registerPendingWrite('slow', () => slow);
+  registerPendingWrite('fails', () => Promise.reject(new Error('400')));
+  let done = false;
+  const all = flushPendingWrites().then(() => (done = true));
+  await Promise.resolve();
+  expect(done).toBe(false);
+  finish();
+  await all;
+  expect(done).toBe(true);
+});
+
 describe('pending writes', () => {
   it('flushes every pending write on pagehide, once', () => {
     const a = jest.fn();

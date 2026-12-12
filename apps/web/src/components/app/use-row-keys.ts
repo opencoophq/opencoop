@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
+import { modalPanelOpen } from './use-focus-trap';
 
 /**
  * J / K and arrow keys move the selected row of an inspector table (DESIGN.md 8); the
@@ -17,6 +18,8 @@ export function useRowKeys<T>(
     if (!enabled || rows.length === 0) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
+      // A modal drawer or inspector is open: rows behind it stay put.
+      if (modalPanelOpen()) return;
       const el = e.target as HTMLElement | null;
       if (
         el &&

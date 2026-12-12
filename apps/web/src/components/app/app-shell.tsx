@@ -47,7 +47,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { SITE_CANVAS } from '@/lib/theme';
 import { findActive, mobileTabs, type IconName, type NavSection } from './nav-model';
 import { CommandPalette, type PaletteCommand } from './command-palette';
-import { useFocusTrap, useMediaQuery } from './use-focus-trap';
+import { modalPanelOpen, useFocusTrap, useMediaQuery } from './use-focus-trap';
 import { ShellProvider } from './shell-context';
 import { initials } from './primitives';
 
@@ -215,14 +215,19 @@ export function AppShell(props: AppShellProps) {
   // Keyboard (DESIGN.md 8). J/K and Enter live with the tables (useRowKeys).
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-        setPaletteOpen((o) => !o);
-        return;
-      }
       if (e.key === 'Escape') {
         setDrawerOpen(false);
         setMoreOpen(false);
+        return;
+      }
+      // The drawer or inspector is modal over a scrim: nothing may act behind it.
+      if (modalPanelOpen()) {
+        gArmed.current = false;
+        return;
+      }
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setPaletteOpen((o) => !o);
         return;
       }
       if (e.metaKey || e.ctrlKey || e.altKey || isTyping(e.target)) return;

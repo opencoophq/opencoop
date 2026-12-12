@@ -17,6 +17,34 @@ const SESSION_ROTATION_RESPONSE_HEADER = 'x-session-token';
 
 interface FetchOptions extends Omit<RequestInit, 'body'> {
   body?: unknown;
+  /**
+   * Send with this access token instead of the active session's, for a write that belongs to
+   * the session that started it (a pending write flushed during logout or an account switch).
+   * Such a request never touches local auth state: no refresh and retry on 401, no session
+   * rotation, no auth cleanup or redirect, no plan-limit or subscription events. A 401 just
+   * fails the call.
+   */
+  pinnedAccessToken?: string;
+}
+
+/**
+ * Binds a later request to the session that is active now (see `pinnedAccessToken`).
+ * `token()` gives the token to pin when the request is sent: the session's current token
+ * while it is still the active one (it may have been refreshed meanwhile), otherwise the
+ * token captured now. `isActive()` tells whether that session is still the active one, so
+ * follow-up reads can be skipped after an account switch. Null without a session.
+ */
+export function captureSessionToken(): { token: () => string; isActive: () => boolean } | null {
+  if (typeof window === 'undefined') return null;
+  const sessionId = getActiveSessionId();
+  const captured = localStorage.getItem('accessToken');
+  if (!captured) return null;
+  const isActive = () =>
+    getActiveSessionId() === sessionId && !!localStorage.getItem('accessToken');
+  return {
+    isActive,
+    token: () => (isActive() ? (localStorage.getItem('accessToken') ?? captured) : captured),
+  };
 }
 
 export function resolveLogoUrl(logoUrl: string | null | undefined): string | null {
@@ -98,11 +126,19 @@ function clearAuthAndRedirect() {
 function buildHeaders(
   customHeaders: Record<string, string> | undefined,
   isFormData: boolean,
+  pinnedAccessToken?: string,
 ): Record<string, string> {
   const headers: Record<string, string> = {
     ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
     ...(customHeaders || {}),
   };
+
+  if (pinnedAccessToken !== undefined) {
+    // No rotation header: the server then never reissues this session's refresh token in
+    // a response that could be stored into whichever session is active by then.
+    headers['Authorization'] = `Bearer ${pinnedAccessToken}`;
+    return headers;
+  }
 
   const token = typeof window !== 'undefined' ? localStorage.getItem('accessToken') : null;
   if (token) {
@@ -127,17 +163,20 @@ function buildBody(body: unknown, isFormData: boolean): BodyInit | undefined {
  * so the security-sensitive refresh flow lives in exactly one place.
  */
 async function fetchWithAuth(path: string, options: FetchOptions = {}): Promise<Response> {
-  const { body, headers: customHeaders, ...rest } = options;
+  const { body, headers: customHeaders, pinnedAccessToken, ...rest } = options;
   const isFormData = typeof FormData !== 'undefined' && body instanceof FormData;
 
   const doFetch = () =>
     fetch(`${API_URL}${path}`, {
       ...rest,
-      headers: buildHeaders(customHeaders as Record<string, string>, isFormData),
+      headers: buildHeaders(customHeaders as Record<string, string>, isFormData, pinnedAccessToken),
       body: buildBody(body, isFormData),
     });
 
   let response = await doFetch();
+
+  // A pinned request belongs to its own session: leave local auth state alone.
+  if (pinnedAccessToken !== undefined) return response;
 
   // On 401, attempt token refresh and retry once
   if (response.status === 401 && typeof window !== 'undefined') {
@@ -202,6 +241,7 @@ export async function api<T = unknown>(path: string, options: FetchOptions = {})
   // Persist a rotated refresh token here so that response cannot strand the session.
   const record = data as unknown as { accessToken?: unknown; refreshToken?: unknown };
   if (
+    options.pinnedAccessToken === undefined &&
     path === '/auth/refresh' &&
     record &&
     typeof record.accessToken === 'string' &&

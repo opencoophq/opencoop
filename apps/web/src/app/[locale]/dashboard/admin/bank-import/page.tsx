@@ -26,7 +26,7 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { api } from '@/lib/api';
+import { api, captureSessionToken } from '@/lib/api';
 import { isPlanLimitError } from '@/lib/plan-limit';
 import { isSilentChargeCardsLoadFailure } from '@/lib/charge-cards-validation';
 import { formatCurrency } from '@opencoop/shared';
@@ -57,6 +57,7 @@ import {
   initials,
 } from '@/components/app/primitives';
 import { useRowKeys, rowProps } from '@/components/app/use-row-keys';
+import { CoopScoped } from '@/components/app/coop-scoped';
 
 const BANK_PRESETS = [
   { id: 'belfius', name: 'Belfius' },
@@ -148,7 +149,16 @@ const nameOf = (shareholder: MatchedShareholder | null | undefined) =>
       `${shareholder.firstName || ''} ${shareholder.lastName || ''}`.trim()
     : '';
 
+// Every piece of state on this page belongs to one coop: a coop switch starts it afresh.
 export default function BankImportPage() {
+  return (
+    <CoopScoped>
+      <BankImport />
+    </CoopScoped>
+  );
+}
+
+function BankImport() {
   const t = useTranslations();
   const { selectedCoop } = useAdmin();
   const { locale } = useLocale();
@@ -470,6 +480,10 @@ export default function BankImportPage() {
    */
   const confirmSuggestion = (tx: BankTx, suggestion: Suggestion) => {
     if (!selectedCoop || pending.current.has(tx.id)) return;
+    // The match belongs to the account that confirmed it, also when it is sent during a logout
+    // or account switch: send with that session's token and leave other sessions alone.
+    const session = captureSessionToken();
+    if (!session) return;
     const coopId = selectedCoop.id;
     const key = `bank-match:${coopId}:${tx.id}`;
     const name = suggestion.name || t('appShell.bank.unknownCounterparty');
@@ -488,13 +502,14 @@ export default function BankImportPage() {
         window.clearTimeout(entry.timer);
         pending.current.delete(tx.id);
       }
-      api(`/admin/coops/${coopId}/bank-transactions/${tx.id}/match`, {
+      return api(`/admin/coops/${coopId}/bank-transactions/${tx.id}/match`, {
         method: 'POST',
         body: suggestion.target,
         keepalive: true,
+        pinnedAccessToken: session.token(),
       })
         .then(async () => {
-          if (isCurrent(coopId)) await loadData(true);
+          if (isCurrent(coopId) && session.isActive()) await loadData(true);
           clear();
         })
         .catch((err) => {

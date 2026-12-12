@@ -1,6 +1,6 @@
 import { act, useEffect, useState } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { useFocusTrap } from './use-focus-trap';
+import { modalPanelOpen, useFocusTrap } from './use-focus-trap';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -70,6 +70,14 @@ describe('useFocusTrap', () => {
     byId('outside').focus();
     tab();
     expect(document.activeElement).toBe(byId('first'));
+  });
+
+  it('marks the panel as modal while open, so global shortcuts stand down', () => {
+    expect(modalPanelOpen()).toBe(false);
+    act(() => setOpen(true));
+    expect(modalPanelOpen()).toBe(true);
+    act(() => setOpen(false));
+    expect(modalPanelOpen()).toBe(false);
   });
 
   it('returns focus to the opener when it closes', () => {

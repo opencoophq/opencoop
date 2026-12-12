@@ -26,6 +26,9 @@ import {
 } from '@/lib/sessions';
 import { consumePostLoginRedirect, rememberPostLoginRedirect } from '@/lib/post-login-redirect';
 
+// Logout waits this long at most for pending writes (lib/pending-writes) to go out.
+const PENDING_WRITES_WAIT_MS = 3000;
+
 function DashboardContent({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -175,8 +178,15 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
   }, [selectedCoop, canSeePonto]);
 
   const handleLogout = () => {
-    // Writes held for an undo window go out under this account, before its token goes.
-    flushPendingWrites();
+    // Writes held for an undo window go out first, pinned to this account. Logout revokes
+    // the session, so it waits for them (at most PENDING_WRITES_WAIT_MS).
+    void Promise.race([
+      flushPendingWrites(),
+      new Promise((resolve) => window.setTimeout(resolve, PENDING_WRITES_WAIT_MS)),
+    ]).finally(logoutNow);
+  };
+
+  const logoutNow = () => {
     api('/auth/logout', { method: 'POST' }).catch(() => {
       /* fire-and-forget: local session is cleared below regardless of server response */
     });
@@ -196,7 +206,8 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
 
   const handleSwitchSession = (sessionId: string) => {
     if (sessionId === activeSessionId) return;
-    flushPendingWrites();
+    // Pinned to the current account's token, so the switch need not wait for them.
+    void flushPendingWrites();
     switchSession(sessionId);
     window.location.href = '/dashboard';
   };
