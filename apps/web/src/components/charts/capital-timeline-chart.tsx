@@ -6,6 +6,7 @@ import { useAdmin } from '@/contexts/admin-context';
 import { useLocale } from '@/contexts/locale-context';
 import { api } from '@/lib/api';
 import { formatCurrency } from '@opencoop/shared';
+import { axisWidthForLabels, formatAxisEuro, niceAxisTicks } from '@/lib/chart-axis';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
@@ -57,24 +58,14 @@ export function CapitalTimelineChart({ period }: Props) {
     return d.toLocaleDateString(locale, { month: 'short', year: '2-digit' });
   };
 
-  const yDomain: [number | 'auto', number | 'auto'] = (() => {
-    if (data.length === 0) return ['auto', 'auto'];
-
-    const values = data.map((point) => point.totalCapital);
-    const min = Math.min(...values);
-    const max = Math.max(...values);
-
-    if (!Number.isFinite(min) || !Number.isFinite(max)) return ['auto', 'auto'];
-
-    if (min === max) {
-      const padding = Math.max(Math.abs(min) * 0.02, 1);
-      return [min - padding, max + padding];
-    }
-
-    const span = max - min;
-    const padding = span * 0.1;
-    return [min - padding, max + padding];
+  const yTicks = (() => {
+    const values = data.map((point) => point.totalCapital).filter((v) => Number.isFinite(v));
+    if (values.length === 0) return undefined;
+    return niceAxisTicks(Math.min(...values), Math.max(...values));
   })();
+  const yDomain: [number | 'auto', number | 'auto'] =
+    yTicks && yTicks.length > 1 ? [yTicks[0], yTicks[yTicks.length - 1]] : ['auto', 'auto'];
+  const yWidth = axisWidthForLabels((yTicks ?? []).map((v) => formatAxisEuro(v, locale)));
 
   return (
     <Card>
@@ -106,13 +97,17 @@ export function CapitalTimelineChart({ period }: Props) {
               />
               <YAxis
                 domain={yDomain}
-                tickFormatter={(v) => formatCurrency(v, locale).replace(/,00$/, '')}
+                ticks={yTicks}
+                tickFormatter={(v) => formatAxisEuro(Number(v), locale)}
                 className="text-xs"
                 tick={{ fill: 'hsl(var(--muted-foreground))' }}
-                width={80}
+                width={yWidth}
               />
               <Tooltip
-                formatter={(value: number | undefined) => [formatCurrency(value ?? 0, locale), t('totalCapital')]}
+                formatter={(value: number | undefined) => [
+                  formatCurrency(value ?? 0, locale),
+                  t('totalCapital'),
+                ]}
                 labelFormatter={(label) => formatDate(String(label))}
                 contentStyle={{
                   backgroundColor: 'hsl(var(--card))',
