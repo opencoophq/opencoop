@@ -49,7 +49,7 @@ export default async function DpaPage({ params }: { params: Promise<{ locale: st
         <a
           href={dpaPdfPath(pdfLocale)}
           download
-          className="mb-8 inline-flex min-h-11 items-center rounded-md border border-border px-4 text-sm font-medium hover:bg-muted"
+          className="mb-8 inline-flex min-h-11 items-center rounded-md border border-input px-4 text-sm font-medium hover:bg-accent"
         >
           {t('dpaDownloadPdf')}
         </a>

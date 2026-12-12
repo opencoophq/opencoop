@@ -661,7 +661,7 @@ export function CoopRegisterContent({
 
   // Render step indicator
   const renderStepIndicator = () => (
-    <div className="bg-white border-b">
+    <div className="bg-card border-b">
       <div className="container mx-auto px-4 py-4">
         <div className="flex justify-between max-w-2xl mx-auto">
           {steps.map((stepName, index) => (
@@ -672,7 +672,7 @@ export function CoopRegisterContent({
               <div
                 className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium ${
                   step > index + 1
-                    ? 'bg-green-500 text-white'
+                    ? 'bg-emerald-700 text-white'
                     : step === index + 1
                       ? 'text-white'
                       : 'bg-muted text-muted-foreground'
@@ -1218,7 +1218,7 @@ export function CoopRegisterContent({
 
         {submitError && (
           <div
-            className="mt-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+            className="mt-4 rounded-md border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm text-destructive"
             role="alert"
           >
             {submitError}
@@ -1363,8 +1363,8 @@ export function CoopRegisterContent({
           </div>
 
           {form.getValues('beneficiaryType') === 'gift' && (
-            <div className="p-4 rounded-lg border bg-amber-50 border-amber-200">
-              <p className="text-sm text-amber-800 font-medium">
+            <div className="p-4 rounded-lg border bg-amber-500/10 border-amber-500/30">
+              <p className="text-sm text-amber-800 dark:text-amber-300 font-medium">
                 {t('registration.giftPaymentNote')}
               </p>
             </div>
@@ -1417,7 +1417,7 @@ export function CoopRegisterContent({
   return (
     <div className="min-h-screen bg-muted/30">
       {/* Header */}
-      <header className="bg-white border-b shadow-sm">
+      <header className="bg-card border-b shadow-sm">
         <div className="container mx-auto px-4 py-4">
           <div className="flex items-center gap-3">
             {coop.logoUrl ? (
@@ -1451,10 +1451,10 @@ export function CoopRegisterContent({
 
       {/* Referral banner */}
       {referrerName && (
-        <div className="bg-green-50 border-b border-green-200">
+        <div className="bg-success/10 border-b border-success/30">
           <div className="container mx-auto px-4 py-3 flex items-center gap-2 max-w-2xl">
-            <UserPlus className="h-4 w-4 text-green-700 flex-shrink-0" />
-            <p className="text-sm text-green-800 font-medium">
+            <UserPlus className="h-4 w-4 text-success flex-shrink-0" />
+            <p className="text-sm text-success font-medium">
               {t('referral.invitedBy', { name: referrerName })}
             </p>
           </div>
@@ -1490,7 +1490,7 @@ export function CoopRegisterContent({
             </DialogDescription>
           </DialogHeader>
           {existingShareholder?.error && !existingShareholder.magicLinkSent && (
-            <p className="text-sm text-red-600" role="alert">
+            <p className="text-sm text-destructive" role="alert">
               {t('registration.existingShareholder.sendError')}
             </p>
           )}

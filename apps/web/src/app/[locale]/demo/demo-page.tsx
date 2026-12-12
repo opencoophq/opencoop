@@ -3,32 +3,16 @@
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { MarketingNav } from '@/components/marketing/marketing-nav';
-import { MarketingFooter } from '@/components/marketing/marketing-footer';
+import { SiteShell } from '@/components/site/site-shell';
 import { FadeIn } from '@/components/marketing/fade-in';
 import { AnimatedGridBg } from '@/components/marketing/animated-grid-bg';
 import { HeroTitle } from '@/components/marketing/hero-title';
-import {
-  ArrowRight,
-  Play,
-  Users,
-  Layers,
-  Coins,
-  Copy,
-  Check,
-  ShieldCheck,
-} from 'lucide-react';
+import { ArrowRight, Play, Users, Layers, Coins, Copy, Check, ShieldCheck } from 'lucide-react';
 import { useState } from 'react';
 
 const DEMO_COOP_URL = '/demo/login';
 
-function CopyableCredential({
-  label,
-  value,
-}: {
-  label: string;
-  value: string;
-}) {
+function CopyableCredential({ label, value }: { label: string; value: string }) {
   const [copied, setCopied] = useState(false);
 
   const handleCopy = async () => {
@@ -47,7 +31,7 @@ function CopyableCredential({
       >
         <span className="truncate">{value}</span>
         {copied ? (
-          <Check className="w-3.5 h-3.5 text-green-500 shrink-0" />
+          <Check className="w-3.5 h-3.5 text-success shrink-0" />
         ) : (
           <Copy className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
         )}
@@ -63,28 +47,21 @@ export default function DemoPage() {
   const t = useTranslations('demo');
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
-      <MarketingNav />
-
+    <SiteShell>
       {/* Hero */}
-      <section className="relative pt-32 pb-24 md:pt-44 md:pb-36">
+      <section className="relative pt-16 pb-24 md:pt-24 md:pb-32">
         <AnimatedGridBg />
 
         <div className="relative max-w-4xl mx-auto px-6 text-center">
           <FadeIn>
-            <Badge
-              variant="secondary"
-              className="mb-6 px-4 py-1.5 text-sm font-medium gap-1.5"
-            >
+            <Badge variant="secondary" className="mb-6 px-4 py-1.5 text-sm font-medium gap-1.5">
               <Play className="w-3.5 h-3.5" />
               {t('hero.badge')}
             </Badge>
           </FadeIn>
 
           <FadeIn delay={80}>
-            <HeroTitle>
-              {t('hero.title')}
-            </HeroTitle>
+            <HeroTitle>{t('hero.title')}</HeroTitle>
           </FadeIn>
 
           <FadeIn delay={160}>
@@ -133,7 +110,10 @@ export default function DemoPage() {
                   {t('credentials.admin.description')}
                 </p>
                 <div className="space-y-3 mb-6 flex-1">
-                  <CopyableCredential label={t('credentials.emailLabel')} value="admin@zonnecooperatie.be" />
+                  <CopyableCredential
+                    label={t('credentials.emailLabel')}
+                    value="admin@zonnecooperatie.be"
+                  />
                   <CopyableCredential label={t('credentials.passwordLabel')} value="demo1234" />
                 </div>
                 <a href={DEMO_COOP_URL}>
@@ -156,7 +136,10 @@ export default function DemoPage() {
                   {t('credentials.shareholder.description')}
                 </p>
                 <div className="space-y-3 mb-6 flex-1">
-                  <CopyableCredential label={t('credentials.emailLabel')} value="jan.peeters@email.be" />
+                  <CopyableCredential
+                    label={t('credentials.emailLabel')}
+                    value="jan.peeters@email.be"
+                  />
                   <CopyableCredential label={t('credentials.passwordLabel')} value="demo1234" />
                 </div>
                 <a href={DEMO_COOP_URL}>
@@ -175,12 +158,8 @@ export default function DemoPage() {
       <section className="py-24 md:py-32">
         <div className="max-w-4xl mx-auto px-6">
           <FadeIn className="text-center mb-16">
-            <h2 className="text-3xl md:text-4xl font-bold tracking-tight">
-              {t('included.title')}
-            </h2>
-            <p className="mt-4 text-lg text-muted-foreground">
-              {t('included.subtitle')}
-            </p>
+            <h2 className="text-3xl md:text-4xl font-bold tracking-tight">{t('included.title')}</h2>
+            <p className="mt-4 text-lg text-muted-foreground">{t('included.subtitle')}</p>
           </FadeIn>
 
           <div className="grid md:grid-cols-3 gap-6">
@@ -192,9 +171,7 @@ export default function DemoPage() {
                     <div className="mb-4 inline-flex items-center justify-center w-11 h-11 rounded-lg bg-primary/10 text-primary group-hover:bg-primary group-hover:text-primary-foreground transition-colors duration-200 ease-out">
                       <Icon className="w-5 h-5" />
                     </div>
-                    <h3 className="text-lg font-semibold mb-2">
-                      {t(`included.${key}.title`)}
-                    </h3>
+                    <h3 className="text-lg font-semibold mb-2">{t(`included.${key}.title`)}</h3>
                     <p className="text-sm text-muted-foreground leading-normal">
                       {t(`included.${key}.description`)}
                     </p>
@@ -209,12 +186,8 @@ export default function DemoPage() {
       {/* CTA */}
       <section className="relative py-24 md:py-32 overflow-hidden bg-muted/40">
         <FadeIn className="relative max-w-3xl mx-auto px-6 text-center">
-          <h2 className="text-3xl md:text-4xl font-bold tracking-tight">
-            {t('cta.title')}
-          </h2>
-          <p className="mt-4 text-lg text-muted-foreground max-w-xl mx-auto">
-            {t('cta.subtitle')}
-          </p>
+          <h2 className="text-3xl md:text-4xl font-bold tracking-tight">{t('cta.title')}</h2>
+          <p className="mt-4 text-lg text-muted-foreground max-w-xl mx-auto">{t('cta.subtitle')}</p>
           <div className="mt-10">
             <a href={DEMO_COOP_URL}>
               <Button size="lg" className="text-base px-8 h-12">
@@ -225,8 +198,6 @@ export default function DemoPage() {
           </div>
         </FadeIn>
       </section>
-
-      <MarketingFooter />
-    </div>
+    </SiteShell>
   );
 }

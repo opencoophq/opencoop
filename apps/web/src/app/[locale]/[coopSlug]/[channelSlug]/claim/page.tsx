@@ -69,7 +69,7 @@ export default function ChannelClaimGiftPage() {
       try {
         const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
         const response = await fetch(
-          `${apiUrl}/coops/${params.coopSlug}/channels/${params.channelSlug}/public-info`
+          `${apiUrl}/coops/${params.coopSlug}/channels/${params.channelSlug}/public-info`,
         );
         if (response.ok) {
           setChannel(await response.json());
@@ -101,7 +101,7 @@ export default function ChannelClaimGiftPage() {
 
     try {
       const res = await fetch(
-        `${apiUrl}/coops/${params.coopSlug}/channels/${params.channelSlug}/gift/${encodeURIComponent(code)}/validate`
+        `${apiUrl}/coops/${params.coopSlug}/channels/${params.channelSlug}/gift/${encodeURIComponent(code)}/validate`,
       );
 
       if (res.status === 429) {
@@ -157,7 +157,7 @@ export default function ChannelClaimGiftPage() {
                 }
               : undefined,
           }),
-        }
+        },
       );
 
       if (res.status === 429) {
@@ -198,7 +198,7 @@ export default function ChannelClaimGiftPage() {
   if (claimed) {
     return (
       <div className="min-h-screen bg-muted/30">
-        <header className="bg-white border-b shadow-sm">
+        <header className="bg-card border-b shadow-sm">
           <div className="container mx-auto px-4 py-4">
             <div className="flex items-center gap-3">
               {channel.primaryColor && (
@@ -231,9 +231,7 @@ export default function ChannelClaimGiftPage() {
                 <CardTitle>{t('gift.successTitle')}</CardTitle>
               </CardHeader>
               <CardContent>
-                <p className="text-center text-muted-foreground">
-                  {t('gift.successMessage')}
-                </p>
+                <p className="text-center text-muted-foreground">{t('gift.successMessage')}</p>
               </CardContent>
             </Card>
           </div>
@@ -244,7 +242,7 @@ export default function ChannelClaimGiftPage() {
 
   return (
     <div className="min-h-screen bg-muted/30">
-      <header className="bg-white border-b shadow-sm">
+      <header className="bg-card border-b shadow-sm">
         <div className="container mx-auto px-4 py-4">
           <div className="flex items-center gap-3">
             {channel.primaryColor && (
@@ -271,14 +269,9 @@ export default function ChannelClaimGiftPage() {
             /* Step 1: Enter gift code */
             <Card>
               <CardHeader className="text-center">
-                <Gift
-                  className="h-12 w-12 mx-auto mb-2"
-                  style={{ color: channel.primaryColor }}
-                />
+                <Gift className="h-12 w-12 mx-auto mb-2" style={{ color: channel.primaryColor }} />
                 <CardTitle>{t('gift.claimTitle')}</CardTitle>
-                <p className="text-sm text-muted-foreground mt-2">
-                  {t('gift.enterCode')}
-                </p>
+                <p className="text-sm text-muted-foreground mt-2">{t('gift.enterCode')}</p>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="space-y-2">
@@ -297,7 +290,7 @@ export default function ChannelClaimGiftPage() {
                 >
                   {t('gift.validate')}
                 </Button>
-                {error && <p className="text-sm text-red-600 mt-2">{error}</p>}
+                {error && <p className="text-sm text-destructive mt-2">{error}</p>}
               </CardContent>
             </Card>
           ) : (
@@ -311,19 +304,14 @@ export default function ChannelClaimGiftPage() {
                   <CardContent>
                     <div className="space-y-2">
                       <div className="flex justify-between">
-                        <span className="text-muted-foreground">
-                          {giftDetails.shareClassName}
-                        </span>
+                        <span className="text-muted-foreground">{giftDetails.shareClassName}</span>
                         <span className="font-medium">
                           {giftDetails.quantity} {t('gift.shares')}
                         </span>
                       </div>
                       <div className="flex justify-between">
                         <span className="text-muted-foreground">{t('gift.value')}</span>
-                        <span
-                          className="font-bold text-lg"
-                          style={{ color: channel.primaryColor }}
-                        >
+                        <span className="font-bold text-lg" style={{ color: channel.primaryColor }}>
                           &euro; {giftDetails.totalValue.toFixed(2)}
                         </span>
                       </div>
@@ -338,9 +326,7 @@ export default function ChannelClaimGiftPage() {
                   <CardTitle>{t('gift.yourDetails')}</CardTitle>
                   <p className="text-sm text-muted-foreground">
                     {t('gift.enterCode')}:{' '}
-                    <span className="font-mono font-medium">
-                      {form.getValues('giftCode')}
-                    </span>
+                    <span className="font-mono font-medium">{form.getValues('giftCode')}</span>
                   </p>
                 </CardHeader>
                 <CardContent className="space-y-4">
@@ -419,7 +405,7 @@ export default function ChannelClaimGiftPage() {
                       {submitting ? t('common.loading') : t('gift.claimShares')}
                     </Button>
                   </div>
-                  {error && <p className="text-sm text-red-600 mt-2">{error}</p>}
+                  {error && <p className="text-sm text-destructive mt-2">{error}</p>}
                 </CardContent>
               </Card>
             </>

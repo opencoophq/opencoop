@@ -2,12 +2,11 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { Link } from '@/i18n/routing';
-import { MarketingNav } from '@/components/marketing/marketing-nav';
-import { MarketingFooter } from '@/components/marketing/marketing-footer';
+import { SiteShell } from '@/components/site/site-shell';
 import { NewsletterSignup } from '@/components/marketing/newsletter-signup';
 import { GUIDES, findGuide, type Guide } from '@/content/guides';
 import { parseGuideMarkdown, type Inline } from '@/lib/guide-markdown';
-import { DEFAULT_LOCALE, NOINDEX, SITE_NAME, SITE_URL, localeUrl } from '@/lib/seo';
+import { DEFAULT_LOCALE, NOINDEX, OG_IMAGE, SITE_NAME, SITE_URL, localeUrl } from '@/lib/seo';
 
 /** Unknown slugs are a 404; there is no on-demand rendering of guides. */
 export const dynamicParams = false;
@@ -47,6 +46,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
       url,
       publishedTime: guide.publishedAt,
       modifiedTime: guide.updatedAt,
+      images: [OG_IMAGE],
     },
   };
 }
@@ -110,13 +110,12 @@ export default async function GuidePage({ params }: { params: Params }) {
   });
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <SiteShell showNewsletter={false}>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }}
       />
-      <MarketingNav />
-      <main className="pt-32 pb-20 md:pt-40">
+      <div className="pt-16 pb-20 md:pt-24">
         <article className="max-w-[65ch] mx-auto px-4 sm:px-6">
           <nav aria-label="Breadcrumb" className="text-sm text-muted-foreground">
             <Link
@@ -167,8 +166,7 @@ export default async function GuidePage({ params }: { params: Params }) {
           </div>
           <NewsletterSignup source="website-gids" className="mt-16 border-t pt-10" />
         </article>
-      </main>
-      <MarketingFooter showNewsletter={false} />
-    </div>
+      </div>
+    </SiteShell>
   );
 }

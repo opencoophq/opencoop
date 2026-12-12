@@ -5,6 +5,9 @@ export const SITE_URL = 'https://opencoop.be';
 export const SITE_NAME = 'OpenCoop';
 export const DEFAULT_LOCALE = routing.defaultLocale;
 
+/** Share image with the approved OpenCoop logo (PR #389). Pages that set openGraph repeat it. */
+export const OG_IMAGE = { url: '/home/og-image-1200x630.png', width: 1200, height: 630 };
+
 export type SiteLocale = (typeof routing.locales)[number];
 
 /** Absolute URL of a site path in one locale. `path` is '' for the home page or starts with '/'. */
@@ -54,7 +57,9 @@ export function pageMetadata({
       title: `${title} | ${SITE_NAME}`,
       description,
       url: localeUrl(locale, path),
+      images: [OG_IMAGE],
     },
+    twitter: { card: 'summary_large_image', images: [OG_IMAGE.url] },
   };
 }
 

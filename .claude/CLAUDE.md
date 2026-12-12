@@ -88,6 +88,8 @@ export class ShareholdersController {
 - **State**: client components fetch via `useEffect` + the `api()` helper into React state (no React Query); React Context for shared UI state
 - **Components**: Radix UI primitives wrapped in `components/ui/`
 - **API calls**: Use `api()` helper from `@/lib/api` (handles auth, JSON, 401 redirect) instead of raw `fetch`
+- **Public site look (Day + Night)**: every public, legal, auth and error page renders inside a shell from `components/site/site-shell.tsx`: `SiteShell` (header, footer; marketing and legal), `FocusShell` (logo, theme switch, legal links; auth, invite, onboarding, 404) or `CoopShell` (white-label coop pages: palette and switch, no OpenCoop logo). The approved tokens are in `src/styles/oc-tokens.css`, the shell CSS in `src/styles/oc-site.css`. Inside a shell the shadcn variables (`--background`, `--primary`, ...) map to the approved palette, so Tailwind and `components/ui` follow it. The dashboard keeps its own palette. Use `text-success` for positive status text, not `text-green-*`.
+- **Theme**: one preference for the whole app, kept by next-themes with storage key `oc-theme` and `attribute={['class', 'data-theme']}`. It follows `prefers-color-scheme` until someone uses a switch, and next-themes applies it before first paint. Logos are `public/home/lockup-horizontal-{light,dark}.svg` (`Logo` in `components/site/brand.tsx` renders both; CSS shows the right one). Root `not-found.tsx` and `global-error.tsx` sit outside the locale layout and apply the theme with `THEME_INIT_SCRIPT` from `lib/theme.ts`.
 
 ```
 app/[locale]/

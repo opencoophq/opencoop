@@ -1,4 +1,5 @@
 import { parseLegalDocument, type LegalBlock } from '@opencoop/shared';
+import { SiteShell } from '@/components/site/site-shell';
 
 function Block({ block }: { block: LegalBlock }) {
   const spacing = block.tight ? 'mt-1' : 'mt-4';
@@ -45,7 +46,7 @@ function Block({ block }: { block: LegalBlock }) {
   }
 }
 
-/** Renders a published legal text (markdown subset, see @opencoop/shared legal-document). */
+/** Renders a published legal text (markdown subset, see @opencoop/shared legal-document) in the site shell. */
 export function LegalDocument({
   markdown,
   afterLastUpdated,
@@ -55,15 +56,17 @@ export function LegalDocument({
 }) {
   const doc = parseLegalDocument(markdown);
   return (
-    <div className="container mx-auto max-w-3xl px-4 py-16">
-      <h1 className="text-3xl font-bold mb-2">{doc.title}</h1>
-      <p className="text-muted-foreground mb-8">{doc.lastUpdated}</p>
-      {afterLastUpdated}
-      <div className="text-base">
-        {doc.blocks.map((block, i) => (
-          <Block key={i} block={block} />
-        ))}
-      </div>
-    </div>
+    <SiteShell backdrop>
+      <article className="oc-legal mx-auto max-w-3xl px-5 pb-20 pt-16 sm:px-6 md:pt-24">
+        <h1 className="mb-2 text-[31px]/[1.15] font-bold md:text-[40px]/[1.12]">{doc.title}</h1>
+        <p className="mb-8 text-muted-foreground">{doc.lastUpdated}</p>
+        {afterLastUpdated}
+        <div className="text-base">
+          {doc.blocks.map((block, i) => (
+            <Block key={i} block={block} />
+          ))}
+        </div>
+      </article>
+    </SiteShell>
   );
 }
