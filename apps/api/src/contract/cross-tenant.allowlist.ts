@@ -49,14 +49,10 @@ export const MCP_SUCCESS_ALLOWLIST: Record<string, string> = {
  * when a fix lands, its entry fails the test until it is removed here. A new finding is
  * not added here; it fails the test.
  */
-export const KNOWN_CROSS_TENANT_FINDINGS: Record<string, string> = {
-  'create_conversation [existingDocumentIds]':
-    "MessagesService.createConversation stores the ids as EXISTING_DOCUMENT attachments without checking that each ShareholderDocument belongs to the coop, so coop A's message can reference coop B's document. The download route refuses EXISTING_DOCUMENT attachments, so no file is served today. Same code path as POST /admin/coops/:coopId/conversations.",
-  'reply_to_conversation [existingDocumentIds]':
-    'MessagesService.addAdminReply has the same unchecked createMany as createConversation. Same code path as POST /admin/coops/:coopId/conversations/:conversationId/messages.',
-  'update_shareholder [registeredByUserId]':
-    'ShareholdersService.update accepts any user id as guardian (registeredByUserId) without checking the user belongs to the coop, so coop A can make a coop B user the guardian of a coop A shareholder; for a MINOR that user then passes the member-portal access check (shareholder-access.ts). registeredByShareholderId is checked. Same code path as PUT /admin/coops/:coopId/shareholders/:id.',
-};
+// None open. The three TE-32 findings (create_conversation and reply_to_conversation
+// [existingDocumentIds], update_shareholder [registeredByUserId]) were fixed in the services;
+// cross-tenant-references.db.spec.ts covers their REST routes.
+export const KNOWN_CROSS_TENANT_FINDINGS: Record<string, string> = {};
 
 export function findStaleAllowlistEntries(routes: string[], tools: string[]): string[] {
   const routeSet = new Set(routes);

@@ -1,4 +1,4 @@
-FROM node:20-alpine AS base
+FROM node:24-alpine@sha256:0b019592717d952c939500c73f855a8441f7b6d0b9ad4b4cdcaf086c7de477c4 AS base
 RUN corepack enable && corepack prepare pnpm@9.15.0 --activate
 WORKDIR /app
 
@@ -23,7 +23,7 @@ RUN pnpm --filter @opencoop/pdf-templates build
 RUN pnpm --filter @opencoop/api build
 
 # Production
-FROM node:20-alpine AS production
+FROM node:24-alpine@sha256:0b019592717d952c939500c73f855a8441f7b6d0b9ad4b4cdcaf086c7de477c4 AS production
 WORKDIR /app
 ENV NODE_ENV=production
 

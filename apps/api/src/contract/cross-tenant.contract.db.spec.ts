@@ -521,21 +521,9 @@ describeDb('cross-tenant contract: coop A admin cannot reach coop B', () => {
    * succeeded and this write is in the database right after it.
    */
   async function knownEffectPresent(key: string): Promise<boolean> {
-    const attachmentsOfBDoc = (where: Record<string, unknown>) =>
-      prisma.messageAttachment.count({
-        where: { shareholderDocumentId: b.shareholderDocument, message: where },
-      });
-    const effects: Record<string, () => Promise<boolean>> = {
-      'create_conversation [existingDocumentIds]': async () =>
-        (await attachmentsOfBDoc({
-          conversation: { coopId: coopAId, id: { not: a.conversation } },
-        })) > 0,
-      'reply_to_conversation [existingDocumentIds]': async () =>
-        (await attachmentsOfBDoc({ conversationId: a.conversation })) > 0,
-      'update_shareholder [registeredByUserId]': async () =>
-        (await prisma.shareholder.findUnique({ where: { id: a.shareholder } }))
-          ?.registeredByUserId === b.user,
-    };
+    // One entry per KNOWN_CROSS_TENANT_FINDINGS key: a query that is true when the
+    // finding's write is in the database. Empty while no finding is open.
+    const effects: Record<string, () => Promise<boolean>> = {};
     return (await effects[key]?.()) ?? false;
   }
 
