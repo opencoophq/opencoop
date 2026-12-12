@@ -6,7 +6,7 @@ import { NextIntlClientProvider } from 'next-intl';
 import { getMessages, getTranslations, setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import { routing } from '@/i18n/routing';
-import { OG_IMAGE, SITE_NAME } from '@/lib/seo';
+import { SITE_NAME } from '@/lib/seo';
 import { LocaleProvider } from '@/contexts/locale-context';
 import { CookieNotice } from '@/components/cookie-notice';
 import { ZodErrorMessages } from '@/components/zod-error-messages';
@@ -42,7 +42,8 @@ export async function generateMetadata({
       template: `%s | ${SITE_NAME}`,
     },
     description: t('home.description'),
-    manifest: '/home/site.webmanifest',
+    // Icons only: coop pages are white-label, so the OpenCoop manifest and share image are
+    // set per marketing page (pageMetadata), not here.
     icons: {
       apple: '/home/apple-touch-icon-180.png',
       icon: [16, 32, 192, 512].map((size) => ({
@@ -51,9 +52,7 @@ export async function generateMetadata({
         type: 'image/png',
       })),
     },
-    twitter: { card: 'summary_large_image', images: [OG_IMAGE.url] },
     openGraph: {
-      images: [OG_IMAGE],
       locale:
         locale === 'nl' ? 'nl_BE' : locale === 'fr' ? 'fr_FR' : locale === 'de' ? 'de_DE' : 'en_US',
     },

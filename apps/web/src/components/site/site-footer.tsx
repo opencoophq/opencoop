@@ -1,18 +1,41 @@
 'use client';
+import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Link, routing, usePathname } from '@/i18n/routing';
 import { NewsletterSignup } from '@/components/marketing/newsletter-signup';
 import { Logo } from './brand';
 import { DocsLink } from './site-header';
 
-/** Links to this page in the other languages. */
-export function LocaleLinks({ className }: { className?: string }) {
+/** Path of this page per locale, for pages whose slug differs or is missing per language. */
+export type LocalePaths = Readonly<Record<string, string>>;
+
+/**
+ * Links to this page in the other languages. The query string is kept, so a reset or
+ * magic link keeps its token. It is read after mount: `useSearchParams` would make every
+ * static page render on the client.
+ */
+export function LocaleLinks({
+  className,
+  localePaths,
+}: {
+  className?: string;
+  localePaths?: LocalePaths;
+}) {
   const footer = useTranslations('landing.footer');
   const pathname = usePathname();
+  const [query, setQuery] = useState<Record<string, string>>({});
+  useEffect(() => {
+    setQuery(Object.fromEntries(new URLSearchParams(window.location.search)));
+  }, [pathname]);
   return (
     <nav className={className} aria-label={footer('language')}>
       {routing.locales.map((locale) => (
-        <Link key={locale} href={pathname} locale={locale} hrefLang={locale}>
+        <Link
+          key={locale}
+          href={{ pathname: localePaths?.[locale] ?? pathname, query }}
+          locale={locale}
+          hrefLang={locale}
+        >
           {locale.toUpperCase()}
         </Link>
       ))}
@@ -24,7 +47,13 @@ export function LocaleLinks({ className }: { className?: string }) {
  * The approved footer (PR #389). `showNewsletter={false}` on pages that already show the
  * newsletter form (guides, newsletter status pages).
  */
-export function SiteFooter({ showNewsletter = true }: { showNewsletter?: boolean }) {
+export function SiteFooter({
+  showNewsletter = true,
+  localePaths,
+}: {
+  showNewsletter?: boolean;
+  localePaths?: LocalePaths;
+}) {
   const legal = useTranslations('legal');
   const footer = useTranslations('landing.footer');
   const t = useTranslations('homepage');
@@ -49,7 +78,7 @@ export function SiteFooter({ showNewsletter = true }: { showNewsletter?: boolean
             <Link href="/dpa">{legal('dpaTitle')}</Link>
             <Link href="/contact">{footer('contact')}</Link>
           </div>
-          <LocaleLinks className="footer-links" />
+          <LocaleLinks className="footer-links" localePaths={localePaths} />
         </details>
         <nav className="footer-links" aria-label={t('footer')}>
           <DocsLink />

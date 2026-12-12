@@ -53,6 +53,7 @@ export function pageMetadata({
     title,
     description,
     alternates: localeAlternates(locale, path, locales),
+    manifest: '/home/site.webmanifest',
     openGraph: {
       title: `${title} | ${SITE_NAME}`,
       description,

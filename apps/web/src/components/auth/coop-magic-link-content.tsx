@@ -11,6 +11,7 @@ import { resolveLogoUrl } from '@/lib/api';
 import { saveSession } from '@/lib/sessions';
 import { MfaVerifyStep } from '@/components/auth/mfa-verify-step';
 import { OpenCoopMark } from '@/components/site/brand';
+import { brandFill, brandText } from '@/lib/coop-color';
 
 type VerifyState = 'confirm' | 'loading' | 'success' | 'error' | 'mfa';
 
@@ -156,7 +157,7 @@ export function CoopMagicLinkContent({
           ) : coop ? (
             <div
               className="w-12 h-12 rounded-lg flex items-center justify-center mx-auto mb-4"
-              style={{ backgroundColor: coop.primaryColor }}
+              style={brandFill(coop.primaryColor)}
             >
               <span className="text-white font-bold text-2xl">
                 {coop.name.charAt(0).toUpperCase()}
@@ -182,7 +183,7 @@ export function CoopMagicLinkContent({
                 type="button"
                 className="w-full"
                 onClick={confirmSignIn}
-                style={coop ? { backgroundColor: coop.primaryColor } : undefined}
+                style={brandFill(coop?.primaryColor)}
               >
                 {t('auth.magicLinkConfirmButton')}
               </Button>
@@ -258,7 +259,7 @@ export function CoopMagicLinkContent({
                     className="w-full"
                     style={
                       coop
-                        ? { borderColor: coop.primaryColor, color: coop.primaryColor }
+                        ? { borderColor: coop.primaryColor, ...brandText(coop.primaryColor) }
                         : undefined
                     }
                   >

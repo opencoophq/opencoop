@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Gift } from 'lucide-react';
+import { brandFill, brandText } from '@/lib/coop-color';
 
 interface ChannelPublicInfo {
   id: string;
@@ -204,13 +205,13 @@ export default function ChannelClaimGiftPage() {
               {channel.primaryColor && (
                 <div
                   className="w-10 h-10 rounded-lg flex items-center justify-center"
-                  style={{ backgroundColor: channel.primaryColor }}
+                  style={brandFill(channel.primaryColor)}
                 >
                   <Gift className="h-5 w-5 text-white" />
                 </div>
               )}
               <div>
-                <h1 className="text-xl font-bold" style={{ color: channel.primaryColor }}>
+                <h1 className="text-xl font-bold" style={brandText(channel.primaryColor)}>
                   {channel.coopName || ''}
                 </h1>
                 <p className="text-sm text-muted-foreground">{t('gift.claimTitle')}</p>
@@ -224,7 +225,7 @@ export default function ChannelClaimGiftPage() {
               <CardHeader className="text-center">
                 <div
                   className="w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4"
-                  style={{ backgroundColor: channel.primaryColor }}
+                  style={brandFill(channel.primaryColor)}
                 >
                   <span className="text-white text-2xl">&#10003;</span>
                 </div>
@@ -248,13 +249,13 @@ export default function ChannelClaimGiftPage() {
             {channel.primaryColor && (
               <div
                 className="w-10 h-10 rounded-lg flex items-center justify-center"
-                style={{ backgroundColor: channel.primaryColor }}
+                style={brandFill(channel.primaryColor)}
               >
                 <Gift className="h-5 w-5 text-white" />
               </div>
             )}
             <div>
-              <h1 className="text-xl font-bold" style={{ color: channel.primaryColor }}>
+              <h1 className="text-xl font-bold" style={brandText(channel.primaryColor)}>
                 {channel.coopName || ''}
               </h1>
               <p className="text-sm text-muted-foreground">{t('gift.claimTitle')}</p>
@@ -269,7 +270,7 @@ export default function ChannelClaimGiftPage() {
             /* Step 1: Enter gift code */
             <Card>
               <CardHeader className="text-center">
-                <Gift className="h-12 w-12 mx-auto mb-2" style={{ color: channel.primaryColor }} />
+                <Gift className="h-12 w-12 mx-auto mb-2" style={brandText(channel.primaryColor)} />
                 <CardTitle>{t('gift.claimTitle')}</CardTitle>
                 <p className="text-sm text-muted-foreground mt-2">{t('gift.enterCode')}</p>
               </CardHeader>
@@ -285,7 +286,7 @@ export default function ChannelClaimGiftPage() {
                 <Button
                   type="button"
                   className="w-full"
-                  style={{ backgroundColor: channel.primaryColor }}
+                  style={brandFill(channel.primaryColor)}
                   onClick={handleValidateCode}
                 >
                   {t('gift.validate')}
@@ -311,7 +312,7 @@ export default function ChannelClaimGiftPage() {
                       </div>
                       <div className="flex justify-between">
                         <span className="text-muted-foreground">{t('gift.value')}</span>
-                        <span className="font-bold text-lg" style={{ color: channel.primaryColor }}>
+                        <span className="font-bold text-lg" style={brandText(channel.primaryColor)}>
                           &euro; {giftDetails.totalValue.toFixed(2)}
                         </span>
                       </div>
@@ -398,7 +399,7 @@ export default function ChannelClaimGiftPage() {
                     <Button
                       type="button"
                       className="flex-1"
-                      style={{ backgroundColor: channel.primaryColor }}
+                      style={brandFill(channel.primaryColor)}
                       onClick={form.handleSubmit(onSubmit)}
                       disabled={submitting}
                     >

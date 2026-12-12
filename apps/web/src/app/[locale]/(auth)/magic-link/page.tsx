@@ -11,6 +11,7 @@ import { resolveLogoUrl } from '@/lib/api';
 import { saveSession } from '@/lib/sessions';
 import { MfaVerifyStep } from '@/components/auth/mfa-verify-step';
 import { OpenCoopMark } from '@/components/site/brand';
+import { brandFill, brandText } from '@/lib/coop-color';
 
 type VerifyState = 'confirm' | 'loading' | 'success' | 'error' | 'mfa';
 
@@ -128,7 +129,7 @@ export default function MagicLinkPage() {
         ) : coop ? (
           <div
             className="w-12 h-12 rounded-lg flex items-center justify-center mx-auto mb-4"
-            style={{ backgroundColor: coop.primaryColor }}
+            style={brandFill(coop.primaryColor)}
           >
             <span className="text-white font-bold text-2xl">
               {coop.name.charAt(0).toUpperCase()}
@@ -154,7 +155,7 @@ export default function MagicLinkPage() {
               type="button"
               className="w-full"
               onClick={confirmSignIn}
-              style={coop ? { backgroundColor: coop.primaryColor } : undefined}
+              style={brandFill(coop?.primaryColor)}
             >
               {t('auth.magicLinkConfirmButton')}
             </Button>
@@ -182,7 +183,7 @@ export default function MagicLinkPage() {
             >
               <svg
                 className="w-8 h-8 text-success"
-                style={coop ? { color: coop.primaryColor } : undefined}
+                style={brandText(coop?.primaryColor)}
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"
@@ -229,7 +230,9 @@ export default function MagicLinkPage() {
                   variant="outline"
                   className="w-full"
                   style={
-                    coop ? { borderColor: coop.primaryColor, color: coop.primaryColor } : undefined
+                    coop
+                      ? { borderColor: coop.primaryColor, ...brandText(coop.primaryColor) }
+                      : undefined
                   }
                 >
                   {t('auth.backToLogin')}

@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/routing';
 import { Logo } from './brand';
-import { SiteFooter, LocaleLinks } from './site-footer';
+import { SiteFooter, LocaleLinks, type LocalePaths } from './site-footer';
 import { SiteHeader } from './site-header';
 import { ThemeSwitch } from './theme-switch';
 
@@ -14,10 +14,13 @@ export function SiteShell({
   children,
   showNewsletter = true,
   backdrop = false,
+  localePaths,
 }: {
   children: ReactNode;
   showNewsletter?: boolean;
   backdrop?: boolean;
+  /** Per-locale paths when this page's path differs per language (guides). */
+  localePaths?: LocalePaths;
 }) {
   return (
     <div className="oc-site">
@@ -26,7 +29,7 @@ export function SiteShell({
         {backdrop && <div className="oc-backdrop" aria-hidden />}
         {children}
       </main>
-      <SiteFooter showNewsletter={showNewsletter} />
+      <SiteFooter showNewsletter={showNewsletter} localePaths={localePaths} />
     </div>
   );
 }

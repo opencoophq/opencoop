@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
-import { FocusShell } from '@/components/site/site-shell';
+import { HostShell } from '@/components/site/host-shell';
 
 export default function InviteLayout({ children }: { children: ReactNode }) {
-  return <FocusShell>{children}</FocusShell>;
+  return <HostShell>{children}</HostShell>;
 }

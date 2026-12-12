@@ -39,6 +39,7 @@ import { chargeCardRequestPath, chargeCardReturnHref } from '@/lib/charge-card-e
 import { rememberPostLoginRedirect } from '@/lib/post-login-redirect';
 import { registrationErrorMessage } from '@/lib/registration-error';
 import { shouldDropSessionAfterAuthMe } from '@/lib/auth-session';
+import { brandFill, brandText } from '@/lib/coop-color';
 
 interface CoopPublicInfo {
   id: string;
@@ -677,7 +678,7 @@ export function CoopRegisterContent({
                       ? 'text-white'
                       : 'bg-muted text-muted-foreground'
                 }`}
-                style={step === index + 1 ? { backgroundColor: coop.primaryColor } : {}}
+                style={step === index + 1 ? brandFill(coop.primaryColor) : {}}
               >
                 {step > index + 1 ? '✓' : index + 1}
               </div>
@@ -750,7 +751,7 @@ export function CoopRegisterContent({
         <Button
           type="button"
           className="w-full mt-6"
-          style={{ backgroundColor: coop.primaryColor }}
+          style={brandFill(coop.primaryColor)}
           onClick={handleStep1Next}
           disabled={!selectedShareholder}
         >
@@ -962,7 +963,7 @@ export function CoopRegisterContent({
             <Button
               type="button"
               className="flex-1"
-              style={{ backgroundColor: coop.primaryColor }}
+              style={brandFill(coop.primaryColor)}
               onClick={handleStep1Next}
             >
               {t('common.next')}
@@ -981,7 +982,7 @@ export function CoopRegisterContent({
               setStep(STEP.WELCOME!);
             }}
             className="underline hover:no-underline"
-            style={{ color: coop.primaryColor }}
+            style={brandText(coop.primaryColor)}
           >
             {t('registration.alreadyMember')}
           </button>
@@ -1005,7 +1006,10 @@ export function CoopRegisterContent({
             <CardContent className="pt-6 text-center space-y-3">
               <div
                 className="w-14 h-14 rounded-full flex items-center justify-center mx-auto"
-                style={{ backgroundColor: `${coop.primaryColor}15`, color: coop.primaryColor }}
+                style={{
+                  backgroundColor: `${coop.primaryColor}15`,
+                  ...brandText(coop.primaryColor),
+                }}
               >
                 <UserPlus className="h-7 w-7" />
               </div>
@@ -1013,7 +1017,7 @@ export function CoopRegisterContent({
               <p className="text-sm text-muted-foreground">
                 {t('registration.welcome.newDescription')}
               </p>
-              <Button className="w-full" style={{ backgroundColor: coop.primaryColor }}>
+              <Button className="w-full" style={brandFill(coop.primaryColor)}>
                 {t('common.next')}
               </Button>
             </CardContent>
@@ -1128,7 +1132,7 @@ export function CoopRegisterContent({
           <div className="bg-muted p-4 rounded-lg">
             <div className="flex justify-between text-lg font-semibold">
               <span>{t('common.total')}</span>
-              <span className="tabular-nums" style={{ color: coop.primaryColor }}>
+              <span className="tabular-nums" style={brandText(coop.primaryColor)}>
                 {formatCurrency(totalAmount)}
               </span>
             </div>
@@ -1185,7 +1189,7 @@ export function CoopRegisterContent({
                 target="_blank"
                 rel="noopener noreferrer"
                 className="underline hover:no-underline"
-                style={{ color: coop.primaryColor }}
+                style={brandText(coop.primaryColor)}
               >
                 {t('registration.termsAndConditions')}
               </a>
@@ -1209,7 +1213,7 @@ export function CoopRegisterContent({
               target="_blank"
               rel="noopener noreferrer"
               className="underline hover:no-underline"
-              style={{ color: coop.primaryColor }}
+              style={brandText(coop.primaryColor)}
             >
               {t('registration.privacyPolicy')}
             </a>
@@ -1232,7 +1236,7 @@ export function CoopRegisterContent({
           <Button
             type="button"
             className="flex-1"
-            style={{ backgroundColor: coop.primaryColor }}
+            style={brandFill(coop.primaryColor)}
             disabled={
               (coop.termsUrl && !form.watch('acceptTerms')) ||
               !form.watch('acceptPrivacy') ||
@@ -1265,7 +1269,7 @@ export function CoopRegisterContent({
         <CardHeader className="text-center space-y-3">
           <div
             className="w-20 h-20 rounded-full flex items-center justify-center mx-auto"
-            style={{ backgroundColor: coop.primaryColor }}
+            style={brandFill(coop.primaryColor)}
           >
             <Check className="text-white" size={44} strokeWidth={3} />
           </div>
@@ -1295,7 +1299,10 @@ export function CoopRegisterContent({
               <div className="flex flex-col items-center gap-4">
                 <div
                   className="text-2xl font-mono font-bold tracking-wider px-4 py-2 rounded-md"
-                  style={{ backgroundColor: `${coop.primaryColor}15`, color: coop.primaryColor }}
+                  style={{
+                    backgroundColor: `${coop.primaryColor}15`,
+                    ...brandText(coop.primaryColor),
+                  }}
                 >
                   {result.giftCode}
                 </div>
@@ -1336,7 +1343,7 @@ export function CoopRegisterContent({
               <li className="flex items-start gap-3">
                 <span
                   className="flex-shrink-0 w-5 h-5 rounded-full flex items-center justify-center"
-                  style={{ backgroundColor: coop.primaryColor }}
+                  style={brandFill(coop.primaryColor)}
                 >
                   <Check className="text-white" size={12} strokeWidth={3} />
                 </span>
@@ -1347,7 +1354,7 @@ export function CoopRegisterContent({
               <li className="flex items-start gap-3">
                 <span
                   className="flex-shrink-0 w-5 h-5 rounded-full flex items-center justify-center text-xs font-semibold text-white"
-                  style={{ backgroundColor: coop.primaryColor }}
+                  style={brandFill(coop.primaryColor)}
                 >
                   2
                 </span>
@@ -1376,7 +1383,7 @@ export function CoopRegisterContent({
               <p className="text-sm text-muted-foreground">
                 {t('registration.chargeCardNextBody')}
               </p>
-              <Button asChild className="w-full" style={{ backgroundColor: coop.primaryColor }}>
+              <Button asChild className="w-full" style={brandFill(coop.primaryColor)}>
                 <a href={chargeCardReturn}>{t('registration.chargeCardContinue')}</a>
               </Button>
             </div>
@@ -1429,7 +1436,7 @@ export function CoopRegisterContent({
             ) : (
               <div
                 className="w-10 h-10 rounded-lg flex items-center justify-center"
-                style={{ backgroundColor: coop.primaryColor }}
+                style={brandFill(coop.primaryColor)}
               >
                 <span className="text-white font-bold text-lg">
                   {coop.name.charAt(0).toUpperCase()}
@@ -1437,7 +1444,7 @@ export function CoopRegisterContent({
               </div>
             )}
             <div>
-              <h1 className="text-xl font-bold" style={{ color: coop.primaryColor }}>
+              <h1 className="text-xl font-bold" style={brandText(coop.primaryColor)}>
                 {coop.name}
               </h1>
               <p className="text-sm text-muted-foreground">{t('registration.title')}</p>

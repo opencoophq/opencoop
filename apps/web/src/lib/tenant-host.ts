@@ -100,7 +100,7 @@ export function isLegacySkippedPath(pathname: string): boolean {
 }
 
 /** Folders under `apps/web/public` whose files a tenant host serves. */
-export const TENANT_STATIC_DIRS: readonly string[] = ['legal', 'marketing'];
+export const TENANT_STATIC_DIRS: readonly string[] = ['home', 'legal', 'marketing'];
 
 /**
  * A plain static file on a tenant host: a root file (`/logo.png`,

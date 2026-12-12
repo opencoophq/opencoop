@@ -495,6 +495,10 @@ html:has(.oc-site) {
     animation: none !important;
     transition: none !important;
   }
+  /* FadeIn content stays visible without JavaScript: there is no movement to drop. */
+  .oc-site [data-fade='pending'] {
+    opacity: 1;
+  }
 }
 
 .oc-site dialog::backdrop {
@@ -549,6 +553,8 @@ html:has(.oc-site dialog[open]) {
    <html>, so dialogs, selects and popovers portalled to <body> match too. Night is the
    default, like oc-tokens.css. */
 html:has(.oc-site) {
+  /* Coop-coloured text (brandText in lib/coop-color.ts): 30% brand, 70% white in Night. */
+  --oc-brand-text-mix: 30%;
   --background: 220 48.8% 8.4%; /* #0b1220 canvas */
   --foreground: 210 40% 98%; /* #f8fafc */
   --card: 217.7 45.5% 15.1%; /* #152238 */
@@ -572,6 +578,7 @@ html:has(.oc-site) {
   --radius: 10px;
 }
 html[data-theme='light']:has(.oc-site) {
+  --oc-brand-text-mix: 100%;
   --background: 0 0% 100%;
   --foreground: 222.2 47.4% 11.2%; /* #0f172a */
   --card: 0 0% 100%;
@@ -707,7 +714,12 @@ html[data-theme='light'] .oc-site .rounded-lg.border.bg-card {
   z-index: 40;
 }
 
-/* Legal documents */
+/* Legal documents. Long compound words (Auftragsverarbeitungsvereinbarung) wrap on phones. */
+.oc-site .oc-legal h1,
+.oc-site .oc-legal h2 {
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
 .oc-site .oc-legal h2 {
   color: var(--oc-text);
 }

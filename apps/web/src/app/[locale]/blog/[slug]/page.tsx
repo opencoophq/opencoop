@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
-import { Link } from '@/i18n/routing';
+import { Link, routing } from '@/i18n/routing';
 import { SiteShell } from '@/components/site/site-shell';
 import { NewsletterSignup } from '@/components/marketing/newsletter-signup';
 import { GUIDES, findGuide, type Guide } from '@/content/guides';
@@ -109,8 +109,17 @@ export default async function GuidePage({ params }: { params: Params }) {
     year: 'numeric',
   });
 
+  // Each language links to its own slug of this guide, or to the guide list when the guide
+  // does not exist in that language.
+  const localePaths = Object.fromEntries(
+    routing.locales.map((loc) => {
+      const v = guide.variants.find((variant) => variant.locale === loc);
+      return [loc, v ? `/blog/${v.slug}` : '/blog'];
+    }),
+  );
+
   return (
-    <SiteShell showNewsletter={false}>
+    <SiteShell showNewsletter={false} localePaths={localePaths}>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }}

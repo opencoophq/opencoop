@@ -17,6 +17,7 @@ import { saveSession } from '@/lib/sessions';
 import { MfaVerifyStep } from './mfa-verify-step';
 import { PasskeyLoginButton } from './passkey-login-button';
 import { OAuthButtons } from './oauth-buttons';
+import { brandFill, brandText } from '@/lib/coop-color';
 
 interface CoopBranding {
   name: string;
@@ -236,7 +237,7 @@ export function EmailFirstLogin({ coop, onLoginSuccess }: EmailFirstLoginProps) 
         ) : coop ? (
           <div
             className="w-12 h-12 rounded-lg flex items-center justify-center mx-auto mb-4"
-            style={{ backgroundColor: coop.primaryColor }}
+            style={brandFill(coop.primaryColor)}
           >
             <span className="text-white font-bold text-2xl">
               {coop.name.charAt(0).toUpperCase()}
@@ -271,11 +272,7 @@ export function EmailFirstLogin({ coop, onLoginSuccess }: EmailFirstLoginProps) 
                 <p className="text-sm text-destructive">{emailErrors.email.message}</p>
               )}
             </div>
-            <Button
-              type="submit"
-              className="w-full"
-              style={coop ? { backgroundColor: coop.primaryColor } : undefined}
-            >
+            <Button type="submit" className="w-full" style={brandFill(coop?.primaryColor)}>
               {t('auth.continue')}
             </Button>
 
@@ -408,7 +405,7 @@ export function EmailFirstLogin({ coop, onLoginSuccess }: EmailFirstLoginProps) 
             >
               <svg
                 className="w-8 h-8 text-success"
-                style={coop ? { color: coop.primaryColor } : undefined}
+                style={brandText(coop?.primaryColor)}
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"
@@ -451,7 +448,7 @@ export function EmailFirstLogin({ coop, onLoginSuccess }: EmailFirstLoginProps) 
                 type="submit"
                 className="w-full"
                 disabled={loading || code.length !== 6}
-                style={coop ? { backgroundColor: coop.primaryColor } : undefined}
+                style={brandFill(coop?.primaryColor)}
               >
                 {loading ? t('common.loading') : t('auth.magicLinkCodeSubmit')}
               </Button>
@@ -510,7 +507,7 @@ export function EmailFirstLogin({ coop, onLoginSuccess }: EmailFirstLoginProps) 
               type="submit"
               className="w-full"
               disabled={loading}
-              style={coop ? { backgroundColor: coop.primaryColor } : undefined}
+              style={brandFill(coop?.primaryColor)}
             >
               {loading ? t('common.loading') : t('auth.login')}
             </Button>
