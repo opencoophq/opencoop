@@ -3,7 +3,6 @@
 # Ratchet: it also fails when a file listed here is formatted now, or no longer exists.
 # When you touch a file in this list, run `pnpm exec prettier --write <file>` and delete
 # its line. Do not add lines. See "Prettier baseline" in scripts/guardrails/README.md.
-README.md
 agents/founding-engineer/scripts/README.md
 agents/founding-engineer/scripts/sync-brevo-contacts.ts
 apps/api/src/common/crypto/index.ts
