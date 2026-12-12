@@ -143,7 +143,6 @@ apps/web/src/app/[locale]/demo/demo-page.tsx
 apps/web/src/app/[locale]/emancipate/[token]/page.tsx
 apps/web/src/app/[locale]/feature-request/feature-request-page.tsx
 apps/web/src/app/[locale]/invite/[token]/page.tsx
-apps/web/src/app/[locale]/layout.tsx
 apps/web/src/app/[locale]/meetings/kiosk/[kioskToken]/page.tsx
 apps/web/src/app/[locale]/meetings/rsvp/[token]/thanks/page.tsx
 apps/web/src/app/[locale]/r/[referralCode]/page.tsx

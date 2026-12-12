@@ -1,3 +1,4 @@
+import { homeCanvas, resolveHomeTheme } from './home-theme';
 import type { Metadata } from 'next';
 import { Inter } from 'next/font/google';
 import { ThemeProvider } from 'next-themes';
@@ -31,7 +32,8 @@ export async function generateMetadata({
     },
     description: t('home.description'),
     openGraph: {
-      locale: locale === 'nl' ? 'nl_BE' : locale === 'fr' ? 'fr_FR' : locale === 'de' ? 'de_DE' : 'en_US',
+      locale:
+        locale === 'nl' ? 'nl_BE' : locale === 'fr' ? 'fr_FR' : locale === 'de' ? 'de_DE' : 'en_US',
     },
   };
 }
@@ -55,6 +57,19 @@ export default async function LocaleLayout({
 
   return (
     <html lang={locale} suppressHydrationWarning>
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `
+          if (${JSON.stringify(['/', '/' + locale, '/' + locale + '/'])}.includes(location.pathname)) {
+            const mode = (${resolveHomeTheme.toString()})();
+            document.documentElement.dataset.theme = mode;
+            document.querySelector('meta[name="theme-color"]')?.setAttribute('content', ${JSON.stringify(homeCanvas)}[mode]);
+          }
+        `,
+          }}
+        />
+      </head>
       <body className={inter.className}>
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
           <NextIntlClientProvider messages={messages}>

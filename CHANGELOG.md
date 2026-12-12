@@ -19,6 +19,8 @@ original SemVer-style tags.
 
 ### Added
 
+- **Homepage Day and Night.** The localized homepage now has a compact theme switch, a mobile menu, new branding and a fictional dividend preview. Its appearance preference stays separate from the dashboard.
+
 - **Volunteer tag `ambassador`.** The sign-up form now translates the tag `ambassador`: nl and fr "Ambassadeur", de "Botschafter", en "Ambassador". Like `board`, it is not in the defaults; a coop shows it only after adding the tag. `list_volunteer_interests`, `update_volunteer_interests` and `update_coop_settings` describe it as a known tag. Tags have labels only, no description.
 
 - **Per-environment origin for custom hostnames (#316).** The Cloudflare for SaaS client now sends `custom_origin_server` on every new custom hostname, from the new `CLOUDFLARE_SAAS_CUSTOM_ORIGIN_SERVER` (acc: `acc.opencoop.be`; prod sets its own origin explicitly). Before, a hostname created on acc landed on the zone's fallback origin, which is prod. The value must be a plain host in the `opencoop.be` zone. On a create conflict, the lifecycle adopts an existing hostname only when it has this environment's origin. With `CLOUDFLARE_SAAS_ENABLED=true` and no valid origin, the config is incomplete: the client makes no call and the custom domain routes answer 503 `CUSTOM_DOMAINS_UNAVAILABLE`, so no hostname is created without an origin. `deploy/docker-compose.yml` now passes `CLOUDFLARE_SAAS_ENABLED` (default `false`), `CLOUDFLARE_SAAS_ZONE_ID`, `CLOUDFLARE_SAAS_API_TOKEN` and `CLOUDFLARE_SAAS_CUSTOM_ORIGIN_SERVER` (default empty) to the api service only. The design doc now covers the wildcard Caddy site limit for customer zones and the rule that test hostnames are deleted promptly because certificates show up in CT logs.
