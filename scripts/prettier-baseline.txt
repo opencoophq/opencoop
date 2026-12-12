@@ -150,8 +150,6 @@ apps/web/src/components/reports/project-investment-preview.tsx
 apps/web/src/components/reports/report-filters.tsx
 apps/web/src/components/reports/shareholder-register-preview.tsx
 apps/web/src/components/reports/shareholders-per-project-preview.tsx
-apps/web/src/components/settings/mfa-setup.tsx
-apps/web/src/components/settings/passkeys-manager.tsx
 apps/web/src/components/theme-toggle.tsx
 apps/web/src/components/ui/alert.tsx
 apps/web/src/components/ui/badge.tsx

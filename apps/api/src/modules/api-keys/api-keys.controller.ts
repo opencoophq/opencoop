@@ -5,6 +5,7 @@ import { RolesGuard } from '../../common/guards/roles.guard';
 import { CoopGuard } from '../../common/guards/coop.guard';
 import { SubscriptionGuard } from '../../common/guards/subscription.guard';
 import { PermissionGuard } from '../../common/guards/permission.guard';
+import { DemoAccountGuard } from '../../common/guards/demo-account.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { CurrentUser, CurrentUserData } from '../../common/decorators/current-user.decorator';
 import { ApiKeysService } from './api-keys.service';
@@ -25,6 +26,7 @@ export class ApiKeysController {
   }
 
   @Post()
+  @UseGuards(DemoAccountGuard)
   @ApiOperation({ summary: 'Create a new API key — the raw key is returned once' })
   async create(
     @Param('coopId') coopId: string,
@@ -35,6 +37,7 @@ export class ApiKeysController {
   }
 
   @Delete(':id')
+  @UseGuards(DemoAccountGuard)
   @ApiOperation({ summary: 'Revoke an API key (system admins can revoke any)' })
   async revoke(@Param('id') id: string, @CurrentUser() user: CurrentUserData) {
     await this.apiKeysService.revoke(id, user.id, user.role === 'SYSTEM_ADMIN');

@@ -15,6 +15,7 @@ import { AuthEmailService } from '../auth/auth-email.service';
 import { AppUrlService } from '../../common/urls/app-url.service';
 import { hashToken } from '../../common/crypto';
 import { activePendingEmail, CLEAR_PENDING_EMAIL } from '../auth/pending-email';
+import { assertNotDemoAccount } from '../../common/demo/demo-account';
 import { CreateRoleDto } from './dto/create-role.dto';
 import { UpdateRoleDto } from './dto/update-role.dto';
 import { InviteAdminDto } from './dto/invite-admin.dto';
@@ -675,6 +676,7 @@ export class CoopAdminsService {
         if (!actorIsSystemAdmin) {
           throw new ForbiddenException("A coop admin cannot change a team member's login email");
         }
+        assertNotDemoAccount(admin.user.email);
         const inUse = await this.prisma.user.findUnique({ where: { email: newEmail } });
         if (inUse) {
           throw new ConflictException('Another user already uses this email');

@@ -17,6 +17,8 @@ async function main() {
   console.log('Seeding database...\n');
 
   const passwordHash = await bcrypt.hash('admin123', 12);
+  // These demo logins are read-only in the API: keep DEMO_ACCOUNT_EMAILS in
+  // apps/api/src/common/demo/demo-account.ts in step with them.
   const demoPasswordHash = await bcrypt.hash('demo1234', 12);
 
   // ---------------------------------------------------------------------------

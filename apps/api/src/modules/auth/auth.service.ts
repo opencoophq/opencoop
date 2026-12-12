@@ -43,6 +43,7 @@ import {
 import { AppUrlService } from '../../common/urls/app-url.service';
 import { activePendingEmail, CLEAR_PENDING_EMAIL } from './pending-email';
 import { computeIsReadOnly } from './compute-readonly';
+import { assertNotDemoAccount, isDemoAccountEmail } from '../../common/demo/demo-account';
 import { countryFromAddress } from '../email/coop-signup-notice';
 import * as Sentry from '@sentry/nestjs';
 import { recordSlug } from '../custom-domains/slug-history';
@@ -454,6 +455,8 @@ export class AuthService {
     if (!user) {
       return { message: 'If an account exists, a password reset email has been sent' };
     }
+    // The demo logins are listed publicly on /demo, so this reveals nothing.
+    assertNotDemoAccount(user.email);
 
     const resetToken = randomBytes(32).toString('hex');
     const resetExpires = new Date(Date.now() + 3600000); // 1 hour
@@ -506,6 +509,7 @@ export class AuthService {
     if (!user) {
       throw new BadRequestException('Invalid or expired reset token');
     }
+    assertNotDemoAccount(user.email);
 
     const passwordHash = await bcrypt.hash(resetPasswordDto.password, 12);
 
@@ -912,6 +916,8 @@ export class AuthService {
       minorShareholders: minorShareholdersWithComputed,
       emailVerified,
       hasPassword: !!passwordHash,
+      // Shared demo login: the web app disables the credential settings it cannot change.
+      isDemo: isDemoAccountEmail(user.email),
       googleLinked: !!user.googleId,
       appleLinked: !!user.appleId,
       adminCoops,

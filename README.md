@@ -81,3 +81,5 @@ After running `pnpm db:seed`:
 
 - **Coop admin**: admin@zonnecooperatie.be / demo1234
 - **Shareholder**: jan.peeters@email.be / demo1234
+
+These demo logins cannot change their password, email, two-factor authentication, passkeys or API keys (403 `DEMO_ACCOUNT_READ_ONLY`). See `apps/api/src/common/demo/demo-account.ts`.

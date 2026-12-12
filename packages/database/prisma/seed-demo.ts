@@ -43,6 +43,8 @@ function generateOgmCode(prefix: string, sequence: number): string {
 async function main() {
   console.log('Seeding demo coop for production...\n');
 
+  // These demo logins are read-only in the API: keep DEMO_ACCOUNT_EMAILS in
+  // apps/api/src/common/demo/demo-account.ts in step with them.
   const demoPasswordHash = await bcrypt.hash('demo1234', 12);
 
   // ---------------------------------------------------------------------------
