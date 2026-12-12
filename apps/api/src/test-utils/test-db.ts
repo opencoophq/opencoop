@@ -91,6 +91,8 @@ export async function cleanupTestCoops(prisma: PrismaClient) {
   await prisma.shareTransfer.deleteMany({ where: inTestCoop });
   await prisma.payment.deleteMany({ where: inTestCoop });
   await prisma.registration.deleteMany({ where: inTestCoop });
+  // meetings.coopId has no ON DELETE CASCADE; the meeting's children cascade from it.
+  await prisma.meeting.deleteMany({ where: inTestCoop });
   await prisma.coop.deleteMany({ where: { slug: { startsWith: SLUG_PREFIX } } });
   // Slug history outlives its coop by design; test slugs must not pile up.
   await prisma.coopSlug.deleteMany({ where: { slug: { startsWith: SLUG_PREFIX } } });

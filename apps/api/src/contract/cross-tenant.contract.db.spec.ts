@@ -31,6 +31,7 @@ import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { getQueueToken } from '@nestjs/bull';
 import { getStorageToken } from '@nestjs/throttler';
+import { ScheduleExplorer } from '@nestjs/schedule/dist/schedule.explorer';
 import { PrismaClient } from '@opencoop/database';
 import {
   cleanupTestCoops,
@@ -40,6 +41,8 @@ import {
 } from '../test-utils/test-db';
 import { AppModule } from '../app.module';
 import { RedisService } from '../modules/auth/redis.service';
+import { HostResolverCache } from '../modules/hosts/host-resolver.cache';
+import { FakeHostCache } from '../test-utils/fake-host-cache';
 import { ApiKeysService } from '../modules/api-keys/api-keys.service';
 import {
   BULL_QUEUES,
@@ -439,6 +442,12 @@ describeDb('cross-tenant contract: coop A admin cannot reach coop B', () => {
     });
 
     let builder = Test.createTestingModule({ imports: [AppModule] })
+      // No cron, interval or timeout may run: a scheduled job (for example the nightly
+      // status reconcile) would change coop B's rows and fail the snapshot by itself.
+      .overrideProvider(ScheduleExplorer)
+      .useValue({})
+      .overrideProvider(HostResolverCache)
+      .useValue(new FakeHostCache())
       .overrideProvider(RedisService)
       .useValue(fakeRedisService())
       // One process sends hundreds of requests; a 429 would hide the real answer.
@@ -485,15 +494,22 @@ describeDb('cross-tenant contract: coop A admin cannot reach coop B', () => {
   }, 120_000);
 
   afterAll(async () => {
-    await app?.close();
-    if (prisma) {
-      // meetings.coopId has no ON DELETE CASCADE; the meeting children cascade from it.
-      await prisma.meeting.deleteMany({ where: { coopId: { in: [coopAId, coopBId] } } });
-      await cleanupTestCoops(prisma);
-      await prisma.user.deleteMany({ where: { id: { in: userIds } } });
-      await prisma.$disconnect();
+    try {
+      await app?.close();
+      if (prisma) {
+        const coopIds = [coopAId, coopBId].filter(Boolean);
+        await prisma.auditLog.deleteMany({
+          where: { OR: [{ coopId: { in: coopIds } }, { actorId: { in: userIds } }] },
+        });
+        await cleanupTestCoops(prisma);
+        // Users the app created (a guardian account, for example) are not tracked here;
+        // the seeded and admin users are.
+        await prisma.user.deleteMany({ where: { id: { in: userIds } } });
+      }
+    } finally {
+      await prisma?.$disconnect();
+      process.env = savedEnv;
     }
-    process.env = savedEnv;
   });
 
   async function call(
