@@ -1,2 +1,4 @@
 # Lawyer-approved legal texts: keep byte-exact, never reformat.
 apps/web/src/content/legal/*.md
+# Accepted ADRs: keep the approved text byte-exact, never reformat.
+docs/adr/*.md
