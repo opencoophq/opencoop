@@ -95,20 +95,18 @@ export function resolveLogoUrl(logoUrl: string | null | undefined): string | nul
  */
 type RefreshResult = 'refreshed' | 'failed' | 'switched';
 
-// One refresh at a time per session (they share the refresh token, which rotates).
-let refreshInFlight: { owner: string | null; promise: Promise<RefreshResult> } | null = null;
+// One refresh at a time per session (they share the refresh token, which rotates). Keyed by
+// session id, so an A -> B -> A switch while refreshes overlap reuses A's refresh.
+const refreshesInFlight = new Map<string | null, Promise<RefreshResult>>();
 
 async function tryRefreshToken(): Promise<RefreshResult> {
   const owner = getActiveSessionId();
-  if (refreshInFlight && refreshInFlight.owner === owner) return refreshInFlight.promise;
+  const running = refreshesInFlight.get(owner);
+  if (running) return running;
 
-  const entry: { owner: string | null; promise: Promise<RefreshResult> } = {
-    owner,
-    promise: Promise.resolve<RefreshResult>('failed'),
-  };
   const stillOwner = () => getActiveSessionId() === owner;
 
-  entry.promise = (async (): Promise<RefreshResult> => {
+  const promise = (async (): Promise<RefreshResult> => {
     const refreshToken = localStorage.getItem('refreshToken');
     if (!refreshToken) return 'failed';
 
@@ -144,12 +142,14 @@ async function tryRefreshToken(): Promise<RefreshResult> {
       return 'failed';
     } catch {
       return stillOwner() ? 'failed' : 'switched';
-    } finally {
-      if (refreshInFlight === entry) refreshInFlight = null;
     }
   })();
-  refreshInFlight = entry;
-  return entry.promise;
+  refreshesInFlight.set(owner, promise);
+  // Cleared once settled. Attached after set(): the body can finish synchronously.
+  void promise.finally(() => {
+    if (refreshesInFlight.get(owner) === promise) refreshesInFlight.delete(owner);
+  });
+  return promise;
 }
 
 function clearAuthAndRedirect() {
@@ -249,6 +249,9 @@ async function fetchWithAuth(path: string, options: FetchOptions = {}): Promise<
     }
 
     if (response.status === 401) {
+      // The account may have changed (another tab) while the retry was in flight: the
+      // failure is the old account's, so leave the active one signed in.
+      if (getActiveSessionId() !== owner) return response;
       clearAuthAndRedirect();
       throw new Error('Unauthorized');
     }
@@ -277,6 +280,7 @@ async function fetchWithAuth(path: string, options: FetchOptions = {}): Promise<
 }
 
 export async function api<T = unknown>(path: string, options: FetchOptions = {}): Promise<T> {
+  const owner = typeof window !== 'undefined' ? getActiveSessionId() : null;
   const response = await fetchWithAuth(path, options);
 
   if (!response.ok) {
@@ -300,17 +304,18 @@ export async function api<T = unknown>(path: string, options: FetchOptions = {})
   const text = await response.text();
   if (!text) return undefined as T;
   const data = JSON.parse(text) as T;
-  // Callers such as invitation acceptance only keep the new access token.
-  // Persist a rotated refresh token here so that response cannot strand the session.
+  // An explicit refresh (invitation acceptance) stores its tokens here, for the session that
+  // sent it: the active one, or after an account switch only that session's saved entry.
   const record = data as unknown as { accessToken?: unknown; refreshToken?: unknown };
   if (
     options.pinnedAccessToken === undefined &&
     path === '/auth/refresh' &&
     record &&
-    typeof record.accessToken === 'string' &&
-    typeof record.refreshToken === 'string'
+    typeof record.accessToken === 'string'
   ) {
-    updateActiveSessionToken(record.accessToken, record.refreshToken);
+    const refreshToken = typeof record.refreshToken === 'string' ? record.refreshToken : undefined;
+    if (getActiveSessionId() === owner) updateActiveSessionToken(record.accessToken, refreshToken);
+    else if (owner) updateSessionToken(owner, record.accessToken, refreshToken);
   }
   return data;
 }

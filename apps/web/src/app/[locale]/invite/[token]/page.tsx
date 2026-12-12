@@ -6,7 +6,6 @@ import { useTranslations } from 'next-intl';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { api } from '@/lib/api';
-import { updateActiveSessionToken } from '@/lib/sessions';
 import { CheckCircle, XCircle, Loader2, Shield } from 'lucide-react';
 
 interface InvitationInfo {
@@ -59,11 +58,11 @@ export default function InviteAcceptPage() {
       // Refresh the JWT to include new coop permissions
       const storedRefreshToken = localStorage.getItem('refreshToken');
       if (storedRefreshToken) {
-        const refreshData = await api<{ accessToken: string }>('/auth/refresh', {
+        // api() stores the new tokens, only for the session that asked (see lib/api.ts).
+        await api('/auth/refresh', {
           method: 'POST',
           body: { refreshToken: storedRefreshToken },
         });
-        updateActiveSessionToken(refreshData.accessToken);
       }
       setTimeout(() => router.push('/dashboard/admin'), 2000);
     } catch (err: any) {

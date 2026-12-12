@@ -210,3 +210,100 @@ describe('unpinned requests across an account switch', () => {
     expect(saved(A)).toMatchObject({ refreshToken: 'refresh-a-rotated' });
   });
 });
+
+const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
+const isRefresh = (url: unknown) => String(url).endsWith('/auth/refresh');
+const refreshBody = (init: unknown) =>
+  JSON.parse(String((init as RequestInit).body)) as { refreshToken: string };
+
+describe('refresh and retry across an account switch', () => {
+  it('a retry that fails after another tab switched to B does not log B out', async () => {
+    let dataCalls = 0;
+    fetchMock.mockImplementation(async (url: unknown) => {
+      if (isRefresh(url)) {
+        return reply(JSON.stringify({ accessToken: 'access-a2', refreshToken: 'refresh-a2' }), 200);
+      }
+      dataCalls += 1;
+      if (dataCalls === 2) switchSession(B); // the retry is in flight when B takes over
+      return reply('{"message":"Unauthorized"}', 401);
+    });
+
+    await expect(api('/admin/coops/c1/bank-transactions')).rejects.toMatchObject({
+      status: 401,
+    });
+
+    expect(dataCalls).toBe(2);
+    expect(localStorage.getItem('activeSessionId')).toBe(B);
+    expect(localStorage.getItem('accessToken')).toBe('access-b');
+    expect(saved(B)).toMatchObject({ accessToken: 'access-b', refreshToken: 'refresh-b' });
+    expect(saved(A)).toBeDefined();
+  });
+
+  it("A -> B -> A while refreshes overlap: A's refresh is reused, not started twice", async () => {
+    const pendingRefreshes: Array<{ token: string; resolve: (value: unknown) => void }> = [];
+    const dataCalls = new Map<string, number>();
+    fetchMock.mockImplementation((url: unknown, init: unknown) => {
+      if (isRefresh(url)) {
+        const token = refreshBody(init).refreshToken;
+        return new Promise((resolve) => pendingRefreshes.push({ token, resolve }));
+      }
+      const n = (dataCalls.get(String(url)) ?? 0) + 1;
+      dataCalls.set(String(url), n);
+      return Promise.resolve(n === 1 ? reply('{"message":"Unauthorized"}', 401) : reply('[]', 200));
+    });
+
+    const asA = api('/a1');
+    await tick();
+    switchSession(B);
+    const asB = api('/b1');
+    await tick();
+    switchSession(A);
+    const asAAgain = api('/a2');
+    await tick();
+
+    expect(pendingRefreshes.map((r) => r.token)).toEqual(['refresh-a', 'refresh-b']);
+
+    for (const r of pendingRefreshes) {
+      const tag = r.token === 'refresh-a' ? 'a' : 'b';
+      r.resolve(
+        reply(
+          JSON.stringify({ accessToken: `access-${tag}2`, refreshToken: `refresh-${tag}2` }),
+          200,
+        ),
+      );
+    }
+    await expect(asA).resolves.toEqual([]);
+    await expect(asAAgain).resolves.toEqual([]);
+    await expect(asB).rejects.toMatchObject({ status: 401 });
+
+    // A is active: it has A's new tokens; B's refreshed tokens stayed in B's saved entry.
+    expect(localStorage.getItem('accessToken')).toBe('access-a2');
+    expect(saved(B)).toMatchObject({ accessToken: 'access-b2', refreshToken: 'refresh-b2' });
+  });
+});
+
+describe('explicit /auth/refresh (invitation acceptance)', () => {
+  it('stores the new tokens for the active session in the normal case', async () => {
+    fetchMock.mockResolvedValue(
+      reply(JSON.stringify({ accessToken: 'access-a2', refreshToken: 'refresh-a2' }), 200),
+    );
+    await api('/auth/refresh', { method: 'POST', body: { refreshToken: 'refresh-a' } });
+    expect(localStorage.getItem('accessToken')).toBe('access-a2');
+    expect(localStorage.getItem('refreshToken')).toBe('refresh-a2');
+    expect(saved(A)).toMatchObject({ accessToken: 'access-a2', refreshToken: 'refresh-a2' });
+  });
+
+  it("does not overwrite B when another tab switched to B during A's refresh", async () => {
+    const savedB = saved(B);
+    fetchMock.mockImplementation(async () => {
+      switchSession(B);
+      return reply(JSON.stringify({ accessToken: 'access-a2', refreshToken: 'refresh-a2' }), 200);
+    });
+    await api('/auth/refresh', { method: 'POST', body: { refreshToken: 'refresh-a' } });
+
+    expect(localStorage.getItem('accessToken')).toBe('access-b');
+    expect(localStorage.getItem('refreshToken')).toBe('refresh-b');
+    expect(saved(B)).toEqual(savedB);
+    expect(saved(A)).toMatchObject({ accessToken: 'access-a2', refreshToken: 'refresh-a2' });
+  });
+});
