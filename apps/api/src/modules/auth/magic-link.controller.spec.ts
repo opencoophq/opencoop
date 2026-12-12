@@ -21,6 +21,7 @@ import { MAGIC_LINK_SENT_MESSAGE } from './magic-link.constants';
 import { AppUrlService } from '../../common/urls/app-url.service';
 import { HostSessionScopeService } from './host-session-scope';
 import { OAuthRelayService } from './oauth-relay.service';
+import { PrismaService } from '../../prisma/prisma.service';
 
 /**
  * The sign-in link is a frontend URL. Scanners still GET or HEAD whatever
@@ -54,6 +55,8 @@ describe('magic-link HTTP consumption and IP rate limit', () => {
         { provide: WebAuthnService, useValue: {} },
         { provide: CoopAdminsService, useValue: {} },
         { provide: AuditService, useValue: {} },
+        // DemoAccountGuard on the credential routes; not reached by these tests.
+        { provide: PrismaService, useValue: {} },
       ],
     }).compile();
 

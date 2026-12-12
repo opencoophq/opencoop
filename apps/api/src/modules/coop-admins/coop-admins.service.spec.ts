@@ -185,4 +185,30 @@ describe('CoopAdminsService.updateAdminUser', () => {
     ).rejects.toBeInstanceOf(ForbiddenException);
     expect(prisma.user.update).not.toHaveBeenCalled();
   });
+  it('refuses any login email change of a shared demo account, even by a system admin', async () => {
+    const { service, prisma, authEmail } = build();
+    prisma.coopAdmin.findFirst.mockResolvedValue({
+      id: 'ca-demo',
+      user: {
+        id: 'u-demo',
+        email: 'admin@zonnecooperatie.be',
+        role: 'COOP_ADMIN',
+        preferredLanguage: 'nl',
+      },
+    });
+
+    await expect(
+      service.updateAdminUser(
+        'coop-1',
+        'ca-demo',
+        { email: 'taken-over@example.com' },
+        { id: 'u-root', role: 'SYSTEM_ADMIN' },
+      ),
+    ).rejects.toMatchObject({
+      status: 403,
+      response: { code: 'DEMO_ACCOUNT_READ_ONLY' },
+    });
+    expect(prisma.user.update).not.toHaveBeenCalled();
+    expect(authEmail.sendLoginEmailChangeNotice).not.toHaveBeenCalled();
+  });
 });

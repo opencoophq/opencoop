@@ -28,6 +28,7 @@ import { RolesGuard } from '../../common/guards/roles.guard';
 import { CoopGuard } from '../../common/guards/coop.guard';
 import { SubscriptionGuard } from '../../common/guards/subscription.guard';
 import { PermissionGuard } from '../../common/guards/permission.guard';
+import { DemoAccountGuard } from '../../common/guards/demo-account.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { RequirePermission } from '../../common/decorators/permissions.decorator';
 import { CurrentUser, CurrentUserData } from '../../common/decorators/current-user.decorator';
@@ -194,6 +195,7 @@ export class AdminController {
 
   @Post('api-key/regenerate')
   @RequirePermission('canManageSettings')
+  @UseGuards(DemoAccountGuard)
   @ApiOperation({ summary: 'Generate or regenerate API key for external integrations' })
   async regenerateApiKey(
     @Param('coopId') coopId: string,

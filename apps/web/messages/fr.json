@@ -3201,5 +3201,8 @@
       "title": "Vous êtes inscrit(e)",
       "text": "Merci, votre inscription est confirmée. Vous recevrez la prochaine lettre d'information d'OpenCoop dans votre boîte de réception. Vous souhaitez déjà lire quelque chose ? Découvrez nos <guides>guides</guides>."
     }
+  },
+  "demoAccount": {
+    "readOnly": "Ceci est un compte de démonstration partagé. Le mot de passe, l'e-mail, l'authentification à deux facteurs, les passkeys et les clés API ne peuvent pas être modifiés."
   }
 }

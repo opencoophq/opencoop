@@ -50,6 +50,7 @@ import {
 import { Public } from '../../common/decorators/public.decorator';
 import { CurrentUser, CurrentUserData } from '../../common/decorators/current-user.decorator';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
+import { DemoAccountGuard } from '../../common/guards/demo-account.guard';
 import { WebAuthnService } from './webauthn.service';
 import { requestHostHeader } from '../hosts/request-host.service';
 import {
@@ -230,7 +231,7 @@ export class AuthController {
     return this.authService.updateProfile(user.id, body);
   }
 
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, DemoAccountGuard)
   @Post('change-password')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Change current user password' })
@@ -330,7 +331,7 @@ export class AuthController {
   // MFA / TOTP
   // ============================================================================
 
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, DemoAccountGuard)
   @Post('mfa/setup')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Generate TOTP secret and QR code for MFA setup' })
@@ -339,7 +340,7 @@ export class AuthController {
     return this.mfaService.mfaSetup(user.id);
   }
 
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, DemoAccountGuard)
   @Post('mfa/enable')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Verify TOTP code and enable MFA' })
@@ -364,7 +365,7 @@ export class AuthController {
     );
   }
 
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, DemoAccountGuard)
   @Post('mfa/disable')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Disable MFA (requires password confirmation)' })
@@ -373,7 +374,7 @@ export class AuthController {
     return this.mfaService.mfaDisable(user.id, dto.password);
   }
 
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, DemoAccountGuard)
   @Post('mfa/recovery-codes')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Regenerate MFA recovery codes' })
@@ -395,7 +396,7 @@ export class AuthController {
   // WEBAUTHN / PASSKEYS
   // ============================================================================
 
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, DemoAccountGuard)
   @Post('webauthn/register-options')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Generate WebAuthn registration options' })
@@ -403,7 +404,7 @@ export class AuthController {
     return this.webAuthnService.generateRegistrationOptions(user.id, requestHostHeader(req));
   }
 
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, DemoAccountGuard)
   @Post('webauthn/register-verify')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Verify WebAuthn registration response' })
@@ -462,7 +463,7 @@ export class AuthController {
     return this.webAuthnService.listCredentials(user.id);
   }
 
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, DemoAccountGuard)
   @Delete('webauthn/credentials/:id')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Delete a registered passkey' })
@@ -473,7 +474,7 @@ export class AuthController {
     return this.webAuthnService.deleteCredential(user.id, credentialId);
   }
 
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, DemoAccountGuard)
   @Put('webauthn/credentials/:id')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Rename a passkey' })

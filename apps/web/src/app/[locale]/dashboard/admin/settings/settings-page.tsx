@@ -46,6 +46,7 @@ import {
 } from 'lucide-react';
 import { Link } from '@/i18n/routing';
 import { SenderDomainCard, type SenderDomainState } from './sender-domain-card';
+import { DemoAccountNotice, useIsDemoAccount } from '@/components/settings/demo-account-notice';
 
 type EmailProvider = 'platform' | 'smtp' | 'graph';
 
@@ -329,6 +330,7 @@ export default function AdminSettingsPage({ mcpUrl }: AdminSettingsPageProps) {
   const [mcpKeyCopied, setMcpKeyCopied] = useState(false);
   const [mcpConfigCopied, setMcpConfigCopied] = useState(false);
   const [mcpKeyToRevoke, setMcpKeyToRevoke] = useState<string | null>(null);
+  const isDemo = useIsDemoAccount();
 
   useEffect(() => {
     const userData = localStorage.getItem('user');
@@ -1458,9 +1460,15 @@ export default function AdminSettingsPage({ mcpUrl }: AdminSettingsPageProps) {
                   ) : (
                     <p className="text-sm text-muted-foreground mt-2">{t('ecopower.noApiKey')}</p>
                   )}
+                  {isDemo && (
+                    <div className="mt-2">
+                      <DemoAccountNotice />
+                    </div>
+                  )}
                   <Button
                     variant="outline"
                     className="mt-2"
+                    disabled={isDemo}
                     onClick={() =>
                       apiKeyPrefix ? setShowRegenerateConfirm(true) : handleRegenerateApiKey()
                     }
@@ -1757,11 +1765,16 @@ export default function AdminSettingsPage({ mcpUrl }: AdminSettingsPageProps) {
                 {t('admin.settings.apiKeys.description')}
               </p>
             </div>
-            <Button size="sm" onClick={() => setShowCreateMcpKeyDialog(true)}>
+            <Button size="sm" disabled={isDemo} onClick={() => setShowCreateMcpKeyDialog(true)}>
               {t('admin.settings.apiKeys.create')}
             </Button>
           </CardHeader>
           <CardContent>
+            {isDemo && (
+              <div className="mb-4">
+                <DemoAccountNotice />
+              </div>
+            )}
             {mcpApiKeys.length === 0 ? (
               <p className="text-sm text-muted-foreground">{t('admin.settings.apiKeys.noKeys')}</p>
             ) : (
@@ -1801,6 +1814,7 @@ export default function AdminSettingsPage({ mcpUrl }: AdminSettingsPageProps) {
                       variant="ghost"
                       size="sm"
                       className="text-destructive hover:text-destructive"
+                      disabled={isDemo}
                       onClick={() => setMcpKeyToRevoke(key.id)}
                     >
                       {t('admin.settings.apiKeys.revoke')}

@@ -3204,5 +3204,8 @@
       "title": "U bent ingeschreven",
       "text": "Bedankt, uw inschrijving is bevestigd. U ontvangt de volgende nieuwsbrief van OpenCoop in uw mailbox. Wilt u nu al iets lezen? Bekijk dan onze <guides>gidsen</guides>."
     }
+  },
+  "demoAccount": {
+    "readOnly": "Dit is een gedeeld demo-account. Wachtwoord, e-mail, tweestapsverificatie, passkeys en API-sleutels kun je niet wijzigen."
   }
 }

@@ -289,6 +289,17 @@ A demo coop exists in production for showcasing the platform:
 - **Shareholder login**: `jan.peeters@email.be` / `demo1234`
 - **Seed script**: `packages/database/prisma/seed-demo.ts` (idempotent, safe to re-run)
 
+### Demo account protection
+
+Every visitor shares the demo logins, so their credentials are read-only (TE-32). One visitor must not lock out the next.
+
+- **Marker**: `DEMO_ACCOUNT_EMAILS` in `apps/api/src/common/demo/demo-account.ts` (the admin, Jan and Els logins). The check reads the login email from the database by user id, never from the request or a token claim. Keep the list in step with the seed scripts.
+- **Refusal**: 403 `{ code: 'DEMO_ACCOUNT_READ_ONLY', message: 'Demo account credentials cannot be modified' }` from `demoAccountReadOnly()`.
+- **Authenticated routes**: add `DemoAccountGuard` after `JwtAuthGuard` (`@UseGuards(JwtAuthGuard, DemoAccountGuard)`, or a method-level `@UseGuards(DemoAccountGuard)` under class guards). It is on change password, MFA setup/enable/disable/recovery codes, passkey register/rename/delete, `/admin/coops/:coopId/api-keys` create/revoke and the coop API key regenerate. A new credential route needs it too, and a line in `common/guards/demo-account.guard.spec.ts`.
+- **Public or targeted flows** call `assertNotDemoAccount(email)` in the service: forgot password, reset password (also refuses a token issued before this check), and a system admin's login email change in `CoopAdminsService.updateAdminUser`.
+- **Web**: `GET /auth/me` returns `isDemo`. The settings page, MFA and passkey cards and the admin API key controls disable themselves and show `demoAccount.readOnly`.
+- **Not covered**: there is no delete-account route. Demo data (shareholders, transactions, settings, team roles) stays editable; the seed script restores it.
+
 ## Deployment
 
 CI/CD builds GHCR Docker images via GitHub Actions, then deploys them over SSH to fsn1

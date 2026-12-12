@@ -3204,5 +3204,8 @@
       "title": "You are subscribed",
       "text": "Thank you, your subscription is confirmed. You will receive the next OpenCoop newsletter in your inbox. Would you like to read something now? Have a look at our <guides>guides</guides>."
     }
+  },
+  "demoAccount": {
+    "readOnly": "This is a shared demo account. Its password, e-mail, two-factor authentication, passkeys and API keys cannot be changed."
   }
 }

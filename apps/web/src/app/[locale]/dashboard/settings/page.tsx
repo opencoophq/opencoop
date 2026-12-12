@@ -22,6 +22,7 @@ import { useRouter } from '@/i18n/routing';
 import { useAdmin } from '@/contexts/admin-context';
 import { MfaSetup } from '@/components/settings/mfa-setup';
 import { PasskeysManager } from '@/components/settings/passkeys-manager';
+import { DemoAccountNotice } from '@/components/settings/demo-account-notice';
 
 const LOCALE_OPTIONS: { value: LocaleCode; label: string }[] = [
   { value: 'nl-BE', label: 'Nederlands (België)' },
@@ -63,6 +64,7 @@ export default function SettingsPage() {
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [hasPassword, setHasPassword] = useState(true);
+  const [isDemo, setIsDemo] = useState(false);
   const [mfaEnabled, setMfaEnabled] = useState(false);
   const [googleLinked, setGoogleLinked] = useState(false);
   const [appleLinked, setAppleLinked] = useState(false);
@@ -91,9 +93,12 @@ export default function SettingsPage() {
       .catch(() => {
         /* fire-and-forget: MFA status hydrates an optional toggle; defaults to disabled */
       });
-    api<{ hasPassword: boolean; googleLinked: boolean; appleLinked: boolean }>('/auth/me')
+    api<{ hasPassword: boolean; googleLinked: boolean; appleLinked: boolean; isDemo?: boolean }>(
+      '/auth/me',
+    )
       .then((res) => {
         setHasPassword(res.hasPassword);
+        setIsDemo(res.isDemo === true);
         setGoogleLinked(res.googleLinked);
         setAppleLinked(res.appleLinked);
       })
@@ -294,36 +299,39 @@ export default function SettingsPage() {
                 <AlertDescription>{error}</AlertDescription>
               </Alert>
             )}
-            {hasPassword && (
+            {isDemo && <DemoAccountNotice />}
+            <fieldset disabled={isDemo} className="m-0 min-w-0 space-y-4 border-0 p-0">
+              {hasPassword && (
+                <div>
+                  <Label>{t('settings.currentPassword')}</Label>
+                  <Input
+                    type="password"
+                    value={currentPassword}
+                    onChange={(e) => setCurrentPassword(e.target.value)}
+                    className="mt-1"
+                  />
+                </div>
+              )}
               <div>
-                <Label>{t('settings.currentPassword')}</Label>
+                <Label>{t('settings.newPassword')}</Label>
                 <Input
                   type="password"
-                  value={currentPassword}
-                  onChange={(e) => setCurrentPassword(e.target.value)}
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
                   className="mt-1"
                 />
               </div>
-            )}
-            <div>
-              <Label>{t('settings.newPassword')}</Label>
-              <Input
-                type="password"
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-                className="mt-1"
-              />
-            </div>
-            <div>
-              <Label>{t('settings.confirmPassword')}</Label>
-              <Input
-                type="password"
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                className="mt-1"
-              />
-            </div>
-            <Button onClick={handlePasswordChange}>{t('common.save')}</Button>
+              <div>
+                <Label>{t('settings.confirmPassword')}</Label>
+                <Input
+                  type="password"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  className="mt-1"
+                />
+              </div>
+              <Button onClick={handlePasswordChange}>{t('common.save')}</Button>
+            </fieldset>
           </CardContent>
         </Card>
 
@@ -438,9 +446,10 @@ export default function SettingsPage() {
           mfaEnabled={mfaEnabled}
           hasPassword={hasPassword}
           onStatusChange={setMfaEnabled}
+          readOnly={isDemo}
         />
 
-        <PasskeysManager />
+        <PasskeysManager readOnly={isDemo} />
 
         <Card>
           <CardHeader>

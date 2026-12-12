@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { api } from '@/lib/api';
+import { DemoAccountNotice } from '@/components/settings/demo-account-notice';
 import { useLocale } from '@/contexts/locale-context';
 import { Fingerprint, Trash2, Plus } from 'lucide-react';
 
@@ -20,7 +21,12 @@ interface Passkey {
   lastUsedAt: string | null;
 }
 
-export function PasskeysManager() {
+interface PasskeysManagerProps {
+  /** Shared demo account: show why, and disable add, rename and delete (the API refuses anyway). */
+  readOnly?: boolean;
+}
+
+export function PasskeysManager({ readOnly = false }: PasskeysManagerProps = {}) {
   const t = useTranslations();
   const { locale } = useLocale();
   const [passkeys, setPasskeys] = useState<Passkey[]>([]);
@@ -92,59 +98,67 @@ export function PasskeysManager() {
         <CardDescription>{t('passkeys.description')}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        {error && (
-          <Alert variant="destructive">
-            <AlertDescription>{error}</AlertDescription>
-          </Alert>
-        )}
+        {readOnly && <DemoAccountNotice />}
+        <fieldset disabled={readOnly} className="m-0 min-w-0 space-y-4 border-0 p-0">
+          {error && (
+            <Alert variant="destructive">
+              <AlertDescription>{error}</AlertDescription>
+            </Alert>
+          )}
 
-        {/* Passkey list */}
-        {loading ? (
-          <p className="text-sm text-muted-foreground">{t('common.loading')}</p>
-        ) : passkeys.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{t('passkeys.noPasskeys')}</p>
-        ) : (
-          <div className="space-y-2">
-            {passkeys.map((passkey) => (
-              <div key={passkey.id} className="flex items-center justify-between p-3 border rounded-lg">
-                <div>
-                  <p className="font-medium text-sm">
-                    {passkey.friendlyName || passkey.credentialDeviceType}
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    {t('passkeys.createdAt')}: {new Date(passkey.createdAt).toLocaleDateString(locale)}
-                    {' · '}
-                    {t('passkeys.lastUsed')}: {passkey.lastUsedAt
-                      ? new Date(passkey.lastUsedAt).toLocaleDateString(locale)
-                      : t('passkeys.never')}
-                  </p>
-                </div>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => handleRemove(passkey.id)}
-                  className="text-destructive hover:text-destructive"
+          {/* Passkey list */}
+          {loading ? (
+            <p className="text-sm text-muted-foreground">{t('common.loading')}</p>
+          ) : passkeys.length === 0 ? (
+            <p className="text-sm text-muted-foreground">{t('passkeys.noPasskeys')}</p>
+          ) : (
+            <div className="space-y-2">
+              {passkeys.map((passkey) => (
+                <div
+                  key={passkey.id}
+                  className="flex items-center justify-between p-3 border rounded-lg"
                 >
-                  <Trash2 className="w-4 h-4" />
-                </Button>
-              </div>
-            ))}
-          </div>
-        )}
+                  <div>
+                    <p className="font-medium text-sm">
+                      {passkey.friendlyName || passkey.credentialDeviceType}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {t('passkeys.createdAt')}:{' '}
+                      {new Date(passkey.createdAt).toLocaleDateString(locale)}
+                      {' · '}
+                      {t('passkeys.lastUsed')}:{' '}
+                      {passkey.lastUsedAt
+                        ? new Date(passkey.lastUsedAt).toLocaleDateString(locale)
+                        : t('passkeys.never')}
+                    </p>
+                  </div>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => handleRemove(passkey.id)}
+                    className="text-destructive hover:text-destructive"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </Button>
+                </div>
+              ))}
+            </div>
+          )}
 
-        {/* Add passkey */}
-        <div className="flex gap-2">
-          <Input
-            value={addName}
-            onChange={(e) => setAddName(e.target.value)}
-            placeholder={t('passkeys.friendlyNamePlaceholder')}
-            className="flex-1"
-          />
-          <Button onClick={handleAdd} disabled={adding} size="sm">
-            <Plus className="w-4 h-4 mr-1" />
-            {t('passkeys.add')}
-          </Button>
-        </div>
+          {/* Add passkey */}
+          <div className="flex gap-2">
+            <Input
+              value={addName}
+              onChange={(e) => setAddName(e.target.value)}
+              placeholder={t('passkeys.friendlyNamePlaceholder')}
+              className="flex-1"
+            />
+            <Button onClick={handleAdd} disabled={adding} size="sm">
+              <Plus className="w-4 h-4 mr-1" />
+              {t('passkeys.add')}
+            </Button>
+          </div>
+        </fieldset>
       </CardContent>
     </Card>
   );
