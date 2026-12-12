@@ -28,7 +28,6 @@ html[data-theme='light']:has(.oc-home) body {
 }
 html:has(.oc-home) {
   -webkit-text-size-adjust: 100%;
-  scroll-behavior: smooth;
   scroll-padding-top: 88px;
 }
 .oc-home {
@@ -1189,9 +1188,6 @@ html:has(.oc-home) {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  html:has(.oc-home) {
-    scroll-behavior: auto;
-  }
   .oc-home *,
   .oc-home *::before,
   .oc-home *::after {
