@@ -1,364 +1,296 @@
-'use client';
-
 import { useTranslations } from 'next-intl';
-import { Link } from '@/i18n/routing';
-import { Button } from '@/components/ui/button';
-import Image from 'next/image';
-import { Badge } from '@/components/ui/badge';
-import { MarketingNav } from '@/components/marketing/marketing-nav';
-import { MarketingFooter } from '@/components/marketing/marketing-footer';
-import { FadeIn } from '@/components/marketing/fade-in';
-import { AnimatedGridBg, CtaGlow } from '@/components/marketing/animated-grid-bg';
-import { HeroTitle } from '@/components/marketing/hero-title';
-import { BRONSGROEN_SHAREHOLDER_COUNT } from '@/config/marketing';
 import {
+  ArrowRight,
+  ArrowLeftRight,
   Users,
-  Layers,
-  Coins,
+  Banknote,
   Landmark,
   FileText,
-  Palette,
-  Github,
-  ArrowRight,
-  ArrowRightLeft,
-  ChevronDown,
-  Cloud,
+  Layers,
+  CircleCheck,
   Server,
-  Check,
-  Lightbulb,
-  Play,
+  Cloud,
 } from 'lucide-react';
+import { Link, routing } from '@/i18n/routing';
+import { NewsletterSignup } from '@/components/marketing/newsletter-signup';
+import HomeHeader, { Docs, Logo } from './home-header';
+import './home-tokens.css';
+import './home.css';
 
-const GITHUB_URL = 'https://github.com/opencoophq/opencoop';
-
-const FEATURES = [
-  { key: 'shareholders', icon: Users },
-  { key: 'shares', icon: Layers },
-  { key: 'dividends', icon: Coins },
-  { key: 'banking', icon: Landmark },
-  { key: 'documents', icon: FileText },
-  { key: 'multiTenant', icon: Palette },
+const features = [
+  ['register', Users],
+  ['classes', ArrowLeftRight],
+  ['dividends', Banknote],
+  ['bank', Landmark],
+  ['documents', FileText],
+  ['multi', Layers],
 ] as const;
 
-const STEPS = ['step1', 'step2', 'step3'] as const;
+// Fictional Belgian example. Keep the approved amounts and Belgian formatting in every locale.
+const payments = [
+  ['Jan De Smet', 40, '€ 560,00', false],
+  ['Annelies Peeters', 25, '€ 350,00', false],
+  ['CVBA Groene Toekomst', 120, '€ 1.680,00', true],
+  ['Marc Van Damme', 15, '€ 210,00', false],
+] as const;
 
-export default function HomePage() {
-  const t = useTranslations('landing');
+function DividendPreview() {
+  const t = useTranslations('homepage');
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
-      <MarketingNav />
-
-      {/* ─── Hero ─── */}
-      <section className="relative pt-32 pb-24 md:pt-44 md:pb-36">
-        <AnimatedGridBg />
-
-        <div className="relative max-w-4xl mx-auto px-4 sm:px-6 text-center">
-          <FadeIn>
-            <HeroTitle>{t('hero.title')}</HeroTitle>
-          </FadeIn>
-
-          <FadeIn delay={80}>
-            <p className="mt-6 text-lg md:text-xl text-muted-foreground max-w-[62ch] mx-auto leading-normal text-balance">
-              {t('hero.subtitle')}
-            </p>
-          </FadeIn>
-
-          <FadeIn delay={160}>
-            <div className="mt-10 flex flex-col sm:flex-row gap-4 justify-center">
-              <Link href="/pricing">
-                <Button size="lg" className="w-full sm:w-auto text-base px-8 h-12">
-                  {t('hero.cta')}
-                </Button>
-              </Link>
-              <Link href="/demo">
-                <Button
-                  size="lg"
-                  variant="outline"
-                  className="w-full sm:w-auto text-base px-8 h-12"
-                >
-                  {t('hero.demoCta')}
-                </Button>
-              </Link>
-            </div>
-            <p className="mt-6 text-base text-muted-foreground">
-              {t.rich('hero.talk', {
-                link: (chunks) => (
-                  <Link
-                    href="/contact"
-                    className="inline-flex min-h-11 items-center font-medium text-foreground underline underline-offset-4 decoration-primary/40 hover:decoration-primary transition-colors duration-150 ease-out"
-                  >
-                    {chunks}
-                  </Link>
-                ),
-              })}
-            </p>
-            <p className="mt-2 text-sm text-muted-foreground">{t('hero.license')}</p>
-          </FadeIn>
+    <figure className="preview-wrap" aria-label={t('preview')}>
+      <output className="float-card">
+        <span className="t">{t('bank')}</span>
+        <span className="s">
+          <span className="num">143</span> {t('matched')}
+        </span>
+        <span className="bar">
+          <span className="bar-track">
+            <span className="bar-fill"></span>
+          </span>
+          <b>100%</b>
+        </span>
+        <span className="done">
+          <CircleCheck className="icon" aria-hidden />
+          {t('done')}
+        </span>
+      </output>
+      <div className="preview">
+        <div className="preview-head">
+          <div className="preview-title">{t('year')}</div>
+          <div className="preview-sub">Vlaamse Wind cv · {t('coop')}</div>
         </div>
-
-        {/* Scroll indicator */}
-        <div className="absolute bottom-8 left-1/2 -translate-x-1/2 motion-safe:animate-bounce text-muted-foreground/40">
-          <ChevronDown className="w-5 h-5" />
+        <dl className="stats">
+          <div className="stat">
+            <dt>{t('total')}</dt>
+            <dd className="num">€ 36.480</dd>
+          </div>
+          <div className="stat">
+            <dt>{t('tax')}</dt>
+            <dd className="num">30% (€ 10.944)</dd>
+          </div>
+          <div className="stat net">
+            <dt>{t('net')}</dt>
+            <dd className="num">€ 25.536</dd>
+          </div>
+        </dl>
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">{t('holder')}</th>
+                <th scope="col" className="r col-shares">
+                  {t('shares')}
+                </th>
+                <th scope="col" className="r">
+                  {t('amount')}
+                </th>
+                <th scope="col">{t('status')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {payments.map(([name, shares, amount, pending]) => (
+                <tr key={name}>
+                  <td>
+                    {name}
+                    <span className="sub num">
+                      {shares} {t('sharesUnit')}
+                    </span>
+                  </td>
+                  <td className="r num col-shares">{shares}</td>
+                  <td className="r num">{amount}</td>
+                  <td>
+                    <span className={pending ? 'status wait' : 'status ok'}>
+                      {t(pending ? 'pending' : 'paid')}
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
-      </section>
+        <div className="preview-foot">
+          <span>{t('count')}</span>
+          <span className="num">€ 20,00 {t('gross')}</span>
+        </div>
+      </div>
+    </figure>
+  );
+}
 
-      {/* ─── Proof: Bronsgroen ─── */}
-      <section aria-labelledby="proof-title" className="py-16 md:py-20 border-y">
-        <FadeIn className="max-w-3xl mx-auto px-6">
-          <div className="flex flex-col sm:flex-row items-center gap-6 sm:gap-8 text-center sm:text-left">
-            <div className="shrink-0 rounded-xl bg-white p-3 ring-1 ring-border">
-              <Image
-                src="/marketing/logo-bronsgroen.png"
-                alt={t('proof.logoAlt')}
-                width={221}
-                height={275}
-                className="h-24 w-auto"
-              />
-            </div>
+export default function HomePage() {
+  const legal = useTranslations('legal');
+  const footer = useTranslations('landing.footer');
+  const t = useTranslations('homepage');
+  return (
+    <div className="oc-home">
+      <HomeHeader />
+      <main id="main">
+        <section className="hero" id="top">
+          <div className="frame hero-grid">
             <div>
-              <h2
-                id="proof-title"
-                className="text-2xl md:text-3xl font-bold tracking-tight leading-tight"
-              >
-                {t('proof.title')}
-              </h2>
-              <p className="mt-3 text-lg text-muted-foreground leading-normal max-w-[62ch]">
-                {t('proof.text', { count: BRONSGROEN_SHAREHOLDER_COUNT })}
-              </p>
-            </div>
-          </div>
-        </FadeIn>
-      </section>
-
-      {/* ─── Features ─── */}
-      <section className="py-24 md:py-32 bg-muted/40">
-        <div className="max-w-6xl mx-auto px-6">
-          <FadeIn className="text-center mb-16">
-            <h2 className="text-3xl md:text-4xl font-bold tracking-tight">{t('features.title')}</h2>
-            <p className="mt-4 text-lg text-muted-foreground max-w-[62ch] mx-auto">
-              {t('features.subtitle')}
-            </p>
-          </FadeIn>
-
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {FEATURES.map(({ key, icon: Icon }, i) => (
-              <FadeIn key={key} delay={i * 80}>
-                <div className="group relative rounded-xl border bg-card p-6 hover:shadow-lg hover:border-primary/20 transition-[box-shadow,border-color] duration-200 ease-out">
-                  <div className="mb-4 inline-flex items-center justify-center w-11 h-11 rounded-lg bg-primary/10 text-primary group-hover:bg-primary group-hover:text-primary-foreground transition-colors duration-200 ease-out">
-                    <Icon className="w-5 h-5" />
-                  </div>
-                  <h3 className="text-lg font-semibold mb-2">{t(`features.${key}.title`)}</h3>
-                  <p className="text-sm text-muted-foreground leading-normal">
-                    {t(`features.${key}.description`)}
-                  </p>
-                </div>
-              </FadeIn>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ─── How It Works ─── */}
-      <section className="py-24 md:py-32">
-        <div className="max-w-4xl mx-auto px-6">
-          <FadeIn className="text-center mb-16">
-            <h2 className="text-3xl md:text-4xl font-bold tracking-tight">
-              {t('howItWorks.title')}
-            </h2>
-            <p className="mt-4 text-lg text-muted-foreground">{t('howItWorks.subtitle')}</p>
-          </FadeIn>
-
-          <div className="grid md:grid-cols-3 gap-10 md:gap-8">
-            {STEPS.map((step, i) => (
-              <FadeIn key={step} delay={i * 120} className="relative text-center">
-                <div className="text-[5.5rem] font-black leading-none text-primary/[0.07] select-none">
-                  {String(i + 1).padStart(2, '0')}
-                </div>
-                <div className="-mt-10 relative">
-                  <h3 className="text-xl font-semibold mb-3">{t(`howItWorks.${step}.title`)}</h3>
-                  <p className="text-muted-foreground text-sm leading-normal">
-                    {t(`howItWorks.${step}.description`)}
-                  </p>
-                </div>
-              </FadeIn>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ─── Try the Demo ─── */}
-      <section id="demo" className="py-24 md:py-32 bg-muted/40 scroll-mt-16">
-        <FadeIn className="max-w-3xl mx-auto px-6 text-center">
-          <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-primary/10 text-primary mb-5">
-            <Play className="w-6 h-6" />
-          </div>
-          <h2 className="text-3xl md:text-4xl font-bold tracking-tight">{t('demoCta.title')}</h2>
-          <p className="mt-4 text-lg text-muted-foreground max-w-xl mx-auto">
-            {t('demoCta.subtitle')}
-          </p>
-          <div className="mt-8">
-            <Link href="/demo">
-              <Button size="lg" className="text-base px-8 h-12">
-                <Play className="w-4 h-4" />
-                {t('demoCta.cta')}
-              </Button>
-            </Link>
-          </div>
-        </FadeIn>
-      </section>
-
-      {/* ─── SaaS vs Self-hosted ─── */}
-      <section className="py-24 md:py-32 bg-muted/40">
-        <div className="max-w-5xl mx-auto px-6">
-          <FadeIn className="text-center mb-14">
-            <h2 className="text-3xl md:text-4xl font-bold tracking-tight">
-              {t('openSource.title')}
-            </h2>
-            <p className="mt-4 text-lg text-muted-foreground max-w-xl mx-auto">
-              {t('openSource.subtitle')}
-            </p>
-          </FadeIn>
-
-          <div className="grid md:grid-cols-2 gap-6">
-            {/* SaaS / Cloud — primary */}
-            <FadeIn>
-              <div className="rounded-2xl border-2 border-primary bg-card p-8 flex flex-col h-full relative">
-                <Badge className="absolute -top-3 left-8 bg-primary text-primary-foreground">
-                  {t('openSource.saas.label')}
-                </Badge>
-                <div className="inline-flex items-center justify-center w-11 h-11 rounded-lg bg-primary/10 text-primary mb-4">
-                  <Cloud className="w-5 h-5" />
-                </div>
-                <h3 className="text-xl font-bold mb-2">{t('openSource.saas.title')}</h3>
-                <p className="text-sm text-muted-foreground mb-6 leading-normal">
-                  {t('openSource.saas.description')}
-                </p>
-                <ul className="space-y-3 mb-8 flex-1">
-                  <li className="flex items-center gap-2.5 text-sm">
-                    <Check className="w-4 h-4 text-primary shrink-0" />
-                    {t('openSource.saas.feature1')}
-                  </li>
-                  <li className="flex items-center gap-2.5 text-sm">
-                    <Check className="w-4 h-4 text-primary shrink-0" />
-                    {t('openSource.saas.feature2')}
-                  </li>
-                  <li className="flex items-center gap-2.5 text-sm">
-                    <Check className="w-4 h-4 text-primary shrink-0" />
-                    {t('openSource.saas.feature3')}
-                  </li>
-                </ul>
-                <Link href="/pricing">
-                  <Button size="lg" className="w-full text-base h-12">
-                    {t('openSource.saas.cta')}
-                    <ArrowRight className="w-4 h-4 ml-1" />
-                  </Button>
+              <span className="pill">
+                <i></i>
+                {t('badge')}
+              </span>
+              <h1>{t('title')}</h1>
+              <p className="lead">{t('lead')}</p>
+              <div className="cta-row">
+                <Link className="btn btn-primary" id="aan-de-slag" href="/pricing">
+                  {t('start')} <ArrowRight className="icon" aria-hidden />
+                </Link>
+                <Link className="btn btn-secondary" id="demo" href="/demo">
+                  {t('demo')}
                 </Link>
               </div>
-            </FadeIn>
+              <ul className="checks">
+                <li>
+                  <CircleCheck className="icon" aria-hidden />
+                  {t('ownership')}
+                </li>
+                <li>
+                  <CircleCheck className="icon" aria-hidden />
+                  {t('multi')}
+                </li>
+                <li>
+                  <CircleCheck className="icon" aria-hidden />
+                  {t('ready')}
+                </li>
+              </ul>
+            </div>
 
-            {/* Self-hosted — secondary */}
-            <FadeIn delay={100}>
-              <div className="rounded-2xl border bg-card p-8 flex flex-col h-full">
-                <div className="inline-flex items-center justify-center w-11 h-11 rounded-lg bg-muted text-muted-foreground mb-4">
-                  <Server className="w-5 h-5" />
-                </div>
-                <h3 className="text-xl font-bold mb-2">{t('openSource.selfHostedCard.title')}</h3>
-                <p className="text-sm text-muted-foreground mb-6 leading-normal">
-                  {t('openSource.selfHostedCard.description')}
-                </p>
-                <ul className="space-y-3 mb-8 flex-1">
-                  <li className="flex items-center gap-2.5 text-sm text-muted-foreground">
-                    <Check className="w-4 h-4 shrink-0" />
-                    {t('openSource.selfHostedCard.feature1')}
-                  </li>
-                  <li className="flex items-center gap-2.5 text-sm text-muted-foreground">
-                    <Check className="w-4 h-4 shrink-0" />
-                    {t('openSource.selfHostedCard.feature2')}
-                  </li>
-                  <li className="flex items-center gap-2.5 text-sm text-muted-foreground">
-                    <Check className="w-4 h-4 shrink-0" />
-                    {t('openSource.selfHostedCard.feature3')}
-                  </li>
-                </ul>
-                <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer">
-                  <Button size="lg" variant="outline" className="w-full text-base h-12">
-                    <Github className="w-4 h-4" />
-                    {t('openSource.selfHostedCard.cta')}
-                  </Button>
-                </a>
+            <DividendPreview />
+          </div>
+        </section>
+
+        <section className="section alt" id="functionaliteiten">
+          <div className="frame">
+            <div className="section-head">
+              <div className="eyebrow">{t('features')}</div>
+              <h2>{t('featuresTitle')}</h2>
+              <p>{t('intro')}</p>
+            </div>
+            <div className="cards">
+              {features.map(([name, Icon]) => (
+                <article className="card" key={name}>
+                  <div className="tile">
+                    <Icon className="icon" aria-hidden />
+                  </div>
+                  <h3>{t(name)}</h3>
+                  <p>{t(`${name}Text`)}</p>
+                  {name === 'multi' && (
+                    <div className="chips">
+                      <span className="chip">Vlaamse Wind cv</span>
+                      <span className="chip">Zonnekracht Kempen cv</span>
+                    </div>
+                  )}
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section className="band" id="open-source">
+          <div className="frame os-grid">
+            <div>
+              <div className="eyebrow">{t('source')}</div>
+              <h2>{t('sourceTitle')}</h2>
+              <p className="lead">{t('sourceText')}</p>
+              <ul className="ticks">
+                <li>
+                  <CircleCheck className="icon" aria-hidden />
+                  {t('publicCode')}
+                </li>
+                <li>
+                  <CircleCheck className="icon" aria-hidden />
+                  {t('export')}
+                </li>
+                <li>
+                  <CircleCheck className="icon" aria-hidden />
+                  {t('choose')}
+                </li>
+              </ul>
+              <div className="cta-row">
+                <Link className="btn btn-primary" id="gesprek" href="/contact">
+                  {t('contact')}
+                </Link>
+                <Link className="btn btn-secondary" href="/demo">
+                  {t('demo')}
+                </Link>
               </div>
-            </FadeIn>
+            </div>
+            <div className="os-cards">
+              <div className="lcard">
+                <div className="row">
+                  <span className="tile">
+                    <Server className="icon" aria-hidden />
+                  </span>
+                  <h3>{t('self')}</h3>
+                </div>
+                <p>{t('selfText')}</p>
+              </div>
+              <div className="lcard">
+                <div className="row">
+                  <span className="tile">
+                    <Cloud className="icon" aria-hidden />
+                  </span>
+                  <h3>{t('managed')}</h3>
+                </div>
+                <p>{t('managedText')}</p>
+              </div>
+              <div className="licence">
+                <div>
+                  <div className="k">{t('license')}</div>
+                  <div className="v">AGPL-3.0</div>
+                </div>
+                <span className="sep"></span>
+                <div>
+                  <div className="k">{t('code')}</div>
+                  <div className="v">
+                    <a href="https://github.com/opencoophq/opencoop">{t('public')}</a>
+                  </div>
+                </div>
+                <span className="sep"></span>
+                <div>
+                  <div className="k">Lock-in</div>
+                  <div className="v">{t('none')}</div>
+                </div>
+              </div>
+            </div>
           </div>
+        </section>
+      </main>
+      <footer className="site-footer">
+        <NewsletterSignup
+          source="website-footer"
+          className="home-newsletter max-w-6xl mx-auto px-6 pt-4 pb-10 mb-8 border-b"
+        />
+        <div className="frame footer-row">
+          <span className="footer-logo">
+            <Logo height={24} />
+          </span>
+          <details className="company">
+            <summary>© 2026 OpenCoop · Armlab BV · AGPL-3.0</summary>
+            <p>{footer('company')}</p>
+            <div className="footer-links">
+              <Link href="/privacy">{legal('privacyTitle')}</Link>
+              <Link href="/terms">{legal('termsTitle')}</Link>
+              <Link href="/dpa">{legal('dpaTitle')}</Link>
+            </div>
+            <nav className="footer-links" aria-label={footer('language')}>
+              {routing.locales.map((locale) => (
+                <Link key={locale} href="/" locale={locale} hrefLang={locale}>
+                  {locale.toUpperCase()}
+                </Link>
+              ))}
+            </nav>
+          </details>
+          <nav className="footer-links" aria-label={t('footer')}>
+            <Docs />
+            <Link href="/pricing">{t('pricing')}</Link>
+          </nav>
         </div>
-      </section>
-
-      {/* ─── CTA ─── */}
-      <section className="relative py-24 md:py-32">
-        <CtaGlow />
-
-        <FadeIn className="relative max-w-3xl mx-auto px-6 text-center">
-          <h2 className="text-3xl md:text-4xl font-bold tracking-tight">{t('cta.title')}</h2>
-          <p className="mt-4 text-lg text-muted-foreground max-w-xl mx-auto">{t('cta.subtitle')}</p>
-
-          <div className="mt-10 flex justify-center">
-            <Link href="/pricing">
-              <Button size="lg" className="w-full sm:w-auto text-base px-8 h-12">
-                {t('cta.primary')}
-                <ArrowRight className="w-4 h-4 ml-1" />
-              </Button>
-            </Link>
-          </div>
-        </FadeIn>
-      </section>
-
-      {/* ─── Migration CTA ─── */}
-      <section className="py-16 md:py-20">
-        <FadeIn className="max-w-3xl mx-auto px-6 text-center">
-          <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-primary/10 text-primary mb-5">
-            <ArrowRightLeft className="w-6 h-6" />
-          </div>
-          <h2 className="text-2xl md:text-3xl font-bold tracking-tight">
-            {t('migrationCta.title')}
-          </h2>
-          <p className="mt-3 text-muted-foreground max-w-lg mx-auto">
-            {t('migrationCta.subtitle')}
-          </p>
-          <div className="mt-8">
-            <Link href="/migration">
-              <Button size="lg" variant="outline" className="text-base px-8 h-12">
-                <ArrowRightLeft className="w-4 h-4" />
-                {t('migrationCta.cta')}
-              </Button>
-            </Link>
-          </div>
-        </FadeIn>
-      </section>
-
-      {/* ─── Feature Request CTA ─── */}
-      <section className="py-16 md:py-20 bg-muted/40">
-        <FadeIn className="max-w-3xl mx-auto px-6 text-center">
-          <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-primary/10 text-primary mb-5">
-            <Lightbulb className="w-6 h-6" />
-          </div>
-          <h2 className="text-2xl md:text-3xl font-bold tracking-tight">
-            {t('featureRequestCta.title')}
-          </h2>
-          <p className="mt-3 text-muted-foreground max-w-lg mx-auto">
-            {t('featureRequestCta.subtitle')}
-          </p>
-          <div className="mt-8">
-            <Link href="/feature-request">
-              <Button size="lg" variant="outline" className="text-base px-8 h-12">
-                <Lightbulb className="w-4 h-4" />
-                {t('featureRequestCta.cta')}
-              </Button>
-            </Link>
-          </div>
-        </FadeIn>
-      </section>
-
-      <MarketingFooter />
+      </footer>
     </div>
   );
 }

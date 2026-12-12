@@ -1,0 +1,273 @@
+/* Approved Day and Night palette. Night is also the no-script fallback. */
+.oc-home {
+  --oc-primary: #2563eb; /* Primary button, brand blue (O ring in logo). White text on it is 5.17:1 */
+  --oc-primary-hover: #1d4ed8; /* Primary button hover */
+  --oc-sky: #60a5fa; /* Brand sky blue (C ring in logo). Gradient end of progress bar */
+  --oc-sky-pale: #bae6fd; /* Pale sky, used on dark surfaces only (via highlight and focus tokens) */
+  --oc-white: #ffffff; /* Text on primary button */
+  --oc-emerald: #10b981; /* Status hue reference: Betaald (text colour differs per theme) */
+  --oc-amber: #f59e0b; /* Status hue reference: In verwerking (text colour differs per theme) */
+  --oc-licence-k: #94a3b8; /* Licence strip label (always on a dark strip) */
+  --oc-licence-v: #bae6fd; /* Licence strip value (always on a dark strip) */
+  --oc-font-sans:
+    'Home Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --oc-font-mono: 'Home Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --oc-fs-display: 48px;
+  --oc-fs-display-ipad: 40px;
+  --oc-fs-display-mobile: 31px;
+  --oc-lh-display: 54px;
+  --oc-fw-display: 700;
+  --oc-ls-display: -0.025em;
+  --oc-fs-h2: 36px;
+  --oc-fs-h2-ipad: 32px;
+  --oc-fs-h2-mobile: 27px;
+  --oc-lh-h2: 44px;
+  --oc-fw-h2: 700;
+  --oc-ls-h2: -0.02em;
+  --oc-fs-h3: 18px;
+  --oc-fs-h3-ipad: 18px;
+  --oc-fs-h3-mobile: 18px;
+  --oc-lh-h3: 26px;
+  --oc-fw-h3: 600;
+  --oc-ls-h3: -0.005em;
+  --oc-fs-lead: 18px;
+  --oc-fs-lead-ipad: 17px;
+  --oc-fs-lead-mobile: 16.5px;
+  --oc-lh-lead: 29px;
+  --oc-fw-lead: 400;
+  --oc-ls-lead: 0em;
+  --oc-fs-body: 16px;
+  --oc-fs-body-ipad: 16px;
+  --oc-fs-body-mobile: 16px;
+  --oc-lh-body: 26px;
+  --oc-fw-body: 400;
+  --oc-ls-body: 0em;
+  --oc-fs-small: 14px;
+  --oc-fs-small-ipad: 14px;
+  --oc-fs-small-mobile: 14px;
+  --oc-lh-small: 22px;
+  --oc-fw-small: 400;
+  --oc-ls-small: 0em;
+  --oc-fs-label: 12px;
+  --oc-fs-label-ipad: 12px;
+  --oc-fs-label-mobile: 12px;
+  --oc-lh-label: 16px;
+  --oc-fw-label: 600;
+  --oc-ls-label: 0.08em;
+  --oc-fs-mono: 13px;
+  --oc-fs-mono-ipad: 13px;
+  --oc-fs-mono-mobile: 13px;
+  --oc-lh-mono: 20px;
+  --oc-fw-mono: 500;
+  --oc-ls-mono: 0em;
+  --oc-space-1: 4px;
+  --oc-space-2: 8px;
+  --oc-space-3: 12px;
+  --oc-space-4: 16px;
+  --oc-space-5: 20px;
+  --oc-space-6: 24px;
+  --oc-space-8: 32px;
+  --oc-space-10: 40px;
+  --oc-space-12: 48px;
+  --oc-space-16: 64px;
+  --oc-space-20: 80px;
+  --oc-space-24: 96px;
+  --oc-radius-sm: 6px;
+  --oc-radius-md: 10px;
+  --oc-radius-lg: 16px;
+  --oc-radius-xl: 20px;
+  --oc-radius-pill: 999px;
+  --oc-motion-fast: 120ms;
+  --oc-motion-base: 200ms;
+  --oc-motion-theme-switch: 250ms;
+  --oc-motion-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --oc-container: 1200px;
+}
+html:has(.oc-home),
+.oc-home {
+  color-scheme: dark;
+  --oc-canvas: #0b1220; /* Page background, hero, header, footer */
+  --oc-surface: #111b2e; /* Secondary surface (Functionaliteiten section) */
+  --oc-card: #152238; /* Cards, preview window, drawer panel */
+  --oc-float: #1a2b47; /* Floating Bank import card */
+  --oc-text: #f8fafc; /* Primary text */
+  --oc-text-2: #cbd5e1; /* Secondary text, nav links, lead paragraphs */
+  --oc-text-muted: #94a3b8; /* Muted text, labels, table headers */
+  --oc-accent: #60a5fa; /* Eyebrows, icons, ticks, links */
+  --oc-highlight: #bae6fd; /* Net amount, progress percentage */
+  --oc-focus: #bae6fd; /* Focus ring (2px, 3px offset) */
+  --oc-success: #10b981; /* Status text: Betaald (deep emerald in Day) */
+  --oc-warning: #f59e0b; /* Status text: In verwerking (deep amber in Day) */
+  --oc-border: rgba(96, 165, 250, 0.18); /* 1px border on cards, preview window, header, inputs */
+  --oc-border-hover: rgba(96, 165, 250, 0.38); /* Card border on hover */
+  --oc-float-border: rgba(96, 165, 250, 0.32); /* Border of the floating Bank import card */
+  --oc-grid-line: rgba(96, 165, 250, 0.07); /* Architectural hairline grid in hero */
+  --oc-header-bg: rgba(11, 18, 32, 0.82); /* Sticky header background (plus 14px blur) */
+  --oc-success-bg: rgba(16, 185, 129, 0.14); /* Betaald pill fill */
+  --oc-success-border: rgba(16, 185, 129, 0.3); /* Betaald pill border */
+  --oc-warning-bg: rgba(245, 158, 11, 0.14); /* In verwerking pill fill */
+  --oc-warning-border: rgba(245, 158, 11, 0.3); /* In verwerking pill border */
+  --oc-icon-tile: rgba(37, 99, 235, 0.16); /* Icon tile fill */
+  --oc-stat-bg: rgba(11, 18, 32, 0.55); /* Summary strip and table header fill inside the preview */
+  --oc-chip-bg: rgba(11, 18, 32, 0.5); /* Chip fill (Vlaamse Wind cv) */
+  --oc-ctrl-bg: rgba(21, 34, 56, 0.7); /* Pill badge, menu button fill */
+  --oc-btn2-bg: rgba(248, 250, 252, 0.04); /* Secondary button fill */
+  --oc-btn2-border: rgba(203, 213, 225, 0.28); /* Secondary button border */
+  --oc-btn2-hover-bg: rgba(96, 165, 250, 0.1); /* Secondary button hover fill */
+  --oc-btn2-hover-border: #60a5fa; /* Secondary button hover border */
+  --oc-row-hover: rgba(96, 165, 250, 0.05); /* Table row hover */
+  --oc-toggle-hover-bg: rgba(96, 165, 250, 0.12); /* Theme toggle button hover fill */
+  --oc-scrim: rgba(5, 9, 18, 0.7); /* Drawer scrim */
+  --oc-bar-track: rgba(148, 163, 184, 0.25); /* Progress bar track */
+  --oc-hero-glow-a: rgba(37, 99, 235, 0.2); /* Hero radial glow behind the preview */
+  --oc-hero-glow-b: rgba(96, 165, 250, 0.08); /* Hero radial glow top left */
+  --oc-primary-shadow: 0 6px 20px -6px rgba(37, 99, 235, 0.7); /* Primary button shadow */
+  --oc-shadow-preview:
+    0 30px 80px -20px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(96, 165, 250, 0.08),
+    0 0 120px -30px rgba(37, 99, 235, 0.45); /* Dividend preview window elevation */
+  --oc-shadow-float:
+    0 18px 40px -12px rgba(0, 0, 0, 0.6), 0 0 40px -12px rgba(37, 99, 235, 0.4); /* Floating card elevation */
+  --oc-shadow-card: none; /* Feature card elevation (Day only; Night uses borders) */
+  --oc-band-bg: #f1f5f9; /* Open source band background. Night: soft slate (inverted band). Day: Deep Midnight Trust navy (inverted band) */
+  --oc-licence-bg: #0b1220; /* Licence facts strip (always dark) */
+  --oc-licence-border: rgba(96, 165, 250, 0.18); /* Licence strip border and separators */
+}
+html[data-theme='light']:has(.oc-home),
+html[data-theme='light'] .oc-home {
+  color-scheme: light;
+  --oc-canvas: #ffffff; /* Page background, hero, header, footer */
+  --oc-surface: #f8fafc; /* Secondary surface (Functionaliteiten section) */
+  --oc-card: #ffffff; /* Cards, preview window, drawer panel */
+  --oc-float: #ffffff; /* Floating Bank import card */
+  --oc-text: #0f172a; /* Primary text */
+  --oc-text-2: #475569; /* Secondary text, nav links, lead paragraphs */
+  --oc-text-muted: #5b6b80; /* Muted text, labels, table headers */
+  --oc-accent: #1d4ed8; /* Eyebrows, icons, ticks, links */
+  --oc-highlight: #1d4ed8; /* Net amount, progress percentage */
+  --oc-focus: #1d4ed8; /* Focus ring (2px, 3px offset) */
+  --oc-success: #047857; /* Status text: Betaald (deep emerald in Day) */
+  --oc-warning: #92400e; /* Status text: In verwerking (deep amber in Day) */
+  --oc-border: #e2e8f0; /* 1px border on cards, preview window, header, inputs */
+  --oc-border-hover: #93c5fd; /* Card border on hover */
+  --oc-float-border: #bfdbfe; /* Border of the floating Bank import card */
+  --oc-grid-line: rgba(37, 99, 235, 0.06); /* Architectural hairline grid in hero */
+  --oc-header-bg: rgba(255, 255, 255, 0.86); /* Sticky header background (plus 14px blur) */
+  --oc-success-bg: rgba(16, 185, 129, 0.12); /* Betaald pill fill */
+  --oc-success-border: rgba(4, 120, 87, 0.28); /* Betaald pill border */
+  --oc-warning-bg: rgba(245, 158, 11, 0.14); /* In verwerking pill fill */
+  --oc-warning-border: rgba(146, 64, 14, 0.28); /* In verwerking pill border */
+  --oc-icon-tile: rgba(37, 99, 235, 0.08); /* Icon tile fill */
+  --oc-stat-bg: #f8fafc; /* Summary strip and table header fill inside the preview */
+  --oc-chip-bg: #f1f5f9; /* Chip fill (Vlaamse Wind cv) */
+  --oc-ctrl-bg: #f1f5f9; /* Pill badge, menu button fill */
+  --oc-btn2-bg: #ffffff; /* Secondary button fill */
+  --oc-btn2-border: #94a3b8; /* Secondary button border */
+  --oc-btn2-hover-bg: rgba(37, 99, 235, 0.06); /* Secondary button hover fill */
+  --oc-btn2-hover-border: #2563eb; /* Secondary button hover border */
+  --oc-row-hover: rgba(37, 99, 235, 0.04); /* Table row hover */
+  --oc-toggle-hover-bg: #f1f5f9; /* Theme toggle button hover fill */
+  --oc-scrim: rgba(15, 23, 42, 0.45); /* Drawer scrim */
+  --oc-bar-track: #e2e8f0; /* Progress bar track */
+  --oc-hero-glow-a: rgba(37, 99, 235, 0.08); /* Hero radial glow behind the preview */
+  --oc-hero-glow-b: rgba(96, 165, 250, 0.1); /* Hero radial glow top left */
+  --oc-primary-shadow: 0 6px 16px -6px rgba(37, 99, 235, 0.45); /* Primary button shadow */
+  --oc-shadow-preview:
+    0 24px 60px -24px rgba(15, 23, 42, 0.28), 0 2px 6px rgba(15, 23, 42, 0.05),
+    0 0 100px -40px rgba(37, 99, 235, 0.35); /* Dividend preview window elevation */
+  --oc-shadow-float:
+    0 14px 32px -12px rgba(15, 23, 42, 0.22), 0 1px 3px rgba(15, 23, 42, 0.06); /* Floating card elevation */
+  --oc-shadow-card:
+    0 1px 2px rgba(15, 23, 42, 0.06), 0 8px 24px -12px rgba(15, 23, 42, 0.12); /* Feature card elevation (Day only; Night uses borders) */
+  --oc-band-bg: #0b1220; /* Open source band background. Night: soft slate (inverted band). Day: Deep Midnight Trust navy (inverted band) */
+  --oc-licence-bg: #111b2e; /* Licence facts strip (always dark) */
+  --oc-licence-border: rgba(96, 165, 250, 0.18); /* Licence strip border and separators */
+}
+/* Inverted band (open source section): Night page => Day values inside, Day page => Night values inside */
+:where(html:not([data-theme='light'])) .oc-home .band {
+  color-scheme: light;
+  --oc-canvas: #ffffff;
+  --oc-surface: #f8fafc;
+  --oc-card: #ffffff;
+  --oc-float: #ffffff;
+  --oc-text: #0f172a;
+  --oc-text-2: #475569;
+  --oc-text-muted: #5b6b80;
+  --oc-accent: #1d4ed8;
+  --oc-highlight: #1d4ed8;
+  --oc-focus: #1d4ed8;
+  --oc-success: #047857;
+  --oc-warning: #92400e;
+  --oc-border: #e2e8f0;
+  --oc-border-hover: #93c5fd;
+  --oc-float-border: #bfdbfe;
+  --oc-grid-line: rgba(37, 99, 235, 0.06);
+  --oc-header-bg: rgba(255, 255, 255, 0.86);
+  --oc-success-bg: rgba(16, 185, 129, 0.12);
+  --oc-success-border: rgba(4, 120, 87, 0.28);
+  --oc-warning-bg: rgba(245, 158, 11, 0.14);
+  --oc-warning-border: rgba(146, 64, 14, 0.28);
+  --oc-icon-tile: rgba(37, 99, 235, 0.08);
+  --oc-stat-bg: #f8fafc;
+  --oc-chip-bg: #f1f5f9;
+  --oc-ctrl-bg: #f1f5f9;
+  --oc-btn2-bg: #ffffff;
+  --oc-btn2-border: #94a3b8;
+  --oc-btn2-hover-bg: rgba(37, 99, 235, 0.06);
+  --oc-btn2-hover-border: #2563eb;
+  --oc-row-hover: rgba(37, 99, 235, 0.04);
+  --oc-toggle-hover-bg: #f1f5f9;
+  --oc-scrim: rgba(15, 23, 42, 0.45);
+  --oc-bar-track: #e2e8f0;
+  --oc-hero-glow-a: rgba(37, 99, 235, 0.08);
+  --oc-hero-glow-b: rgba(96, 165, 250, 0.1);
+  --oc-primary-shadow: 0 6px 16px -6px rgba(37, 99, 235, 0.45);
+  --oc-shadow-preview:
+    0 24px 60px -24px rgba(15, 23, 42, 0.28), 0 2px 6px rgba(15, 23, 42, 0.05),
+    0 0 100px -40px rgba(37, 99, 235, 0.35);
+  --oc-shadow-float: 0 14px 32px -12px rgba(15, 23, 42, 0.22), 0 1px 3px rgba(15, 23, 42, 0.06);
+  --oc-shadow-card: 0 1px 2px rgba(15, 23, 42, 0.06), 0 8px 24px -12px rgba(15, 23, 42, 0.12);
+}
+html[data-theme='light'] .oc-home .band {
+  color-scheme: dark;
+  --oc-canvas: #0b1220;
+  --oc-surface: #111b2e;
+  --oc-card: #152238;
+  --oc-float: #1a2b47;
+  --oc-text: #f8fafc;
+  --oc-text-2: #cbd5e1;
+  --oc-text-muted: #94a3b8;
+  --oc-accent: #60a5fa;
+  --oc-highlight: #bae6fd;
+  --oc-focus: #bae6fd;
+  --oc-success: #10b981;
+  --oc-warning: #f59e0b;
+  --oc-border: rgba(96, 165, 250, 0.18);
+  --oc-border-hover: rgba(96, 165, 250, 0.38);
+  --oc-float-border: rgba(96, 165, 250, 0.32);
+  --oc-grid-line: rgba(96, 165, 250, 0.07);
+  --oc-header-bg: rgba(11, 18, 32, 0.82);
+  --oc-success-bg: rgba(16, 185, 129, 0.14);
+  --oc-success-border: rgba(16, 185, 129, 0.3);
+  --oc-warning-bg: rgba(245, 158, 11, 0.14);
+  --oc-warning-border: rgba(245, 158, 11, 0.3);
+  --oc-icon-tile: rgba(37, 99, 235, 0.16);
+  --oc-stat-bg: rgba(11, 18, 32, 0.55);
+  --oc-chip-bg: rgba(11, 18, 32, 0.5);
+  --oc-ctrl-bg: rgba(21, 34, 56, 0.7);
+  --oc-btn2-bg: rgba(248, 250, 252, 0.04);
+  --oc-btn2-border: rgba(203, 213, 225, 0.28);
+  --oc-btn2-hover-bg: rgba(96, 165, 250, 0.1);
+  --oc-btn2-hover-border: #60a5fa;
+  --oc-row-hover: rgba(96, 165, 250, 0.05);
+  --oc-toggle-hover-bg: rgba(96, 165, 250, 0.12);
+  --oc-scrim: rgba(5, 9, 18, 0.7);
+  --oc-bar-track: rgba(148, 163, 184, 0.25);
+  --oc-hero-glow-a: rgba(37, 99, 235, 0.2);
+  --oc-hero-glow-b: rgba(96, 165, 250, 0.08);
+  --oc-primary-shadow: 0 6px 20px -6px rgba(37, 99, 235, 0.7);
+  --oc-shadow-preview:
+    0 30px 80px -20px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(96, 165, 250, 0.08),
+    0 0 120px -30px rgba(37, 99, 235, 0.45);
+  --oc-shadow-float: 0 18px 40px -12px rgba(0, 0, 0, 0.6), 0 0 40px -12px rgba(37, 99, 235, 0.4);
+  --oc-shadow-card: none;
+}

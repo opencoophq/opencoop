@@ -16,7 +16,9 @@ test.describe('Newsletter signup', () => {
     const status = await request.get(`${API_URL}/newsletter/status`);
     expect(await status.json()).toEqual({ enabled: false });
     await page.goto('/nl');
-    await expect(page.getByRole('heading', { name: 'Live bij Bronsgroen' })).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: 'Alles voor modern coöperatief beheer' }),
+    ).toBeVisible();
     await expect(
       page.locator('footer').getByRole('heading', { name: 'Blijf op de hoogte' }),
     ).toHaveCount(0);
