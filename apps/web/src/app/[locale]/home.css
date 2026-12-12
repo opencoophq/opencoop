@@ -885,7 +885,12 @@ html:has(.oc-home) {
   font-size: 15px;
   line-height: 24px;
 }
+.oc-home .licence a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .oc-home .licence {
+  --oc-focus: var(--oc-licence-v);
   display: flex;
   align-items: center;
   justify-content: space-between;
