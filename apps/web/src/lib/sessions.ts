@@ -12,10 +12,35 @@ function generateSessionId(): string {
   return Math.random().toString(36).substring(2) + Date.now().toString(36);
 }
 
+/**
+ * Saved sessions come from localStorage and may predate the current shape.
+ * Keep only entries that can be rendered safely: string id and email, string
+ * or absent name. Anything else is dropped or coerced instead of crashing the
+ * account menu.
+ */
+export function sanitizeSessions(input: unknown): Session[] {
+  if (!Array.isArray(input)) return [];
+  const out: Session[] = [];
+  for (const item of input) {
+    if (!item || typeof item !== 'object') continue;
+    const s = item as Record<string, unknown>;
+    if (typeof s.id !== 'string' || !s.id) continue;
+    if (typeof s.email !== 'string' || !s.email) continue;
+    out.push({
+      ...(s as unknown as Session),
+      id: s.id,
+      email: s.email,
+      name: typeof s.name === 'string' && s.name ? s.name : undefined,
+      role: typeof s.role === 'string' ? s.role : '',
+    });
+  }
+  return out;
+}
+
 function getSessions(): Session[] {
   try {
     const raw = localStorage.getItem('savedSessions');
-    return raw ? JSON.parse(raw) : [];
+    return raw ? sanitizeSessions(JSON.parse(raw)) : [];
   } catch {
     return [];
   }
