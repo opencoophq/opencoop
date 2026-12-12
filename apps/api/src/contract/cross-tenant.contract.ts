@@ -274,13 +274,18 @@ export interface ToolArgs {
 }
 
 /**
- * Arguments for an MCP tool: the n-th id argument the schema declares (required or not)
- * gets the row from `pick(n)`, and every other required argument a plain valid value.
- * Throws for an id-like argument this file cannot map.
+ * Arguments for an MCP tool. `bAt` is the index of the id argument that gets coop B's row;
+ * every other required id argument gets coop A's row. An optional id argument is sent
+ * only when it is the one under test, so a coop A value in another optional argument
+ * cannot take precedence over the B id and hide it. With `bAt` null, every id argument
+ * is sent with A's row (to count them). Every other required argument gets a plain valid
+ * value. Throws for an id-like argument this file cannot map.
  */
 export function argsForTool(
   tool: { name: string; inputSchema?: JsonSchema },
-  pick: (idIndex: number) => CoopIds,
+  bAt: number | null,
+  a: CoopIds,
+  b: CoopIds,
 ): ToolArgs {
   const props = tool.inputSchema?.properties ?? {};
   const required = new Set(tool.inputSchema?.required ?? []);
@@ -307,9 +312,11 @@ export function argsForTool(
       many = true;
     }
     if (key) {
-      const value = pick(idArgCount)[key];
+      const index = idArgCount;
       idArgCount += 1;
       idArgNames.push(name);
+      if (bAt !== null && index !== bAt && !required.has(name)) continue;
+      const value = (index === bAt ? b : a)[key];
       args[name] = many ? [value] : value;
       sent.push(value);
     } else if (required.has(name)) {

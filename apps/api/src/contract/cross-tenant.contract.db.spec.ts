@@ -157,6 +157,10 @@ describeDb('cross-tenant contract: coop A admin cannot reach coop B', () => {
       prisma.chargeCard.findMany({ where, orderBy: { id: 'asc' } }),
       prisma.volunteer.findMany({ where, orderBy: { id: 'asc' } }),
       prisma.coopAdmin.findMany({ where, orderBy: { id: 'asc' } }),
+      prisma.coopAdminRole.findMany({
+        where: { coopAdmin: where },
+        orderBy: [{ coopAdminId: 'asc' }, { roleId: 'asc' }],
+      }),
       prisma.coopRole.findMany({ where, orderBy: { id: 'asc' } }),
       prisma.adminInvitation.findMany({ where, orderBy: { id: 'asc' } }),
       prisma.apiKey.findMany({ where, orderBy: { id: 'asc' } }),
@@ -512,6 +516,29 @@ describeDb('cross-tenant contract: coop A admin cannot reach coop B', () => {
     }
   });
 
+  /**
+   * The write each known finding makes. A finding counts as reproduced only when the call
+   * succeeded and this write is in the database right after it.
+   */
+  async function knownEffectPresent(key: string): Promise<boolean> {
+    const attachmentsOfBDoc = (where: Record<string, unknown>) =>
+      prisma.messageAttachment.count({
+        where: { shareholderDocumentId: b.shareholderDocument, message: where },
+      });
+    const effects: Record<string, () => Promise<boolean>> = {
+      'create_conversation [existingDocumentIds]': async () =>
+        (await attachmentsOfBDoc({
+          conversation: { coopId: coopAId, id: { not: a.conversation } },
+        })) > 0,
+      'reply_to_conversation [existingDocumentIds]': async () =>
+        (await attachmentsOfBDoc({ conversationId: a.conversation })) > 0,
+      'update_shareholder [registeredByUserId]': async () =>
+        (await prisma.shareholder.findUnique({ where: { id: a.shareholder } }))
+          ?.registeredByUserId === b.user,
+    };
+    return (await effects[key]?.()) ?? false;
+  }
+
   async function call(
     method: string,
     path: string,
@@ -688,7 +715,7 @@ describeDb('cross-tenant contract: coop A admin cannot reach coop B', () => {
     for (const tool of tools) {
       let probe: ToolArgs;
       try {
-        probe = argsForTool(tool, () => a);
+        probe = argsForTool(tool, null, a, b);
       } catch (err) {
         unmapped.push(`${tool.name}: ${(err as Error).message}`);
         continue;
@@ -711,12 +738,12 @@ describeDb('cross-tenant contract: coop A admin cannot reach coop B', () => {
 
       // One id argument = B's row, the others A's rows.
       for (let bAt = 0; bAt < probe.idArgCount; bAt++) {
-        const args = argsForTool(tool, (i) => (i === bAt ? b : a));
+        const args = argsForTool(tool, bAt, a, b);
         const where = `${tool.name} [${args.idArgNames[bAt]}]`;
         crossReferenceCalls += 1;
         const res = await callTool(mcpKey, tool.name, args.args);
         if (res.ok && KNOWN_CROSS_TENANT_FINDINGS[where]) {
-          knownSeen.add(where);
+          if (await knownEffectPresent(where)) knownSeen.add(where);
         } else if (res.ok && !MCP_SUCCESS_ALLOWLIST[where]) {
           findings.push({
             where,
@@ -746,7 +773,11 @@ describeDb('cross-tenant contract: coop A admin cannot reach coop B', () => {
     const tools = (JSON.parse(list.text).result?.tools ?? []).map((t: { name: string }) => t.name);
     expect(findStaleAllowlistEntries(routes, tools)).toEqual([]);
     // A known finding that no longer reproduces was fixed: delete its entry.
-    expect(Object.keys(KNOWN_CROSS_TENANT_FINDINGS).filter((k) => !knownSeen.has(k))).toEqual([]);
+    const notReproduced: string[] = [];
+    for (const key of Object.keys(KNOWN_CROSS_TENANT_FINDINGS)) {
+      if (!knownSeen.has(key)) notReproduced.push(key);
+    }
+    expect(notReproduced).toEqual([]);
   });
 
   // Last: every call above ran first. No request from coop A may change coop B's rows.
