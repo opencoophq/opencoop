@@ -5,6 +5,7 @@ import {
   getAllSessions,
   switchSession,
   updateActiveSessionToken,
+  updateSessionToken,
 } from './sessions';
 import { hasPendingPostLoginRedirect, rememberPostLoginRedirect } from './post-login-redirect';
 import { PLAN_LIMIT_EVENT, parsePlanLimitError } from './plan-limit';
@@ -61,9 +62,9 @@ function tokenExpiresAtMs(token: string): number | null {
 /**
  * Like captureSessionToken, but first makes sure the active session's access token stays
  * valid for at least `minValidityMs`. A token that expires sooner (or whose expiry cannot be
- * read) is refreshed through the normal refresh path, which only ever writes the active
- * session. Null when there is no session, the refresh fails, or the active session changed
- * while refreshing: the caller must then not report the write as done.
+ * read) is refreshed first; the refresh stores the new tokens only for the session it
+ * refreshed (see tryRefreshToken). Null when there is no session, the refresh fails, or the
+ * active session changed while refreshing: the caller must then not report the write as done.
  */
 export async function captureFreshSessionToken(
   minValidityMs: number,
@@ -74,7 +75,7 @@ export async function captureFreshSessionToken(
   if (!token) return null;
   const expiresAt = tokenExpiresAtMs(token);
   if (expiresAt === null || expiresAt - Date.now() < minValidityMs) {
-    if (!(await tryRefreshToken())) return null;
+    if ((await tryRefreshToken()) !== 'refreshed') return null;
     if (getActiveSessionId() !== sessionId) return null;
   }
   return captureSessionToken();
@@ -86,17 +87,32 @@ export function resolveLogoUrl(logoUrl: string | null | undefined): string | nul
   return `${API_URL}${logoUrl}`;
 }
 
-// Prevent concurrent refresh requests
-let refreshPromise: Promise<boolean> | null = null;
+/**
+ * `refreshed`: new tokens stored for the session that is still active.
+ * `failed`: the active session could not be refreshed.
+ * `switched`: the active account changed while refreshing. Any new tokens went only into
+ * the refreshing session's own saved entry; the active session was not touched.
+ */
+type RefreshResult = 'refreshed' | 'failed' | 'switched';
 
-async function tryRefreshToken(): Promise<boolean> {
-  if (refreshPromise) return refreshPromise;
+// One refresh at a time per session (they share the refresh token, which rotates).
+let refreshInFlight: { owner: string | null; promise: Promise<RefreshResult> } | null = null;
 
-  refreshPromise = (async () => {
+async function tryRefreshToken(): Promise<RefreshResult> {
+  const owner = getActiveSessionId();
+  if (refreshInFlight && refreshInFlight.owner === owner) return refreshInFlight.promise;
+
+  const entry: { owner: string | null; promise: Promise<RefreshResult> } = {
+    owner,
+    promise: Promise.resolve<RefreshResult>('failed'),
+  };
+  const stillOwner = () => getActiveSessionId() === owner;
+
+  entry.promise = (async (): Promise<RefreshResult> => {
     const refreshToken = localStorage.getItem('refreshToken');
-    if (!refreshToken) return false;
+    if (!refreshToken) return 'failed';
 
-    const postRefresh = async (token: string) => {
+    const postRefresh = async (token: string): Promise<RefreshResult> => {
       const response = await fetch(`${API_URL}/auth/refresh`, {
         method: 'POST',
         headers: {
@@ -105,26 +121,35 @@ async function tryRefreshToken(): Promise<boolean> {
         },
         body: JSON.stringify({ refreshToken: token }),
       });
-      if (!response.ok) return false;
+      if (!response.ok) return stillOwner() ? 'failed' : 'switched';
       const data = await response.json();
+      // Ownership is checked before anything is stored: after an account switch these are
+      // still the refreshing session's credentials, never the now active session's.
+      if (!stillOwner()) {
+        if (owner) updateSessionToken(owner, data.accessToken, data.refreshToken);
+        return 'switched';
+      }
       updateActiveSessionToken(data.accessToken, data.refreshToken);
-      return true;
+      return 'refreshed';
     };
 
     try {
-      if (await postRefresh(refreshToken)) return true;
-      // Another tab may have stored the replacement after winning the rotation.
+      const first = await postRefresh(refreshToken);
+      if (first !== 'failed') return first;
+      // Another tab may have stored the replacement after winning the rotation. Only for the
+      // same session: after a switch the stored refresh token belongs to another account.
+      if (!stillOwner()) return 'switched';
       const latest = localStorage.getItem('refreshToken');
       if (latest && latest !== refreshToken) return postRefresh(latest);
-      return false;
+      return 'failed';
     } catch {
-      return false;
+      return stillOwner() ? 'failed' : 'switched';
     } finally {
-      refreshPromise = null;
+      if (refreshInFlight === entry) refreshInFlight = null;
     }
   })();
-
-  return refreshPromise;
+  refreshInFlight = entry;
+  return entry.promise;
 }
 
 function clearAuthAndRedirect() {
@@ -206,6 +231,7 @@ async function fetchWithAuth(path: string, options: FetchOptions = {}): Promise<
       body: buildBody(body, isFormData),
     });
 
+  const owner = typeof window !== 'undefined' ? getActiveSessionId() : null;
   let response = await doFetch();
 
   // A pinned request belongs to its own session: leave local auth state alone.
@@ -213,8 +239,12 @@ async function fetchWithAuth(path: string, options: FetchOptions = {}): Promise<
 
   // On 401, attempt token refresh and retry once
   if (response.status === 401 && typeof window !== 'undefined') {
+    // Sent as another account than the active one now: neither refresh, retry nor clear the
+    // active session for it.
+    if (getActiveSessionId() !== owner) return response;
     const refreshed = await tryRefreshToken();
-    if (refreshed) {
+    if (refreshed === 'switched') return response;
+    if (refreshed === 'refreshed') {
       response = await doFetch();
     }
 
@@ -224,7 +254,7 @@ async function fetchWithAuth(path: string, options: FetchOptions = {}): Promise<
     }
   }
 
-  rememberRotatedSession(response);
+  rememberRotatedSession(response, owner);
 
   // Surface subscription-required errors to the UI. Clone the response so its
   // body stays readable by the caller's own error handling below.
@@ -285,10 +315,17 @@ export async function api<T = unknown>(path: string, options: FetchOptions = {})
   return data;
 }
 
-function rememberRotatedSession(response: Response) {
+function rememberRotatedSession(response: Response, owner: string | null) {
   if (typeof window === 'undefined') return;
   const refreshToken = response.headers.get(SESSION_ROTATION_RESPONSE_HEADER);
   if (!refreshToken) return;
+  // The rotated token belongs to the session that sent the request. After an account switch
+  // it goes into that session's saved entry, never into the now active session.
+  if (getActiveSessionId() !== owner) {
+    const saved = owner ? getAllSessions().find((s) => s.id === owner) : undefined;
+    if (saved) updateSessionToken(saved.id, saved.accessToken, refreshToken);
+    return;
+  }
   const accessToken = localStorage.getItem('accessToken');
   if (!accessToken) return;
   updateActiveSessionToken(accessToken, refreshToken);

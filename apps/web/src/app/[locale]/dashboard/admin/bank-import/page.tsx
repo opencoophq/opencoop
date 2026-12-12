@@ -204,7 +204,15 @@ function BankImport() {
   useLayoutEffect(() => {
     coopIdRef.current = currentCoopId;
   }, [currentCoopId]);
-  const isCurrent = (coopId: string) => coopIdRef.current === coopId;
+  // False once this instance unmounts (a coop switch remounts the page, see CoopScoped).
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+  const isCurrent = (coopId: string) => mounted.current && coopIdRef.current === coopId;
   const fileInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -493,12 +501,28 @@ function BankImport() {
     const session = await captureFreshSessionToken(SESSION_MIN_VALIDITY_MS).finally(() =>
       confirming.current.delete(tx.id),
     );
+    const key = `bank-match:${coopId}:${tx.id}`;
+    if (!mounted.current) {
+      // The page went away (coop switch, navigation) while the session was checked. The admin
+      // did confirm, so the match still goes out for its own coop, pinned, without any UI.
+      if (session) {
+        registerPendingWrite(key, () =>
+          api(`/admin/coops/${coopId}/bank-transactions/${tx.id}/match`, {
+            method: 'POST',
+            body: suggestion.target,
+            keepalive: true,
+            pinnedAccessToken: session.token(),
+          }),
+        );
+        flushPendingWrite(key);
+      }
+      return;
+    }
     if (!session) {
       showToast({ message: t('appShell.bank.matchFailed'), tone: 'error' });
       return;
     }
     if (!isCurrent(coopId) || pending.current.has(tx.id)) return;
-    const key = `bank-match:${coopId}:${tx.id}`;
     const name = suggestion.name || t('appShell.bank.unknownCounterparty');
     setOptimistic((current) => ({ ...current, [tx.id]: name }));
     setFlashId(tx.id);

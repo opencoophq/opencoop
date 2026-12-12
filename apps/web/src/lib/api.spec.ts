@@ -25,6 +25,11 @@ const login = (name: string, accessToken: string, refreshToken: string) =>
 let A = '';
 let B = '';
 
+const saved = (id: string) =>
+  (
+    JSON.parse(localStorage.getItem('savedSessions') ?? '[]') as Array<Record<string, unknown>>
+  ).find((session) => session.id === id);
+
 const authOf = (call: unknown[]) =>
   ((call[1] as RequestInit).headers as Record<string, string>).Authorization;
 
@@ -156,12 +161,52 @@ describe('captureFreshSessionToken', () => {
     expect(localStorage.getItem('accessToken')).toBe(expired);
   });
 
-  it('gives no session when the account switched while refreshing', async () => {
+  it("an account switch during A's refresh: no session, and B's credentials stay B's", async () => {
     localStorage.setItem('accessToken', jwt(-60_000, 'a-expired'));
+    const freshA = jwt(15 * 60_000, 'a-fresh');
+    const savedB = saved(B);
     fetchMock.mockImplementation(async () => {
       switchSession(B);
-      return reply(JSON.stringify({ accessToken: jwt(15 * 60_000, 'x'), refreshToken: 'r' }), 200);
+      return reply(JSON.stringify({ accessToken: freshA, refreshToken: 'refresh-a2' }), 200);
     });
+
     expect(await captureFreshSessionToken(60_000)).toBeNull();
+
+    // B: active keys and saved entry unchanged.
+    expect(localStorage.getItem('activeSessionId')).toBe(B);
+    expect(localStorage.getItem('accessToken')).toBe('access-b');
+    expect(localStorage.getItem('refreshToken')).toBe('refresh-b');
+    expect(saved(B)).toEqual(savedB);
+    // A keeps its rotated tokens in its own saved entry, so A stays usable.
+    expect(saved(A)).toMatchObject({ accessToken: freshA, refreshToken: 'refresh-a2' });
+  });
+});
+
+describe('unpinned requests across an account switch', () => {
+  it('a 401 for a request sent as A, answered after the switch to B: B is not refreshed or cleared', async () => {
+    let answer!: (value: unknown) => void;
+    fetchMock.mockImplementationOnce(() => new Promise((resolve) => (answer = resolve)));
+    const request = api('/admin/coops/c1/bank-transactions');
+    switchSession(B);
+    answer(reply('{"message":"Unauthorized"}', 401));
+
+    await expect(request).rejects.toMatchObject({ status: 401 });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(localStorage.getItem('activeSessionId')).toBe(B);
+    expect(localStorage.getItem('accessToken')).toBe('access-b');
+    expect(saved(B)).toMatchObject({ accessToken: 'access-b', refreshToken: 'refresh-b' });
+  });
+
+  it("a rotated token for A's request answered after the switch goes to A's saved entry", async () => {
+    let answer!: (value: unknown) => void;
+    fetchMock.mockImplementationOnce(() => new Promise((resolve) => (answer = resolve)));
+    const request = api('/admin/coops/c1/bank-transactions');
+    switchSession(B);
+    answer(reply('[]', 200, { 'x-session-token': 'refresh-a-rotated' }));
+    await request;
+
+    expect(localStorage.getItem('refreshToken')).toBe('refresh-b');
+    expect(saved(B)).toMatchObject({ refreshToken: 'refresh-b' });
+    expect(saved(A)).toMatchObject({ refreshToken: 'refresh-a-rotated' });
   });
 });
