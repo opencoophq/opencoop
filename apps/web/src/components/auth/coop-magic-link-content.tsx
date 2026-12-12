@@ -10,6 +10,8 @@ import { Button } from '@/components/ui/button';
 import { resolveLogoUrl } from '@/lib/api';
 import { saveSession } from '@/lib/sessions';
 import { MfaVerifyStep } from '@/components/auth/mfa-verify-step';
+import { OpenCoopMark } from '@/components/site/brand';
+import { brandFill, brandText } from '@/lib/coop-color';
 
 type VerifyState = 'confirm' | 'loading' | 'success' | 'error' | 'mfa';
 
@@ -46,7 +48,7 @@ export function CoopMagicLinkContent({
     const fetchCoop = async () => {
       try {
         const response = await fetch(
-          `${process.env.NEXT_PUBLIC_API_URL}/coops/${coopSlug}/channels/${channelSlug}/public-info`
+          `${process.env.NEXT_PUBLIC_API_URL}/coops/${coopSlug}/channels/${channelSlug}/public-info`,
         );
 
         if (response.status === 404) {
@@ -110,7 +112,11 @@ export function CoopMagicLinkContent({
         return;
       }
 
-      saveSession({ accessToken: result.accessToken, refreshToken: result.refreshToken, user: result.user });
+      saveSession({
+        accessToken: result.accessToken,
+        refreshToken: result.refreshToken,
+        user: result.user,
+      });
 
       setState('success');
 
@@ -148,15 +154,17 @@ export function CoopMagicLinkContent({
               alt={coop.name}
               className="h-12 mx-auto mb-4 object-contain"
             />
-          ) : (
+          ) : coop ? (
             <div
               className="w-12 h-12 rounded-lg flex items-center justify-center mx-auto mb-4"
-              style={{ backgroundColor: coop?.primaryColor || 'hsl(var(--primary))' }}
+              style={brandFill(coop.primaryColor)}
             >
               <span className="text-white font-bold text-2xl">
-                {coop ? coop.name.charAt(0).toUpperCase() : 'O'}
+                {coop.name.charAt(0).toUpperCase()}
               </span>
             </div>
+          ) : (
+            <OpenCoopMark className="mx-auto mb-4 h-10 w-auto" />
           )}
           <CardTitle className="text-2xl">
             {view === 'confirm' && t('auth.magicLinkConfirmTitle')}
@@ -175,7 +183,7 @@ export function CoopMagicLinkContent({
                 type="button"
                 className="w-full"
                 onClick={confirmSignIn}
-                style={coop ? { backgroundColor: coop.primaryColor } : undefined}
+                style={brandFill(coop?.primaryColor)}
               >
                 {t('auth.magicLinkConfirmButton')}
               </Button>
@@ -186,7 +194,10 @@ export function CoopMagicLinkContent({
             <div className="text-center space-y-4">
               <div
                 className="w-16 h-16 border-4 border-t-transparent rounded-full animate-spin mx-auto"
-                style={{ borderColor: coop?.primaryColor || 'hsl(var(--primary))', borderTopColor: 'transparent' }}
+                style={{
+                  borderColor: coop?.primaryColor || 'hsl(var(--primary))',
+                  borderTopColor: 'transparent',
+                }}
               />
               <p className="text-muted-foreground">{t('auth.magicLinkVerifying')}</p>
             </div>
@@ -197,7 +208,11 @@ export function CoopMagicLinkContent({
               mfaToken={mfaToken}
               brandColor={coop?.primaryColor}
               onSuccess={(result) => {
-                saveSession({ accessToken: result.accessToken, refreshToken: result.refreshToken, user: result.user });
+                saveSession({
+                  accessToken: result.accessToken,
+                  refreshToken: result.refreshToken,
+                  user: result.user,
+                });
                 setState('success');
                 setTimeout(() => {
                   router.push('/dashboard');
@@ -214,7 +229,7 @@ export function CoopMagicLinkContent({
               >
                 <svg
                   className="w-8 h-8"
-                  style={{ color: coop?.primaryColor || 'rgb(22 163 74)' }}
+                  style={coop ? brandText(coop.primaryColor) : { color: 'rgb(22 163 74)' }}
                   fill="none"
                   stroke="currentColor"
                   viewBox="0 0 24 24"
@@ -242,7 +257,11 @@ export function CoopMagicLinkContent({
                   <Button
                     variant="outline"
                     className="w-full"
-                    style={coop ? { borderColor: coop.primaryColor, color: coop.primaryColor } : undefined}
+                    style={
+                      coop
+                        ? { borderColor: coop.primaryColor, ...brandText(coop.primaryColor) }
+                        : undefined
+                    }
                   >
                     {t('auth.backToLogin')}
                   </Button>

@@ -11,10 +11,9 @@ import {
   Server,
   Cloud,
 } from 'lucide-react';
-import { Link, routing } from '@/i18n/routing';
-import { NewsletterSignup } from '@/components/marketing/newsletter-signup';
-import HomeHeader, { Docs, Logo } from './home-header';
-import './home-tokens.css';
+import { Link } from '@/i18n/routing';
+import { SiteHeader } from '@/components/site/site-header';
+import { SiteFooter } from '@/components/site/site-footer';
 import './home.css';
 
 const features = [
@@ -119,12 +118,10 @@ function DividendPreview() {
 }
 
 export default function HomePage() {
-  const legal = useTranslations('legal');
-  const footer = useTranslations('landing.footer');
   const t = useTranslations('homepage');
   return (
-    <div className="oc-home">
-      <HomeHeader />
+    <div className="oc-site oc-home">
+      <SiteHeader brandHref="#top" />
       <main id="main">
         <section className="hero" id="top">
           <div className="frame hero-grid">
@@ -260,37 +257,7 @@ export default function HomePage() {
           </div>
         </section>
       </main>
-      <footer className="site-footer">
-        <NewsletterSignup
-          source="website-footer"
-          className="home-newsletter max-w-6xl mx-auto px-6 pt-4 pb-10 mb-8 border-b"
-        />
-        <div className="frame footer-row">
-          <span className="footer-logo">
-            <Logo height={24} />
-          </span>
-          <details className="company">
-            <summary>© 2026 OpenCoop · Armlab BV · AGPL-3.0</summary>
-            <p>{footer('company')}</p>
-            <div className="footer-links">
-              <Link href="/privacy">{legal('privacyTitle')}</Link>
-              <Link href="/terms">{legal('termsTitle')}</Link>
-              <Link href="/dpa">{legal('dpaTitle')}</Link>
-            </div>
-            <nav className="footer-links" aria-label={footer('language')}>
-              {routing.locales.map((locale) => (
-                <Link key={locale} href="/" locale={locale} hrefLang={locale}>
-                  {locale.toUpperCase()}
-                </Link>
-              ))}
-            </nav>
-          </details>
-          <nav className="footer-links" aria-label={t('footer')}>
-            <Docs />
-            <Link href="/pricing">{t('pricing')}</Link>
-          </nav>
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }

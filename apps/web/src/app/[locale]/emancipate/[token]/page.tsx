@@ -58,12 +58,20 @@ export default function EmancipatePage() {
         body: { token, email: data.email, password: data.password },
       });
 
-      saveSession({ accessToken: result.accessToken, refreshToken: result.refreshToken, user: result.user });
+      saveSession({
+        accessToken: result.accessToken,
+        refreshToken: result.refreshToken,
+        user: result.user,
+      });
       setSuccess(true);
       setTimeout(() => router.push('/dashboard'), 1500);
     } catch (err: any) {
       const message: string = err.message || '';
-      if (message.includes('expired') || message.includes('invalid') || message.includes('Invalid')) {
+      if (
+        message.includes('expired') ||
+        message.includes('invalid') ||
+        message.includes('Invalid')
+      ) {
         setError(t('errors.invalidToken'));
       } else if (message.includes('already registered') || message.includes('already in use')) {
         setError(t('errors.emailTaken'));
@@ -80,8 +88,8 @@ export default function EmancipatePage() {
       <div className="min-h-screen bg-muted/50 flex items-center justify-center px-4">
         <Card className="w-full max-w-md">
           <CardContent className="pt-6 text-center space-y-4">
-            <CheckCircle className="h-12 w-12 text-green-500 mx-auto" />
-            <p className="text-green-600 font-medium">{t('successMessage')}</p>
+            <CheckCircle className="h-12 w-12 text-success mx-auto" />
+            <p className="text-success font-medium">{t('successMessage')}</p>
           </CardContent>
         </Card>
       </div>

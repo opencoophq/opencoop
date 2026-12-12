@@ -6,6 +6,7 @@ import { Check, Copy, Mail } from 'lucide-react';
 import { formatCurrency, formatIban } from '@opencoop/shared';
 import { Button } from '@/components/ui/button';
 import { EpcQrCode } from '@/components/epc-qr-code';
+import { brandText } from '@/lib/coop-color';
 
 type CopyState = 'idle' | 'copied' | 'failed';
 
@@ -56,7 +57,7 @@ export function CopyRow({
         <span className="text-xs text-muted-foreground">{label}</span>
         <span
           className={`font-mono ${emphasised ? 'text-base font-bold' : 'text-sm'} truncate`}
-          style={emphasised && accentColor ? { color: accentColor } : undefined}
+          style={emphasised && accentColor ? brandText(accentColor) : undefined}
         >
           {value}
         </span>

@@ -168,7 +168,7 @@ export default function OnboardingPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col items-center justify-center px-4 py-12">
+    <div className="flex flex-col items-center justify-center">
       <div className="w-full max-w-md">
         <h1 className="text-2xl font-bold text-center mb-8">{t('title')}</h1>
 
@@ -207,7 +207,7 @@ export default function OnboardingPage() {
 
         {/* Step 1: Account */}
         {step === 0 && (
-          <div className="bg-white rounded-xl border p-6 shadow-sm">
+          <div className="bg-card rounded-xl border p-6 shadow-sm">
             <h2 className="text-lg font-semibold mb-1">{t('account.title')}</h2>
             <p className="text-sm text-muted-foreground mb-6">{t('account.subtitle')}</p>
 
@@ -341,7 +341,7 @@ export default function OnboardingPage() {
 
         {/* Step 2: Cooperative */}
         {step === 1 && (
-          <div className="bg-white rounded-xl border p-6 shadow-sm">
+          <div className="bg-card rounded-xl border p-6 shadow-sm">
             <h2 className="text-lg font-semibold mb-1">{t('cooperative.title')}</h2>
             <p className="text-sm text-muted-foreground mb-6">{t('cooperative.subtitle')}</p>
 
@@ -430,8 +430,8 @@ export default function OnboardingPage() {
 
         {/* Step 3: Done */}
         {step === 2 && (
-          <div className="bg-white rounded-xl border p-6 shadow-sm text-center">
-            <div className="w-12 h-12 rounded-full flex items-center justify-center mx-auto mb-4 bg-green-100 text-green-600">
+          <div className="bg-card rounded-xl border p-6 shadow-sm text-center">
+            <div className="w-12 h-12 rounded-full flex items-center justify-center mx-auto mb-4 bg-success/10 text-success">
               <Check className="w-6 h-6" />
             </div>
             <h2 className="text-lg font-semibold mb-2">{t('done.title')}</h2>

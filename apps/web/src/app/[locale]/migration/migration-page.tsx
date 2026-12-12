@@ -3,8 +3,7 @@
 import { useState } from 'react';
 import { useTranslations, useLocale } from 'next-intl';
 import { Link } from '@/i18n/routing';
-import { MarketingNav } from '@/components/marketing/marketing-nav';
-import { MarketingFooter } from '@/components/marketing/marketing-footer';
+import { SiteShell } from '@/components/site/site-shell';
 import { FadeIn } from '@/components/marketing/fade-in';
 import { AnimatedGridBg, CtaGlow } from '@/components/marketing/animated-grid-bg';
 import { Button } from '@/components/ui/button';
@@ -82,11 +81,9 @@ export default function MigrationPage() {
   }
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
-      <MarketingNav />
-
+    <SiteShell>
       {/* Hero */}
-      <section className="relative pt-32 pb-24 md:pt-44 md:pb-36">
+      <section className="relative pt-16 pb-24 md:pt-24 md:pb-32">
         <AnimatedGridBg />
 
         <div className="relative max-w-4xl mx-auto px-6 text-center">
@@ -193,7 +190,7 @@ export default function MigrationPage() {
             <div className="rounded-xl border bg-card p-6 sm:p-8 shadow-sm">
               {success ? (
                 <div className="text-center py-8">
-                  <CheckCircle2 className="w-12 h-12 text-green-500 mx-auto mb-4" />
+                  <CheckCircle2 className="w-12 h-12 text-success mx-auto mb-4" />
                   <p className="text-lg font-medium">{t('form.success')}</p>
                   <p className="mt-2 text-sm text-muted-foreground">{t('form.successDetail')}</p>
                 </div>
@@ -298,8 +295,6 @@ export default function MigrationPage() {
           </div>
         </FadeIn>
       </section>
-
-      <MarketingFooter />
-    </div>
+    </SiteShell>
   );
 }

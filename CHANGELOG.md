@@ -19,7 +19,9 @@ original SemVer-style tags.
 
 ### Added
 
-- **Homepage Day and Night.** The localized homepage now has a compact theme switch, a mobile menu, new branding and a fictional dividend preview. Its appearance preference stays separate from the dashboard.
+- **Homepage Day and Night.** The localized homepage now has a compact theme switch, a mobile menu, new branding and a fictional dividend preview.
+
+- **Day and Night on every public page, with the new logo (TE-34 Slice A).** Pricing, demo, migration, contact, feature requests, guides, newsletter pages, privacy, terms and DPA now use the homepage header, footer, type and colours. Login, registration, password reset, magic link, email verification, OAuth, onboarding, invitations and the 404 and error pages use a focused shell with the new logo and the theme switch. White-label coop pages (login, registration, claim, charge card, volunteers, meeting RSVP and kiosk) get the same palette and switch without OpenCoop branding. The old building icon is gone: the login card shows the new mark, `logo.png` and `logo-icon.png` now hold the new logo, and every page links the new favicons, web manifest and share image. Appearance is now one preference for the whole app (`oc-theme`): it follows the browser setting until someone picks Day or Night, and it applies before first paint on every page. A dashboard choice saved under the old key carries over once. The `?theme=` preview parameter on the homepage is gone.
 
 - **Volunteer tag `ambassador`.** The sign-up form now translates the tag `ambassador`: nl and fr "Ambassadeur", de "Botschafter", en "Ambassador". Like `board`, it is not in the defaults; a coop shows it only after adding the tag. `list_volunteer_interests`, `update_volunteer_interests` and `update_coop_settings` describe it as a known tag. Tags have labels only, no description.
 

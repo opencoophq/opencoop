@@ -1,8 +1,7 @@
 import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { Link, routing } from '@/i18n/routing';
-import { MarketingNav } from '@/components/marketing/marketing-nav';
-import { MarketingFooter } from '@/components/marketing/marketing-footer';
+import { SiteShell } from '@/components/site/site-shell';
 import { HeroTitle } from '@/components/marketing/hero-title';
 import { publishedGuides } from '@/content/guides';
 import { pageMetadata } from '@/lib/seo';
@@ -35,9 +34,8 @@ export default async function GuidesHubPage({ params }: { params: Promise<{ loca
   const guides = publishedGuides(locale);
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
-      <MarketingNav />
-      <main className="pt-32 pb-20 md:pt-40">
+    <SiteShell>
+      <div className="pt-16 pb-20 md:pt-24">
         <div className="max-w-3xl mx-auto px-4 sm:px-6">
           <HeroTitle>{t('title')}</HeroTitle>
           <p className="mt-6 text-lg text-muted-foreground leading-normal max-w-[62ch]">
@@ -72,8 +70,7 @@ export default async function GuidesHubPage({ params }: { params: Promise<{ loca
             </ul>
           )}
         </div>
-      </main>
-      <MarketingFooter />
-    </div>
+      </div>
+    </SiteShell>
   );
 }

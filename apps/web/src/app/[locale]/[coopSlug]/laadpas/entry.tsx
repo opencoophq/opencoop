@@ -18,6 +18,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Loader2, LogIn, UserPlus } from 'lucide-react';
+import { brandFill } from '@/lib/coop-color';
 
 interface PublicInfo {
   coopName: string;
@@ -44,13 +45,17 @@ const CURRENCY_LOCALE: Record<string, string> = {
  * session off the "are you already a member?" step.
  */
 async function loadPublicInfo(coopSlug: string): Promise<PublicInfo | 'missing'> {
-  const response = await fetch(`${API_URL}/public/coops/${encodeURIComponent(coopSlug)}/charge-cards`);
+  const response = await fetch(
+    `${API_URL}/public/coops/${encodeURIComponent(coopSlug)}/charge-cards`,
+  );
   if (response.status === 404) return 'missing';
   if (!response.ok) throw new Error('charge card public info failed');
   return response.json();
 }
 
-async function loadMembership(coopSlug: string): Promise<{ loggedIn: boolean; membership: Membership }> {
+async function loadMembership(
+  coopSlug: string,
+): Promise<{ loggedIn: boolean; membership: Membership }> {
   const token = localStorage.getItem('accessToken');
   if (!token) return { loggedIn: false, membership: 'NONE' };
   const response = await fetch(`${API_URL}/auth/me`, {
@@ -151,7 +156,11 @@ export default function ChargeCardEntry({ coopSlug }: { coopSlug: string }) {
       <Card className="mx-auto max-w-lg">
         <CardHeader>
           {logo && (
-            <img src={logo} alt={info.coopName} className="mb-3 h-10 max-w-[180px] object-contain" />
+            <img
+              src={logo}
+              alt={info.coopName}
+              className="mb-3 h-10 max-w-[180px] object-contain"
+            />
           )}
           <CardTitle>{t('title')}</CardTitle>
           {info.enabled ? (
@@ -168,7 +177,9 @@ export default function ChargeCardEntry({ coopSlug }: { coopSlug: string }) {
         </CardHeader>
         {info.enabled && (
           <CardContent>
-            {view === 'ask' && <Ask t={t} coopSlug={coopSlug} locale={locale} color={info.primaryColor} />}
+            {view === 'ask' && (
+              <Ask t={t} coopSlug={coopSlug} locale={locale} color={info.primaryColor} />
+            )}
             {view === 'after-registration' && (
               <AfterRegistration
                 t={t}
@@ -236,7 +247,10 @@ function Ask({
       <h2 className="text-lg font-semibold">{t('question')}</h2>
       <div className="grid gap-3">
         <Link href={loginHref(coopSlug, locale)} data-testid="charge-card-yes">
-          <Button className="h-auto w-full justify-start whitespace-normal py-3 text-left" style={{ backgroundColor: color }}>
+          <Button
+            className="h-auto w-full justify-start whitespace-normal py-3 text-left"
+            style={brandFill(color)}
+          >
             <LogIn className="mr-2 h-4 w-4 shrink-0" />
             <span>
               <span className="block font-medium">{t('yes')}</span>
@@ -245,7 +259,10 @@ function Ask({
           </Button>
         </Link>
         <Link href={registerHref(coopSlug, locale)} data-testid="charge-card-no">
-          <Button variant="outline" className="h-auto w-full justify-start whitespace-normal py-3 text-left">
+          <Button
+            variant="outline"
+            className="h-auto w-full justify-start whitespace-normal py-3 text-left"
+          >
             <UserPlus className="mr-2 h-4 w-4 shrink-0" />
             <span>
               <span className="block font-medium">{t('no')}</span>
@@ -281,7 +298,7 @@ function AfterRegistration({
         <li>{t('afterStepReturn', { fee })}</li>
       </ol>
       <Link href={loginHref(coopSlug, locale)}>
-        <Button className="w-full" style={{ backgroundColor: color }}>
+        <Button className="w-full" style={brandFill(color)}>
           {t('loginWhenActive')}
         </Button>
       </Link>
@@ -307,7 +324,7 @@ function Status({
       <h2 className="text-lg font-semibold">{title}</h2>
       <p className="text-sm text-muted-foreground">{body}</p>
       <Link href={actionHref}>
-        <Button className="w-full" style={{ backgroundColor: color }}>
+        <Button className="w-full" style={brandFill(color)}>
           {actionLabel}
         </Button>
       </Link>

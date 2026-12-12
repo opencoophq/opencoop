@@ -344,7 +344,7 @@ export default function PublicRsvpPage() {
             size="lg"
             disabled={!!submitting}
             onClick={() => submitRsvp('ATTENDING')}
-            className="w-full h-14 text-base bg-green-600 hover:bg-green-700 text-white"
+            className="w-full h-14 text-base bg-emerald-700 hover:bg-emerald-800 text-white"
           >
             {submitting === 'ATTENDING' ? (
               <Loader2 className="h-5 w-5 animate-spin mr-2" />
@@ -371,7 +371,7 @@ export default function PublicRsvpPage() {
             size="lg"
             disabled={!!submitting}
             onClick={openProxySection}
-            className="w-full h-14 text-base bg-amber-500 hover:bg-amber-600 text-white"
+            className="w-full h-14 text-base bg-amber-700 hover:bg-amber-800 text-white"
           >
             <UserCheck className="h-5 w-5 mr-2" />
             {t('meetings.publicRsvp.ctaProxy')}

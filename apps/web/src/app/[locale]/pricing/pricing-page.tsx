@@ -15,8 +15,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { MarketingNav } from '@/components/marketing/marketing-nav';
-import { MarketingFooter } from '@/components/marketing/marketing-footer';
+import { SiteShell } from '@/components/site/site-shell';
 import { FadeIn } from '@/components/marketing/fade-in';
 import { AnimatedGridBg, CtaGlow } from '@/components/marketing/animated-grid-bg';
 import {
@@ -135,11 +134,9 @@ export function PricingPage({ isWaitlistMode }: { isWaitlistMode: boolean }) {
   }
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
-      <MarketingNav />
-
+    <SiteShell>
       {/* Hero */}
-      <section className="relative pt-32 pb-16 md:pt-44 md:pb-24">
+      <section className="relative pt-16 pb-16 md:pt-24 md:pb-24">
         <AnimatedGridBg />
         <div className="relative max-w-4xl mx-auto px-6 text-center">
           <FadeIn>
@@ -182,7 +179,7 @@ export function PricingPage({ isWaitlistMode }: { isWaitlistMode: boolean }) {
             {t('billing.yearly')}
           </button>
           {yearly && (
-            <Badge className="bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400 border-0 text-xs">
+            <Badge className="bg-success/10 text-success border-0 text-xs">
               {t('billing.save')}
             </Badge>
           )}
@@ -426,8 +423,6 @@ export function PricingPage({ isWaitlistMode }: { isWaitlistMode: boolean }) {
         </FadeIn>
       </section>
 
-      <MarketingFooter />
-
       {/* Waitlist dialog */}
       <Dialog open={waitlistOpen} onOpenChange={setWaitlistOpen}>
         <DialogContent className="sm:max-w-md">
@@ -438,7 +433,7 @@ export function PricingPage({ isWaitlistMode }: { isWaitlistMode: boolean }) {
 
           {waitlistSuccess ? (
             <div className="py-4">
-              <div className="flex items-center gap-2 text-green-600 dark:text-green-400">
+              <div className="flex items-center gap-2 text-success">
                 <Check className="w-5 h-5" />
                 <p className="font-medium">{t('waitlist.success')}</p>
               </div>
@@ -475,6 +470,6 @@ export function PricingPage({ isWaitlistMode }: { isWaitlistMode: boolean }) {
           )}
         </DialogContent>
       </Dialog>
-    </div>
+    </SiteShell>
   );
 }

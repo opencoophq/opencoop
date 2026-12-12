@@ -37,13 +37,10 @@ export default function PublicRsvpThanksPage() {
     try {
       const fd = new FormData();
       fd.append('file', file);
-      const res = await fetch(
-        `${API_URL}/public/meetings/rsvp/${token}/proxy/upload`,
-        {
-          method: 'POST',
-          body: fd,
-        },
-      );
+      const res = await fetch(`${API_URL}/public/meetings/rsvp/${token}/proxy/upload`, {
+        method: 'POST',
+        body: fd,
+      });
       setUploadResult(res.ok ? 'ok' : 'error');
     } catch {
       setUploadResult('error');
@@ -71,7 +68,7 @@ export default function PublicRsvpThanksPage() {
       <Card className="max-w-md w-full">
         <CardContent className="pt-6 space-y-5">
           <div className="text-center space-y-3">
-            <CheckCircle2 className="h-12 w-12 text-green-600 mx-auto" />
+            <CheckCircle2 className="h-12 w-12 text-success mx-auto" />
             <h1 className="text-2xl font-bold">{heading}</h1>
             <p className="text-sm text-muted-foreground">{body}</p>
           </div>
@@ -121,9 +118,7 @@ export default function PublicRsvpThanksPage() {
               )}
               {uploadResult === 'error' && (
                 <Alert variant="destructive">
-                  <AlertDescription>
-                    {t('meetings.publicRsvp.thanks.uploadError')}
-                  </AlertDescription>
+                  <AlertDescription>{t('meetings.publicRsvp.thanks.uploadError')}</AlertDescription>
                 </Alert>
               )}
             </div>

@@ -39,9 +39,7 @@ export default function ChannelPage() {
     async function loadChannel() {
       try {
         const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
-        const res = await fetch(
-          `${apiUrl}/coops/${coopSlug}/channels/${channelSlug}/public-info`
-        );
+        const res = await fetch(`${apiUrl}/coops/${coopSlug}/channels/${channelSlug}/public-info`);
         if (!res.ok) throw new Error('Not found');
         const data = await res.json();
         setChannel(data);
@@ -76,7 +74,7 @@ export default function ChannelPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 px-4 py-12">
+    <div className="min-h-screen bg-background px-4 py-12">
       <div className="max-w-2xl mx-auto">
         <div className="text-center mb-8">
           {channel.logoUrl ? (

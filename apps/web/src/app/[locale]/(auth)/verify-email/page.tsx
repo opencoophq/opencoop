@@ -53,8 +53,8 @@ export default function VerifyEmailPage() {
         {status === 'success' && (
           <div className="space-y-4">
             <div className="flex flex-col items-center gap-3 py-4">
-              <CheckCircle2 className="h-8 w-8 text-green-600" />
-              <p className="font-medium text-green-600">{t('auth.verifyEmailSuccess')}</p>
+              <CheckCircle2 className="h-8 w-8 text-success" />
+              <p className="font-medium text-success">{t('auth.verifyEmailSuccess')}</p>
             </div>
             <Link href="/dashboard">
               <Button className="w-full">{t('auth.goToDashboard')}</Button>

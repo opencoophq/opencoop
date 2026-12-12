@@ -5,15 +5,25 @@ import { useTranslations } from 'next-intl';
 import { startAuthentication } from '@simplewebauthn/browser';
 import { Button } from '@/components/ui/button';
 import { Fingerprint } from 'lucide-react';
+import { brandText } from '@/lib/coop-color';
 
 interface PasskeyLoginButtonProps {
-  onSuccess: (result: { accessToken: string; refreshToken?: string; user: Record<string, unknown> }) => void;
+  onSuccess: (result: {
+    accessToken: string;
+    refreshToken?: string;
+    user: Record<string, unknown>;
+  }) => void;
   onMfaRequired?: (mfaToken: string) => void;
   onError?: (error: string) => void;
   brandColor?: string;
 }
 
-export function PasskeyLoginButton({ onSuccess, onMfaRequired, onError, brandColor }: PasskeyLoginButtonProps) {
+export function PasskeyLoginButton({
+  onSuccess,
+  onMfaRequired,
+  onError,
+  brandColor,
+}: PasskeyLoginButtonProps) {
   const t = useTranslations();
   const [loading, setLoading] = useState(false);
 
@@ -21,11 +31,14 @@ export function PasskeyLoginButton({ onSuccess, onMfaRequired, onError, brandCol
     setLoading(true);
     try {
       // Get authentication options from server
-      const optionsRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/auth/webauthn/authenticate-options`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({}),
-      });
+      const optionsRes = await fetch(
+        `${process.env.NEXT_PUBLIC_API_URL}/auth/webauthn/authenticate-options`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({}),
+        },
+      );
       if (!optionsRes.ok) {
         throw new Error(t('passkeys.loginError'));
       }
@@ -35,11 +48,14 @@ export function PasskeyLoginButton({ onSuccess, onMfaRequired, onError, brandCol
       const authResponse = await startAuthentication({ optionsJSON: options });
 
       // Verify with server
-      const verifyRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/auth/webauthn/authenticate-verify`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ response: authResponse }),
-      });
+      const verifyRes = await fetch(
+        `${process.env.NEXT_PUBLIC_API_URL}/auth/webauthn/authenticate-verify`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ response: authResponse }),
+        },
+      );
 
       const result = await verifyRes.json().catch(() => ({}));
 
@@ -72,7 +88,7 @@ export function PasskeyLoginButton({ onSuccess, onMfaRequired, onError, brandCol
       className="w-full"
       onClick={handlePasskeyLogin}
       disabled={loading}
-      style={brandColor ? { borderColor: brandColor, color: brandColor } : undefined}
+      style={brandColor ? { borderColor: brandColor, ...brandText(brandColor) } : undefined}
     >
       <Fingerprint className="w-5 h-5 mr-2" />
       {loading ? t('common.loading') : t('passkeys.loginButton')}
