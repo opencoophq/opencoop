@@ -6,7 +6,9 @@ import { cn } from '@/lib/utils';
 
 const buttonVariants = cva(
   [
-    'relative inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium ring-offset-background',
+    // Inside the logged-in app (oc-app.css) the --oc-btn-* variables give the approved sizes
+    // (36px, 30px small, 44px on phones) and weight; everywhere else the fallbacks apply.
+    'relative inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm [font-weight:var(--oc-btn-fw,500)] ring-offset-background',
     // Press feedback: transition exact properties, never `all`.
     'transition-[color,background-color,border-color,box-shadow,transform] duration-150 ease-out active:scale-[0.97] disabled:active:scale-100 motion-reduce:active:scale-100',
     // On touch screens: a hit area of at least 44x44px, centred on the button, even when the
@@ -26,10 +28,10 @@ const buttonVariants = cva(
         link: 'text-primary underline-offset-4 hover:underline',
       },
       size: {
-        default: 'h-10 px-4 py-2',
-        sm: 'h-9 rounded-md px-3',
+        default: 'h-[var(--oc-btn-h,2.5rem)] px-4 py-2',
+        sm: 'h-[var(--oc-btn-h-sm,2.25rem)] rounded-md px-3',
         lg: 'h-11 rounded-md px-8',
-        icon: 'h-10 w-10',
+        icon: 'h-[var(--oc-btn-h,2.5rem)] w-[var(--oc-btn-h,2.5rem)]',
       },
     },
     defaultVariants: {
@@ -49,7 +51,13 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   ({ className, variant, size, asChild = false, ...props }, ref) => {
     const Comp = asChild ? Slot : 'button';
     return (
-      <Comp className={cn(buttonVariants({ variant, size, className }))} ref={ref} {...props} />
+      <Comp
+        data-ui="button"
+        data-variant={variant ?? 'default'}
+        className={cn(buttonVariants({ variant, size, className }))}
+        ref={ref}
+        {...props}
+      />
     );
   },
 );

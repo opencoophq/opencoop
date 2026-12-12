@@ -3207,5 +3207,69 @@
   },
   "demoAccount": {
     "readOnly": "This is a shared demo account. Its password, e-mail, two-factor authentication, passkeys and API keys cannot be changed."
+  },
+  "appShell": {
+    "skip": "Skip to content",
+    "mainNav": "Main navigation",
+    "mobileNav": "Main navigation (mobile)",
+    "views": "Views",
+    "openViews": "Open views",
+    "breadcrumb": "Breadcrumb",
+    "detail": "Details",
+    "details": "Details",
+    "search": "Search…",
+    "searchLabel": "Search ({keys})",
+    "close": "Close",
+    "closeDetails": "Close details",
+    "coop": "Cooperative",
+    "coopSwitch": "Switch cooperative, now {name}",
+    "account": "Account of {name}",
+    "language": "Language",
+    "preferences": "Preferences",
+    "attention": "{count} need attention",
+    "coopSettings": "Cooperative settings",
+    "mySettings": "My settings",
+    "sections": {
+      "equity": "Shares and transactions"
+    },
+    "tabs": {
+      "members": "Members",
+      "dividends": "Dividend",
+      "bank": "Bank",
+      "more": "More"
+    },
+    "palette": {
+      "label": "Search and commands",
+      "placeholder": "Search a page, shareholder or command",
+      "goTo": "Go to",
+      "shareholders": "Shareholder",
+      "commands": "Command",
+      "empty": "No results for \"{query}\". Search by name or page name.",
+      "choose": "choose",
+      "open": "open",
+      "close": "close"
+    },
+    "shortcuts": {
+      "title": "Keyboard shortcuts",
+      "palette": "Open or close search and commands",
+      "rows": "Next or previous row",
+      "open": "Open details",
+      "close": "Close palette, panel or sheet",
+      "goMembers": "Go to Shareholders",
+      "goDividends": "Go to Dividends",
+      "goBank": "Go to Bank import",
+      "sidebar": "Show or hide the sidebar",
+      "theme": "Switch between day and night"
+    },
+    "status": {
+      "pontoSynced": "Ponto: synced at {time}",
+      "pontoConnected": "Ponto: connected",
+      "pontoExpiring": "Ponto: access expires soon, renew it in Settings",
+      "pontoBroken": "Ponto: connection lost, reconnect in Settings",
+      "search": "search",
+      "row": "row",
+      "shortcuts": "shortcuts"
+    },
+    "selectRow": "Choose a row to see its details."
   }
 }

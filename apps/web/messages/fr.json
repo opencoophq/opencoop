@@ -3204,5 +3204,69 @@
   },
   "demoAccount": {
     "readOnly": "Ceci est un compte de démonstration partagé. Le mot de passe, l'e-mail, l'authentification à deux facteurs, les passkeys et les clés API ne peuvent pas être modifiés."
+  },
+  "appShell": {
+    "skip": "Aller au contenu",
+    "mainNav": "Navigation principale",
+    "mobileNav": "Navigation principale mobile",
+    "views": "Vues",
+    "openViews": "Ouvrir les vues",
+    "breadcrumb": "Fil d'Ariane",
+    "detail": "Détails",
+    "details": "Détails",
+    "search": "Rechercher…",
+    "searchLabel": "Rechercher ({keys})",
+    "close": "Fermer",
+    "closeDetails": "Fermer les détails",
+    "coop": "Coopérative",
+    "coopSwitch": "Changer de coopérative, actuellement {name}",
+    "account": "Compte de {name}",
+    "language": "Langue",
+    "preferences": "Préférences",
+    "attention": "{count} demandent votre attention",
+    "coopSettings": "Paramètres de la coopérative",
+    "mySettings": "Mes paramètres",
+    "sections": {
+      "equity": "Parts et transactions"
+    },
+    "tabs": {
+      "members": "Membres",
+      "dividends": "Dividende",
+      "bank": "Banque",
+      "more": "Plus"
+    },
+    "palette": {
+      "label": "Recherche et commandes",
+      "placeholder": "Rechercher une page, un actionnaire ou une commande",
+      "goTo": "Aller à",
+      "shareholders": "Actionnaire",
+      "commands": "Commande",
+      "empty": "Aucun résultat pour « {query} ». Recherchez par nom ou par page.",
+      "choose": "choisir",
+      "open": "ouvrir",
+      "close": "fermer"
+    },
+    "shortcuts": {
+      "title": "Raccourcis clavier",
+      "palette": "Ouvrir ou fermer la recherche",
+      "rows": "Ligne suivante ou précédente",
+      "open": "Ouvrir les détails",
+      "close": "Fermer la palette, le panneau ou la feuille",
+      "goMembers": "Aller aux actionnaires",
+      "goDividends": "Aller aux dividendes",
+      "goBank": "Aller à l'import bancaire",
+      "sidebar": "Afficher ou masquer la barre latérale",
+      "theme": "Basculer entre jour et nuit"
+    },
+    "status": {
+      "pontoSynced": "Ponto : synchronisé à {time}",
+      "pontoConnected": "Ponto : connecté",
+      "pontoExpiring": "Ponto : l'accès expire bientôt, renouvelez-le dans Paramètres",
+      "pontoBroken": "Ponto : connexion perdue, reconnectez dans Paramètres",
+      "search": "rechercher",
+      "row": "ligne",
+      "shortcuts": "raccourcis"
+    },
+    "selectRow": "Choisissez une ligne pour voir les détails."
   }
 }

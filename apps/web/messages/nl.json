@@ -3207,5 +3207,69 @@
   },
   "demoAccount": {
     "readOnly": "Dit is een gedeeld demo-account. Wachtwoord, e-mail, tweestapsverificatie, passkeys en API-sleutels kun je niet wijzigen."
+  },
+  "appShell": {
+    "skip": "Naar inhoud",
+    "mainNav": "Hoofdnavigatie",
+    "mobileNav": "Hoofdnavigatie mobiel",
+    "views": "Weergaven",
+    "openViews": "Weergaven openen",
+    "breadcrumb": "Kruimelpad",
+    "detail": "Details",
+    "details": "Details",
+    "search": "Zoeken…",
+    "searchLabel": "Zoeken ({keys})",
+    "close": "Sluiten",
+    "closeDetails": "Details sluiten",
+    "coop": "Coöperatie",
+    "coopSwitch": "Coöperatie wisselen, nu {name}",
+    "account": "Account van {name}",
+    "language": "Taal",
+    "preferences": "Voorkeuren",
+    "attention": "{count} vragen aandacht",
+    "coopSettings": "Coöperatie-instellingen",
+    "mySettings": "Mijn instellingen",
+    "sections": {
+      "equity": "Aandelen en transacties"
+    },
+    "tabs": {
+      "members": "Leden",
+      "dividends": "Dividend",
+      "bank": "Bank",
+      "more": "Meer"
+    },
+    "palette": {
+      "label": "Zoeken en opdrachten",
+      "placeholder": "Zoek een pagina, aandeelhouder of opdracht",
+      "goTo": "Ga naar",
+      "shareholders": "Aandeelhouder",
+      "commands": "Opdracht",
+      "empty": "Geen resultaten voor \"{query}\". Zoek op naam of paginanaam.",
+      "choose": "kiezen",
+      "open": "openen",
+      "close": "sluiten"
+    },
+    "shortcuts": {
+      "title": "Sneltoetsen",
+      "palette": "Zoeken en opdrachten openen of sluiten",
+      "rows": "Volgende of vorige rij",
+      "open": "Details openen",
+      "close": "Palet, paneel of blad sluiten",
+      "goMembers": "Naar Aandeelhouders",
+      "goDividends": "Naar Dividenden",
+      "goBank": "Naar Bank import",
+      "sidebar": "Zijbalk tonen of verbergen",
+      "theme": "Wisselen tussen dag en nacht"
+    },
+    "status": {
+      "pontoSynced": "Ponto: gesynchroniseerd om {time}",
+      "pontoConnected": "Ponto: verbonden",
+      "pontoExpiring": "Ponto: toegang verloopt binnenkort, vernieuw ze in Instellingen",
+      "pontoBroken": "Ponto: verbinding verbroken, koppel opnieuw in Instellingen",
+      "search": "zoeken",
+      "row": "rij",
+      "shortcuts": "sneltoetsen"
+    },
+    "selectRow": "Kies een rij om de details te zien."
   }
 }

@@ -73,7 +73,7 @@ export function FeedbackButton({ user }: FeedbackButtonProps) {
       <Button
         onClick={handleOpen}
         size="icon"
-        className="fixed bottom-6 right-6 z-50 h-12 w-12 rounded-full shadow-lg hover:shadow-xl transition-shadow"
+        className="oc-fab fixed bottom-6 right-6 z-30 h-12 w-12 rounded-full shadow-lg hover:shadow-xl transition-shadow"
         aria-label={t('title')}
       >
         <MessageSquarePlus className="h-5 w-5" />
