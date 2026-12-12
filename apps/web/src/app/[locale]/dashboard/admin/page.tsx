@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useAdmin } from '@/contexts/admin-context';
+import { usePermissions } from '@/contexts/permissions-context';
 import { useLocale } from '@/contexts/locale-context';
 import { Link } from '@/i18n/routing';
 import { KpiStrip, PageHead, StatusPill } from '@/components/app/primitives';
@@ -51,6 +52,7 @@ interface ReferralAnalytics {
 export default function AdminPage() {
   const t = useTranslations();
   const { selectedCoop } = useAdmin();
+  const { hasPermission } = usePermissions();
   const { locale } = useLocale();
   const [stats, setStats] = useState<Stats | null>(null);
   const [loading, setLoading] = useState(true);
@@ -116,6 +118,8 @@ export default function AdminPage() {
     },
   ];
   const pending = stats?.pendingRegistrations ?? 0;
+  // Same rule as the Transacties item in components/app/nav-model.ts.
+  const canReview = hasPermission('canManageTransactions');
 
   return (
     <div>
@@ -123,7 +127,7 @@ export default function AdminPage() {
 
       <KpiStrip items={kpis} loading={loading} />
 
-      {!loading && pending > 0 && (
+      {!loading && canReview && pending > 0 && (
         <section aria-labelledby="oc-attn" className="mb-6">
           <h2 id="oc-attn" className="sr-only">
             {t('appShell.pages.attentionTitle')}

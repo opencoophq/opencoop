@@ -150,6 +150,25 @@ test.describe('Tablet shell', () => {
     await expect(page).toHaveURL(/\/nl\/dashboard\/admin\/projects$/);
     await expect(sidebar).toBeHidden();
   });
+
+  test('the drawer takes focus, keeps Tab inside, and Esc returns focus to its button', async ({
+    page,
+  }) => {
+    await open(page, '/nl/dashboard/admin/transactions');
+    const toggle = page.getByRole('button', { name: 'Weergaven openen' });
+    const sidebar = page.locator('#oc-side');
+    await toggle.click();
+    await expect(sidebar).toBeVisible();
+    const inside = () => page.evaluate(() => !!document.activeElement?.closest('#oc-side'));
+    await expect.poll(inside).toBe(true);
+    for (let i = 0; i < 12; i++) {
+      await page.keyboard.press('Tab');
+      expect(await inside()).toBe(true);
+    }
+    await page.keyboard.press('Escape');
+    await expect(sidebar).toBeHidden();
+    await expect(toggle).toBeFocused();
+  });
 });
 
 test.describe('Phone shell', () => {
@@ -177,5 +196,38 @@ test.describe('Phone shell', () => {
     await sheet.getByRole('link', { name: 'Rapporten' }).click();
     await expect(page).toHaveURL(/\/nl\/dashboard\/admin\/reports$/);
     await expect(sheet).toBeHidden();
+  });
+
+  test('the Meer sheet offers language, add account and logout', async ({ page }) => {
+    await open(page);
+    await page.getByTestId('app-tabbar').getByRole('button', { name: 'Meer' }).click();
+    const sheet = page.getByTestId('more-sheet');
+    for (const name of ['Nederlands', 'English', 'Français', 'Deutsch']) {
+      await expect(sheet.getByRole('button', { name })).toBeVisible();
+    }
+    await expect(sheet.getByRole('link', { name: 'Account toevoegen' })).toBeVisible();
+    await expect(sheet.getByRole('button', { name: 'Uitloggen' })).toBeVisible();
+
+    await sheet.getByRole('button', { name: 'English' }).click();
+    await expect(page).toHaveURL(/\/en\/dashboard\/admin$/);
+  });
+});
+
+test.describe('Bank import', () => {
+  test('a coop without bank lines can pick its bank before the first upload', async ({ page }) => {
+    await page.route('**/bank-transactions', (route) =>
+      route.request().method() === 'GET'
+        ? route.fulfill({ status: 200, contentType: 'application/json', body: '[]' })
+        : route.continue(),
+    );
+    await open(page, '/nl/dashboard/admin/bank-import');
+    const empty = page.locator('.oc-empty');
+    await expect(empty).toBeVisible();
+    const bank = empty.getByRole('combobox', { name: 'Selecteer bank' });
+    await expect(bank).toBeVisible();
+    await bank.click();
+    await page.getByRole('option', { name: 'KBC' }).click();
+    await expect(bank).toHaveText(/KBC/);
+    await expect(empty.getByRole('button', { name: 'CSV uploaden' })).toBeVisible();
   });
 });

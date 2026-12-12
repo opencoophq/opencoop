@@ -1,6 +1,8 @@
 'use client';
 
-import { useEffect, useState, useCallback, useRef } from 'react';
+import { useEffect, useLayoutEffect, useState, useCallback, useRef } from 'react';
+import { suggestMatch, type MatchTarget, type Suggestion } from '@/lib/bank-suggestion';
+import { flushPendingWrite, registerPendingWrite } from '@/lib/pending-writes';
 import { useTranslations } from 'next-intl';
 import { useAdmin } from '@/contexts/admin-context';
 import { useLocale } from '@/contexts/locale-context';
@@ -140,22 +142,6 @@ const openRegistrations = (res: RegistrationList) =>
     ['PENDING', 'PENDING_PAYMENT', 'ACTIVE'].includes(registration.status),
   );
 
-type MatchTarget = { registrationId?: string; paymentId?: string; chargeCardId?: string };
-
-/**
- * A suggested match, derived on the client from data the page already may load: the unlinked
- * payments and open registrations of the coop, compared on the structured communication
- * (OGM) of the bank line. The API does not return suggestions itself.
- */
-interface Suggestion {
-  target: MatchTarget;
-  name: string;
-  ogmCode: string | null;
-  expectedAmount: number;
-}
-
-const digits = (value: string | null | undefined) => (value ?? '').replace(/\D/g, '');
-
 const nameOf = (shareholder: MatchedShareholder | null | undefined) =>
   shareholder
     ? shareholder.companyName ||
@@ -195,7 +181,16 @@ export default function BankImportPage() {
   // One-click confirm (4.10): tx id -> matched name while the match is optimistic.
   const [optimistic, setOptimistic] = useState<Record<string, string>>({});
   const [flashId, setFlashId] = useState<string | null>(null);
-  const pending = useRef(new Map<string, { timer: number; run: () => void }>());
+  // tx id -> pending one-click match (see confirmSuggestion).
+  const pending = useRef(new Map<string, { timer: number; key: string; drop: () => void }>());
+  // The coop the page shows now. Async results for another coop are dropped.
+  const coopIdRef = useRef<string | null>(selectedCoop?.id ?? null);
+  const currentCoopId = selectedCoop?.id ?? null;
+  // Layout effect: updated in the same commit as the coop switch, before any later response.
+  useLayoutEffect(() => {
+    coopIdRef.current = currentCoopId;
+  }, [currentCoopId]);
+  const isCurrent = (coopId: string) => coopIdRef.current === coopId;
   const fileInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -214,12 +209,14 @@ export default function BankImportPage() {
 
   const loadCandidates = useCallback(async () => {
     if (!selectedCoop) return;
+    const coopId = selectedCoop.id;
     const [payments, regs] = await Promise.all([
-      api<UnlinkedPayment[]>(`/admin/coops/${selectedCoop.id}/payments/unlinked`).catch(() => []),
-      api<RegistrationList>(`/admin/coops/${selectedCoop.id}/registrations?pageSize=100`)
+      api<UnlinkedPayment[]>(`/admin/coops/${coopId}/payments/unlinked`).catch(() => []),
+      api<RegistrationList>(`/admin/coops/${coopId}/registrations?pageSize=100`)
         .then((res) => openRegistrations(res))
         .catch(() => [] as Registration[]),
     ]);
+    if (coopIdRef.current !== coopId) return;
     setCandidatePayments(Array.isArray(payments) ? payments : []);
     setCandidateRegistrations(regs);
   }, [selectedCoop]);
@@ -227,17 +224,19 @@ export default function BankImportPage() {
   const loadData = useCallback(
     async (silent = false) => {
       if (!selectedCoop) return;
+      const coopId = selectedCoop.id;
       if (!silent) setLoading(true);
       try {
-        const data = await api<BankTx[]>(`/admin/coops/${selectedCoop.id}/bank-transactions`);
+        const data = await api<BankTx[]>(`/admin/coops/${coopId}/bank-transactions`);
+        if (coopIdRef.current !== coopId) return;
         setTransactions(data);
         if (data.some((tx) => tx.matchStatus === 'UNMATCHED' && Number(tx.amount) > 0)) {
           void loadCandidates();
         }
       } catch {
-        setError(t('common.loadError'));
+        if (coopIdRef.current === coopId) setError(t('common.loadError'));
       } finally {
-        setLoading(false);
+        if (coopIdRef.current === coopId) setLoading(false);
       }
     },
     [selectedCoop, t, loadCandidates],
@@ -245,18 +244,19 @@ export default function BankImportPage() {
 
   const loadUnlinkedPayments = useCallback(async () => {
     if (!selectedCoop || !matchDialogOpen || !matchingTx) return;
+    const coopId = selectedCoop.id;
     setLoadingPayments(true);
     try {
       const query = new URLSearchParams({ amount: paymentAmount });
       if (paymentSearch.trim()) query.set('search', paymentSearch.trim());
       const data = await api<UnlinkedPayment[]>(
-        `/admin/coops/${selectedCoop.id}/payments/unlinked?${query.toString()}`,
+        `/admin/coops/${coopId}/payments/unlinked?${query.toString()}`,
       );
-      setUnlinkedPayments(data);
+      if (coopIdRef.current === coopId) setUnlinkedPayments(data);
     } catch {
-      setUnlinkedPayments([]);
+      if (coopIdRef.current === coopId) setUnlinkedPayments([]);
     } finally {
-      setLoadingPayments(false);
+      if (coopIdRef.current === coopId) setLoadingPayments(false);
     }
   }, [matchDialogOpen, matchingTx, paymentAmount, paymentSearch, selectedCoop]);
 
@@ -268,17 +268,17 @@ export default function BankImportPage() {
     loadData();
   }, [loadData]);
 
-  // Leaving the page inside the grace window must not drop a match the admin confirmed.
+  // Leaving the page or switching coop inside the grace window must not drop a match the
+  // admin confirmed: send it at once. Reload, tab close and logout are covered by
+  // lib/pending-writes (pagehide, and the logout and account-switch handlers).
+  const coopKey = selectedCoop?.id;
   useEffect(() => {
     const map = pending.current;
     return () => {
-      for (const { timer, run } of map.values()) {
-        window.clearTimeout(timer);
-        run();
-      }
+      for (const { key } of [...map.values()]) flushPendingWrite(key);
       map.clear();
     };
-  }, []);
+  }, [coopKey]);
 
   const errorText = (err: unknown) =>
     isPlanLimitError(err)
@@ -290,6 +290,7 @@ export default function BankImportPage() {
   const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file || !selectedCoop) return;
+    const coopId = selectedCoop.id;
     setUploading(true);
     setError('');
     setSuccessMessage('');
@@ -301,10 +302,11 @@ export default function BankImportPage() {
         matchedCount: number;
         unmatchedCount: number;
         skippedCount: number;
-      }>(`/admin/coops/${selectedCoop.id}/bank-import?preset=${selectedPreset}`, {
+      }>(`/admin/coops/${coopId}/bank-import?preset=${selectedPreset}`, {
         method: 'POST',
         body: formData,
       });
+      if (!isCurrent(coopId)) return;
       setError('');
       setSuccessMessage(
         t('admin.bankImport.uploadSuccess', {
@@ -316,6 +318,7 @@ export default function BankImportPage() {
       );
       loadData(true);
     } catch (err) {
+      if (!isCurrent(coopId)) return;
       const message = errorText(err);
       setError(message ? `${message} ${t('appShell.bank.uploadHint')}` : '');
       setSuccessMessage('');
@@ -390,6 +393,7 @@ export default function BankImportPage() {
 
   const handleRematch = async () => {
     if (!selectedCoop) return;
+    const coopId = selectedCoop.id;
     setRematching(true);
     setError('');
     try {
@@ -399,7 +403,8 @@ export default function BankImportPage() {
         createdPayments: number;
         stillUnmatched: number;
         ignoredOutgoing: number;
-      }>(`/admin/coops/${selectedCoop.id}/bank-transactions/rematch`, { method: 'POST' });
+      }>(`/admin/coops/${coopId}/bank-transactions/rematch`, { method: 'POST' });
+      if (!isCurrent(coopId)) return;
       setSuccessMessage(
         t('admin.bankImport.rematchSuccess', {
           checked: result.checked,
@@ -411,6 +416,7 @@ export default function BankImportPage() {
       );
       await loadData(true);
     } catch (err) {
+      if (!isCurrent(coopId)) return;
       setError(errorText(err));
       setSuccessMessage('');
     } finally {
@@ -420,11 +426,13 @@ export default function BankImportPage() {
 
   const handleIgnore = async (ids: string[]) => {
     if (!selectedCoop || ids.length === 0) return;
+    const coopId = selectedCoop.id;
     try {
       const result = await api<{ ignored: number; skipped: number }>(
-        `/admin/coops/${selectedCoop.id}/bank-transactions/ignore`,
+        `/admin/coops/${coopId}/bank-transactions/ignore`,
         { method: 'POST', body: { ids } },
       );
+      if (!isCurrent(coopId)) return;
       setSuccessMessage(
         t('admin.bankImport.ignoreSuccess', { ignored: result.ignored, skipped: result.skipped }),
       );
@@ -448,40 +456,22 @@ export default function BankImportPage() {
     }
   };
 
-  const suggestionFor = (tx: BankTx): Suggestion | null => {
-    const ogm = digits(tx.ogmCode);
-    if (tx.matchStatus !== 'UNMATCHED' || Number(tx.amount) <= 0 || !ogm) return null;
-    const payment = candidatePayments.find((p) => digits(p.registration?.ogmCode) === ogm);
-    if (payment) {
-      return {
-        target: { paymentId: payment.id },
-        name: nameOf(payment.registration.shareholder),
-        ogmCode: payment.registration.ogmCode,
-        expectedAmount: Number(payment.amount),
-      };
-    }
-    const registration = candidateRegistrations.find((r) => digits(r.ogmCode) === ogm);
-    if (registration) {
-      return {
-        target: { registrationId: registration.id },
-        name: nameOf(registration.shareholder),
-        ogmCode: registration.ogmCode,
-        expectedAmount: Number(registration.totalAmount),
-      };
-    }
-    return null;
-  };
+  const suggestionFor = (tx: BankTx): Suggestion | null =>
+    suggestMatch(tx, candidatePayments, candidateRegistrations);
 
   /**
    * One-click confirm (DESIGN.md 4.10). The row switches to matched at once and flashes. The
    * API has no way to take a match back (only IGNORED lines can be restored), so the match
-   * call runs after the 6 second grace window; Ongedaan maken inside it cancels the call.
-   * On an API error the row rolls back and an error toast appears. Leaving the page inside
-   * the window runs the call at once.
+   * call waits for the 6 second grace window; Ongedaan maken inside it drops the call.
+   * The waiting call is a pending write (lib/pending-writes): leaving the page, switching
+   * coop, reloading, closing the tab, logging out or switching account inside the window
+   * sends it at once (keepalive, so it outlives the page). On an API error the row rolls
+   * back and an error toast appears.
    */
   const confirmSuggestion = (tx: BankTx, suggestion: Suggestion) => {
     if (!selectedCoop || pending.current.has(tx.id)) return;
     const coopId = selectedCoop.id;
+    const key = `bank-match:${coopId}:${tx.id}`;
     const name = suggestion.name || t('appShell.bank.unknownCounterparty');
     setOptimistic((current) => ({ ...current, [tx.id]: name }));
     setFlashId(tx.id);
@@ -492,23 +482,30 @@ export default function BankImportPage() {
         delete rest[tx.id];
         return rest;
       });
-    const run = async () => {
-      pending.current.delete(tx.id);
-      try {
-        await api(`/admin/coops/${coopId}/bank-transactions/${tx.id}/match`, {
-          method: 'POST',
-          body: suggestion.target,
-        });
-        await loadData(true);
-        clear();
-      } catch (err) {
-        clear();
-        const message = errorText(err);
-        showToast({ message: message || t('appShell.bank.matchFailed'), tone: 'error' });
+    const send = () => {
+      const entry = pending.current.get(tx.id);
+      if (entry?.key === key) {
+        window.clearTimeout(entry.timer);
+        pending.current.delete(tx.id);
       }
+      api(`/admin/coops/${coopId}/bank-transactions/${tx.id}/match`, {
+        method: 'POST',
+        body: suggestion.target,
+        keepalive: true,
+      })
+        .then(async () => {
+          if (isCurrent(coopId)) await loadData(true);
+          clear();
+        })
+        .catch((err) => {
+          clear();
+          const message = errorText(err);
+          showToast({ message: message || t('appShell.bank.matchFailed'), tone: 'error' });
+        });
     };
-    const timer = window.setTimeout(run, UNDO_WINDOW_MS);
-    pending.current.set(tx.id, { timer, run });
+    const drop = registerPendingWrite(key, send);
+    const timer = window.setTimeout(() => flushPendingWrite(key), UNDO_WINDOW_MS);
+    pending.current.set(tx.id, { timer, key, drop });
 
     showToast(
       {
@@ -518,8 +515,9 @@ export default function BankImportPage() {
           label: t('appShell.bank.undo'),
           onClick: () => {
             const entry = pending.current.get(tx.id);
-            if (!entry) return;
+            if (!entry || entry.key !== key) return;
             window.clearTimeout(entry.timer);
+            entry.drop();
             pending.current.delete(tx.id);
             clear();
           },
@@ -599,6 +597,23 @@ export default function BankImportPage() {
       <RefreshCw className="h-4 w-4" />
       {rematching ? t('common.loading') : t('appShell.bank.rematchShort')}
     </Button>
+  );
+
+  // The CSV format the next upload is read as. Shown before the first upload too, so a coop
+  // that banks with KBC or ING can import without the Belfius default.
+  const bankSelect = (
+    <Select value={selectedPreset} onValueChange={setSelectedPreset}>
+      <SelectTrigger className="w-[190px]" aria-label={t('admin.bankImport.selectBank')}>
+        <SelectValue placeholder={t('admin.bankImport.selectBank')} />
+      </SelectTrigger>
+      <SelectContent>
+        {BANK_PRESETS.map((preset) => (
+          <SelectItem key={preset.id} value={preset.id}>
+            {preset.name}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   );
 
   const rowActions = (tx: BankTx) => {
@@ -831,7 +846,12 @@ export default function BankImportPage() {
         <EmptyState
           icon={<Landmark className="h-5 w-5" />}
           title={t('appShell.bank.emptyTitle')}
-          action={uploadButton}
+          action={
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              {bankSelect}
+              {uploadButton}
+            </div>
+          }
         >
           {t('appShell.bank.emptyText')}
         </EmptyState>
@@ -869,18 +889,7 @@ export default function BankImportPage() {
                 </Button>
               )}
               <div className="oc-only-mobile">{rematchButton}</div>
-              <Select value={selectedPreset} onValueChange={setSelectedPreset}>
-                <SelectTrigger className="w-[190px]" aria-label={t('admin.bankImport.selectBank')}>
-                  <SelectValue placeholder={t('admin.bankImport.selectBank')} />
-                </SelectTrigger>
-                <SelectContent>
-                  {BANK_PRESETS.map((preset) => (
-                    <SelectItem key={preset.id} value={preset.id}>
-                      {preset.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              {bankSelect}
             </div>
           </div>
 

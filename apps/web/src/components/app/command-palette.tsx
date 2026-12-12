@@ -138,6 +138,12 @@ export function CommandPalette({
     if (active >= entries.length) setActive(Math.max(0, entries.length - 1));
   }, [entries.length, active]);
 
+  // Arrow keys can move the active option out of the scrolled list: bring it back into view.
+  useEffect(() => {
+    if (!open) return;
+    document.getElementById(`${listId}-${active}`)?.scrollIntoView?.({ block: 'nearest' });
+  }, [open, active, listId]);
+
   const choose = (e: Entry | undefined) => {
     if (!e) return;
     onClose();

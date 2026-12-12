@@ -37,13 +37,20 @@ export function useRowKeys<T>(
           ? 0
           : Math.min(rows.length - 1, Math.max(0, selectedIndex + (down ? 1 : -1)));
       select(next);
-      document
-        .querySelector<HTMLElement>(`[data-inspect-row][data-row-index="${next}"]`)
-        ?.focus({ preventScroll: false });
+      visibleRow(next)?.focus({ preventScroll: false });
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [rows, selectedIndex, select, enabled]);
+}
+
+/**
+ * The rendered row with this index. A page can render the same rows twice (desktop table and
+ * phone list, one of them hidden by CSS), so the first match in the DOM may be hidden.
+ */
+export function visibleRow(index: number, root: ParentNode = document): HTMLElement | null {
+  const rows = root.querySelectorAll<HTMLElement>(`[data-inspect-row][data-row-index="${index}"]`);
+  return Array.from(rows).find((row) => row.getClientRects().length > 0) ?? null;
 }
 
 /**

@@ -47,6 +47,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { SITE_CANVAS } from '@/lib/theme';
 import { findActive, mobileTabs, type IconName, type NavSection } from './nav-model';
 import { CommandPalette, type PaletteCommand } from './command-palette';
+import { useFocusTrap, useMediaQuery } from './use-focus-trap';
 import { ShellProvider } from './shell-context';
 import { initials } from './primitives';
 
@@ -142,6 +143,11 @@ export function AppShell(props: AppShellProps) {
   const [actionsEl, setActionsEl] = useState<HTMLElement | null>(null);
   const [sidebarEl, setSidebarEl] = useState<HTMLElement | null>(null);
   const [inspectorEl, setInspectorEl] = useState<HTMLElement | null>(null);
+  const [sideEl, setSideEl] = useState<HTMLElement | null>(null);
+  // Below these widths the sidebar is a drawer and the inspector a slide-over or sheet, both
+  // over a scrim: modal, so focus moves in, Tab stays inside and returns on close.
+  const drawerIsModal = useMediaQuery('(max-width: 1023px)');
+  const inspectorIsModal = useMediaQuery('(max-width: 1279px)');
   const [mac, setMac] = useState(true);
   const pendingG = useRef<number | undefined>(undefined);
   const gArmed = useRef(false);
@@ -171,6 +177,9 @@ export function AppShell(props: AppShellProps) {
     mo.observe(sidebarEl, { childList: true });
     return () => mo.disconnect();
   }, [sidebarEl]);
+
+  useFocusTrap(sideEl, drawerOpen && drawerIsModal);
+  useFocusTrap(inspectorEl, inspector.mounted && inspector.open && inspectorIsModal);
 
   const onInspectorChange = useCallback((m: boolean, open: boolean) => {
     setInspectorState((prev) =>
@@ -545,6 +554,7 @@ export function AppShell(props: AppShellProps) {
         </nav>
 
         <aside
+          ref={setSideEl}
           className="oc-side"
           id="oc-side"
           aria-label={activeSection ? sectionLabel(activeSection) : t('appShell.views')}
@@ -711,6 +721,40 @@ export function AppShell(props: AppShellProps) {
                   <span>{c.name}</span>
                 </button>
               ))}
+          </div>
+          <div className="oc-side-group">
+            <div className="oc-side-label">{t('appShell.language')}</div>
+            {LOCALES.map((l) => (
+              <button
+                key={l.code}
+                type="button"
+                className={'oc-side-item' + (locale === l.code ? ' is-on' : '')}
+                onClick={() => router.replace(pathname, { locale: l.code })}
+                aria-pressed={locale === l.code}
+                lang={l.code}
+              >
+                <span>{l.label}</span>
+              </button>
+            ))}
+          </div>
+          <div className="oc-side-group">
+            <div className="oc-side-label">{user.name || user.email}</div>
+            {props.sessions
+              .filter((s) => s.id !== props.activeSessionId)
+              .map((s) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  className="oc-side-item"
+                  onClick={() => props.onSwitchSession(s.id)}
+                >
+                  <span className="min-w-0 truncate">{s.name || s.email}</span>
+                </button>
+              ))}
+            <Link href="/login?addAccount=true" className="oc-side-item">
+              <span>{t('auth.addAccount')}</span>
+              <UserPlus className="h-4 w-4" aria-hidden />
+            </Link>
             <button type="button" className="oc-side-item" onClick={props.onLogout}>
               <span>{t('auth.logout')}</span>
               <LogOut className="h-4 w-4" aria-hidden />

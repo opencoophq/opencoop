@@ -12,6 +12,7 @@ import { Loader2, LogOut, Mail as MailIcon, AlertTriangle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { FeedbackButton } from '@/components/feedback-button';
+import { flushPendingWrites } from '@/lib/pending-writes';
 import { api, resolveLogoUrl } from '@/lib/api';
 import { getTrialNotice } from '@/lib/trial-notice';
 import { PlanLimitDialog } from '@/components/plan-limit-dialog';
@@ -174,6 +175,8 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
   }, [selectedCoop, canSeePonto]);
 
   const handleLogout = () => {
+    // Writes held for an undo window go out under this account, before its token goes.
+    flushPendingWrites();
     api('/auth/logout', { method: 'POST' }).catch(() => {
       /* fire-and-forget: local session is cleared below regardless of server response */
     });
@@ -193,6 +196,7 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
 
   const handleSwitchSession = (sessionId: string) => {
     if (sessionId === activeSessionId) return;
+    flushPendingWrites();
     switchSession(sessionId);
     window.location.href = '/dashboard';
   };
