@@ -16,6 +16,16 @@ describe('coop colour helpers', () => {
     expect(textOnBrand('not-a-colour')).toBe('#ffffff');
   });
 
+  it('reaches AA on every grey, falling back to black where ink falls short', () => {
+    expect(textOnBrand('#797979')).toBe('#000000'); // white 4.35, ink 4.30, black 4.82
+    const ratio = (a: number, b: number) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+    for (let v = 0; v <= 255; v += 1) {
+      const hex = '#' + v.toString(16).padStart(2, '0').repeat(3);
+      const fg = luminance(textOnBrand(hex))!;
+      expect(ratio(luminance(hex)!, fg)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
   it('returns no style without a colour', () => {
     expect(brandFill(undefined)).toEqual({});
     expect(brandText(null)).toEqual({});

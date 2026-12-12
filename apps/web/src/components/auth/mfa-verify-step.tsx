@@ -6,10 +6,15 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import { brandFill } from '@/lib/coop-color';
 
 interface MfaVerifyStepProps {
   mfaToken: string;
-  onSuccess: (result: { accessToken: string; refreshToken?: string; user: Record<string, unknown> }) => void;
+  onSuccess: (result: {
+    accessToken: string;
+    refreshToken?: string;
+    user: Record<string, unknown>;
+  }) => void;
   onBack?: () => void;
   brandColor?: string;
 }
@@ -103,8 +108,10 @@ export function MfaVerifyStep({ mfaToken, onSuccess, onBack, brandColor }: MfaVe
         <Button
           type="submit"
           className="w-full"
-          disabled={loading || (!useRecovery && code.length !== 6) || (useRecovery && !recoveryCode.trim())}
-          style={brandColor ? { backgroundColor: brandColor } : undefined}
+          disabled={
+            loading || (!useRecovery && code.length !== 6) || (useRecovery && !recoveryCode.trim())
+          }
+          style={brandFill(brandColor)}
         >
           {loading ? t('common.loading') : t('mfa.verify')}
         </Button>

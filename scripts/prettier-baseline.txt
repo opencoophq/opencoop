@@ -96,7 +96,6 @@ apps/docs/src/app/[lang]/page.tsx
 apps/web/src/app/[locale]/(auth)/forgot-password/page.tsx
 apps/web/src/app/[locale]/(auth)/reset-password/page.tsx
 apps/web/src/app/[locale]/[coopSlug]/[channelSlug]/magic-link/page.tsx
-apps/web/src/app/[locale]/[coopSlug]/laadpas/entry.tsx
 apps/web/src/app/[locale]/dashboard/admin/bank-import/page.tsx
 apps/web/src/app/[locale]/dashboard/admin/changelog/page.tsx
 apps/web/src/app/[locale]/dashboard/admin/dividends/[id]/page.tsx
@@ -137,8 +136,6 @@ apps/web/src/app/[locale]/dashboard/system/users/page.tsx
 apps/web/src/app/[locale]/dashboard/transactions/page.tsx
 apps/web/src/app/[locale]/r/[referralCode]/page.tsx
 apps/web/src/components/admin/link-shareholder-dialog.tsx
-apps/web/src/components/auth/mfa-verify-step.tsx
-apps/web/src/components/auth/passkey-login-button.tsx
 apps/web/src/components/charts/capital-by-project-chart.tsx
 apps/web/src/components/charts/capital-timeline-chart.tsx
 apps/web/src/components/charts/chart-action-bar.tsx

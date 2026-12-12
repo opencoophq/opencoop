@@ -2,6 +2,7 @@ import type { CSSProperties } from 'react';
 
 const INK = '#0b1220';
 const WHITE = '#ffffff';
+const BLACK = '#000000';
 
 function channel(value: number): number {
   const c = value / 255;
@@ -21,11 +22,17 @@ function contrast(a: number, b: number): number {
   return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
 }
 
-/** White or ink, whichever reads better on the coop colour. White when the colour is invalid. */
+/**
+ * Text colour for a coop-coloured fill: white when it reaches AA, then ink, then whichever of
+ * white and black reads best (black beats ink on mid greys such as #797979). White when the
+ * colour is invalid.
+ */
 export function textOnBrand(hex: string | null | undefined): string {
   const l = luminance(hex);
   if (l === null) return WHITE;
-  return contrast(l, 1) >= contrast(l, luminance(INK)!) ? WHITE : INK;
+  if (contrast(l, 1) >= 4.5) return WHITE;
+  if (contrast(l, luminance(INK)!) >= 4.5) return INK;
+  return contrast(l, 1) >= contrast(l, 0) ? WHITE : BLACK;
 }
 
 /** A coop-coloured fill (button, step, avatar) with readable text on it. */

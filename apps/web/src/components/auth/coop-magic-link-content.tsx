@@ -229,7 +229,7 @@ export function CoopMagicLinkContent({
               >
                 <svg
                   className="w-8 h-8"
-                  style={{ color: coop?.primaryColor || 'rgb(22 163 74)' }}
+                  style={coop ? brandText(coop.primaryColor) : { color: 'rgb(22 163 74)' }}
                   fill="none"
                   stroke="currentColor"
                   viewBox="0 0 24 24"
