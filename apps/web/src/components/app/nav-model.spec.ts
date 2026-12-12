@@ -177,7 +177,10 @@ describe('app shell copy', () => {
     const get = (o: unknown, path: string) =>
       path.split('.').reduce<unknown>((acc, k) => (acc as Record<string, unknown>)?.[k], o);
     const inputs: NavInput[] = [
-      admin({ role: 'SYSTEM_ADMIN', coop: { chargeCardsEnabled: true, volunteersEnabled: true, formalRegisterEnabled: true } }),
+      admin({
+        role: 'SYSTEM_ADMIN',
+        coop: { chargeCardsEnabled: true, volunteersEnabled: true, formalRegisterEnabled: true },
+      }),
       { role: 'SHAREHOLDER', hasCoop: false, can: none, shareholderCoop: { hasChargeCards: true } },
     ];
     for (const input of inputs) {

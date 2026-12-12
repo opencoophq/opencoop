@@ -5,7 +5,12 @@ import { cn } from '@/lib/utils';
 const Table = React.forwardRef<HTMLTableElement, React.HTMLAttributes<HTMLTableElement>>(
   ({ className, ...props }, ref) => (
     <div className="relative w-full overflow-auto">
-      <table ref={ref} data-ui="table" className={cn('w-full caption-bottom text-sm tabular-nums', className)} {...props} />
+      <table
+        ref={ref}
+        data-ui="table"
+        className={cn('w-full caption-bottom text-sm tabular-nums', className)}
+        {...props}
+      />
     </div>
   ),
 );
@@ -88,13 +93,4 @@ const TableCaption = React.forwardRef<
 ));
 TableCaption.displayName = 'TableCaption';
 
-export {
-  Table,
-  TableHeader,
-  TableBody,
-  TableFooter,
-  TableHead,
-  TableRow,
-  TableCell,
-  TableCaption,
-};
+export { Table, TableHeader, TableBody, TableFooter, TableHead, TableRow, TableCell, TableCaption };

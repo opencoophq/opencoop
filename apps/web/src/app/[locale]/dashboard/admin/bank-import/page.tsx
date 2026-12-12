@@ -28,7 +28,16 @@ import { api } from '@/lib/api';
 import { isPlanLimitError } from '@/lib/plan-limit';
 import { isSilentChargeCardsLoadFailure } from '@/lib/charge-cards-validation';
 import { formatCurrency } from '@opencoop/shared';
-import { Upload, Link2, RefreshCw, EyeOff, RotateCcw, Landmark, AlertCircle, Search } from 'lucide-react';
+import {
+  Upload,
+  Link2,
+  RefreshCw,
+  EyeOff,
+  RotateCcw,
+  Landmark,
+  AlertCircle,
+  Search,
+} from 'lucide-react';
 import {
   PageActions,
   Inspector,
@@ -342,10 +351,13 @@ export default function BankImportPage() {
     if (selectedCoop?.chargeCardsEnabled || selectedCoop?.hasChargeCards) {
       try {
         setMatchCards(
-          await api<MatchableChargeCard[]>(`/admin/coops/${selectedCoop.id}/charge-cards?status=REQUESTED`),
+          await api<MatchableChargeCard[]>(
+            `/admin/coops/${selectedCoop.id}/charge-cards?status=REQUESTED`,
+          ),
         );
       } catch (err) {
-        const status = err instanceof Error ? (err as Error & { status?: number }).status : undefined;
+        const status =
+          err instanceof Error ? (err as Error & { status?: number }).status : undefined;
         setMatchCards([]);
         if (!isSilentChargeCardsLoadFailure(status)) {
           setMatchCardsError(t('chargeCards.match.loadError'));
@@ -522,15 +534,17 @@ export default function BankImportPage() {
   // Rows confirmed inside the grace window stay in the list they were in, so the flash shows.
   const visibleTransactions = transactions.filter((tx) => {
     if (statusFilter === 'ALL') return true;
-    if (statusFilter === 'MATCHED') return ['AUTO_MATCHED', 'MANUAL_MATCHED'].includes(tx.matchStatus);
+    if (statusFilter === 'MATCHED')
+      return ['AUTO_MATCHED', 'MANUAL_MATCHED'].includes(tx.matchStatus);
     return tx.matchStatus === statusFilter;
   });
 
   const counts = {
     ALL: transactions.length,
     UNMATCHED: transactions.filter((tx) => tx.matchStatus === 'UNMATCHED').length,
-    MATCHED: transactions.filter((tx) => ['AUTO_MATCHED', 'MANUAL_MATCHED'].includes(tx.matchStatus))
-      .length,
+    MATCHED: transactions.filter((tx) =>
+      ['AUTO_MATCHED', 'MANUAL_MATCHED'].includes(tx.matchStatus),
+    ).length,
     IGNORED: transactions.filter((tx) => tx.matchStatus === 'IGNORED').length,
   };
 
@@ -678,7 +692,9 @@ export default function BankImportPage() {
             <div>
               <dt>{t('appShell.bank.source')}</dt>
               <dd>
-                {tx.pontoTransactionId ? t('appShell.bank.sourcePonto') : t('appShell.bank.sourceCsv')}
+                {tx.pontoTransactionId
+                  ? t('appShell.bank.sourcePonto')
+                  : t('appShell.bank.sourceCsv')}
               </dd>
             </div>
           </dl>
@@ -721,7 +737,9 @@ export default function BankImportPage() {
                   {amountDiffers && (
                     <>
                       {' '}
-                      {t('appShell.bank.reasonAmount', { expected: fmtAmount(suggestion.expectedAmount) })}
+                      {t('appShell.bank.reasonAmount', {
+                        expected: fmtAmount(suggestion.expectedAmount),
+                      })}
                     </>
                   )}
                 </dd>
@@ -820,7 +838,11 @@ export default function BankImportPage() {
       ) : (
         <>
           <div className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-            <Tabs value={statusFilter} onValueChange={setStatusFilter} className="min-w-0 max-w-full">
+            <Tabs
+              value={statusFilter}
+              onValueChange={setStatusFilter}
+              className="min-w-0 max-w-full"
+            >
               <TabsList>
                 {(
                   [
@@ -865,8 +887,12 @@ export default function BankImportPage() {
           {visibleTransactions.length === 0 ? (
             <p className="py-10 text-[var(--oc-text-muted)]">{t('common.noResults')}</p>
           ) : isPhone ? (
-            // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-to-interactive-role, jsx-a11y/prefer-tag-over-role
-            <ul role="listbox" aria-label={t('admin.bankImport.title')} className="m-0 list-none p-0">
+            <ul
+              // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-to-interactive-role, jsx-a11y/prefer-tag-over-role
+              role="listbox"
+              aria-label={t('admin.bankImport.title')}
+              className="m-0 list-none p-0"
+            >
               {visibleTransactions.map((tx, i) => {
                 const status = effectiveStatus(tx);
                 return (
@@ -910,7 +936,9 @@ export default function BankImportPage() {
                         aria-label={t('appShell.bank.selectAll')}
                         checked={unmatchedVisible.every((tx) => selectedIds.includes(tx.id))}
                         onChange={(event) =>
-                          setSelectedIds(event.target.checked ? unmatchedVisible.map((tx) => tx.id) : [])
+                          setSelectedIds(
+                            event.target.checked ? unmatchedVisible.map((tx) => tx.id) : [],
+                          )
                         }
                       />
                     )}
@@ -1046,7 +1074,9 @@ export default function BankImportPage() {
                         disabled={matching}
                       >
                         <div className="text-left">
-                          <p className="font-medium">{getShareholderName(payment.registration.shareholder)}</p>
+                          <p className="font-medium">
+                            {getShareholderName(payment.registration.shareholder)}
+                          </p>
                           {payment.registration.ogmCode && (
                             <p className="text-muted-foreground font-mono text-xs">
                               {payment.registration.ogmCode}
@@ -1054,7 +1084,9 @@ export default function BankImportPage() {
                           )}
                         </div>
                         <div className="text-right">
-                          <p className="tabular-nums">{formatCurrency(Number(payment.amount), locale)}</p>
+                          <p className="tabular-nums">
+                            {formatCurrency(Number(payment.amount), locale)}
+                          </p>
                           <p className="text-muted-foreground text-xs">
                             {new Date(payment.bankDate).toLocaleDateString(locale)}
                           </p>
@@ -1080,8 +1112,9 @@ export default function BankImportPage() {
                 ) : (
                   <div className="max-h-60 overflow-y-auto space-y-1">
                     {registrations.map((reg) => {
-                      const name = reg.shareholder.companyName
-                        || `${reg.shareholder.firstName || ''} ${reg.shareholder.lastName || ''}`.trim();
+                      const name =
+                        reg.shareholder.companyName ||
+                        `${reg.shareholder.firstName || ''} ${reg.shareholder.lastName || ''}`.trim();
                       return (
                         <button
                           key={reg.id}
@@ -1098,7 +1131,9 @@ export default function BankImportPage() {
                             )}
                           </div>
                           <div className="text-right">
-                            <p className="tabular-nums">{formatCurrency(Number(reg.totalAmount), locale)}</p>
+                            <p className="tabular-nums">
+                              {formatCurrency(Number(reg.totalAmount), locale)}
+                            </p>
                             <p className="text-muted-foreground text-xs">{reg.type}</p>
                           </div>
                         </button>
@@ -1137,7 +1172,8 @@ export default function BankImportPage() {
                           <p className="tabular-nums">{formatCurrency(card.feeInclVat, locale)}</p>
                           {card.totalPaid > 0 && (
                             <p className="text-muted-foreground text-xs tabular-nums">
-                              {t('chargeCards.admin.paid')}: {formatCurrency(card.totalPaid, locale)}
+                              {t('chargeCards.admin.paid')}:{' '}
+                              {formatCurrency(card.totalPaid, locale)}
                             </p>
                           )}
                         </div>

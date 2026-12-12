@@ -132,7 +132,11 @@ export function FeedbackButton({ user }: FeedbackButtonProps) {
                   name="title"
                   required
                   maxLength={200}
-                  placeholder={type === 'bug' ? t('form.titlePlaceholderBug') : t('form.titlePlaceholderFeature')}
+                  placeholder={
+                    type === 'bug'
+                      ? t('form.titlePlaceholderBug')
+                      : t('form.titlePlaceholderFeature')
+                  }
                 />
               </div>
 
@@ -144,7 +148,11 @@ export function FeedbackButton({ user }: FeedbackButtonProps) {
                   required
                   rows={4}
                   maxLength={5000}
-                  placeholder={type === 'bug' ? t('form.descriptionPlaceholderBug') : t('form.descriptionPlaceholderFeature')}
+                  placeholder={
+                    type === 'bug'
+                      ? t('form.descriptionPlaceholderBug')
+                      : t('form.descriptionPlaceholderFeature')
+                  }
                 />
               </div>
 

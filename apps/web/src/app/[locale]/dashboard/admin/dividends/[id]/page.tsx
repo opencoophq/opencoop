@@ -131,8 +131,7 @@ export default function DividendDetailPage() {
   };
 
   const handleMarkPaid = async () => {
-    if (!selectedCoop || !period || !confirm(t('admin.dividendDetail.confirmMarkPaid')))
-      return;
+    if (!selectedCoop || !period || !confirm(t('admin.dividendDetail.confirmMarkPaid'))) return;
 
     try {
       const data = await api<DividendPeriod>(
@@ -363,12 +362,18 @@ export default function DividendDetailPage() {
               <TableHeader>
                 <TableRow>
                   <TableHead>{t('admin.dividendDetail.shareholderName')}</TableHead>
-                  <TableHead className="opt text-right">{t('admin.dividendDetail.shares')}</TableHead>
-                  <TableHead className="text-right">{t('admin.dividendDetail.grossAmount')}</TableHead>
+                  <TableHead className="opt text-right">
+                    {t('admin.dividendDetail.shares')}
+                  </TableHead>
+                  <TableHead className="text-right">
+                    {t('admin.dividendDetail.grossAmount')}
+                  </TableHead>
                   <TableHead className="opt3 text-right">
                     {t('admin.dividendDetail.taxAmount')}
                   </TableHead>
-                  <TableHead className="text-right">{t('admin.dividendDetail.netAmount')}</TableHead>
+                  <TableHead className="text-right">
+                    {t('admin.dividendDetail.netAmount')}
+                  </TableHead>
                   <TableHead className="opt2">{t('admin.dividends.status')}</TableHead>
                 </TableRow>
               </TableHeader>

@@ -297,9 +297,7 @@ export function AppShell(props: AppShellProps) {
   const sidebarPages = (s: NavSection | null, inSheet = false) =>
     s && (s.items.length > 1 || inSheet) ? (
       <div className="oc-side-group">
-        {inSheet && s.items.length > 1 && (
-          <div className="oc-side-label">{sectionLabel(s)}</div>
-        )}
+        {inSheet && s.items.length > 1 && <div className="oc-side-label">{sectionLabel(s)}</div>}
         <nav aria-label={sectionLabel(s)}>
           {s.items.map((item) => {
             const on = active?.item.href === item.href;

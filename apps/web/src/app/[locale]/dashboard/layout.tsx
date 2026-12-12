@@ -232,7 +232,12 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
   if (!user || emailVerified === null) {
     // Same frame as the app while the session is checked, so nothing jumps when it loads.
     return (
-      <div className="oc-app oc-shell" data-sidebar="off" aria-busy="true" data-testid="app-loading">
+      <div
+        className="oc-app oc-shell"
+        data-sidebar="off"
+        aria-busy="true"
+        data-testid="app-loading"
+      >
         <div className="oc-rail" />
         <div className="oc-main">
           <div className="oc-top" />

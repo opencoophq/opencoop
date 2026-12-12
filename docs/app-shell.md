@@ -6,24 +6,23 @@ code implements it and where it deliberately differs.
 
 ## Files
 
-| What | Where |
-|---|---|
-| Shell frame (rail, sidebar, top bar, inspector column, status bar, phone tab bar, Meer sheet, shortcuts dialog) | `apps/web/src/components/app/app-shell.tsx` |
-| Navigation model (sections, permissions, badges, active route, phone tabs) | `apps/web/src/components/app/nav-model.ts` (unit tests: `nav-model.spec.ts`) |
-| Page slots: `PageActions`, `SidebarSlot`, `Inspector`, `InspectorHead`, `InspectorSection`, `useToast` | `apps/web/src/components/app/shell-context.tsx` |
-| Cmd+K palette | `apps/web/src/components/app/command-palette.tsx` |
-| Building blocks: `StatusPill` + `statusTone`, `KpiStrip`, `PageHead`, `Stepper`, `Who`, `EmptyState`, `SkeletonRows` | `apps/web/src/components/app/primitives.tsx` |
-| J/K row keys and selectable row props | `apps/web/src/components/app/use-row-keys.ts` |
-| App tokens, shadcn bridge, shell and component CSS | `apps/web/src/styles/oc-app.css` |
-| Shared Day/Night palette (also the public site) | `apps/web/src/styles/oc-tokens.css` (scopes `.oc-site` and `.oc-app`) |
-| Layout that feeds the shell (session, coops, permissions, stats, Ponto) | `apps/web/src/app/[locale]/dashboard/layout.tsx` |
-| Screenshot script (desktop, iPad, phone, Day and Night, palette, slide-over, sheets) | `e2e/scripts/app-screenshots.mjs` |
-| E2E: theme default and persistence, rail, drawer, tab bar, Cmd+K, G-jumps | `e2e/tests/admin/app-shell.spec.ts` |
+| What                                                                                                                 | Where                                                                        |
+| -------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| Shell frame (rail, sidebar, top bar, inspector column, status bar, phone tab bar, Meer sheet, shortcuts dialog)      | `apps/web/src/components/app/app-shell.tsx`                                  |
+| Navigation model (sections, permissions, badges, active route, phone tabs)                                           | `apps/web/src/components/app/nav-model.ts` (unit tests: `nav-model.spec.ts`) |
+| Page slots: `PageActions`, `SidebarSlot`, `Inspector`, `InspectorHead`, `InspectorSection`, `useToast`               | `apps/web/src/components/app/shell-context.tsx`                              |
+| Cmd+K palette                                                                                                        | `apps/web/src/components/app/command-palette.tsx`                            |
+| Building blocks: `StatusPill` + `statusTone`, `KpiStrip`, `PageHead`, `Stepper`, `Who`, `EmptyState`, `SkeletonRows` | `apps/web/src/components/app/primitives.tsx`                                 |
+| J/K row keys and selectable row props                                                                                | `apps/web/src/components/app/use-row-keys.ts`                                |
+| App tokens, shadcn bridge, shell and component CSS                                                                   | `apps/web/src/styles/oc-app.css`                                             |
+| Shared Day/Night palette (also the public site)                                                                      | `apps/web/src/styles/oc-tokens.css` (scopes `.oc-site` and `.oc-app`)        |
+| Layout that feeds the shell (session, coops, permissions, stats, Ponto)                                              | `apps/web/src/app/[locale]/dashboard/layout.tsx`                             |
+| Screenshot script (desktop, iPad, phone, Day and Night, palette, slide-over, sheets)                                 | `e2e/scripts/app-screenshots.mjs`                                            |
+| E2E: theme default and persistence, rail, drawer, tab bar, Cmd+K, G-jumps                                            | `e2e/tests/admin/app-shell.spec.ts`                                          |
 
 ## How it fits together
 
-- `.oc-app.oc-shell` is a CSS grid: rail 56, sidebar 240, main, inspector 320, status bar
-  28. Only the view panel (`.oc-view`), sidebar and inspector scroll; the page itself does not.
+- `.oc-app.oc-shell` is a CSS grid: rail 56, sidebar 240, main, inspector 320, status bar 28. Only the view panel (`.oc-view`), sidebar and inspector scroll; the page itself does not.
 - Breakpoints (`oc-app.css`): from 1280 the inspector is a column; 1024 to 1279 it is a
   slide-over; 641 to 1023 the sidebar is a drawer opened by the panel button in the top bar;
   640 and below the rail and status bar go, a 5-item tab bar (4 sections plus Meer) and the

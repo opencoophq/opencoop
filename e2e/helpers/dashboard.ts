@@ -24,7 +24,8 @@ export async function gotoDashboardPage(page: Page, path: string, heading: strin
   const headingLocator = page.getByRole('heading', { name: heading, exact: true });
   const loginEmail = page.locator('input[name="email"]');
   const spinner = page.locator(LAYOUT_SPINNER);
-  const diag = () => `/auth/me statuses: [${authMeStatuses.join(', ') || 'none'}], url: ${page.url()}`;
+  const diag = () =>
+    `/auth/me statuses: [${authMeStatuses.join(', ') || 'none'}], url: ${page.url()}`;
 
   try {
     for (let attempt = 1; attempt <= 2; attempt++) {
@@ -56,7 +57,10 @@ export async function gotoDashboardPage(page: Page, path: string, heading: strin
     if (await spinner.isVisible()) {
       throw new Error(`Stuck on the dashboard layout spinner after a reload. ${diag()}`);
     }
-    await expect(headingLocator, `Heading "${heading}" missing on ${path}. ${diag()}`).toBeVisible();
+    await expect(
+      headingLocator,
+      `Heading "${heading}" missing on ${path}. ${diag()}`,
+    ).toBeVisible();
   } finally {
     page.off('response', onResponse);
   }

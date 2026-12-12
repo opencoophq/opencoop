@@ -24,7 +24,9 @@ export async function expectNoHorizontalOverflow(page: Page, route: string) {
       const parent = el.parentElement!.getBoundingClientRect();
       // Report the element that sticks out of an in-bounds parent: that is the culprit.
       if (r.width > 0 && r.right > width + 1 && parent.right <= width + 1) {
-        offenders.push(`<${el.tagName.toLowerCase()} class="${el.getAttribute('class') ?? ''}"> right=${Math.round(r.right)}`);
+        offenders.push(
+          `<${el.tagName.toLowerCase()} class="${el.getAttribute('class') ?? ''}"> right=${Math.round(r.right)}`,
+        );
       }
     }
     // The app shell scrolls inside its view panel, not the page: measure both.
@@ -36,5 +38,8 @@ export async function expectNoHorizontalOverflow(page: Page, route: string) {
     };
   });
 
-  expect(result.overflow, `${route} overflows by ${result.overflow}px:\n${result.offenders.join('\n')}`).toBeLessThanOrEqual(0);
+  expect(
+    result.overflow,
+    `${route} overflows by ${result.overflow}px:\n${result.offenders.join('\n')}`,
+  ).toBeLessThanOrEqual(0);
 }
