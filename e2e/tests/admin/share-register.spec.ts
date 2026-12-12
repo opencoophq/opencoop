@@ -47,7 +47,8 @@ test.describe('Admin share register', () => {
   });
 
   test('is listed in the admin navigation once the flag is on', async ({ page }) => {
-    await page.goto('/nl/dashboard/admin');
+    // The app shell lists the register in the Aandeelhouders section's sidebar.
+    await page.goto('/nl/dashboard/admin/shareholders');
     await expect(page.getByRole('link', { name: 'Aandelenregister' })).toBeVisible({
       timeout: 10_000,
     });

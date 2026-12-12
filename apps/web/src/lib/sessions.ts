@@ -106,6 +106,24 @@ export function clearAllSessions(): void {
   localStorage.removeItem('activeSessionId');
 }
 
+/**
+ * Stores new tokens in one saved session's entry only, by id. The top-level keys (the
+ * active session) are left alone, so tokens refreshed for an account the user has since
+ * switched away from cannot land in the account that is active now.
+ */
+export function updateSessionToken(
+  sessionId: string,
+  accessToken: string,
+  refreshToken?: string,
+): void {
+  const sessions = getSessions();
+  const index = sessions.findIndex((s) => s.id === sessionId);
+  if (index < 0) return;
+  sessions[index].accessToken = accessToken;
+  if (refreshToken) sessions[index].refreshToken = refreshToken;
+  setSessions(sessions);
+}
+
 export function updateActiveSessionToken(accessToken: string, refreshToken?: string): void {
   localStorage.setItem('accessToken', accessToken);
   if (refreshToken) localStorage.setItem('refreshToken', refreshToken);

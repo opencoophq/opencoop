@@ -13,6 +13,7 @@ import { ZodErrorMessages } from '@/components/zod-error-messages';
 import { SITE_CANVAS, THEME_MIGRATION_SCRIPT, THEME_STORAGE_KEY } from '@/lib/theme';
 import '@/styles/oc-tokens.css';
 import '@/styles/oc-site.css';
+import '@/styles/oc-app.css';
 
 const inter = Inter({ subsets: ['latin'] });
 

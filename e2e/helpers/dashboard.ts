@@ -6,8 +6,8 @@ import { expect, type Page, type Response } from '@playwright/test';
 // with a message that says which of the three outcomes happened.
 export const DASHBOARD_READY_TIMEOUT = 20_000;
 
-// Full-page spinner rendered by dashboard/layout.tsx (page-level spinners are not min-h-screen).
-const LAYOUT_SPINNER = 'div.min-h-screen > div.animate-spin';
+// Loading frame rendered by dashboard/layout.tsx while /auth/me settles (skeleton shell).
+const LAYOUT_SPINNER = '[data-testid="app-loading"]';
 
 function isAuthMe(res: Response): boolean {
   return new URL(res.url()).pathname.endsWith('/auth/me');
@@ -24,7 +24,8 @@ export async function gotoDashboardPage(page: Page, path: string, heading: strin
   const headingLocator = page.getByRole('heading', { name: heading, exact: true });
   const loginEmail = page.locator('input[name="email"]');
   const spinner = page.locator(LAYOUT_SPINNER);
-  const diag = () => `/auth/me statuses: [${authMeStatuses.join(', ') || 'none'}], url: ${page.url()}`;
+  const diag = () =>
+    `/auth/me statuses: [${authMeStatuses.join(', ') || 'none'}], url: ${page.url()}`;
 
   try {
     for (let attempt = 1; attempt <= 2; attempt++) {
@@ -56,7 +57,10 @@ export async function gotoDashboardPage(page: Page, path: string, heading: strin
     if (await spinner.isVisible()) {
       throw new Error(`Stuck on the dashboard layout spinner after a reload. ${diag()}`);
     }
-    await expect(headingLocator, `Heading "${heading}" missing on ${path}. ${diag()}`).toBeVisible();
+    await expect(
+      headingLocator,
+      `Heading "${heading}" missing on ${path}. ${diag()}`,
+    ).toBeVisible();
   } finally {
     page.off('response', onResponse);
   }

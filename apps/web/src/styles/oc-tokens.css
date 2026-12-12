@@ -1,5 +1,8 @@
-/* Approved Day and Night palette (PR #389) for the public site and auth pages. Night is also the no-script fallback. */
-.oc-site {
+/* Approved Day and Night palette (PR #389) for the public site and auth pages, and (TE-34 Slice B)
+   the logged-in app (.oc-app, which adds its shell layer in oc-app.css). Night is also the
+   no-script fallback. */
+.oc-site,
+.oc-app {
   --oc-primary: #2563eb; /* Primary button, brand blue (O ring in logo). White text on it is 5.17:1 */
   --oc-primary-hover: #1d4ed8; /* Primary button hover */
   --oc-sky: #60a5fa; /* Brand sky blue (C ring in logo). Gradient end of progress bar */
@@ -84,7 +87,9 @@
   --oc-container: 1200px;
 }
 html:has(.oc-site),
-.oc-site {
+.oc-site,
+html:has(.oc-app),
+.oc-app {
   color-scheme: dark;
   --oc-canvas: #0b1220; /* Page background, hero, header, footer */
   --oc-surface: #111b2e; /* Secondary surface (Functionaliteiten section) */
@@ -133,7 +138,9 @@ html:has(.oc-site),
   --oc-licence-border: rgba(96, 165, 250, 0.18); /* Licence strip border and separators */
 }
 html[data-theme='light']:has(.oc-site),
-html[data-theme='light'] .oc-site {
+html[data-theme='light'] .oc-site,
+html[data-theme='light']:has(.oc-app),
+html[data-theme='light'] .oc-app {
   color-scheme: light;
   --oc-canvas: #ffffff; /* Page background, hero, header, footer */
   --oc-surface: #f8fafc; /* Secondary surface (Functionaliteiten section) */

@@ -1,10 +1,11 @@
 'use client';
 
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useLayoutEffect, useState, useCallback, useRef } from 'react';
+import { suggestMatch, type MatchTarget, type Suggestion } from '@/lib/bank-suggestion';
+import { flushPendingWrite, registerPendingWrite } from '@/lib/pending-writes';
 import { useTranslations } from 'next-intl';
 import { useAdmin } from '@/contexts/admin-context';
 import { useLocale } from '@/contexts/locale-context';
-import { Card, CardContent } from '@/components/ui/card';
 import {
   Table,
   TableBody,
@@ -13,12 +14,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import {
   Select,
   SelectContent,
@@ -26,15 +22,42 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Badge } from '@/components/ui/badge';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { api } from '@/lib/api';
+import { api, captureFreshSessionToken } from '@/lib/api';
 import { isPlanLimitError } from '@/lib/plan-limit';
 import { isSilentChargeCardsLoadFailure } from '@/lib/charge-cards-validation';
 import { formatCurrency } from '@opencoop/shared';
-import { Upload, Link2, RefreshCw, EyeOff, RotateCcw } from 'lucide-react';
+import {
+  Upload,
+  Link2,
+  RefreshCw,
+  EyeOff,
+  RotateCcw,
+  Landmark,
+  AlertCircle,
+  Search,
+} from 'lucide-react';
+import {
+  PageActions,
+  Inspector,
+  InspectorHead,
+  InspectorSection,
+  useToast,
+} from '@/components/app/shell-context';
+import {
+  StatusPill,
+  statusTone,
+  Who,
+  PageHead,
+  EmptyState,
+  SkeletonRows,
+  initials,
+} from '@/components/app/primitives';
+import { useRowKeys, rowProps } from '@/components/app/use-row-keys';
+import { CoopScoped } from '@/components/app/coop-scoped';
 
 const BANK_PRESETS = [
   { id: 'belfius', name: 'Belfius' },
@@ -44,9 +67,15 @@ const BANK_PRESETS = [
   { id: 'generic', name: 'Generic CSV' },
 ] as const;
 
+/** Grace window (ms) in which a one-click match can still be taken back (DESIGN.md 4.10). */
+const UNDO_WINDOW_MS = 6000;
+// A confirmed match is sent within the undo window; its token must outlive that with room.
+const SESSION_MIN_VALIDITY_MS = 60_000;
+
 interface MatchedShareholder {
-  firstName?: string;
-  lastName?: string;
+  firstName?: string | null;
+  lastName?: string | null;
+  companyName?: string | null;
 }
 
 interface MatchedRegistration {
@@ -70,6 +99,7 @@ interface BankTx {
   counterparty: string | null;
   ogmCode: string | null;
   referenceText: string | null;
+  pontoTransactionId?: string | null;
   matchStatus: string;
   matchedPayment?: MatchedPayment | null;
 }
@@ -108,10 +138,33 @@ interface MatchableChargeCard {
   shareholderName: string;
 }
 
+// The registrations list answers with `items`; `data` is read as a fallback for older builds.
+type RegistrationList = { items?: Registration[]; data?: Registration[] };
+const openRegistrations = (res: RegistrationList) =>
+  (res.items ?? res.data ?? []).filter((registration) =>
+    ['PENDING', 'PENDING_PAYMENT', 'ACTIVE'].includes(registration.status),
+  );
+
+const nameOf = (shareholder: MatchedShareholder | null | undefined) =>
+  shareholder
+    ? shareholder.companyName ||
+      `${shareholder.firstName || ''} ${shareholder.lastName || ''}`.trim()
+    : '';
+
+// Every piece of state on this page belongs to one coop: a coop switch starts it afresh.
 export default function BankImportPage() {
+  return (
+    <CoopScoped>
+      <BankImport />
+    </CoopScoped>
+  );
+}
+
+function BankImport() {
   const t = useTranslations();
   const { selectedCoop } = useAdmin();
   const { locale } = useLocale();
+  const showToast = useToast();
   const [transactions, setTransactions] = useState<BankTx[]>([]);
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
@@ -132,34 +185,100 @@ export default function BankImportPage() {
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [error, setError] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
+  const [isPhone, setIsPhone] = useState(false);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  // Candidates for suggestions (see Suggestion). Failures leave these empty.
+  const [candidatePayments, setCandidatePayments] = useState<UnlinkedPayment[]>([]);
+  const [candidateRegistrations, setCandidateRegistrations] = useState<Registration[]>([]);
+  // One-click confirm (4.10): tx id -> matched name while the match is optimistic.
+  const [optimistic, setOptimistic] = useState<Record<string, string>>({});
+  const [flashId, setFlashId] = useState<string | null>(null);
+  // tx id -> pending one-click match (see confirmSuggestion).
+  const pending = useRef(new Map<string, { timer: number; key: string; drop: () => void }>());
+  // tx ids whose confirmation is waiting for a session check (see confirmSuggestion).
+  const confirming = useRef(new Set<string>());
+  // The coop the page shows now. Async results for another coop are dropped.
+  const coopIdRef = useRef<string | null>(selectedCoop?.id ?? null);
+  const currentCoopId = selectedCoop?.id ?? null;
+  // Layout effect: updated in the same commit as the coop switch, before any later response.
+  useLayoutEffect(() => {
+    coopIdRef.current = currentCoopId;
+  }, [currentCoopId]);
+  // False once this instance unmounts (a coop switch remounts the page, see CoopScoped).
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+  const isCurrent = (coopId: string) => mounted.current && coopIdRef.current === coopId;
+  const fileInput = useRef<HTMLInputElement>(null);
 
-  const loadData = useCallback(async () => {
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 640px)');
+    const sync = () => setIsPhone(mq.matches);
+    sync();
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, []);
+
+  useEffect(() => {
+    if (!flashId) return;
+    const timer = window.setTimeout(() => setFlashId(null), 900);
+    return () => window.clearTimeout(timer);
+  }, [flashId]);
+
+  const loadCandidates = useCallback(async () => {
     if (!selectedCoop) return;
-    setLoading(true);
-    try {
-      const data = await api<BankTx[]>(`/admin/coops/${selectedCoop.id}/bank-transactions`);
-      setTransactions(data);
-    } catch {
-      setError(t('common.loadError'));
-    } finally {
-      setLoading(false);
-    }
-  }, [selectedCoop, t]);
+    const coopId = selectedCoop.id;
+    const [payments, regs] = await Promise.all([
+      api<UnlinkedPayment[]>(`/admin/coops/${coopId}/payments/unlinked`).catch(() => []),
+      api<RegistrationList>(`/admin/coops/${coopId}/registrations?pageSize=100`)
+        .then((res) => openRegistrations(res))
+        .catch(() => [] as Registration[]),
+    ]);
+    if (coopIdRef.current !== coopId) return;
+    setCandidatePayments(Array.isArray(payments) ? payments : []);
+    setCandidateRegistrations(regs);
+  }, [selectedCoop]);
+
+  const loadData = useCallback(
+    async (silent = false) => {
+      if (!selectedCoop) return;
+      const coopId = selectedCoop.id;
+      if (!silent) setLoading(true);
+      try {
+        const data = await api<BankTx[]>(`/admin/coops/${coopId}/bank-transactions`);
+        if (coopIdRef.current !== coopId) return;
+        setTransactions(data);
+        if (data.some((tx) => tx.matchStatus === 'UNMATCHED' && Number(tx.amount) > 0)) {
+          void loadCandidates();
+        }
+      } catch {
+        if (coopIdRef.current === coopId) setError(t('common.loadError'));
+      } finally {
+        if (coopIdRef.current === coopId) setLoading(false);
+      }
+    },
+    [selectedCoop, t, loadCandidates],
+  );
 
   const loadUnlinkedPayments = useCallback(async () => {
     if (!selectedCoop || !matchDialogOpen || !matchingTx) return;
+    const coopId = selectedCoop.id;
     setLoadingPayments(true);
     try {
       const query = new URLSearchParams({ amount: paymentAmount });
       if (paymentSearch.trim()) query.set('search', paymentSearch.trim());
       const data = await api<UnlinkedPayment[]>(
-        `/admin/coops/${selectedCoop.id}/payments/unlinked?${query.toString()}`,
+        `/admin/coops/${coopId}/payments/unlinked?${query.toString()}`,
       );
-      setUnlinkedPayments(data);
+      if (coopIdRef.current === coopId) setUnlinkedPayments(data);
     } catch {
-      setUnlinkedPayments([]);
+      if (coopIdRef.current === coopId) setUnlinkedPayments([]);
     } finally {
-      setLoadingPayments(false);
+      if (coopIdRef.current === coopId) setLoadingPayments(false);
     }
   }, [matchDialogOpen, matchingTx, paymentAmount, paymentSearch, selectedCoop]);
 
@@ -171,22 +290,45 @@ export default function BankImportPage() {
     loadData();
   }, [loadData]);
 
+  // Leaving the page or switching coop inside the grace window must not drop a match the
+  // admin confirmed: send it at once. Reload, tab close and logout are covered by
+  // lib/pending-writes (pagehide, and the logout and account-switch handlers).
+  const coopKey = selectedCoop?.id;
+  useEffect(() => {
+    const map = pending.current;
+    return () => {
+      for (const { key } of [...map.values()]) flushPendingWrite(key);
+      map.clear();
+    };
+  }, [coopKey]);
+
+  const errorText = (err: unknown) =>
+    isPlanLimitError(err)
+      ? ''
+      : err instanceof Error
+        ? err.message
+        : t('admin.bankImport.uploadError');
+
   const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file || !selectedCoop) return;
+    const coopId = selectedCoop.id;
     setUploading(true);
     setError('');
     setSuccessMessage('');
     const formData = new FormData();
     formData.append('file', file);
     try {
-      const result = await api<{ rowCount: number; matchedCount: number; unmatchedCount: number; skippedCount: number }>(
-        `/admin/coops/${selectedCoop.id}/bank-import?preset=${selectedPreset}`,
-        {
-          method: 'POST',
-          body: formData,
-        },
-      );
+      const result = await api<{
+        rowCount: number;
+        matchedCount: number;
+        unmatchedCount: number;
+        skippedCount: number;
+      }>(`/admin/coops/${coopId}/bank-import?preset=${selectedPreset}`, {
+        method: 'POST',
+        body: formData,
+      });
+      if (!isCurrent(coopId)) return;
       setError('');
       setSuccessMessage(
         t('admin.bankImport.uploadSuccess', {
@@ -196,15 +338,11 @@ export default function BankImportPage() {
           skipped: result.skippedCount,
         }),
       );
-      loadData();
+      loadData(true);
     } catch (err) {
-      setError(
-        isPlanLimitError(err)
-          ? ''
-          : err instanceof Error
-            ? err.message
-            : t('admin.bankImport.uploadError'),
-      );
+      if (!isCurrent(coopId)) return;
+      const message = errorText(err);
+      setError(message ? `${message} ${t('appShell.bank.uploadHint')}` : '');
       setSuccessMessage('');
     } finally {
       setUploading(false);
@@ -220,14 +358,10 @@ export default function BankImportPage() {
     setUnlinkedPayments([]);
     setLoadingRegistrations(true);
     try {
-      const data = await api<{ data: Registration[] }>(
+      const data = await api<RegistrationList>(
         `/admin/coops/${selectedCoop!.id}/registrations?pageSize=100`,
       );
-      setRegistrations(
-        (data.data || []).filter((registration) =>
-          ['PENDING_PAYMENT', 'ACTIVE'].includes(registration.status),
-        ),
-      );
+      setRegistrations(openRegistrations(data));
     } catch {
       setRegistrations([]);
     } finally {
@@ -242,10 +376,13 @@ export default function BankImportPage() {
     if (selectedCoop?.chargeCardsEnabled || selectedCoop?.hasChargeCards) {
       try {
         setMatchCards(
-          await api<MatchableChargeCard[]>(`/admin/coops/${selectedCoop.id}/charge-cards?status=REQUESTED`),
+          await api<MatchableChargeCard[]>(
+            `/admin/coops/${selectedCoop.id}/charge-cards?status=REQUESTED`,
+          ),
         );
       } catch (err) {
-        const status = err instanceof Error ? (err as Error & { status?: number }).status : undefined;
+        const status =
+          err instanceof Error ? (err as Error & { status?: number }).status : undefined;
         setMatchCards([]);
         if (!isSilentChargeCardsLoadFailure(status)) {
           setMatchCardsError(t('chargeCards.match.loadError'));
@@ -256,7 +393,7 @@ export default function BankImportPage() {
     }
   };
 
-  const handleMatch = async (target: { registrationId?: string; paymentId?: string; chargeCardId?: string }) => {
+  const handleMatch = async (target: MatchTarget) => {
     if (!matchingTx || !selectedCoop) return;
     setMatching(true);
     try {
@@ -266,16 +403,11 @@ export default function BankImportPage() {
       });
       setError('');
       setMatchDialogOpen(false);
+      setFlashId(matchingTx.id);
       setMatchingTx(null);
-      loadData();
+      loadData(true);
     } catch (err) {
-      setError(
-        isPlanLimitError(err)
-          ? ''
-          : err instanceof Error
-            ? err.message
-            : t('admin.bankImport.uploadError'),
-      );
+      setError(errorText(err));
     } finally {
       setMatching(false);
     }
@@ -283,6 +415,7 @@ export default function BankImportPage() {
 
   const handleRematch = async () => {
     if (!selectedCoop) return;
+    const coopId = selectedCoop.id;
     setRematching(true);
     setError('');
     try {
@@ -292,7 +425,8 @@ export default function BankImportPage() {
         createdPayments: number;
         stillUnmatched: number;
         ignoredOutgoing: number;
-      }>(`/admin/coops/${selectedCoop.id}/bank-transactions/rematch`, { method: 'POST' });
+      }>(`/admin/coops/${coopId}/bank-transactions/rematch`, { method: 'POST' });
+      if (!isCurrent(coopId)) return;
       setSuccessMessage(
         t('admin.bankImport.rematchSuccess', {
           checked: result.checked,
@@ -302,15 +436,10 @@ export default function BankImportPage() {
           ignoredOutgoing: result.ignoredOutgoing,
         }),
       );
-      await loadData();
+      await loadData(true);
     } catch (err) {
-      setError(
-        isPlanLimitError(err)
-          ? ''
-          : err instanceof Error
-            ? err.message
-            : t('admin.bankImport.uploadError'),
-      );
+      if (!isCurrent(coopId)) return;
+      setError(errorText(err));
       setSuccessMessage('');
     } finally {
       setRematching(false);
@@ -319,24 +448,20 @@ export default function BankImportPage() {
 
   const handleIgnore = async (ids: string[]) => {
     if (!selectedCoop || ids.length === 0) return;
+    const coopId = selectedCoop.id;
     try {
       const result = await api<{ ignored: number; skipped: number }>(
-        `/admin/coops/${selectedCoop.id}/bank-transactions/ignore`,
+        `/admin/coops/${coopId}/bank-transactions/ignore`,
         { method: 'POST', body: { ids } },
       );
+      if (!isCurrent(coopId)) return;
       setSuccessMessage(
         t('admin.bankImport.ignoreSuccess', { ignored: result.ignored, skipped: result.skipped }),
       );
       setSelectedIds([]);
-      await loadData();
+      await loadData(true);
     } catch (err) {
-      setError(
-        isPlanLimitError(err)
-          ? ''
-          : err instanceof Error
-            ? err.message
-            : t('admin.bankImport.uploadError'),
-      );
+      setError(errorText(err));
     }
   };
 
@@ -347,150 +472,565 @@ export default function BankImportPage() {
         method: 'POST',
         body: { ids: [id] },
       });
-      await loadData();
+      await loadData(true);
     } catch (err) {
-      setError(
-        isPlanLimitError(err)
-          ? ''
-          : err instanceof Error
-            ? err.message
-            : t('admin.bankImport.uploadError'),
-      );
+      setError(errorText(err));
     }
   };
 
+  const suggestionFor = (tx: BankTx): Suggestion | null =>
+    suggestMatch(tx, candidatePayments, candidateRegistrations);
+
+  /**
+   * One-click confirm (DESIGN.md 4.10). The row switches to matched at once and flashes. The
+   * API has no way to take a match back (only IGNORED lines can be restored), so the match
+   * call waits for the 6 second grace window; Ongedaan maken inside it drops the call.
+   * The waiting call is a pending write (lib/pending-writes): leaving the page, switching
+   * coop, reloading, closing the tab, logging out or switching account inside the window
+   * sends it at once (keepalive, so it outlives the page). On an API error the row rolls
+   * back and an error toast appears.
+   */
+  const confirmSuggestion = async (tx: BankTx, suggestion: Suggestion) => {
+    if (!selectedCoop || pending.current.has(tx.id) || confirming.current.has(tx.id)) return;
+    const coopId = selectedCoop.id;
+    // The match belongs to the account that confirmed it, also when it is sent during a logout
+    // or account switch: it is sent with that session's token and leaves other sessions alone.
+    // That token must still be valid when the match goes out, so an expiring one is refreshed
+    // first; without a valid session there is no optimistic "matched".
+    confirming.current.add(tx.id);
+    const session = await captureFreshSessionToken(SESSION_MIN_VALIDITY_MS).finally(() =>
+      confirming.current.delete(tx.id),
+    );
+    const key = `bank-match:${coopId}:${tx.id}`;
+    if (!mounted.current) {
+      // The page went away (coop switch, navigation) while the session was checked. The admin
+      // did confirm, so the match still goes out for its own coop, pinned, without any UI.
+      if (session) {
+        registerPendingWrite(key, () =>
+          api(`/admin/coops/${coopId}/bank-transactions/${tx.id}/match`, {
+            method: 'POST',
+            body: suggestion.target,
+            keepalive: true,
+            pinnedAccessToken: session.token(),
+          }),
+        );
+        flushPendingWrite(key);
+      }
+      return;
+    }
+    if (!session) {
+      showToast({ message: t('appShell.bank.matchFailed'), tone: 'error' });
+      return;
+    }
+    if (!isCurrent(coopId) || pending.current.has(tx.id)) return;
+    const name = suggestion.name || t('appShell.bank.unknownCounterparty');
+    setOptimistic((current) => ({ ...current, [tx.id]: name }));
+    setFlashId(tx.id);
+
+    const clear = () =>
+      setOptimistic((current) => {
+        const rest = { ...current };
+        delete rest[tx.id];
+        return rest;
+      });
+    const send = () => {
+      const entry = pending.current.get(tx.id);
+      if (entry?.key === key) {
+        window.clearTimeout(entry.timer);
+        pending.current.delete(tx.id);
+      }
+      return api(`/admin/coops/${coopId}/bank-transactions/${tx.id}/match`, {
+        method: 'POST',
+        body: suggestion.target,
+        keepalive: true,
+        pinnedAccessToken: session.token(),
+      })
+        .then(async () => {
+          if (isCurrent(coopId) && session.isActive()) await loadData(true);
+          clear();
+        })
+        .catch((err) => {
+          clear();
+          const message = errorText(err);
+          showToast({ message: message || t('appShell.bank.matchFailed'), tone: 'error' });
+        });
+    };
+    const drop = registerPendingWrite(key, send);
+    const timer = window.setTimeout(() => flushPendingWrite(key), UNDO_WINDOW_MS);
+    pending.current.set(tx.id, { timer, key, drop });
+
+    showToast(
+      {
+        message: t('appShell.bank.matchedTo', { name }),
+        tone: 'ok',
+        action: {
+          label: t('appShell.bank.undo'),
+          onClick: () => {
+            const entry = pending.current.get(tx.id);
+            if (!entry || entry.key !== key) return;
+            window.clearTimeout(entry.timer);
+            entry.drop();
+            pending.current.delete(tx.id);
+            clear();
+          },
+        },
+      },
+      UNDO_WINDOW_MS,
+    );
+  };
+
+  const effectiveStatus = (tx: BankTx) => (optimistic[tx.id] ? 'MANUAL_MATCHED' : tx.matchStatus);
+
+  // Rows confirmed inside the grace window stay in the list they were in, so the flash shows.
   const visibleTransactions = transactions.filter((tx) => {
     if (statusFilter === 'ALL') return true;
-    if (statusFilter === 'MATCHED') return ['AUTO_MATCHED', 'MANUAL_MATCHED'].includes(tx.matchStatus);
+    if (statusFilter === 'MATCHED')
+      return ['AUTO_MATCHED', 'MANUAL_MATCHED'].includes(tx.matchStatus);
     return tx.matchStatus === statusFilter;
   });
 
+  const counts = {
+    ALL: transactions.length,
+    UNMATCHED: transactions.filter((tx) => tx.matchStatus === 'UNMATCHED').length,
+    MATCHED: transactions.filter((tx) =>
+      ['AUTO_MATCHED', 'MANUAL_MATCHED'].includes(tx.matchStatus),
+    ).length,
+    IGNORED: transactions.filter((tx) => tx.matchStatus === 'IGNORED').length,
+  };
+
+  const selectedIndex = visibleTransactions.findIndex((tx) => tx.id === selectedId);
+  const selectedTx = selectedIndex >= 0 ? visibleTransactions[selectedIndex] : null;
+  const openRow = (index: number) => setSelectedId(visibleTransactions[index]?.id ?? null);
+  useRowKeys(visibleTransactions, selectedIndex, openRow, !isPhone);
+
   const getShareholderName = (shareholder: MatchedShareholder & { companyName?: string | null }) =>
-    shareholder.companyName || `${shareholder.firstName || ''} ${shareholder.lastName || ''}`.trim();
+    nameOf(shareholder);
+
+  const fmtAmount = (value: number | string) => {
+    const n = Number(value);
+    return Number.isFinite(n) ? formatCurrency(n, locale) : '-';
+  };
+  const fmtDate = (value: string) => {
+    const d = new Date(value);
+    return Number.isNaN(d.getTime()) ? '-' : d.toLocaleDateString(locale);
+  };
+  const statusLabel = (status: string) =>
+    status === 'UNMATCHED'
+      ? t('admin.bankImport.statusUnmatched')
+      : status === 'IGNORED'
+        ? t('admin.bankImport.statusIgnored')
+        : status === 'AUTO_MATCHED'
+          ? t('appShell.bank.statusAuto')
+          : t('appShell.bank.statusManual');
+  const matchedNameOf = (tx: BankTx) => {
+    if (optimistic[tx.id]) return optimistic[tx.id];
+    const shareholder =
+      tx.matchedPayment?.registration?.shareholder ?? tx.matchedPayment?.chargeCard?.shareholder;
+    return nameOf(shareholder) || null;
+  };
+  const counterpartyOf = (tx: BankTx) => tx.counterparty || t('appShell.bank.unknownCounterparty');
+  const subLine = (tx: BankTx) => tx.ogmCode || tx.referenceText || undefined;
 
   if (!selectedCoop) return <p className="text-muted-foreground">{t('admin.selectCoop')}</p>;
 
-  return (
-    <div>
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between mb-6">
-        <h1 className="text-2xl font-bold">{t('admin.bankImport.title')}</h1>
-        <div className="flex flex-wrap items-center gap-3">
-          <Select value={selectedPreset} onValueChange={setSelectedPreset}>
-            <SelectTrigger className="w-[200px]">
-              <SelectValue placeholder={t('admin.bankImport.selectBank')} />
-            </SelectTrigger>
-            <SelectContent>
-              {BANK_PRESETS.map((preset) => (
-                <SelectItem key={preset.id} value={preset.id}>
-                  {preset.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Input
-            type="file"
-            accept=".csv"
-            onChange={handleUpload}
-            className="hidden"
-            id="csv-upload"
-          />
-          <Button asChild disabled={uploading}>
-            <label htmlFor="csv-upload" className="cursor-pointer">
-              <Upload className="h-4 w-4 mr-2" />
-              {uploading ? t('common.loading') : t('admin.bankImport.upload')}
-            </label>
-          </Button>
-          <Button variant="outline" onClick={handleRematch} disabled={rematching}>
-            <RefreshCw className="h-4 w-4 mr-2" />
-            {rematching ? t('common.loading') : t('admin.bankImport.rematch')}
+  const uploadButton = (
+    <Button disabled={uploading} onClick={() => fileInput.current?.click()}>
+      <Upload className="h-4 w-4" />
+      {uploading ? t('common.loading') : t('admin.bankImport.upload')}
+    </Button>
+  );
+  const rematchButton = (
+    <Button
+      variant="outline"
+      onClick={handleRematch}
+      disabled={rematching}
+      title={t('admin.bankImport.rematch')}
+    >
+      <RefreshCw className="h-4 w-4" />
+      {rematching ? t('common.loading') : t('appShell.bank.rematchShort')}
+    </Button>
+  );
+
+  // The CSV format the next upload is read as. Shown before the first upload too, so a coop
+  // that banks with KBC or ING can import without the Belfius default.
+  const bankSelect = (
+    <Select value={selectedPreset} onValueChange={setSelectedPreset}>
+      <SelectTrigger className="w-[190px]" aria-label={t('admin.bankImport.selectBank')}>
+        <SelectValue placeholder={t('admin.bankImport.selectBank')} />
+      </SelectTrigger>
+      <SelectContent>
+        {BANK_PRESETS.map((preset) => (
+          <SelectItem key={preset.id} value={preset.id}>
+            {preset.name}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+
+  const rowActions = (tx: BankTx) => {
+    const status = effectiveStatus(tx);
+    if (status === 'UNMATCHED') {
+      const suggestion = suggestionFor(tx);
+      return (
+        <div className="flex items-center justify-end gap-1">
+          {Number(tx.amount) > 0 && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() =>
+                suggestion ? void confirmSuggestion(tx, suggestion) : openMatchDialog(tx)
+              }
+            >
+              <Link2 className="h-4 w-4" />
+              {t('admin.bankImport.match')}
+            </Button>
+          )}
+          <Button
+            variant="ghost"
+            size="sm"
+            title={t('admin.bankImport.notSharePayment')}
+            onClick={() => handleIgnore([tx.id])}
+          >
+            <EyeOff className="h-4 w-4" />
+            {t('admin.bankImport.ignore')}
           </Button>
         </div>
-      </div>
+      );
+    }
+    if (status === 'IGNORED') {
+      return (
+        <div className="flex justify-end">
+          <Button variant="ghost" size="sm" onClick={() => handleUnignore(tx.id)}>
+            <RotateCcw className="h-4 w-4" />
+            {t('admin.bankImport.restore')}
+          </Button>
+        </div>
+      );
+    }
+    return null;
+  };
+
+  const renderInspector = (tx: BankTx) => {
+    const status = effectiveStatus(tx);
+    const suggestion = suggestionFor(tx);
+    const matchedName = matchedNameOf(tx);
+    const cardLabel = tx.matchedPayment?.chargeCard
+      ? tx.matchedPayment.chargeCard.label || t('chargeCards.untitled')
+      : null;
+    const incoming = Number(tx.amount) > 0;
+    const amountDiffers =
+      !!suggestion && Math.abs(suggestion.expectedAmount - Number(tx.amount)) >= 0.005;
+    return (
+      <>
+        <InspectorHead
+          initials={initials(tx.counterparty)}
+          title={counterpartyOf(tx)}
+          sub={fmtDate(tx.date)}
+          onClose={() => setSelectedId(null)}
+        />
+        <div className="oc-ins-status">
+          <StatusPill tone={statusTone(status)}>{statusLabel(status)}</StatusPill>
+        </div>
+        <InspectorSection title={t('appShell.bank.bankLine')}>
+          <dl className="oc-kv">
+            <div>
+              <dt>{t('common.amount')}</dt>
+              <dd className="tabular-nums">{fmtAmount(tx.amount)}</dd>
+            </div>
+            <div>
+              <dt>{t('common.date')}</dt>
+              <dd>{fmtDate(tx.date)}</dd>
+            </div>
+            <div>
+              <dt>{t('admin.bankImport.counterparty')}</dt>
+              <dd>{counterpartyOf(tx)}</dd>
+            </div>
+            {tx.referenceText && (
+              <div>
+                <dt>{t('admin.bankImport.reference')}</dt>
+                <dd className="oc-mono">{tx.referenceText}</dd>
+              </div>
+            )}
+            {tx.ogmCode && (
+              <div>
+                <dt>{t('payments.ogmCode')}</dt>
+                <dd className="oc-mono">{tx.ogmCode}</dd>
+              </div>
+            )}
+            <div>
+              <dt>{t('appShell.bank.source')}</dt>
+              <dd>
+                {tx.pontoTransactionId
+                  ? t('appShell.bank.sourcePonto')
+                  : t('appShell.bank.sourceCsv')}
+              </dd>
+            </div>
+          </dl>
+        </InspectorSection>
+        <InspectorSection
+          title={
+            matchedName || status !== 'UNMATCHED'
+              ? t('appShell.bank.link')
+              : suggestion
+                ? t('appShell.bank.suggested')
+                : t('appShell.bank.link')
+          }
+        >
+          {matchedName ? (
+            <dl className="oc-kv">
+              <div>
+                <dt>{t('admin.bankImport.matchedTo')}</dt>
+                <dd>
+                  {matchedName}
+                  {cardLabel && <span className="text-[var(--oc-text-muted)]"> · {cardLabel}</span>}
+                </dd>
+              </div>
+            </dl>
+          ) : status === 'UNMATCHED' && suggestion ? (
+            <dl className="oc-kv">
+              <div>
+                <dt>{t('appShell.bank.shareholder')}</dt>
+                <dd>{suggestion.name || '-'}</dd>
+              </div>
+              {suggestion.ogmCode && (
+                <div>
+                  <dt>{t('appShell.bank.expectedOgm')}</dt>
+                  <dd className="oc-mono">{suggestion.ogmCode}</dd>
+                </div>
+              )}
+              <div>
+                <dt>{t('appShell.bank.reason')}</dt>
+                <dd>
+                  {t('appShell.bank.reasonOgm')}
+                  {amountDiffers && (
+                    <>
+                      {' '}
+                      {t('appShell.bank.reasonAmount', {
+                        expected: fmtAmount(suggestion.expectedAmount),
+                      })}
+                    </>
+                  )}
+                </dd>
+              </div>
+            </dl>
+          ) : (
+            <p className="m-0 text-[14px] text-[var(--oc-text-muted)]">
+              {status === 'IGNORED' ? t('appShell.bank.ignoredNote') : t('appShell.bank.noLink')}
+            </p>
+          )}
+          {status === 'UNMATCHED' && !suggestion && (
+            <div className="oc-callout warn" role="note">
+              {!incoming
+                ? t('appShell.bank.outgoingNote')
+                : tx.ogmCode
+                  ? t('appShell.bank.unknownOgm')
+                  : t('appShell.bank.noOgm')}
+            </div>
+          )}
+        </InspectorSection>
+        <div className="oc-ins-actions">
+          {status === 'UNMATCHED' && suggestion && (
+            <Button variant="outline" onClick={() => void confirmSuggestion(tx, suggestion)}>
+              <Link2 className="h-4 w-4" />
+              {t('appShell.bank.confirm')}
+            </Button>
+          )}
+          {status === 'UNMATCHED' && incoming && (
+            <Button variant="outline" onClick={() => openMatchDialog(tx)}>
+              <Search className="h-4 w-4" />
+              {t('appShell.bank.findOther')}
+            </Button>
+          )}
+          {status === 'UNMATCHED' && (
+            <Button variant="ghost" onClick={() => handleIgnore([tx.id])}>
+              <EyeOff className="h-4 w-4" />
+              {t('admin.bankImport.ignore')}
+            </Button>
+          )}
+          {status === 'IGNORED' && (
+            <Button variant="outline" onClick={() => handleUnignore(tx.id)}>
+              <RotateCcw className="h-4 w-4" />
+              {t('admin.bankImport.restore')}
+            </Button>
+          )}
+        </div>
+      </>
+    );
+  };
+
+  const unmatchedVisible = visibleTransactions.filter((tx) => tx.matchStatus === 'UNMATCHED');
+
+  return (
+    <div>
+      <PageActions>
+        {rematchButton}
+        {uploadButton}
+      </PageActions>
+
+      <PageHead title={t('admin.bankImport.title')}>
+        <div className="oc-only-mobile">{uploadButton}</div>
+      </PageHead>
+
+      <Input
+        ref={fileInput}
+        type="file"
+        accept=".csv"
+        onChange={handleUpload}
+        className="hidden"
+        id="csv-upload"
+        aria-label={t('admin.bankImport.upload')}
+      />
 
       {error && (
-        <Alert variant="destructive" className="mb-4">
-          <AlertDescription>{error}</AlertDescription>
-        </Alert>
+        <div className="oc-error-banner" role="alert">
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+          <span>{error}</span>
+        </div>
       )}
       {successMessage && (
-        <Alert className="mb-4">
-          <AlertDescription>{successMessage}</AlertDescription>
-        </Alert>
+        <output className="oc-callout !mt-0 mb-3.5 block bg-[var(--oc-success-bg)] text-[var(--oc-success)]">
+          {successMessage}
+        </output>
       )}
 
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-4">
-        <Select value={statusFilter} onValueChange={setStatusFilter}>
-          <SelectTrigger className="w-[220px]">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="ALL">{t('admin.bankImport.statusAll')}</SelectItem>
-            <SelectItem value="UNMATCHED">{t('admin.bankImport.statusUnmatched')}</SelectItem>
-            <SelectItem value="MATCHED">{t('admin.bankImport.statusMatched')}</SelectItem>
-            <SelectItem value="IGNORED">{t('admin.bankImport.statusIgnored')}</SelectItem>
-          </SelectContent>
-        </Select>
-        <Button
-          variant="outline"
-          disabled={selectedIds.length === 0}
-          onClick={() => handleIgnore(selectedIds)}
-        >
-          <EyeOff className="h-4 w-4 mr-2" />
-          {t('admin.bankImport.ignoreSelected', { count: selectedIds.length })}
-        </Button>
-      </div>
-
-      <Card>
-        <CardContent className="pt-6">
-          {loading ? (
-            <div className="flex justify-center py-8">
-              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
+      {loading ? (
+        <SkeletonRows rows={8} cols={4} />
+      ) : transactions.length === 0 ? (
+        <EmptyState
+          icon={<Landmark className="h-5 w-5" />}
+          title={t('appShell.bank.emptyTitle')}
+          action={
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              {bankSelect}
+              {uploadButton}
             </div>
-          ) : visibleTransactions.length === 0 ? (
-            <p className="text-muted-foreground text-center py-8">{t('common.noResults')}</p>
+          }
+        >
+          {t('appShell.bank.emptyText')}
+        </EmptyState>
+      ) : (
+        <>
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+            <Tabs
+              value={statusFilter}
+              onValueChange={setStatusFilter}
+              className="min-w-0 max-w-full"
+            >
+              <TabsList>
+                {(
+                  [
+                    ['ALL', t('admin.bankImport.statusAll')],
+                    ['UNMATCHED', t('admin.bankImport.statusUnmatched')],
+                    ['MATCHED', t('admin.bankImport.statusMatched')],
+                    ['IGNORED', t('admin.bankImport.statusIgnored')],
+                  ] as const
+                ).map(([value, label]) => (
+                  <TabsTrigger key={value} value={value}>
+                    {label}
+                    <span className="ml-1.5 tabular-nums text-[var(--oc-text-muted)]">
+                      {counts[value]}
+                    </span>
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+            </Tabs>
+            <div className="flex flex-wrap items-center gap-2">
+              {selectedIds.length > 0 && (
+                <Button variant="outline" size="sm" onClick={() => handleIgnore(selectedIds)}>
+                  <EyeOff className="h-4 w-4" />
+                  {t('admin.bankImport.ignoreSelected', { count: selectedIds.length })}
+                </Button>
+              )}
+              <div className="oc-only-mobile">{rematchButton}</div>
+              {bankSelect}
+            </div>
+          </div>
+
+          {visibleTransactions.length === 0 ? (
+            <p className="py-10 text-[var(--oc-text-muted)]">{t('common.noResults')}</p>
+          ) : isPhone ? (
+            <ul
+              // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-to-interactive-role, jsx-a11y/prefer-tag-over-role
+              role="listbox"
+              aria-label={t('admin.bankImport.title')}
+              className="m-0 list-none p-0"
+            >
+              {visibleTransactions.map((tx, i) => {
+                const status = effectiveStatus(tx);
+                return (
+                  // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-to-interactive-role, jsx-a11y/prefer-tag-over-role, jsx-a11y/role-has-required-aria-props
+                  <li
+                    key={tx.id}
+                    // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-to-interactive-role, jsx-a11y/prefer-tag-over-role, jsx-a11y/role-has-required-aria-props
+                    role="option"
+                    {...rowProps(i, tx.id === selectedId, openRow)}
+                    className="flex min-h-[64px] items-center gap-3 border-b border-[var(--oc-border-subtle)] py-2"
+                  >
+                    <span className="oc-av !h-9 !w-9" aria-hidden>
+                      {initials(tx.counterparty)}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate text-base font-medium">{counterpartyOf(tx)}</div>
+                      <div className="oc-mono truncate text-[13px] text-[var(--oc-text-muted)]">
+                        {subLine(tx) ?? fmtDate(tx.date)}
+                      </div>
+                    </div>
+                    <div className="flex flex-col items-end gap-1">
+                      <span className="text-[15px] font-semibold tabular-nums">
+                        {fmtAmount(tx.amount)}
+                      </span>
+                      <StatusPill tone={statusTone(status)} small>
+                        {statusLabel(status)}
+                      </StatusPill>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
           ) : (
             <Table>
               <TableHeader>
                 <TableRow>
                   <TableHead className="w-10">
-                    <input
-                      type="checkbox"
-                      checked={
-                        visibleTransactions.filter((tx) => tx.matchStatus === 'UNMATCHED').length > 0 &&
-                        visibleTransactions
-                          .filter((tx) => tx.matchStatus === 'UNMATCHED')
-                          .every((tx) => selectedIds.includes(tx.id))
-                      }
-                      onChange={(event) => {
-                        const unmatchedIds = visibleTransactions
-                          .filter((tx) => tx.matchStatus === 'UNMATCHED')
-                          .map((tx) => tx.id);
-                        setSelectedIds(event.target.checked ? unmatchedIds : []);
-                      }}
-                    />
+                    {unmatchedVisible.length > 0 && (
+                      <input
+                        type="checkbox"
+                        aria-label={t('appShell.bank.selectAll')}
+                        checked={unmatchedVisible.every((tx) => selectedIds.includes(tx.id))}
+                        onChange={(event) =>
+                          setSelectedIds(
+                            event.target.checked ? unmatchedVisible.map((tx) => tx.id) : [],
+                          )
+                        }
+                      />
+                    )}
                   </TableHead>
-                  <TableHead>{t('common.date')}</TableHead>
-                  <TableHead className="text-right">{t('common.amount')}</TableHead>
                   <TableHead>{t('admin.bankImport.counterparty')}</TableHead>
-                  <TableHead>{t('payments.ogmCode')}</TableHead>
+                  <TableHead className="opt">{t('common.date')}</TableHead>
+                  <TableHead className="text-right">{t('common.amount')}</TableHead>
                   <TableHead>{t('common.status')}</TableHead>
-                  <TableHead>{t('admin.bankImport.matchedTo')}</TableHead>
+                  <TableHead className="opt2">{t('admin.bankImport.matchedTo')}</TableHead>
+                  <TableHead className="opt3">
+                    <span className="sr-only">{t('common.actions')}</span>
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {visibleTransactions.map((tx) => {
-                  const shareholder =
-                    tx.matchedPayment?.registration?.shareholder ?? tx.matchedPayment?.chargeCard?.shareholder;
-                  const matchedName = shareholder
-                    ? `${shareholder.firstName || ''} ${shareholder.lastName || ''}`.trim()
-                    : null;
-
+                {visibleTransactions.map((tx, i) => {
+                  const status = effectiveStatus(tx);
+                  const matchedName = matchedNameOf(tx);
                   return (
-                    <TableRow key={tx.id}>
+                    <TableRow
+                      key={tx.id}
+                      {...rowProps(i, tx.id === selectedId, openRow)}
+                      className={tx.id === flashId ? 'oc-flash' : undefined}
+                    >
                       <TableCell>
                         {tx.matchStatus === 'UNMATCHED' && (
                           <input
                             type="checkbox"
+                            aria-label={t('appShell.bank.selectRow')}
                             checked={selectedIds.includes(tx.id)}
                             onChange={(event) =>
                               setSelectedIds((current) =>
@@ -502,79 +1042,42 @@ export default function BankImportPage() {
                           />
                         )}
                       </TableCell>
-                      <TableCell>{new Date(tx.date).toLocaleDateString(locale)}</TableCell>
-                      <TableCell className="text-right">
-                        {formatCurrency(Number(tx.amount), locale)}
-                      </TableCell>
-                      <TableCell>{tx.counterparty || '-'}</TableCell>
-                      <TableCell className="font-mono text-sm">{tx.ogmCode || '-'}</TableCell>
                       <TableCell>
-                        <Badge
-                          variant={
-                            tx.matchStatus === 'UNMATCHED'
-                              ? 'destructive'
-                              : tx.matchStatus === 'AUTO_MATCHED'
-                                ? 'default'
-                                : 'secondary'
-                          }
-                        >
-                          {tx.matchStatus === 'UNMATCHED'
-                            ? t('admin.bankImport.statusUnmatched')
-                            : tx.matchStatus === 'IGNORED'
-                              ? t('admin.bankImport.statusIgnored')
-                              : t('admin.bankImport.statusMatched')}
-                        </Badge>
+                        <Who name={counterpartyOf(tx)} sub={subLine(tx)} mono />
+                      </TableCell>
+                      <TableCell className="opt whitespace-nowrap">{fmtDate(tx.date)}</TableCell>
+                      <TableCell className="whitespace-nowrap text-right tabular-nums">
+                        {fmtAmount(tx.amount)}
                       </TableCell>
                       <TableCell>
-                        {matchedName ? (
-                          <>
-                            {matchedName}
-                            {tx.matchedPayment?.chargeCard && (
-                              <span className="text-muted-foreground text-xs">
-                                {' '}
-                                · {tx.matchedPayment.chargeCard.label || t('chargeCards.untitled')}
-                              </span>
-                            )}
-                          </>
-                        ) : tx.matchStatus === 'UNMATCHED' ? (
-                          <div className="flex items-center gap-1">
-                            {Number(tx.amount) > 0 && (
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => openMatchDialog(tx)}
-                              >
-                                <Link2 className="h-4 w-4 mr-1" />
-                                {t('admin.bankImport.match')}
-                              </Button>
-                            )}
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              title={t('admin.bankImport.notSharePayment')}
-                              onClick={() => handleIgnore([tx.id])}
-                            >
-                              <EyeOff className="h-4 w-4 mr-1" />
-                              {t('admin.bankImport.ignore')}
-                            </Button>
-                          </div>
-                        ) : tx.matchStatus === 'IGNORED' ? (
-                          <Button variant="ghost" size="sm" onClick={() => handleUnignore(tx.id)}>
-                            <RotateCcw className="h-4 w-4 mr-1" />
-                            {t('admin.bankImport.restore')}
-                          </Button>
-                        ) : (
-                          '-'
+                        <StatusPill tone={statusTone(status)}>{statusLabel(status)}</StatusPill>
+                      </TableCell>
+                      <TableCell className="opt2">
+                        {matchedName ?? <span className="text-[var(--oc-text-muted)]">-</span>}
+                        {!optimistic[tx.id] && tx.matchedPayment?.chargeCard && matchedName && (
+                          <span className="text-xs text-[var(--oc-text-muted)]">
+                            {' '}
+                            · {tx.matchedPayment.chargeCard.label || t('chargeCards.untitled')}
+                          </span>
                         )}
                       </TableCell>
+                      <TableCell className="opt3">{rowActions(tx)}</TableCell>
                     </TableRow>
                   );
                 })}
               </TableBody>
             </Table>
           )}
-        </CardContent>
-      </Card>
+        </>
+      )}
+
+      <Inspector
+        open={!!selectedTx}
+        onClose={() => setSelectedId(null)}
+        placeholder={t('appShell.bank.pickRow')}
+      >
+        {selectedTx && renderInspector(selectedTx)}
+      </Inspector>
 
       <Dialog open={matchDialogOpen} onOpenChange={setMatchDialogOpen}>
         <DialogContent className="max-w-lg">
@@ -634,7 +1137,9 @@ export default function BankImportPage() {
                         disabled={matching}
                       >
                         <div className="text-left">
-                          <p className="font-medium">{getShareholderName(payment.registration.shareholder)}</p>
+                          <p className="font-medium">
+                            {getShareholderName(payment.registration.shareholder)}
+                          </p>
                           {payment.registration.ogmCode && (
                             <p className="text-muted-foreground font-mono text-xs">
                               {payment.registration.ogmCode}
@@ -642,7 +1147,9 @@ export default function BankImportPage() {
                           )}
                         </div>
                         <div className="text-right">
-                          <p className="tabular-nums">{formatCurrency(Number(payment.amount), locale)}</p>
+                          <p className="tabular-nums">
+                            {formatCurrency(Number(payment.amount), locale)}
+                          </p>
                           <p className="text-muted-foreground text-xs">
                             {new Date(payment.bankDate).toLocaleDateString(locale)}
                           </p>
@@ -668,8 +1175,9 @@ export default function BankImportPage() {
                 ) : (
                   <div className="max-h-60 overflow-y-auto space-y-1">
                     {registrations.map((reg) => {
-                      const name = reg.shareholder.companyName
-                        || `${reg.shareholder.firstName || ''} ${reg.shareholder.lastName || ''}`.trim();
+                      const name =
+                        reg.shareholder.companyName ||
+                        `${reg.shareholder.firstName || ''} ${reg.shareholder.lastName || ''}`.trim();
                       return (
                         <button
                           key={reg.id}
@@ -686,7 +1194,9 @@ export default function BankImportPage() {
                             )}
                           </div>
                           <div className="text-right">
-                            <p className="tabular-nums">{formatCurrency(Number(reg.totalAmount), locale)}</p>
+                            <p className="tabular-nums">
+                              {formatCurrency(Number(reg.totalAmount), locale)}
+                            </p>
                             <p className="text-muted-foreground text-xs">{reg.type}</p>
                           </div>
                         </button>
@@ -725,7 +1235,8 @@ export default function BankImportPage() {
                           <p className="tabular-nums">{formatCurrency(card.feeInclVat, locale)}</p>
                           {card.totalPaid > 0 && (
                             <p className="text-muted-foreground text-xs tabular-nums">
-                              {t('chargeCards.admin.paid')}: {formatCurrency(card.totalPaid, locale)}
+                              {t('chargeCards.admin.paid')}:{' '}
+                              {formatCurrency(card.totalPaid, locale)}
                             </p>
                           )}
                         </div>
