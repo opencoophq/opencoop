@@ -11,6 +11,7 @@ import {
   createTestShareholder,
   describeDb,
 } from '../../test-utils/test-db';
+import { AppUrlService } from '../../common/urls/app-url.service';
 import { AuditService } from '../audit/audit.service';
 import { RegistrationsService } from '../registrations/registrations.service';
 import { ShareTransferService } from '../registrations/share-transfer.service';
@@ -27,6 +28,7 @@ describeDb('ShareholdersService.findAll sharesOwned (database)', () => {
     await cleanupTestCoops(prisma);
     const status = { recomputeMany: jest.fn(async () => undefined) } as any;
     const notifications = { notifyAdminsOnEvent: jest.fn(async () => undefined) } as any;
+    const registerSync = { syncAfterOperation: jest.fn(async () => undefined) } as any;
     registrations = new RegistrationsService(
       prisma as any,
       {} as any,
@@ -34,12 +36,15 @@ describeDb('ShareholdersService.findAll sharesOwned (database)', () => {
       notifications,
       status,
       {} as any,
+      registerSync,
+      new AppUrlService(),
     );
     transfers = new ShareTransferService(
       prisma as any,
       registrations,
       status,
       new AuditService(prisma as any),
+      registerSync,
     );
     shareholders = new ShareholdersService(prisma as any, new AuditService(prisma as any), {
       add: jest.fn(async () => undefined),

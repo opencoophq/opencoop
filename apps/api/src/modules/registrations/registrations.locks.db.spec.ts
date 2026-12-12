@@ -12,6 +12,7 @@ import {
   createTestShareholder,
   describeDb,
 } from '../../test-utils/test-db';
+import { AppUrlService } from '../../common/urls/app-url.service';
 import { AuditService } from '../audit/audit.service';
 import { RegistrationsService } from './registrations.service';
 import { ShareTransferService } from './share-transfer.service';
@@ -26,6 +27,7 @@ describeDb('createSell / createTransfer row locks (database)', () => {
     await cleanupTestCoops(prisma);
     const status = { recomputeMany: jest.fn(async () => undefined) } as any;
     const notifications = { notifyAdminsOnEvent: jest.fn(async () => undefined) } as any;
+    const registerSync = { syncAfterOperation: jest.fn(async () => undefined) } as any;
     registrations = new RegistrationsService(
       prisma as any,
       {} as any,
@@ -33,12 +35,15 @@ describeDb('createSell / createTransfer row locks (database)', () => {
       notifications,
       status,
       {} as any,
+      registerSync,
+      new AppUrlService(),
     );
     transfers = new ShareTransferService(
       prisma as any,
       registrations,
       status,
       new AuditService(prisma as any),
+      registerSync,
     );
   });
 

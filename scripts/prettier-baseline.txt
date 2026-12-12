@@ -84,7 +84,6 @@ apps/api/src/modules/shareholders/shareholder-email.resolver.spec.ts
 apps/api/src/modules/shareholders/shareholder-email.resolver.ts
 apps/api/src/modules/shareholders/shareholder-import.service.spec.ts
 apps/api/src/modules/shareholders/shareholder-import.service.ts
-apps/api/src/modules/shareholders/shareholders.service.spec.ts
 apps/api/src/modules/shares/share-classes.service.ts
 apps/api/src/modules/system/dto/update-coop-billing.dto.ts
 apps/api/src/modules/system/retention.service.ts
