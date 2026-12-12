@@ -63,7 +63,24 @@ import {
   ArrowUp,
   ArrowUpDown,
   Gift,
+  Users,
 } from 'lucide-react';
+import {
+  PageActions,
+  SidebarSlot,
+  Inspector,
+  InspectorHead,
+  InspectorSection,
+} from '@/components/app/shell-context';
+import {
+  StatusPill,
+  KpiStrip,
+  PageHead,
+  EmptyState,
+  SkeletonRows,
+  initials,
+} from '@/components/app/primitives';
+import { useRowKeys, rowProps } from '@/components/app/use-row-keys';
 
 interface ShareholderRow {
   id: string;
@@ -132,30 +149,54 @@ const createShareholderSchema = z
   .superRefine((data, ctx) => {
     if (data.type === 'INDIVIDUAL') {
       if (!data.firstName?.trim()) {
-        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['firstName'], params: { required: true } });
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['firstName'],
+          params: { required: true },
+        });
       }
       if (!data.lastName?.trim()) {
-        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['lastName'], params: { required: true } });
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['lastName'],
+          params: { required: true },
+        });
       }
       if (!data.email?.trim()) {
         ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['email'], params: { required: true } });
       }
     } else if (data.type === 'COMPANY') {
       if (!data.companyName?.trim()) {
-        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['companyName'], params: { required: true } });
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['companyName'],
+          params: { required: true },
+        });
       }
       if (!data.email?.trim()) {
         ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['email'], params: { required: true } });
       }
     } else if (data.type === 'MINOR') {
       if (!data.firstName?.trim()) {
-        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['firstName'], params: { required: true } });
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['firstName'],
+          params: { required: true },
+        });
       }
       if (!data.lastName?.trim()) {
-        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['lastName'], params: { required: true } });
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['lastName'],
+          params: { required: true },
+        });
       }
       if (!data.birthDate?.trim()) {
-        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['birthDate'], params: { required: true } });
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['birthDate'],
+          params: { required: true },
+        });
       }
     }
   });
@@ -182,7 +223,9 @@ export default function ShareholdersPage() {
   const [page, setPage] = useState(1);
   const [ecoPowerEnabled, setEcoPowerEnabled] = useState(false);
   const [ecoPowerClientFilter, setEcoPowerClientFilter] = useState('all');
-  const [columnFilters, setColumnFilters] = useState<Partial<Record<ShareholderColumn, string>>>({});
+  const [columnFilters, setColumnFilters] = useState<Partial<Record<ShareholderColumn, string>>>(
+    {},
+  );
   const [columnSort, setColumnSort] = useState<ColumnSortState<ShareholderColumn>>({
     column: null,
     direction: 'asc',
@@ -227,7 +270,11 @@ export default function ShareholdersPage() {
     },
   });
 
-  const { fields: ownerFields, append: appendOwner, remove: removeOwner } = useFieldArray({
+  const {
+    fields: ownerFields,
+    append: appendOwner,
+    remove: removeOwner,
+  } = useFieldArray({
     control: form.control,
     name: 'beneficialOwners',
   });
@@ -269,7 +316,9 @@ export default function ShareholdersPage() {
   }, [selectedCoop]);
 
   const getName = (sh: ShareholderRow) =>
-    (sh.type === 'COMPANY' ? sh.companyName || '' : `${sh.firstName || ''} ${sh.lastName || ''}`.trim()) ||
+    (sh.type === 'COMPANY'
+      ? sh.companyName || ''
+      : `${sh.firstName || ''} ${sh.lastName || ''}`.trim()) ||
     sh.email ||
     '—';
 
@@ -351,7 +400,19 @@ export default function ShareholdersPage() {
     setCreateError(null);
 
     try {
-      const { street, houseNumber, postalCode, city, country, email, bankIban, bankBic, birthDate, beneficialOwners, ...rest } = formData;
+      const {
+        street,
+        houseNumber,
+        postalCode,
+        city,
+        country,
+        email,
+        bankIban,
+        bankBic,
+        birthDate,
+        beneficialOwners,
+        ...rest
+      } = formData;
 
       const body: Record<string, unknown> = { ...rest };
 
@@ -477,23 +538,159 @@ export default function ShareholdersPage() {
     }
   };
 
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [isPhone, setIsPhone] = useState(false);
+  const [statusCounts, setStatusCounts] = useState<Record<string, number> | null>(null);
+  const [typeCounts, setTypeCounts] = useState<Record<string, number> | null>(null);
+
+  // One table or one list, never both in the DOM: phones get 64px rows.
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 640px)');
+    const sync = () => setIsPhone(mq.matches);
+    sync();
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, []);
+
+  // Sidebar counts come from the loaded list. A dimension that is filtered server-side keeps
+  // its last unfiltered counts, so the other options do not drop to zero.
+  useEffect(() => {
+    if (loading) return;
+    if (statusFilter === 'all') {
+      const c: Record<string, number> = {
+        total: allShareholders.length,
+        ACTIVE: 0,
+        PENDING: 0,
+        INACTIVE: 0,
+      };
+      for (const sh of allShareholders) c[sh.status] = (c[sh.status] ?? 0) + 1;
+      setStatusCounts(c);
+    }
+    if (typeFilter === 'all') {
+      const c: Record<string, number> = { INDIVIDUAL: 0, COMPANY: 0, MINOR: 0 };
+      for (const sh of allShareholders) c[sh.type] = (c[sh.type] ?? 0) + 1;
+      setTypeCounts(c);
+    }
+  }, [allShareholders, loading, statusFilter, typeFilter]);
+
+  const selected = useMemo(
+    () => visibleShareholders.find((sh) => sh.id === selectedId) ?? null,
+    [visibleShareholders, selectedId],
+  );
+  const selectedIndex = pagedShareholders.findIndex((sh) => sh.id === selectedId);
+  const openRow = useCallback(
+    (i: number) => {
+      const sh = pagedShareholders[i];
+      if (sh) setSelectedId(sh.id);
+    },
+    [pagedShareholders],
+  );
+  const closeInspector = useCallback(() => setSelectedId(null), []);
+  useRowKeys(pagedShareholders, selectedIndex, openRow, !isPhone);
+
+  const kpiActive = allShareholders.filter((sh) => sh.status === 'ACTIVE').length;
+  const kpiPending = allShareholders.filter((sh) => sh.status === 'PENDING').length;
+  const kpiInactive = allShareholders.filter((sh) => sh.status === 'INACTIVE').length;
+  const kpiShares = allShareholders.reduce((n, sh) => n + (Number(sh.sharesOwned) || 0), 0);
+
   if (!selectedCoop) return <p className="text-muted-foreground">{t('admin.selectCoop')}</p>;
+
+  const statusLabel = (s: string) => t(`shareholder.statuses.${s}`);
+  const typeLabel = (s: string) => t(`shareholder.types.${s}`);
+  const fmtNum = (n: number) => (Number.isFinite(n) ? n.toLocaleString(locale) : '-');
+  const fmtDate = (d: string | null | undefined) => {
+    const date = d ? new Date(d) : null;
+    return date && !Number.isNaN(date.getTime()) ? date.toLocaleDateString(locale) : '-';
+  };
+
+  const kpis = [
+    {
+      label: t('admin.shareholders.title'),
+      value: fmtNum(allShareholders.length),
+      sub: t('appShell.shareholders.activeSub', { count: fmtNum(kpiActive) }),
+    },
+    { label: t('appShell.shareholders.sharesHeld'), value: fmtNum(kpiShares) },
+    { label: statusLabel('PENDING'), value: fmtNum(kpiPending) },
+    { label: statusLabel('INACTIVE'), value: fmtNum(kpiInactive) },
+  ];
+
+  const filtersActive =
+    !!search || statusFilter !== 'all' || typeFilter !== 'all' || ecoPowerClientFilter !== 'all';
+
+  const addButton = (
+    <Button onClick={openCreateDialog}>
+      <Plus className="h-4 w-4 mr-2" />
+      {t('admin.shareholders.add')}
+    </Button>
+  );
+  const importButton = (
+    <Button variant="outline" onClick={openImportDialog}>
+      <Upload className="h-4 w-4 mr-2" />
+      {t('admin.shareholders.import.button')}
+    </Button>
+  );
+
+  const sideItem = (label: string, on: boolean, count: number | undefined, onClick: () => void) => (
+    <button
+      type="button"
+      className={'oc-side-item' + (on ? ' is-on' : '')}
+      aria-pressed={on}
+      onClick={onClick}
+    >
+      <span>{label}</span>
+      {count !== undefined && <span className="count">{fmtNum(count)}</span>}
+    </button>
+  );
+
+  const typeTotal = (['INDIVIDUAL', 'COMPANY', 'MINOR'] as const).reduce(
+    (n, k) => n + (typeCounts?.[k] ?? 0),
+    0,
+  );
 
   return (
     <div>
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between mb-6">
-        <h1 className="text-2xl font-bold">{t('admin.shareholders.title')}</h1>
-        <div className="flex flex-wrap gap-2">
-          <Button variant="outline" onClick={openImportDialog}>
-            <Upload className="h-4 w-4 mr-2" />
-            {t('admin.shareholders.import.button')}
-          </Button>
-          <Button onClick={openCreateDialog}>
-            <Plus className="h-4 w-4 mr-2" />
-            {t('admin.shareholders.add')}
-          </Button>
+      <PageActions>
+        {importButton}
+        {addButton}
+      </PageActions>
+
+      <SidebarSlot>
+        <div className="oc-side-group">
+          <div className="oc-side-label">{t('appShell.views')}</div>
+          {sideItem(
+            t('common.all'),
+            statusFilter === 'all',
+            statusCounts ? statusCounts.total : undefined,
+            () => setStatusFilter('all'),
+          )}
+          {(['ACTIVE', 'PENDING', 'INACTIVE'] as const).map((s) => (
+            <div key={s}>
+              {sideItem(statusLabel(s), statusFilter === s, statusCounts?.[s], () =>
+                setStatusFilter(s),
+              )}
+            </div>
+          ))}
         </div>
+        <div className="oc-side-group">
+          <div className="oc-side-label">{t('common.type')}</div>
+          {sideItem(t('common.all'), typeFilter === 'all', typeCounts ? typeTotal : undefined, () =>
+            setTypeFilter('all'),
+          )}
+          {(['INDIVIDUAL', 'COMPANY', 'MINOR'] as const).map((k) => (
+            <div key={k}>
+              {sideItem(typeLabel(k), typeFilter === k, typeCounts?.[k], () => setTypeFilter(k))}
+            </div>
+          ))}
+        </div>
+      </SidebarSlot>
+
+      <PageHead title={t('admin.shareholders.title')} />
+      <div className="oc-only-mobile mb-4 flex-wrap gap-2">
+        {importButton}
+        {addButton}
       </div>
+
+      <KpiStrip items={kpis} loading={loading && allShareholders.length === 0} />
 
       {createSuccess && (
         <Alert className="mb-4">
@@ -570,165 +767,256 @@ export default function ShareholdersPage() {
           </div>
 
           {loading ? (
-            <div className="flex justify-center py-8">
-              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
-            </div>
+            <SkeletonRows rows={8} cols={4} />
           ) : allShareholders.length === 0 ? (
-            <p className="text-muted-foreground text-center py-8">{t('common.noResults')}</p>
+            filtersActive ? (
+              <p className="text-muted-foreground text-center py-8">{t('common.noResults')}</p>
+            ) : (
+              <EmptyState
+                icon={<Users className="h-5 w-5" />}
+                title={t('appShell.shareholders.emptyTitle')}
+                action={addButton}
+              >
+                {t('appShell.shareholders.emptyText')}
+              </EmptyState>
+            )
           ) : (
             <>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>
-                      <Button variant="ghost" size="sm" onClick={() => setColumnSort((prev) => toggleColumnSort(prev, 'name'))}>
-                        {t('common.name')}
-                        {renderSortIcon('name')}
-                      </Button>
-                    </TableHead>
-                    <TableHead>
-                      <Button variant="ghost" size="sm" onClick={() => setColumnSort((prev) => toggleColumnSort(prev, 'type'))}>
-                        {t('common.type')}
-                        {renderSortIcon('type')}
-                      </Button>
-                    </TableHead>
-                    <TableHead>
-                      <Button variant="ghost" size="sm" onClick={() => setColumnSort((prev) => toggleColumnSort(prev, 'email'))}>
-                        {t('common.email')}
-                        {renderSortIcon('email')}
-                      </Button>
-                    </TableHead>
-                    <TableHead className="text-right">
-                      <Button variant="ghost" size="sm" className="ml-auto" onClick={() => setColumnSort((prev) => toggleColumnSort(prev, 'shares'))}>
-                        {t('shares.title')}
-                        {renderSortIcon('shares')}
-                      </Button>
-                    </TableHead>
-                    <TableHead>
-                      <Button variant="ghost" size="sm" onClick={() => setColumnSort((prev) => toggleColumnSort(prev, 'status'))}>
-                        {t('common.status')}
-                        {renderSortIcon('status')}
-                      </Button>
-                    </TableHead>
-                    {ecoPowerEnabled && (
+              {isPhone ? (
+                <ul aria-label={t('admin.shareholders.title')} className="m-0 list-none p-0">
+                  {pagedShareholders.map((sh, i) => (
+                    <li
+                      key={sh.id}
+                      {...rowProps(i, sh.id === selectedId, openRow)}
+                      className="flex min-h-[64px] items-center gap-3 border-b border-[var(--oc-border-subtle)] py-2"
+                    >
+                      <span className="oc-av !h-9 !w-9" aria-hidden>
+                        {initials(getName(sh))}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate text-base font-medium">{getName(sh)}</div>
+                        <div className="truncate text-[13px] text-[var(--oc-text-muted)]">
+                          {typeLabel(sh.type)}
+                        </div>
+                      </div>
+                      <div className="flex flex-col items-end gap-1">
+                        <span className="text-[14px] tabular-nums">{fmtNum(activeShares(sh))}</span>
+                        <ShareholderStatusBadge status={sh.status} />
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <Table>
+                  <TableHeader>
+                    <TableRow>
                       <TableHead>
-                        <Button variant="ghost" size="sm" onClick={() => setColumnSort((prev) => toggleColumnSort(prev, 'ecoPower'))}>
-                          {t('ecopower.client')}
-                          {renderSortIcon('ecoPower')}
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => setColumnSort((prev) => toggleColumnSort(prev, 'name'))}
+                        >
+                          {t('common.name')}
+                          {renderSortIcon('name')}
                         </Button>
                       </TableHead>
-                    )}
-                    <TableHead>
-                      <Button variant="ghost" size="sm" onClick={() => setColumnSort((prev) => toggleColumnSort(prev, 'memberSince'))}>
-                        {t('shareholder.memberSince')}
-                        {renderSortIcon('memberSince')}
-                      </Button>
-                    </TableHead>
-                  </TableRow>
-                  <TableRow>
-                    <TableHead>
-                      <Input
-                        value={columnFilters.name || ''}
-                        onChange={(e) => setColumnFilters((prev) => ({ ...prev, name: e.target.value }))}
-                        placeholder={t('common.filter')}
-                        className="h-8"
-                      />
-                    </TableHead>
-                    <TableHead>
-                      <Input
-                        value={columnFilters.type || ''}
-                        onChange={(e) => setColumnFilters((prev) => ({ ...prev, type: e.target.value }))}
-                        placeholder={t('common.filter')}
-                        className="h-8"
-                      />
-                    </TableHead>
-                    <TableHead>
-                      <Input
-                        value={columnFilters.email || ''}
-                        onChange={(e) => setColumnFilters((prev) => ({ ...prev, email: e.target.value }))}
-                        placeholder={t('common.filter')}
-                        className="h-8"
-                      />
-                    </TableHead>
-                    <TableHead>
-                      <Input
-                        value={columnFilters.shares || ''}
-                        onChange={(e) => setColumnFilters((prev) => ({ ...prev, shares: e.target.value }))}
-                        placeholder={t('common.filter')}
-                        className="h-8"
-                      />
-                    </TableHead>
-                    <TableHead>
-                      <Input
-                        value={columnFilters.status || ''}
-                        onChange={(e) => setColumnFilters((prev) => ({ ...prev, status: e.target.value }))}
-                        placeholder={t('common.filter')}
-                        className="h-8"
-                      />
-                    </TableHead>
-                    {ecoPowerEnabled && (
+                      <TableHead className="opt3">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => setColumnSort((prev) => toggleColumnSort(prev, 'type'))}
+                        >
+                          {t('common.type')}
+                          {renderSortIcon('type')}
+                        </Button>
+                      </TableHead>
+                      <TableHead>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => setColumnSort((prev) => toggleColumnSort(prev, 'email'))}
+                        >
+                          {t('common.email')}
+                          {renderSortIcon('email')}
+                        </Button>
+                      </TableHead>
+                      <TableHead className="text-right">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="ml-auto"
+                          onClick={() => setColumnSort((prev) => toggleColumnSort(prev, 'shares'))}
+                        >
+                          {t('shares.title')}
+                          {renderSortIcon('shares')}
+                        </Button>
+                      </TableHead>
+                      <TableHead>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => setColumnSort((prev) => toggleColumnSort(prev, 'status'))}
+                        >
+                          {t('common.status')}
+                          {renderSortIcon('status')}
+                        </Button>
+                      </TableHead>
+                      {ecoPowerEnabled && (
+                        <TableHead className="opt2">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() =>
+                              setColumnSort((prev) => toggleColumnSort(prev, 'ecoPower'))
+                            }
+                          >
+                            {t('ecopower.client')}
+                            {renderSortIcon('ecoPower')}
+                          </Button>
+                        </TableHead>
+                      )}
+                      <TableHead className="opt2">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() =>
+                            setColumnSort((prev) => toggleColumnSort(prev, 'memberSince'))
+                          }
+                        >
+                          {t('shareholder.memberSince')}
+                          {renderSortIcon('memberSince')}
+                        </Button>
+                      </TableHead>
+                    </TableRow>
+                    <TableRow>
                       <TableHead>
                         <Input
-                          value={columnFilters.ecoPower || ''}
-                          onChange={(e) => setColumnFilters((prev) => ({ ...prev, ecoPower: e.target.value }))}
+                          value={columnFilters.name || ''}
+                          onChange={(e) =>
+                            setColumnFilters((prev) => ({ ...prev, name: e.target.value }))
+                          }
                           placeholder={t('common.filter')}
                           className="h-8"
                         />
                       </TableHead>
-                    )}
-                    <TableHead>
-                      <Input
-                        value={columnFilters.memberSince || ''}
-                        onChange={(e) => setColumnFilters((prev) => ({ ...prev, memberSince: e.target.value }))}
-                        placeholder={t('common.filter')}
-                        className="h-8"
-                      />
-                    </TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {pagedShareholders.map((sh) => (
-                    <TableRow key={sh.id}>
-                      <TableCell>
-                        <Link
-                          href={`/dashboard/admin/shareholders/${sh.id}`}
-                          className="font-medium text-primary hover:underline"
-                        >
-                          {getName(sh)}
-                        </Link>
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-1.5">
-                          <Badge variant="outline">{t(`shareholder.types.${sh.type}`)}</Badge>
-                          {sh.giftBuyer && (
-                            <span title={t('registration.beneficiaryType.gift')}>
-                              <Gift
-                                className="h-4 w-4 text-muted-foreground"
-                                aria-label={t('registration.beneficiaryType.gift')}
-                              />
-                            </span>
-                          )}
-                        </div>
-                      </TableCell>
-                      <TableCell className="text-muted-foreground">{sh.email || '-'}</TableCell>
-                      <TableCell className="text-right">{activeShares(sh)}</TableCell>
-                      <TableCell>
-                        <ShareholderStatusBadge status={sh.status} />
-                      </TableCell>
+                      <TableHead className="opt3">
+                        <Input
+                          value={columnFilters.type || ''}
+                          onChange={(e) =>
+                            setColumnFilters((prev) => ({ ...prev, type: e.target.value }))
+                          }
+                          placeholder={t('common.filter')}
+                          className="h-8"
+                        />
+                      </TableHead>
+                      <TableHead>
+                        <Input
+                          value={columnFilters.email || ''}
+                          onChange={(e) =>
+                            setColumnFilters((prev) => ({ ...prev, email: e.target.value }))
+                          }
+                          placeholder={t('common.filter')}
+                          className="h-8"
+                        />
+                      </TableHead>
+                      <TableHead>
+                        <Input
+                          value={columnFilters.shares || ''}
+                          onChange={(e) =>
+                            setColumnFilters((prev) => ({ ...prev, shares: e.target.value }))
+                          }
+                          placeholder={t('common.filter')}
+                          className="h-8"
+                        />
+                      </TableHead>
+                      <TableHead>
+                        <Input
+                          value={columnFilters.status || ''}
+                          onChange={(e) =>
+                            setColumnFilters((prev) => ({ ...prev, status: e.target.value }))
+                          }
+                          placeholder={t('common.filter')}
+                          className="h-8"
+                        />
+                      </TableHead>
                       {ecoPowerEnabled && (
-                        <TableCell>
-                          {sh.isEcoPowerClient && (
-                            <Badge className="bg-green-100 text-green-800 border-green-200">
-                              Ecopower
-                            </Badge>
-                          )}
-                        </TableCell>
+                        <TableHead className="opt2">
+                          <Input
+                            value={columnFilters.ecoPower || ''}
+                            onChange={(e) =>
+                              setColumnFilters((prev) => ({ ...prev, ecoPower: e.target.value }))
+                            }
+                            placeholder={t('common.filter')}
+                            className="h-8"
+                          />
+                        </TableHead>
                       )}
-                      <TableCell>{new Date(memberSince(sh)).toLocaleDateString(locale)}</TableCell>
+                      <TableHead className="opt2">
+                        <Input
+                          value={columnFilters.memberSince || ''}
+                          onChange={(e) =>
+                            setColumnFilters((prev) => ({ ...prev, memberSince: e.target.value }))
+                          }
+                          placeholder={t('common.filter')}
+                          className="h-8"
+                        />
+                      </TableHead>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+                  </TableHeader>
+                  <TableBody>
+                    {pagedShareholders.map((sh, i) => (
+                      <TableRow key={sh.id} {...rowProps(i, sh.id === selectedId, openRow)}>
+                        <TableCell>
+                          <div className="oc-who">
+                            <span className="oc-av" aria-hidden>
+                              {initials(getName(sh))}
+                            </span>
+                            <div className="min-w-0">
+                              <b>
+                                <Link
+                                  href={`/dashboard/admin/shareholders/${sh.id}`}
+                                  className="text-primary hover:underline"
+                                >
+                                  {getName(sh)}
+                                </Link>
+                              </b>
+                              <small>{typeLabel(sh.type)}</small>
+                            </div>
+                          </div>
+                        </TableCell>
+                        <TableCell className="opt3">
+                          <div className="flex items-center gap-1.5">
+                            <Badge variant="outline">{typeLabel(sh.type)}</Badge>
+                            {sh.giftBuyer && (
+                              <span title={t('registration.beneficiaryType.gift')}>
+                                <Gift
+                                  className="h-4 w-4 text-muted-foreground"
+                                  aria-label={t('registration.beneficiaryType.gift')}
+                                />
+                              </span>
+                            )}
+                          </div>
+                        </TableCell>
+                        <TableCell className="text-muted-foreground">{sh.email || '-'}</TableCell>
+                        <TableCell className="text-right tabular-nums">
+                          {fmtNum(activeShares(sh))}
+                        </TableCell>
+                        <TableCell>
+                          <ShareholderStatusBadge status={sh.status} />
+                        </TableCell>
+                        {ecoPowerEnabled && (
+                          <TableCell className="opt2">
+                            {sh.isEcoPowerClient && <StatusPill tone="ok">Ecopower</StatusPill>}
+                          </TableCell>
+                        )}
+                        <TableCell className="opt2 tabular-nums">
+                          {fmtDate(memberSince(sh))}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              )}
 
               {visibleShareholders.length === 0 && (
                 <p className="text-muted-foreground text-center py-8">{t('common.noResults')}</p>
@@ -738,7 +1026,8 @@ export default function ShareholdersPage() {
                 <div className="flex items-center justify-between mt-4">
                   <p className="text-sm text-muted-foreground">
                     {t('common.showing')} {(page - 1) * pageSize + 1}-
-                    {Math.min(page * pageSize, visibleShareholders.length)} {t('common.of')} {visibleShareholders.length}
+                    {Math.min(page * pageSize, visibleShareholders.length)} {t('common.of')}{' '}
+                    {visibleShareholders.length}
                   </p>
                   <div className="flex gap-2">
                     <Button
@@ -764,6 +1053,45 @@ export default function ShareholdersPage() {
           )}
         </CardContent>
       </Card>
+
+      <Inspector open={!!selected} onClose={closeInspector} placeholder={t('appShell.selectRow')}>
+        {selected && (
+          <>
+            <InspectorHead
+              initials={initials(getName(selected))}
+              title={getName(selected)}
+              sub={`${typeLabel(selected.type)} · ${t('shareholder.memberSince').toLowerCase()} ${fmtDate(memberSince(selected))}`}
+              onClose={closeInspector}
+            />
+            <div className="mb-4 mt-3">
+              <ShareholderStatusBadge status={selected.status} />
+            </div>
+            <InspectorSection title={t('admin.shareholderDetail.contactInfo')}>
+              <dl className="oc-kv">
+                <div>
+                  <dt>{t('common.email')}</dt>
+                  <dd>{selected.email || '-'}</dd>
+                </div>
+              </dl>
+            </InspectorSection>
+            <InspectorSection title={t('appShell.shareholders.holdings')}>
+              <dl className="oc-kv">
+                <div>
+                  <dt>{t('shares.title')}</dt>
+                  <dd className="tabular-nums">{fmtNum(activeShares(selected))}</dd>
+                </div>
+              </dl>
+            </InspectorSection>
+            <div className="oc-ins-actions">
+              <Button variant="outline" asChild>
+                <Link href={`/dashboard/admin/shareholders/${selected.id}`}>
+                  {t('admin.shareholders.editDetails')}
+                </Link>
+              </Button>
+            </div>
+          </>
+        )}
+      </Inspector>
 
       {/* Import Shareholders Dialog */}
       <Dialog open={importOpen} onOpenChange={setImportOpen}>
@@ -830,7 +1158,9 @@ export default function ShareholdersPage() {
                 </Card>
                 <Card>
                   <CardContent className="pt-4 pb-4 text-center">
-                    <p className="text-2xl font-bold tabular-nums text-green-600">{importPreview.validRows}</p>
+                    <p className="text-2xl font-bold tabular-nums text-green-600">
+                      {importPreview.validRows}
+                    </p>
                     <p className="text-xs text-muted-foreground">
                       {t('admin.shareholders.import.validRows')}
                     </p>
@@ -838,7 +1168,9 @@ export default function ShareholdersPage() {
                 </Card>
                 <Card>
                   <CardContent className="pt-4 pb-4 text-center">
-                    <p className="text-2xl font-bold tabular-nums text-red-600">{importPreview.invalidRows}</p>
+                    <p className="text-2xl font-bold tabular-nums text-red-600">
+                      {importPreview.invalidRows}
+                    </p>
                     <p className="text-xs text-muted-foreground">
                       {t('admin.shareholders.import.invalidRows')}
                     </p>
@@ -901,9 +1233,7 @@ export default function ShareholdersPage() {
               <CheckCircle2 className="h-12 w-12 mx-auto text-green-600" />
               <p className="text-lg font-medium">{importSuccess}</p>
               <DialogFooter>
-                <Button onClick={() => setImportOpen(false)}>
-                  {t('common.confirm')}
-                </Button>
+                <Button onClick={() => setImportOpen(false)}>{t('common.confirm')}</Button>
               </DialogFooter>
             </div>
           )}
@@ -924,7 +1254,9 @@ export default function ShareholdersPage() {
               <Label>{t('admin.shareholders.create.type')}</Label>
               <Select
                 value={watchType}
-                onValueChange={(v) => form.setValue('type', v as 'INDIVIDUAL' | 'COMPANY' | 'MINOR')}
+                onValueChange={(v) =>
+                  form.setValue('type', v as 'INDIVIDUAL' | 'COMPANY' | 'MINOR')
+                }
               >
                 <SelectTrigger>
                   <SelectValue />
@@ -1010,7 +1342,9 @@ export default function ShareholdersPage() {
                     toYear={new Date().getFullYear()}
                   />
                   {form.formState.errors.birthDate && (
-                    <p className="text-sm text-destructive">{form.formState.errors.birthDate.message}</p>
+                    <p className="text-sm text-destructive">
+                      {form.formState.errors.birthDate.message}
+                    </p>
                   )}
                 </div>
                 <div className="space-y-2">
@@ -1022,7 +1356,9 @@ export default function ShareholdersPage() {
 
             {/* Address fields */}
             <div className="space-y-4">
-              <h4 className="text-sm font-medium border-t pt-4">{t('admin.shareholderDetail.contactInfo')}</h4>
+              <h4 className="text-sm font-medium border-t pt-4">
+                {t('admin.shareholderDetail.contactInfo')}
+              </h4>
               <div className="grid grid-cols-3 gap-4">
                 <div className="col-span-2 space-y-2">
                   <Label>{t('common.street')}</Label>

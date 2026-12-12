@@ -11,7 +11,7 @@ test.describe('Shareholder charge cards', () => {
     page.on('dialog', (dialog) => dialog.accept());
 
     await page.goto('/nl/dashboard');
-    await page.locator('aside').getByRole('link', { name: 'Laadpassen' }).click();
+    await page.getByTestId('app-rail').getByRole('link', { name: 'Laadpassen' }).click();
     // The dev server compiles this route on-demand on first visit (several
     // seconds); the default 5s expect timeout can lose that race.
     await expect(page).toHaveURL(/\/nl\/dashboard\/charge-cards$/, { timeout: 15_000 });

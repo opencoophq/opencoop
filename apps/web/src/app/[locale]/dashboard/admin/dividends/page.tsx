@@ -7,11 +7,9 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Link } from '@/i18n/routing';
 import { api } from '@/lib/api';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import {
   Table,
@@ -37,15 +35,16 @@ import {
   toggleColumnSort,
   type ColumnSortState,
 } from '@/lib/table-utils';
+import { Plus, Eye, Calculator, Check, ArrowUpDown, ArrowUp, ArrowDown, Coins } from 'lucide-react';
+import { PageActions, useToast } from '@/components/app/shell-context';
 import {
-  Plus,
-  Eye,
-  Calculator,
-  Check,
-  ArrowUpDown,
-  ArrowUp,
-  ArrowDown,
-} from 'lucide-react';
+  EmptyState,
+  PageHead,
+  SkeletonRows,
+  StatusPill,
+  statusTone,
+} from '@/components/app/primitives';
+import { PeriodSidebar } from './_components/period-sidebar';
 
 interface DividendPeriod {
   id: string;
@@ -61,7 +60,14 @@ interface DividendPeriod {
   createdAt: string;
 }
 
-type DividendColumn = 'name' | 'year' | 'exDividendDate' | 'dividendRate' | 'totalGross' | 'totalNet' | 'status';
+type DividendColumn =
+  | 'name'
+  | 'year'
+  | 'exDividendDate'
+  | 'dividendRate'
+  | 'totalGross'
+  | 'totalNet'
+  | 'status';
 
 // Parse a number string that may use comma as decimal separator (NL/BE locale)
 const parseLocaleNumber = (val: unknown): number => {
@@ -86,9 +92,10 @@ export default function DividendsListPage() {
   const { locale } = useLocale();
   const [periods, setPeriods] = useState<DividendPeriod[]>([]);
   const [loading, setLoading] = useState(true);
-  const [success, setSuccess] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const toast = useToast();
+  const [filter, setFilter] = useState('');
   const [columnFilters, setColumnFilters] = useState<Partial<Record<DividendColumn, string>>>({});
+  const [error, setError] = useState<string | null>(null);
   const [columnSort, setColumnSort] = useState<ColumnSortState<DividendColumn>>({
     column: null,
     direction: 'asc',
@@ -163,7 +170,7 @@ export default function DividendsListPage() {
         method: 'POST',
         body: { ...data, paymentDate: data.paymentDate || undefined },
       });
-      setSuccess(t('common.success'));
+      toast({ message: t('common.success'), tone: 'ok' });
       setDialogOpen(false);
       fetchPeriods();
     } catch {
@@ -180,7 +187,7 @@ export default function DividendsListPage() {
       await api(`/admin/coops/${selectedCoop.id}/dividends/${period.id}/calculate`, {
         method: 'POST',
       });
-      setSuccess(t('common.success'));
+      toast({ message: t('common.success'), tone: 'ok' });
       fetchPeriods();
     } catch {
       setError(t('common.error'));
@@ -194,7 +201,7 @@ export default function DividendsListPage() {
       await api(`/admin/coops/${selectedCoop.id}/dividends/${period.id}/mark-paid`, {
         method: 'POST',
       });
-      setSuccess(t('common.success'));
+      toast({ message: t('common.success'), tone: 'ok' });
       fetchPeriods();
     } catch {
       setError(t('common.error'));
@@ -203,52 +210,68 @@ export default function DividendsListPage() {
 
   const fmtCurrency = (amount: number) => formatCurrency(amount, locale);
 
-  const getStatusBadgeVariant = (status: string) => {
-    switch (status) {
-      case 'PAID':
-        return 'default';
-      case 'CALCULATED':
-        return 'secondary';
-      case 'DRAFT':
-        return 'outline';
-      default:
-        return 'default';
-    }
-  };
+  const statusLabel = (status: DividendPeriod['status']) =>
+    t(`admin.dividends.${status.toLowerCase()}`);
+  const ratePct = (rate: number) => `${((Number(rate) || 0) * 100).toFixed(2)}%`;
+  const money = (amount: number) => (amount > 0 ? fmtCurrency(amount) : '-');
 
-  const visiblePeriods = useMemo(
-    () =>
-      applyColumnFiltersAndSort(
-        periods,
-        {
-          name: { accessor: (period) => period.name },
-          year: { accessor: (period) => period.year },
-          exDividendDate: { accessor: (period) => period.exDividendDate },
-          dividendRate: { accessor: (period) => period.dividendRate },
-          totalGross: { accessor: (period) => period.totalGross },
-          totalNet: { accessor: (period) => period.totalNet },
-          status: { accessor: (period) => period.status },
-        },
-        columnFilters,
-        columnSort,
-      ),
-    [periods, columnFilters, columnSort],
-  );
+  const visiblePeriods = useMemo(() => {
+    const q = filter.trim().toLowerCase();
+    const filtered = q
+      ? periods.filter((p) =>
+          [p.name, String(p.year), statusLabel(p.status)].some((v) => v.toLowerCase().includes(q)),
+        )
+      : periods;
+    return applyColumnFiltersAndSort(
+      filtered,
+      {
+        name: { accessor: (period) => period.name },
+        year: { accessor: (period) => period.year },
+        exDividendDate: { accessor: (period) => period.exDividendDate },
+        dividendRate: { accessor: (period) => period.dividendRate },
+        totalGross: { accessor: (period) => period.totalGross },
+        totalNet: { accessor: (period) => period.totalNet },
+        status: { accessor: (period) => period.status },
+      },
+      columnFilters,
+      columnSort,
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [periods, filter, columnFilters, columnSort, t]);
 
   const sortIcon = (column: DividendColumn) => {
-    if (columnSort.column !== column) return <ArrowUpDown className="h-4 w-4 ml-1" />;
+    if (columnSort.column !== column)
+      return <ArrowUpDown className="ml-1 h-3.5 w-3.5" aria-hidden />;
     return columnSort.direction === 'asc' ? (
-      <ArrowUp className="h-4 w-4 ml-1" />
+      <ArrowUp className="ml-1 h-3.5 w-3.5" aria-hidden />
     ) : (
-      <ArrowDown className="h-4 w-4 ml-1" />
+      <ArrowDown className="ml-1 h-3.5 w-3.5" aria-hidden />
     );
   };
 
+  const sortHead = (column: DividendColumn, label: string, right = false) => (
+    <button
+      type="button"
+      className={`inline-flex items-center uppercase ${right ? 'ml-auto flex' : ''}`}
+      onClick={() => setColumnSort((prev) => toggleColumnSort(prev, column))}
+    >
+      {label}
+      {sortIcon(column)}
+    </button>
+  );
+
+  const addButton = (short = false) => (
+    <Button onClick={openCreateDialog} aria-label={t('admin.dividends.addPeriod')}>
+      <Plus className="h-4 w-4" aria-hidden />
+      {short ? t('appShell.dividends.addShort') : t('admin.dividends.addPeriod')}
+    </Button>
+  );
+
   if (loading) {
     return (
-      <div className="space-y-6">
-        <div className="animate-pulse h-8 w-48 bg-muted rounded" />
-        <div className="animate-pulse h-64 bg-muted rounded-lg" />
+      <div>
+        <PageHead title={t('admin.dividends.title')} />
+        <SkeletonRows rows={8} cols={5} />
       </div>
     );
   }
@@ -262,135 +285,165 @@ export default function DividendsListPage() {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <h1 className="text-2xl font-bold">{t('admin.dividends.title')}</h1>
-        <Button onClick={openCreateDialog} className="self-start sm:self-auto">
-          <Plus className="h-4 w-4 mr-2" />
-          {t('admin.dividends.addPeriod')}
-        </Button>
-      </div>
+    <div>
+      <PageActions>{addButton()}</PageActions>
+      <PeriodSidebar periods={periods} onAdd={openCreateDialog} />
 
-      {success && (
-        <Alert>
-          <AlertDescription>{success}</AlertDescription>
-        </Alert>
-      )}
+      <PageHead title={t('admin.dividends.title')}>
+        <div className="hidden max-[640px]:block">{addButton(true)}</div>
+      </PageHead>
 
       {error && (
-        <Alert variant="destructive">
+        <Alert variant="destructive" className="mb-4">
           <AlertDescription>{error}</AlertDescription>
         </Alert>
       )}
 
-      <Card>
-        <CardContent className="pt-6">
-          {periods.length === 0 ? (
-            <div className="text-center py-8 text-muted-foreground">
-              {t('common.noResults')}
-            </div>
-          ) : (
+      {periods.length === 0 ? (
+        <EmptyState
+          icon={<Coins className="h-5 w-5" />}
+          title={t('appShell.dividends.emptyTitle')}
+          action={<div className="mt-4">{addButton()}</div>}
+        >
+          {t('appShell.dividends.emptyBody')}
+        </EmptyState>
+      ) : (
+        <>
+          <div className="mb-4 max-w-sm">
+            <Input
+              value={filter}
+              onChange={(e) => setFilter(e.target.value)}
+              placeholder={t('appShell.dividends.filterPlaceholder')}
+              aria-label={t('common.filter')}
+              type="search"
+            />
+          </div>
+
+          {/* Phones: 64px list rows instead of the table */}
+          <ul className="m-0 hidden list-none p-0 max-[640px]:block">
+            {visiblePeriods.map((period) => (
+              <li key={period.id} className="border-b border-[var(--oc-border-subtle)]">
+                <Link
+                  href={`/dashboard/admin/dividends/${period.id}`}
+                  className="flex min-h-16 items-center justify-between gap-3 py-2 text-[var(--oc-text)] no-underline"
+                >
+                  <span className="min-w-0">
+                    <span className="block truncate text-base font-medium">{period.name}</span>
+                    <span className="block truncate text-[13px] text-[var(--oc-text-muted)]">
+                      {formatDate(period.exDividendDate, locale)} · {ratePct(period.dividendRate)}
+                    </span>
+                  </span>
+                  <span className="flex shrink-0 flex-col items-end gap-1 tabular-nums">
+                    <b className="text-[15px] font-semibold">{money(period.totalNet)}</b>
+                    <StatusPill tone={statusTone(period.status)} small>
+                      {statusLabel(period.status)}
+                    </StatusPill>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+
+          <div className="max-[640px]:hidden">
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>
-                    <Button variant="ghost" size="sm" onClick={() => setColumnSort((prev) => toggleColumnSort(prev, 'name'))}>
-                      {t('admin.dividends.periodName')}
-                      {sortIcon('name')}
-                    </Button>
+                  <TableHead>{sortHead('name', t('admin.dividends.periodName'))}</TableHead>
+                  <TableHead className="opt">
+                    {sortHead('year', t('admin.dividends.year'))}
                   </TableHead>
-                  <TableHead>
-                    <Button variant="ghost" size="sm" onClick={() => setColumnSort((prev) => toggleColumnSort(prev, 'year'))}>
-                      {t('admin.dividends.year')}
-                      {sortIcon('year')}
-                    </Button>
+                  <TableHead className="opt2">
+                    {sortHead('exDividendDate', t('admin.dividends.exDividendDate'))}
                   </TableHead>
-                  <TableHead>
-                    <Button variant="ghost" size="sm" onClick={() => setColumnSort((prev) => toggleColumnSort(prev, 'exDividendDate'))}>
-                      {t('admin.dividends.exDividendDate')}
-                      {sortIcon('exDividendDate')}
-                    </Button>
+                  <TableHead className="opt2 text-right">
+                    {sortHead('dividendRate', t('admin.dividends.dividendRate'), true)}
+                  </TableHead>
+                  <TableHead className="opt3 text-right">
+                    {sortHead('totalGross', t('admin.dividends.totalGross'), true)}
                   </TableHead>
                   <TableHead className="text-right">
-                    <Button variant="ghost" size="sm" className="ml-auto" onClick={() => setColumnSort((prev) => toggleColumnSort(prev, 'dividendRate'))}>
-                      {t('admin.dividends.dividendRate')}
-                      {sortIcon('dividendRate')}
-                    </Button>
+                    {sortHead('totalNet', t('admin.dividends.totalNet'), true)}
                   </TableHead>
+                  <TableHead>{sortHead('status', t('admin.dividends.status'))}</TableHead>
                   <TableHead className="text-right">
-                    <Button variant="ghost" size="sm" className="ml-auto" onClick={() => setColumnSort((prev) => toggleColumnSort(prev, 'totalGross'))}>
-                      {t('admin.dividends.totalGross')}
-                      {sortIcon('totalGross')}
-                    </Button>
+                    <span className="sr-only">{t('common.actions')}</span>
                   </TableHead>
-                  <TableHead className="text-right">
-                    <Button variant="ghost" size="sm" className="ml-auto" onClick={() => setColumnSort((prev) => toggleColumnSort(prev, 'totalNet'))}>
-                      {t('admin.dividends.totalNet')}
-                      {sortIcon('totalNet')}
-                    </Button>
-                  </TableHead>
-                  <TableHead>
-                    <Button variant="ghost" size="sm" onClick={() => setColumnSort((prev) => toggleColumnSort(prev, 'status'))}>
-                      {t('admin.dividends.status')}
-                      {sortIcon('status')}
-                    </Button>
-                  </TableHead>
-                  <TableHead className="text-right">{t('common.actions')}</TableHead>
                 </TableRow>
                 <TableRow>
                   <TableHead>
                     <Input
                       value={columnFilters.name || ''}
-                      onChange={(e) => setColumnFilters((prev) => ({ ...prev, name: e.target.value }))}
+                      onChange={(e) =>
+                        setColumnFilters((prev) => ({ ...prev, name: e.target.value }))
+                      }
                       placeholder={t('common.filter')}
+                      aria-label={t('common.filter')}
                       className="h-8"
                     />
                   </TableHead>
-                  <TableHead>
+                  <TableHead className="opt">
                     <Input
                       value={columnFilters.year || ''}
-                      onChange={(e) => setColumnFilters((prev) => ({ ...prev, year: e.target.value }))}
+                      onChange={(e) =>
+                        setColumnFilters((prev) => ({ ...prev, year: e.target.value }))
+                      }
                       placeholder={t('common.filter')}
+                      aria-label={t('common.filter')}
                       className="h-8"
                     />
                   </TableHead>
-                  <TableHead>
+                  <TableHead className="opt2">
                     <Input
                       value={columnFilters.exDividendDate || ''}
-                      onChange={(e) => setColumnFilters((prev) => ({ ...prev, exDividendDate: e.target.value }))}
+                      onChange={(e) =>
+                        setColumnFilters((prev) => ({ ...prev, exDividendDate: e.target.value }))
+                      }
                       placeholder={t('common.filter')}
+                      aria-label={t('common.filter')}
                       className="h-8"
                     />
                   </TableHead>
-                  <TableHead>
+                  <TableHead className="opt2">
                     <Input
                       value={columnFilters.dividendRate || ''}
-                      onChange={(e) => setColumnFilters((prev) => ({ ...prev, dividendRate: e.target.value }))}
+                      onChange={(e) =>
+                        setColumnFilters((prev) => ({ ...prev, dividendRate: e.target.value }))
+                      }
                       placeholder={t('common.filter')}
+                      aria-label={t('common.filter')}
                       className="h-8"
                     />
                   </TableHead>
-                  <TableHead>
+                  <TableHead className="opt3">
                     <Input
                       value={columnFilters.totalGross || ''}
-                      onChange={(e) => setColumnFilters((prev) => ({ ...prev, totalGross: e.target.value }))}
+                      onChange={(e) =>
+                        setColumnFilters((prev) => ({ ...prev, totalGross: e.target.value }))
+                      }
                       placeholder={t('common.filter')}
+                      aria-label={t('common.filter')}
                       className="h-8"
                     />
                   </TableHead>
                   <TableHead>
                     <Input
                       value={columnFilters.totalNet || ''}
-                      onChange={(e) => setColumnFilters((prev) => ({ ...prev, totalNet: e.target.value }))}
+                      onChange={(e) =>
+                        setColumnFilters((prev) => ({ ...prev, totalNet: e.target.value }))
+                      }
                       placeholder={t('common.filter')}
+                      aria-label={t('common.filter')}
                       className="h-8"
                     />
                   </TableHead>
                   <TableHead>
                     <Input
                       value={columnFilters.status || ''}
-                      onChange={(e) => setColumnFilters((prev) => ({ ...prev, status: e.target.value }))}
+                      onChange={(e) =>
+                        setColumnFilters((prev) => ({ ...prev, status: e.target.value }))
+                      }
                       placeholder={t('common.filter')}
+                      aria-label={t('common.filter')}
                       className="h-8"
                     />
                   </TableHead>
@@ -400,31 +453,46 @@ export default function DividendsListPage() {
               <TableBody>
                 {visiblePeriods.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={8} className="text-center text-muted-foreground py-6">
+                    <TableCell colSpan={8} className="py-6 text-center text-muted-foreground">
                       {t('common.noResults')}
                     </TableCell>
                   </TableRow>
                 ) : (
                   visiblePeriods.map((period) => (
                     <TableRow key={period.id}>
-                      <TableCell className="font-medium">{period.name}</TableCell>
-                      <TableCell>{period.year}</TableCell>
-                      <TableCell>{formatDate(period.exDividendDate, locale)}</TableCell>
-                      <TableCell className="text-right">{(period.dividendRate * 100).toFixed(2)}%</TableCell>
-                      <TableCell className="text-right">
-                        {period.totalGross > 0 ? fmtCurrency(period.totalGross) : '-'}
+                      <TableCell className="font-medium">
+                        <Link
+                          href={`/dashboard/admin/dividends/${period.id}`}
+                          className="text-[var(--oc-text)] no-underline hover:underline"
+                        >
+                          {period.name}
+                        </Link>
                       </TableCell>
-                      <TableCell className="text-right">
-                        {period.totalNet > 0 ? fmtCurrency(period.totalNet) : '-'}
+                      <TableCell className="opt">{period.year}</TableCell>
+                      <TableCell className="opt2">
+                        {formatDate(period.exDividendDate, locale)}
+                      </TableCell>
+                      <TableCell className="opt2 text-right">
+                        {ratePct(period.dividendRate)}
+                      </TableCell>
+                      <TableCell className="opt3 text-right">{money(period.totalGross)}</TableCell>
+                      <TableCell className="text-right font-semibold">
+                        {money(period.totalNet)}
                       </TableCell>
                       <TableCell>
-                        <Badge variant={getStatusBadgeVariant(period.status)}>
-                          {t(`admin.dividends.${period.status.toLowerCase()}`)}
-                        </Badge>
+                        <StatusPill tone={statusTone(period.status)}>
+                          {statusLabel(period.status)}
+                        </StatusPill>
                       </TableCell>
                       <TableCell className="text-right">
-                        <div className="flex justify-end gap-2">
-                          <Button asChild variant="ghost" size="sm">
+                        <div className="flex justify-end gap-1">
+                          <Button
+                            asChild
+                            variant="ghost"
+                            size="sm"
+                            aria-label={t('admin.dividends.viewDetails')}
+                            title={t('admin.dividends.viewDetails')}
+                          >
                             <Link href={`/dashboard/admin/dividends/${period.id}`}>
                               <Eye className="h-4 w-4" />
                             </Link>
@@ -434,6 +502,8 @@ export default function DividendsListPage() {
                               variant="ghost"
                               size="sm"
                               onClick={() => handleCalculate(period)}
+                              aria-label={t('admin.dividends.calculate')}
+                              title={t('admin.dividends.calculate')}
                             >
                               <Calculator className="h-4 w-4" />
                             </Button>
@@ -444,6 +514,7 @@ export default function DividendsListPage() {
                                 variant="ghost"
                                 size="sm"
                                 onClick={() => handleCalculate(period)}
+                                aria-label={t('admin.dividends.recalculate')}
                                 title={t('admin.dividends.recalculate')}
                               >
                                 <Calculator className="h-4 w-4" />
@@ -452,8 +523,10 @@ export default function DividendsListPage() {
                                 variant="ghost"
                                 size="sm"
                                 onClick={() => handleMarkPaid(period)}
+                                aria-label={t('admin.dividends.markAsPaid')}
+                                title={t('admin.dividends.markAsPaid')}
                               >
-                                <Check className="h-4 w-4 text-green-600" />
+                                <Check className="h-4 w-4 text-success" />
                               </Button>
                             </>
                           )}
@@ -464,9 +537,9 @@ export default function DividendsListPage() {
                 )}
               </TableBody>
             </Table>
-          )}
-        </CardContent>
-      </Card>
+          </div>
+        </>
+      )}
 
       {/* Create Dialog */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>

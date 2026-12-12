@@ -13,9 +13,10 @@ test.describe('Admin dashboard', () => {
     await expect(page.getByRole('heading', { name: 'Totaal aandeelhouders' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Totaal kapitaal' })).toBeVisible();
 
-    // Verify sidebar navigation links
-    await expect(page.getByRole('link', { name: /Aandeelhouders/ })).toBeVisible();
-    await expect(page.getByRole('link', { name: /Transacties/ })).toBeVisible();
+    // Rail navigation (TE-34 Slice B): Transacties sits in "Aandelen en transacties".
+    const rail = page.getByTestId('app-rail');
+    await expect(rail.getByRole('link', { name: 'Aandeelhouders' })).toBeVisible();
+    await expect(rail.getByRole('link', { name: 'Aandelen en transacties' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Instellingen' }).first()).toBeVisible();
   });
 });

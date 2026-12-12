@@ -17,13 +17,17 @@ test.describe('Shareholder dashboard', () => {
     await page.goto('/nl/dashboard');
     await expect(page.getByRole('heading', { name: 'Overzicht' })).toBeVisible({ timeout: 10_000 });
 
-    // Verify sidebar nav has shareholder links
-    const sidebar = page.locator('aside');
-    await expect(sidebar.getByText('Overzicht')).toBeVisible();
-    await expect(sidebar.getByText('Aandelen')).toBeVisible();
-    await expect(sidebar.getByText('Transacties')).toBeVisible();
-    await expect(sidebar.getByText('Dividenden')).toBeVisible();
-    await expect(sidebar.getByText('Documenten')).toBeVisible();
-    await expect(sidebar.getByText('Persoonlijke gegevens')).toBeVisible();
+    // The icon rail (TE-34 Slice B) has one link per page, named by its label.
+    const rail = page.getByTestId('app-rail');
+    for (const name of [
+      'Overzicht',
+      'Aandelen',
+      'Transacties',
+      'Dividenden',
+      'Documenten',
+      'Persoonlijke gegevens',
+    ]) {
+      await expect(rail.getByRole('link', { name, exact: true })).toBeVisible();
+    }
   });
 });

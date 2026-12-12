@@ -1,13 +1,11 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/routing';
 import { api, apiFetch } from '@/lib/api';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import {
   Table,
@@ -20,7 +18,26 @@ import {
 import { useAdmin } from '@/contexts/admin-context';
 import { useLocale } from '@/contexts/locale-context';
 import { formatCurrency, formatDate } from '@opencoop/shared';
-import { ChevronLeft, Calculator, Check, Download } from 'lucide-react';
+import { Calculator, Check, Download } from 'lucide-react';
+import {
+  Inspector,
+  InspectorHead,
+  InspectorSection,
+  PageActions,
+  useToast,
+} from '@/components/app/shell-context';
+import {
+  KpiStrip,
+  PageHead,
+  SkeletonRows,
+  StatusPill,
+  Stepper,
+  Who,
+  initials,
+  type Step,
+} from '@/components/app/primitives';
+import { rowProps, useRowKeys } from '@/components/app/use-row-keys';
+import { PeriodSidebar, type SidebarPeriod } from '../_components/period-sidebar';
 
 interface DividendPayout {
   id: string;
@@ -51,16 +68,20 @@ interface DividendPeriod {
   payouts: DividendPayout[];
 }
 
+const num = (v: unknown) => (Number.isFinite(Number(v)) ? Number(v) : 0);
+
 export default function DividendDetailPage() {
   const t = useTranslations();
   const params = useParams();
   const dividendId = params.id as string;
   const { selectedCoop } = useAdmin();
   const { locale } = useLocale();
+  const toast = useToast();
   const [period, setPeriod] = useState<DividendPeriod | null>(null);
+  const [periods, setPeriods] = useState<SidebarPeriod[]>([]);
   const [loading, setLoading] = useState(true);
-  const [success, setSuccess] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [selected, setSelected] = useState(-1);
 
   useEffect(() => {
     if (!selectedCoop || !dividendId) {
@@ -85,6 +106,14 @@ export default function DividendDetailPage() {
     fetchPeriod();
   }, [selectedCoop, dividendId, t]);
 
+  // Period list for the sidebar. A failure only hides the list; the page keeps working.
+  useEffect(() => {
+    if (!selectedCoop) return;
+    api<SidebarPeriod[] | { data: SidebarPeriod[] }>(`/admin/coops/${selectedCoop.id}/dividends`)
+      .then((data) => setPeriods(Array.isArray(data) ? data : data.data || []))
+      .catch(() => setPeriods([]));
+  }, [selectedCoop, period?.status]);
+
   const handleCalculate = async () => {
     if (!selectedCoop || !period) return;
 
@@ -94,7 +123,8 @@ export default function DividendDetailPage() {
         { method: 'POST' },
       );
       setPeriod(data);
-      setSuccess(t('common.success'));
+      setSelected(-1);
+      toast({ message: t('common.success'), tone: 'ok' });
     } catch {
       setError(t('common.error'));
     }
@@ -110,7 +140,7 @@ export default function DividendDetailPage() {
         { method: 'POST' },
       );
       setPeriod(data);
-      setSuccess(t('common.success'));
+      toast({ message: t('common.success'), tone: 'ok' });
     } catch {
       setError(t('common.error'));
     }
@@ -137,7 +167,9 @@ export default function DividendDetailPage() {
     }
   };
 
-  const fmtCurrency = (amount: number) => formatCurrency(amount, locale);
+  const fmtCurrency = (amount: number) => formatCurrency(num(amount), locale);
+  const fmtDate = (d?: string | null) => (d ? formatDate(d, locale) : '-');
+  const pct = (rate: number, digits = 2) => `${(num(rate) * 100).toFixed(digits)}%`;
 
   const getShareholderName = (shareholder: DividendPayout['shareholder']) => {
     if (shareholder.type === 'COMPANY') {
@@ -146,26 +178,24 @@ export default function DividendDetailPage() {
     return `${shareholder.firstName || ''} ${shareholder.lastName || ''}`.trim() || '-';
   };
 
-  const getStatusBadgeVariant = (status: string) => {
-    switch (status) {
-      case 'PAID':
-        return 'default';
-      case 'CALCULATED':
-        return 'secondary';
-      case 'DRAFT':
-        return 'outline';
-      default:
-        return 'default';
+  const typeLabel = (type: string) => {
+    try {
+      return t(`shareholder.types.${type}`);
+    } catch {
+      return type;
     }
   };
 
+  const payouts = useMemo(() => period?.payouts ?? [], [period]);
+  const select = useCallback((i: number) => setSelected(i), []);
+  useRowKeys(payouts, selected, select, !!period);
+  const current = selected >= 0 ? payouts[selected] : undefined;
+
   if (loading) {
     return (
-      <div className="space-y-6">
-        <div className="animate-pulse space-y-4">
-          <div className="h-8 w-48 bg-muted rounded" />
-          <div className="h-64 bg-muted rounded-lg" />
-        </div>
+      <div>
+        <PageHead title={t('admin.dividendDetail.title')} />
+        <SkeletonRows rows={8} cols={5} />
       </div>
     );
   }
@@ -188,142 +218,248 @@ export default function DividendDetailPage() {
     );
   }
 
-  return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-4">
-          <Button asChild variant="ghost" size="sm">
-            <Link href="/dashboard/admin/dividends">
-              <ChevronLeft className="h-4 w-4 mr-1" />
-              {t('common.back')}
-            </Link>
-          </Button>
-          <div>
-            <h1 className="text-2xl font-bold">{period.name}</h1>
-            <p className="text-muted-foreground">
-              {period.year} - {formatDate(period.exDividendDate, locale)}
-            </p>
-          </div>
-        </div>
-        <Badge variant={getStatusBadgeVariant(period.status)}>
-          {t(`admin.dividends.${period.status.toLowerCase()}`)}
-        </Badge>
-      </div>
+  const status = period.status;
+  const label = (s: DividendPeriod['status']) => t(`admin.dividends.${s.toLowerCase()}`);
+  const steps: Step[] = [
+    { label: label('DRAFT'), state: status === 'DRAFT' ? 'now' : 'done' },
+    {
+      label: label('CALCULATED'),
+      state: status === 'DRAFT' ? 'todo' : status === 'CALCULATED' ? 'now' : 'done',
+    },
+    { label: label('PAID'), state: status === 'PAID' ? 'done' : 'todo' },
+  ];
 
-      {success && (
-        <Alert>
-          <AlertDescription>{success}</AlertDescription>
-        </Alert>
+  const hasPayouts = payouts.length > 0;
+  const taxPct = num(period.totalGross) > 0 ? num(period.totalTax) / num(period.totalGross) : 0;
+  const rowTaxPct = (p: DividendPayout) =>
+    num(p.grossAmount) > 0 ? `${Math.round((num(p.taxAmount) / num(p.grossAmount)) * 100)}%` : '-';
+  const payoutTone = status === 'PAID' ? 'ok' : 'neutral';
+  const payoutLabel = status === 'PAID' ? label('PAID') : t('appShell.dividends.payoutOpen');
+
+  const primary = (short = false) =>
+    status === 'DRAFT' ? (
+      <Button onClick={handleCalculate}>
+        <Calculator className="h-4 w-4" aria-hidden />
+        {short ? t('appShell.dividends.calculateShort') : t('admin.dividends.calculate')}
+      </Button>
+    ) : status === 'CALCULATED' ? (
+      <Button onClick={handleMarkPaid} aria-label={t('admin.dividends.markAsPaid')}>
+        <Check className="h-4 w-4" aria-hidden />
+        {short ? t('appShell.dividends.markPaidShort') : t('admin.dividends.markAsPaid')}
+      </Button>
+    ) : null;
+
+  const secondary = (
+    <>
+      {status === 'CALCULATED' && (
+        <Button variant="outline" onClick={handleCalculate}>
+          <Calculator className="h-4 w-4" aria-hidden />
+          {t('admin.dividends.recalculate')}
+        </Button>
       )}
+      {hasPayouts && (
+        <Button variant="outline" onClick={handleExport}>
+          <Download className="h-4 w-4" aria-hidden />
+          {t('appShell.dividends.exportCsv')}
+        </Button>
+      )}
+    </>
+  );
+
+  return (
+    <div>
+      <PageActions>
+        {secondary}
+        {primary()}
+      </PageActions>
+      <PeriodSidebar periods={periods} activeId={period.id} />
+
+      <PageHead title={t('appShell.dividends.detailTitle', { name: period.name })}>
+        <div className="hidden max-[640px]:block">{primary(true)}</div>
+      </PageHead>
+
+      {/* Phones have no top bar actions: secondary actions sit under the title */}
+      <div className="mb-4 hidden flex-wrap gap-2 max-[640px]:flex">{secondary}</div>
 
       {error && (
-        <Alert variant="destructive">
+        <Alert variant="destructive" className="mb-4">
           <AlertDescription>{error}</AlertDescription>
         </Alert>
       )}
 
-      {/* Summary Card */}
-      <Card>
-        <CardHeader>
-          <CardTitle>{t('admin.dividendDetail.summary')}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
-            <div>
-              <p className="text-sm text-muted-foreground">{t('admin.dividends.dividendRate')}</p>
-              <p className="text-2xl font-bold tabular-nums">{(period.dividendRate * 100).toFixed(2)}%</p>
-            </div>
-            <div>
-              <p className="text-sm text-muted-foreground">{t('admin.dividends.totalGross')}</p>
-              <p className="text-2xl font-bold tabular-nums">{fmtCurrency(period.totalGross)}</p>
-            </div>
-            <div>
-              <p className="text-sm text-muted-foreground">{t('admin.dividends.totalTax')}</p>
-              <p className="text-2xl font-bold tabular-nums">{fmtCurrency(period.totalTax)}</p>
-            </div>
-            <div>
-              <p className="text-sm text-muted-foreground">{t('admin.dividends.totalNet')}</p>
-              <p className="text-2xl font-bold tabular-nums">{fmtCurrency(period.totalNet)}</p>
-            </div>
-          </div>
+      <Stepper
+        steps={steps}
+        meta={
+          <>
+            {t('admin.dividends.exDividendDate')} <b>{fmtDate(period.exDividendDate)}</b>
+            {' · '}
+            {t('admin.dividends.paymentDate')} <b>{fmtDate(period.paymentDate)}</b>
+            {' · '}
+            {t('appShell.dividends.dividendShort')} <b>{pct(period.dividendRate)}</b>
+            {' · '}
+            {t('appShell.dividends.rvShort')} <b>{pct(taxPct, 0)}</b>
+          </>
+        }
+      />
 
-          <div className="flex gap-3 mt-6">
-            {period.status === 'DRAFT' && (
-              <Button onClick={handleCalculate}>
-                <Calculator className="h-4 w-4 mr-2" />
-                {t('admin.dividends.calculate')}
-              </Button>
-            )}
-            {period.status === 'CALCULATED' && (
-              <>
-                <Button variant="outline" onClick={handleCalculate}>
-                  <Calculator className="h-4 w-4 mr-2" />
-                  {t('admin.dividends.recalculate')}
-                </Button>
-                <Button onClick={handleMarkPaid}>
-                  <Check className="h-4 w-4 mr-2" />
-                  {t('admin.dividends.markAsPaid')}
-                </Button>
-              </>
-            )}
-            {period.payouts && period.payouts.length > 0 && (
-              <Button variant="outline" onClick={handleExport}>
-                <Download className="h-4 w-4 mr-2" />
-                {t('admin.dividendDetail.exportPayouts')}
-              </Button>
-            )}
-          </div>
-        </CardContent>
-      </Card>
+      <KpiStrip
+        items={[
+          { label: t('admin.dividends.totalGross'), value: fmtCurrency(period.totalGross) },
+          {
+            label: t('appShell.dividends.rv'),
+            value: fmtCurrency(period.totalTax),
+            sub: t('appShell.dividends.rvWithheld', { rate: pct(taxPct, 0) }),
+          },
+          {
+            label: t('admin.dividends.totalNet'),
+            value: fmtCurrency(period.totalNet),
+            sub: t('appShell.dividends.toPay'),
+          },
+          { label: t('appShell.dividends.payoutsKpi'), value: String(payouts.length) },
+        ]}
+      />
 
-      {/* Payouts Table */}
-      <Card>
-        <CardHeader>
-          <CardTitle>{t('admin.dividendDetail.payouts')}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {!period.payouts || period.payouts.length === 0 ? (
-            <div className="text-center py-8 text-muted-foreground">
-              {period.status === 'DRAFT'
-                ? t('admin.dividends.calculate')
-                : t('common.noResults')}
-            </div>
-          ) : (
+      <h2 className="mb-2 text-[15px] font-semibold">{t('admin.dividendDetail.payouts')}</h2>
+
+      {!hasPayouts ? (
+        <p className="py-6 text-sm text-[var(--oc-text-muted)]">
+          {status === 'DRAFT' ? t('appShell.dividends.calculateHint') : t('common.noResults')}
+        </p>
+      ) : (
+        <>
+          {/* Phones: 64px list rows that open the bottom sheet */}
+          <ul className="m-0 hidden list-none p-0 max-[640px]:block">
+            {payouts.map((p, i) => (
+              <li
+                key={p.id}
+                {...rowProps(i, i === selected, setSelected)}
+                className="flex min-h-16 cursor-pointer items-center gap-3 border-b border-[var(--oc-border-subtle)] py-2 aria-selected:bg-[var(--oc-row-selected)]"
+              >
+                <span className="oc-av" aria-hidden>
+                  {initials(getShareholderName(p.shareholder))}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-base font-medium">
+                    {getShareholderName(p.shareholder)}
+                  </span>
+                  <span className="block truncate text-[13px] text-[var(--oc-text-muted)]">
+                    {t('appShell.dividends.grossShort')} {fmtCurrency(p.grossAmount)}
+                    {', '}
+                    {t('appShell.dividends.rvShort')} {fmtCurrency(p.taxAmount)}
+                  </span>
+                </span>
+                <span className="flex shrink-0 flex-col items-end gap-1 tabular-nums">
+                  <b className="text-[15px] font-semibold">{fmtCurrency(p.netAmount)}</b>
+                  <StatusPill tone={payoutTone} small>
+                    {payoutLabel}
+                  </StatusPill>
+                </span>
+              </li>
+            ))}
+          </ul>
+
+          <div className="max-[640px]:hidden">
             <Table>
               <TableHeader>
                 <TableRow>
                   <TableHead>{t('admin.dividendDetail.shareholderName')}</TableHead>
-                  <TableHead className="text-right">{t('admin.dividendDetail.shares')}</TableHead>
+                  <TableHead className="opt text-right">{t('admin.dividendDetail.shares')}</TableHead>
                   <TableHead className="text-right">{t('admin.dividendDetail.grossAmount')}</TableHead>
-                  <TableHead className="text-right">{t('admin.dividendDetail.taxAmount')}</TableHead>
+                  <TableHead className="opt3 text-right">
+                    {t('admin.dividendDetail.taxAmount')}
+                  </TableHead>
                   <TableHead className="text-right">{t('admin.dividendDetail.netAmount')}</TableHead>
+                  <TableHead className="opt2">{t('admin.dividends.status')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {period.payouts.map((payout) => (
-                  <TableRow key={payout.id}>
-                    <TableCell className="font-medium">
-                      <Link
-                        href={`/dashboard/admin/shareholders/${payout.shareholder.id}`}
-                        className="hover:underline"
-                      >
-                        {getShareholderName(payout.shareholder)}
-                      </Link>
+                {payouts.map((p, i) => (
+                  <TableRow key={p.id} {...rowProps(i, i === selected, setSelected)}>
+                    <TableCell>
+                      <Who
+                        name={getShareholderName(p.shareholder)}
+                        sub={typeLabel(p.shareholder.type)}
+                      />
                     </TableCell>
-                    <TableCell className="text-right">{payout.shares}</TableCell>
-                    <TableCell className="text-right">{fmtCurrency(payout.grossAmount)}</TableCell>
-                    <TableCell className="text-right">{fmtCurrency(payout.taxAmount)}</TableCell>
-                    <TableCell className="text-right font-medium">
-                      {fmtCurrency(payout.netAmount)}
+                    <TableCell className="opt text-right">{num(p.shares)}</TableCell>
+                    <TableCell className="text-right">{fmtCurrency(p.grossAmount)}</TableCell>
+                    <TableCell className="opt3 text-right">{fmtCurrency(p.taxAmount)}</TableCell>
+                    <TableCell className="text-right font-semibold">
+                      {fmtCurrency(p.netAmount)}
+                    </TableCell>
+                    <TableCell className="opt2">
+                      <StatusPill tone={payoutTone}>{payoutLabel}</StatusPill>
                     </TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
-          )}
-        </CardContent>
-      </Card>
+          </div>
+        </>
+      )}
+
+      <Inspector
+        open={!!current}
+        onClose={() => setSelected(-1)}
+        placeholder={t('appShell.selectRow')}
+      >
+        {current && (
+          <>
+            <InspectorHead
+              initials={initials(getShareholderName(current.shareholder))}
+              title={getShareholderName(current.shareholder)}
+              sub={t('appShell.dividends.payoutOf', { name: period.name })}
+              onClose={() => setSelected(-1)}
+            />
+            <div className="oc-ins-status">
+              <StatusPill tone={payoutTone}>{payoutLabel}</StatusPill>
+            </div>
+
+            <InspectorSection title={t('appShell.dividends.calculation')}>
+              <div className="oc-calc">
+                <div className="oc-cl">
+                  <span>
+                    {t('appShell.dividends.grossDividend')}
+                    {num(current.shares) > 0 &&
+                      ` (${t('appShell.dividends.sharesCount', { count: num(current.shares) })})`}
+                  </span>
+                  <b>{fmtCurrency(current.grossAmount)}</b>
+                </div>
+                <div className="oc-cl">
+                  <span>{t('appShell.dividends.withholding', { rate: rowTaxPct(current) })}</span>
+                  <b>{`- ${fmtCurrency(current.taxAmount)}`}</b>
+                </div>
+                <div className="oc-cl total">
+                  <span>{t('appShell.dividends.netToPay')}</span>
+                  <b>{fmtCurrency(current.netAmount)}</b>
+                </div>
+              </div>
+            </InspectorSection>
+
+            <InspectorSection title={t('appShell.dividends.payment')}>
+              <dl className="oc-kv">
+                <div>
+                  <dt>{t('admin.dividends.status')}</dt>
+                  <dd>{payoutLabel}</dd>
+                </div>
+                <div>
+                  <dt>{t('admin.dividends.paymentDate')}</dt>
+                  <dd>{fmtDate(period.paymentDate)}</dd>
+                </div>
+              </dl>
+              <p className="oc-note">{t('appShell.dividends.rvNote')}</p>
+            </InspectorSection>
+
+            <div className="oc-ins-actions">
+              <Button asChild variant="outline">
+                <Link href={`/dashboard/admin/shareholders/${current.shareholder.id}`}>
+                  {t('appShell.dividends.viewShareholder')}
+                </Link>
+              </Button>
+            </div>
+          </>
+        )}
+      </Inspector>
     </div>
   );
 }

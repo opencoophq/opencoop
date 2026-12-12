@@ -6,8 +6,8 @@ import { expect, type Page, type Response } from '@playwright/test';
 // with a message that says which of the three outcomes happened.
 export const DASHBOARD_READY_TIMEOUT = 20_000;
 
-// Full-page spinner rendered by dashboard/layout.tsx (page-level spinners are not min-h-screen).
-const LAYOUT_SPINNER = 'div.min-h-screen > div.animate-spin';
+// Loading frame rendered by dashboard/layout.tsx while /auth/me settles (skeleton shell).
+const LAYOUT_SPINNER = '[data-testid="app-loading"]';
 
 function isAuthMe(res: Response): boolean {
   return new URL(res.url()).pathname.endsWith('/auth/me');

@@ -4,7 +4,6 @@ import { useEffect, useState, useCallback, useMemo } from 'react';
 import { useTranslations } from 'next-intl';
 import { useAdmin } from '@/contexts/admin-context';
 import { useLocale } from '@/contexts/locale-context';
-import { Card, CardContent } from '@/components/ui/card';
 import {
   Table,
   TableBody,
@@ -13,15 +12,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import {
   Dialog,
   DialogContent,
@@ -31,7 +22,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Input } from '@/components/ui/input';
 import { api } from '@/lib/api';
 import {
@@ -57,7 +48,19 @@ import {
   ChevronLeft,
   ChevronRight,
   PlusCircle,
+  ArrowLeftRight,
 } from 'lucide-react';
+import {
+  EmptyState,
+  PageHead,
+  SkeletonRows,
+  StatusPill,
+  Who,
+  initials,
+  statusTone,
+} from '@/components/app/primitives';
+import { Inspector, InspectorHead, InspectorSection } from '@/components/app/shell-context';
+import { rowProps, useRowKeys } from '@/components/app/use-row-keys';
 import { Link } from '@/i18n/routing';
 
 interface TransactionRow {
@@ -124,8 +127,12 @@ export default function AdminTransactionsPage() {
   const [transactions, setTransactions] = useState<TransactionRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState('all');
+  const [view, setView] = useState<'registrations' | 'unmatched'>('registrations');
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [page, setPage] = useState(1);
-  const [columnFilters, setColumnFilters] = useState<Partial<Record<TransactionColumn, string>>>({});
+  const [columnFilters, setColumnFilters] = useState<Partial<Record<TransactionColumn, string>>>(
+    {},
+  );
   const [columnSort, setColumnSort] = useState<ColumnSortState<TransactionColumn>>({
     column: null,
     direction: 'asc',
@@ -440,6 +447,23 @@ export default function AdminTransactionsPage() {
     if (page > totalPages) setPage(totalPages);
   }, [page, totalPages]);
 
+  const selectedIndex = pagedTransactions.findIndex((tx) => tx.id === selectedId);
+  const selectedTx = selectedIndex >= 0 ? pagedTransactions[selectedIndex] : null;
+  const openRow = useCallback(
+    (index: number) => setSelectedId(pagedTransactions[index]?.id ?? null),
+    [pagedTransactions],
+  );
+  useRowKeys(pagedTransactions, selectedIndex, openRow, view === 'registrations');
+
+  const STATUS_TABS = ['all', 'PENDING', 'PENDING_PAYMENT', 'ACTIVE', 'COMPLETED', 'CANCELLED'];
+  const statusTabLabel = (v: string) =>
+    v === 'all'
+      ? t('common.all')
+      : t(`transactions.statuses.${v}` as 'transactions.statuses.PENDING');
+  const typeLabel = (type: string) => t(`transactions.types.${type}` as 'transactions.types.BUY');
+  const statusLabel = (status: string) =>
+    t(`transactions.statuses.${status}` as 'transactions.statuses.PENDING');
+
   const renderSortIcon = (column: TransactionColumn) => {
     if (columnSort.column !== column) return <ArrowUpDown className="h-4 w-4 ml-1" />;
     return columnSort.direction === 'asc' ? (
@@ -451,9 +475,16 @@ export default function AdminTransactionsPage() {
 
   if (!selectedCoop) return <p className="text-muted-foreground">{t('admin.selectCoop')}</p>;
 
+  const dash = '-';
+  const fmtDate = (d: string | null | undefined) =>
+    d && !Number.isNaN(new Date(d).getTime()) ? new Date(d).toLocaleDateString(locale) : dash;
+  const money = (n: number | null | undefined) =>
+    formatCurrency(Number.isFinite(Number(n)) ? Number(n) : 0, locale);
+  const tabValue = view === 'unmatched' ? 'unmatched' : statusFilter;
+
   return (
     <div>
-      <h1 className="text-2xl font-bold mb-6">{t('transactions.title')}</h1>
+      <PageHead title={t('transactions.title')} />
       {error && (
         <Alert variant="destructive" className="mb-4">
           <AlertDescription>{error}</AlertDescription>
@@ -465,391 +496,414 @@ export default function AdminTransactionsPage() {
         </Alert>
       )}
 
-      <Tabs defaultValue="registrations" onValueChange={(v) => {
-        if (v === 'unmatched') loadUnmatched();
-      }}>
-        <TabsList className="mb-4">
-          <TabsTrigger value="registrations">
-            {t('admin.transactions.allTransactions')}
-          </TabsTrigger>
-          <TabsTrigger value="unmatched">
-            {t('admin.transactions.unmatchedPayments')}
-          </TabsTrigger>
-        </TabsList>
+      <div className="mb-3 flex items-end justify-between gap-3">
+        <Tabs
+          className="min-w-0"
+          value={tabValue}
+          onValueChange={(v) => {
+            if (v === 'unmatched') {
+              setView('unmatched');
+              setSelectedId(null);
+              loadUnmatched();
+            } else {
+              setView('registrations');
+              setStatusFilter(v);
+            }
+          }}
+        >
+          <TabsList aria-label={t('admin.transactions.filterByStatus')}>
+            {STATUS_TABS.map((v) => (
+              <TabsTrigger key={v} value={v}>
+                {statusTabLabel(v)}
+              </TabsTrigger>
+            ))}
+            <TabsTrigger value="unmatched">{t('admin.transactions.unmatchedPayments')}</TabsTrigger>
+          </TabsList>
+        </Tabs>
+        {view === 'registrations' && !loading && transactions.length > 0 && (
+          <span className="oc-num shrink-0 pb-2.5 text-[12.5px] text-muted-foreground max-[640px]:hidden">
+            {visibleTransactions.length} {t('common.of')} {transactions.length}
+          </span>
+        )}
+      </div>
 
-        {/* ==================== REGISTRATIONS TAB ==================== */}
-        <TabsContent value="registrations">
-          <Card>
-            <CardContent className="pt-6">
-              <div className="mb-4">
-                <Select value={statusFilter} onValueChange={setStatusFilter}>
-                  <SelectTrigger className="w-[180px]">
-                    <SelectValue placeholder={t('common.status')} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">{t('common.all')}</SelectItem>
-                    <SelectItem value="PENDING">{t('transactions.statuses.PENDING')}</SelectItem>
-                    <SelectItem value="PENDING_PAYMENT">
-                      {t('transactions.statuses.PENDING_PAYMENT')}
-                    </SelectItem>
-                    <SelectItem value="ACTIVE">{t('transactions.statuses.ACTIVE')}</SelectItem>
-                    <SelectItem value="COMPLETED">
-                      {t('transactions.statuses.COMPLETED')}
-                    </SelectItem>
-                    <SelectItem value="CANCELLED">
-                      {t('transactions.statuses.CANCELLED')}
-                    </SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
+      {/* ==================== REGISTRATIONS ==================== */}
+      {view === 'registrations' &&
+        (loading ? (
+          <SkeletonRows rows={8} cols={5} />
+        ) : transactions.length === 0 ? (
+          <EmptyState icon={<ArrowLeftRight className="h-5 w-5" />} title={t('common.noResults')} />
+        ) : (
+          <>
+            {/* Phone: 64px list rows that open the bottom sheet */}
+            <ul className="oc-only-mobile m-0 list-none flex-col p-0">
+              {pagedTransactions.map((tx, i) => (
+                <li
+                  key={tx.id}
+                  {...rowProps(i, tx.id === selectedId, openRow)}
+                  className="flex min-h-[64px] cursor-pointer items-center gap-3 border-b border-[var(--oc-border-subtle)] py-2 aria-selected:bg-[var(--oc-row-selected)]"
+                >
+                  <span className="oc-av" aria-hidden>
+                    {initials(getName(tx.shareholder))}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <b className="block truncate text-base font-medium">
+                      {getName(tx.shareholder)}
+                    </b>
+                    <small className="block truncate text-[13px] text-muted-foreground">
+                      {typeLabel(tx.type)} · {tx.quantity} · {fmtDate(tx.createdAt)}
+                    </small>
+                  </div>
+                  <div className="flex shrink-0 flex-col items-end gap-1">
+                    <span className="oc-num text-[15px] font-semibold">
+                      {money(tx.totalAmount)}
+                    </span>
+                    <StatusPill tone={statusTone(tx.status)} small>
+                      {statusLabel(tx.status)}
+                    </StatusPill>
+                  </div>
+                </li>
+              ))}
+              {visibleTransactions.length === 0 && (
+                <li className="py-6 text-center text-muted-foreground">{t('common.noResults')}</li>
+              )}
+            </ul>
 
-              {loading ? (
-                <div className="flex justify-center py-8">
-                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
-                </div>
-              ) : transactions.length === 0 ? (
-                <p className="text-muted-foreground text-center py-8">{t('common.noResults')}</p>
-              ) : (
-                <>
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>
-                          <Button variant="ghost" size="sm" onClick={() => setColumnSort((prev) => toggleColumnSort(prev, 'shareholder'))}>
-                            {t('admin.shareholders.shareholder')}
-                            {renderSortIcon('shareholder')}
-                          </Button>
-                        </TableHead>
-                        <TableHead>
-                          <Button variant="ghost" size="sm" onClick={() => setColumnSort((prev) => toggleColumnSort(prev, 'type'))}>
-                            {t('transactions.typeLabel')}
-                            {renderSortIcon('type')}
-                          </Button>
-                        </TableHead>
-                        <TableHead className="text-right">
-                          <Button variant="ghost" size="sm" className="ml-auto" onClick={() => setColumnSort((prev) => toggleColumnSort(prev, 'quantity'))}>
-                            {t('shares.quantity')}
-                            {renderSortIcon('quantity')}
-                          </Button>
-                        </TableHead>
-                        <TableHead className="text-right">
-                          <Button variant="ghost" size="sm" className="ml-auto" onClick={() => setColumnSort((prev) => toggleColumnSort(prev, 'amount'))}>
-                            {t('common.amount')}
-                            {renderSortIcon('amount')}
-                          </Button>
-                        </TableHead>
-                        <TableHead>
-                          <Button variant="ghost" size="sm" onClick={() => setColumnSort((prev) => toggleColumnSort(prev, 'registrationDate'))}>
-                            {t('transactions.registrationDate')}
-                            {renderSortIcon('registrationDate')}
-                          </Button>
-                        </TableHead>
-                        <TableHead>
-                          <Button variant="ghost" size="sm" onClick={() => setColumnSort((prev) => toggleColumnSort(prev, 'paymentDate'))}>
-                            {t('payments.paymentDate')}
-                            {renderSortIcon('paymentDate')}
-                          </Button>
-                        </TableHead>
-                        <TableHead>
-                          <Button variant="ghost" size="sm" onClick={() => setColumnSort((prev) => toggleColumnSort(prev, 'status'))}>
-                            {t('common.status')}
-                            {renderSortIcon('status')}
-                          </Button>
-                        </TableHead>
-                        <TableHead>{t('common.actions')}</TableHead>
-                      </TableRow>
-                      <TableRow>
-                        <TableHead>
-                          <Input
-                            value={columnFilters.shareholder || ''}
-                            onChange={(e) => setColumnFilters((prev) => ({ ...prev, shareholder: e.target.value }))}
-                            placeholder={t('common.filter')}
-                            className="h-8"
-                          />
-                        </TableHead>
-                        <TableHead>
-                          <Input
-                            value={columnFilters.type || ''}
-                            onChange={(e) => setColumnFilters((prev) => ({ ...prev, type: e.target.value }))}
-                            placeholder={t('common.filter')}
-                            className="h-8"
-                          />
-                        </TableHead>
-                        <TableHead>
-                          <Input
-                            value={columnFilters.quantity || ''}
-                            onChange={(e) => setColumnFilters((prev) => ({ ...prev, quantity: e.target.value }))}
-                            placeholder={t('common.filter')}
-                            className="h-8"
-                          />
-                        </TableHead>
-                        <TableHead>
-                          <Input
-                            value={columnFilters.amount || ''}
-                            onChange={(e) => setColumnFilters((prev) => ({ ...prev, amount: e.target.value }))}
-                            placeholder={t('common.filter')}
-                            className="h-8"
-                          />
-                        </TableHead>
-                        <TableHead>
-                          <Input
-                            value={columnFilters.registrationDate || ''}
-                            onChange={(e) => setColumnFilters((prev) => ({ ...prev, registrationDate: e.target.value }))}
-                            placeholder={t('common.filter')}
-                            className="h-8"
-                          />
-                        </TableHead>
-                        <TableHead>
-                          <Input
-                            value={columnFilters.paymentDate || ''}
-                            onChange={(e) => setColumnFilters((prev) => ({ ...prev, paymentDate: e.target.value }))}
-                            placeholder={t('common.filter')}
-                            className="h-8"
-                          />
-                        </TableHead>
-                        <TableHead>
-                          <Input
-                            value={columnFilters.status || ''}
-                            onChange={(e) => setColumnFilters((prev) => ({ ...prev, status: e.target.value }))}
-                            placeholder={t('common.filter')}
-                            className="h-8"
-                          />
-                        </TableHead>
-                        <TableHead />
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {pagedTransactions.map((tx) => {
-                        const payDate = getPaymentDate(tx);
-                        return (
-                        <TableRow key={tx.id}>
-                          <TableCell className="font-medium">
-                            <Link
-                              href={`/dashboard/admin/shareholders/${tx.shareholder.id}`}
-                              className="hover:underline"
-                            >
-                              {getName(tx.shareholder)}
-                            </Link>
-                          </TableCell>
-                          <TableCell>
-                            <Badge variant="outline">{t(`transactions.types.${tx.type}`)}</Badge>
-                          </TableCell>
-                          <TableCell className="text-right">{tx.quantity}</TableCell>
-                          <TableCell className="text-right">
-                            <div className="flex flex-col items-end gap-0.5">
-                              <span className="tabular-nums">{formatCurrency(Number(tx.totalAmount), locale)}</span>
-                              {tx.isSavings && tx.type === 'BUY' && tx.status !== 'COMPLETED' && (
-                                <span className="text-xs text-muted-foreground">
-                                  {t('admin.transactions.savingsProgress', {
-                                    paid: formatCurrency(getTotalPaid(tx), locale),
-                                    total: formatCurrency(Number(tx.totalAmount), locale),
-                                  })}
-                                </span>
-                              )}
-                            </div>
-                          </TableCell>
-                          <TableCell>
-                            {new Date(tx.createdAt).toLocaleDateString(locale)}
-                          </TableCell>
-                          <TableCell>
-                            {tx.status === 'COMPLETED' && editingDateId === tx.id ? (
-                              <Input
-                                type="date"
-                                className="w-36 h-8"
-                                defaultValue={payDate ? new Date(payDate).toISOString().split('T')[0] : ''}
-                                autoFocus
-                                onBlur={(e) => {
-                                  if (e.target.value) handleInlineDateSave(tx.id, e.target.value);
-                                  else setEditingDateId(null);
-                                }}
-                                onKeyDown={(e) => {
-                                  if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
-                                  if (e.key === 'Escape') setEditingDateId(null);
-                                }}
-                              />
-                            ) : (
-                              <span
-                                className={tx.status === 'COMPLETED' ? 'cursor-pointer hover:underline' : ''}
-                                onClick={() => tx.status === 'COMPLETED' && setEditingDateId(tx.id)}
-                              >
-                                {payDate ? new Date(payDate).toLocaleDateString(locale) : '-'}
+            <div className="max-[640px]:hidden">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() =>
+                          setColumnSort((prev) => toggleColumnSort(prev, 'shareholder'))
+                        }
+                      >
+                        {t('admin.shareholders.shareholder')}
+                        {renderSortIcon('shareholder')}
+                      </Button>
+                    </TableHead>
+                    <TableHead className="opt">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setColumnSort((prev) => toggleColumnSort(prev, 'type'))}
+                      >
+                        {t('transactions.typeLabel')}
+                        {renderSortIcon('type')}
+                      </Button>
+                    </TableHead>
+                    <TableHead className="text-right">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="ml-auto"
+                        onClick={() => setColumnSort((prev) => toggleColumnSort(prev, 'quantity'))}
+                      >
+                        {t('shares.quantity')}
+                        {renderSortIcon('quantity')}
+                      </Button>
+                    </TableHead>
+                    <TableHead className="text-right">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="ml-auto"
+                        onClick={() => setColumnSort((prev) => toggleColumnSort(prev, 'amount'))}
+                      >
+                        {t('common.amount')}
+                        {renderSortIcon('amount')}
+                      </Button>
+                    </TableHead>
+                    <TableHead>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setColumnSort((prev) => toggleColumnSort(prev, 'status'))}
+                      >
+                        {t('common.status')}
+                        {renderSortIcon('status')}
+                      </Button>
+                    </TableHead>
+                    <TableHead>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() =>
+                          setColumnSort((prev) => toggleColumnSort(prev, 'registrationDate'))
+                        }
+                      >
+                        {t('transactions.registrationDate')}
+                        {renderSortIcon('registrationDate')}
+                      </Button>
+                    </TableHead>
+                    <TableHead>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() =>
+                          setColumnSort((prev) => toggleColumnSort(prev, 'paymentDate'))
+                        }
+                      >
+                        {t('payments.paymentDate')}
+                        {renderSortIcon('paymentDate')}
+                      </Button>
+                    </TableHead>
+                  </TableRow>
+                  <TableRow>
+                    <TableHead>
+                      <Input
+                        value={columnFilters.shareholder || ''}
+                        onChange={(e) =>
+                          setColumnFilters((prev) => ({ ...prev, shareholder: e.target.value }))
+                        }
+                        placeholder={t('common.filter')}
+                        className="h-8"
+                      />
+                    </TableHead>
+                    <TableHead className="opt">
+                      <Input
+                        value={columnFilters.type || ''}
+                        onChange={(e) =>
+                          setColumnFilters((prev) => ({ ...prev, type: e.target.value }))
+                        }
+                        placeholder={t('common.filter')}
+                        className="h-8"
+                      />
+                    </TableHead>
+                    <TableHead>
+                      <Input
+                        value={columnFilters.quantity || ''}
+                        onChange={(e) =>
+                          setColumnFilters((prev) => ({ ...prev, quantity: e.target.value }))
+                        }
+                        placeholder={t('common.filter')}
+                        className="h-8"
+                      />
+                    </TableHead>
+                    <TableHead>
+                      <Input
+                        value={columnFilters.amount || ''}
+                        onChange={(e) =>
+                          setColumnFilters((prev) => ({ ...prev, amount: e.target.value }))
+                        }
+                        placeholder={t('common.filter')}
+                        className="h-8"
+                      />
+                    </TableHead>
+                    <TableHead>
+                      <Input
+                        value={columnFilters.status || ''}
+                        onChange={(e) =>
+                          setColumnFilters((prev) => ({ ...prev, status: e.target.value }))
+                        }
+                        placeholder={t('common.filter')}
+                        className="h-8"
+                      />
+                    </TableHead>
+                    <TableHead>
+                      <Input
+                        value={columnFilters.registrationDate || ''}
+                        onChange={(e) =>
+                          setColumnFilters((prev) => ({
+                            ...prev,
+                            registrationDate: e.target.value,
+                          }))
+                        }
+                        placeholder={t('common.filter')}
+                        className="h-8"
+                      />
+                    </TableHead>
+                    <TableHead>
+                      <Input
+                        value={columnFilters.paymentDate || ''}
+                        onChange={(e) =>
+                          setColumnFilters((prev) => ({ ...prev, paymentDate: e.target.value }))
+                        }
+                        placeholder={t('common.filter')}
+                        className="h-8"
+                      />
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {pagedTransactions.map((tx, i) => {
+                    const payDate = getPaymentDate(tx);
+                    return (
+                      <TableRow key={tx.id} {...rowProps(i, tx.id === selectedId, openRow)}>
+                        <TableCell>
+                          <Who name={getName(tx.shareholder) || dash} sub={tx.shareClass?.name} />
+                        </TableCell>
+                        <TableCell className="opt">{typeLabel(tx.type)}</TableCell>
+                        <TableCell className="text-right tabular-nums">{tx.quantity}</TableCell>
+                        <TableCell className="text-right">
+                          <div className="flex flex-col items-end gap-0.5">
+                            <span className="tabular-nums">{money(tx.totalAmount)}</span>
+                            {tx.isSavings && tx.type === 'BUY' && tx.status !== 'COMPLETED' && (
+                              <span className="text-xs text-muted-foreground">
+                                {t('admin.transactions.savingsProgress', {
+                                  paid: money(getTotalPaid(tx)),
+                                  total: money(tx.totalAmount),
+                                })}
                               </span>
                             )}
-                          </TableCell>
-                          <TableCell>
-                            <Badge
-                              variant={
-                                tx.status === 'COMPLETED' || tx.status === 'ACTIVE'
-                                  ? 'default'
-                                  : tx.status === 'PENDING'
-                                    ? 'secondary'
-                                    : tx.status === 'CANCELLED'
-                                      ? 'destructive'
-                                      : 'outline'
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <StatusPill tone={statusTone(tx.status)}>
+                            {statusLabel(tx.status)}
+                          </StatusPill>
+                        </TableCell>
+                        <TableCell>{fmtDate(tx.createdAt)}</TableCell>
+                        <TableCell>
+                          {tx.status === 'COMPLETED' && editingDateId === tx.id ? (
+                            <Input
+                              type="date"
+                              className="w-36 h-8"
+                              defaultValue={
+                                payDate ? new Date(payDate).toISOString().split('T')[0] : ''
                               }
+                              autoFocus
+                              onBlur={(e) => {
+                                if (e.target.value) handleInlineDateSave(tx.id, e.target.value);
+                                else setEditingDateId(null);
+                              }}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
+                                if (e.key === 'Escape') setEditingDateId(null);
+                              }}
+                            />
+                          ) : (
+                            <span
+                              className={
+                                tx.status === 'COMPLETED' ? 'cursor-pointer hover:underline' : ''
+                              }
+                              onClick={() => tx.status === 'COMPLETED' && setEditingDateId(tx.id)}
                             >
-                              {t(`transactions.statuses.${tx.status}`)}
-                            </Badge>
-                          </TableCell>
-                          <TableCell>
-                            <div className="flex gap-1">
-                              {tx.status === 'PENDING' && (
-                                <>
-                                  <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    onClick={() => handleApprove(tx.id)}
-                                  >
-                                    <Check className="h-4 w-4 text-green-600" />
-                                  </Button>
-                                  <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    onClick={() => openRejectDialog(tx.id)}
-                                  >
-                                    <X className="h-4 w-4 text-red-600" />
-                                  </Button>
-                                </>
-                              )}
-                              {['PENDING', 'PENDING_PAYMENT'].includes(tx.status) && (
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  onClick={() => openCancelDialog(tx.id)}
-                                  title={t('admin.transactions.cancelTransaction')}
-                                >
-                                  <Ban className="h-4 w-4 text-orange-600" />
-                                </Button>
-                              )}
-                              {canShowPayment(tx) && (
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  onClick={() => showPaymentDetails(tx.id, tx.status)}
-                                  title={
-                                    tx.type === 'SELL'
-                                      ? t('admin.transactions.payRefund')
-                                      : t('admin.transactions.paymentInfo')
-                                  }
-                                >
-                                  {tx.type === 'SELL' ? (
-                                    <CreditCard className="h-4 w-4 text-blue-600" />
-                                  ) : (
-                                    <QrCode className="h-4 w-4 text-blue-600" />
-                                  )}
-                                </Button>
-                              )}
-                              {canAddPayment(tx) && (
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  onClick={() => openAddPaymentDialog(tx)}
-                                  title={t('admin.transactions.addPayment')}
-                                >
-                                  <PlusCircle className="h-4 w-4 text-green-600" />
-                                </Button>
-                              )}
-                            </div>
-                          </TableCell>
-                        </TableRow>
-                        );
-                      })}
-                    </TableBody>
-                  </Table>
-
-                  {visibleTransactions.length === 0 && (
-                    <p className="text-muted-foreground text-center py-8">{t('common.noResults')}</p>
-                  )}
-
-                  {totalPages > 1 && (
-                    <div className="flex items-center justify-between mt-4">
-                      <p className="text-sm text-muted-foreground">
-                        {t('common.showing')} {(page - 1) * pageSize + 1}-
-                        {Math.min(page * pageSize, visibleTransactions.length)} {t('common.of')} {visibleTransactions.length}
-                      </p>
-                      <div className="flex gap-2">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          disabled={page === 1}
-                          onClick={() => setPage(page - 1)}
-                        >
-                          <ChevronLeft className="h-4 w-4" />
-                        </Button>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          disabled={page >= totalPages}
-                          onClick={() => setPage(page + 1)}
-                        >
-                          <ChevronRight className="h-4 w-4" />
-                        </Button>
-                      </div>
-                    </div>
-                  )}
-                </>
-              )}
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        {/* ==================== UNMATCHED PAYMENTS TAB ==================== */}
-        <TabsContent value="unmatched">
-          <Card>
-            <CardContent className="pt-6">
-              {unmatchedLoading ? (
-                <div className="flex justify-center py-8">
-                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
-                </div>
-              ) : unmatchedTxs.length === 0 ? (
-                <p className="text-muted-foreground text-center py-8">
-                  {t('admin.transactions.noUnmatchedPayments')}
-                </p>
-              ) : (
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>{t('common.date')}</TableHead>
-                      <TableHead className="text-right">{t('common.amount')}</TableHead>
-                      <TableHead>{t('admin.transactions.counterparty')}</TableHead>
-                      <TableHead>{t('admin.transactions.reference')}</TableHead>
-                      <TableHead>{t('common.actions')}</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {unmatchedTxs.map((utx) => (
-                      <TableRow key={utx.id}>
-                        <TableCell>
-                          {new Date(utx.date).toLocaleDateString(locale)}
-                        </TableCell>
-                        <TableCell className="text-right">
-                          {formatCurrency(Number(utx.amount), locale)}
-                        </TableCell>
-                        <TableCell>{utx.counterparty || '-'}</TableCell>
-                        <TableCell>
-                          <span className="font-mono text-xs">
-                            {utx.ogmCode || utx.referenceText || '-'}
-                          </span>
-                        </TableCell>
-                        <TableCell>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => openMatchDialog(utx.id)}
-                            title={t('admin.transactions.matchToRegistration')}
-                          >
-                            <Link2 className="h-4 w-4 text-blue-600" />
-                          </Button>
+                              {fmtDate(payDate)}
+                            </span>
+                          )}
                         </TableCell>
                       </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              )}
-            </CardContent>
-          </Card>
-        </TabsContent>
-      </Tabs>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            </div>
+
+            {visibleTransactions.length === 0 && (
+              <p className="text-muted-foreground text-center py-8 max-[640px]:hidden">
+                {t('common.noResults')}
+              </p>
+            )}
+
+            {totalPages > 1 && (
+              <div className="mt-4 flex items-center justify-between">
+                <p className="text-sm text-muted-foreground">
+                  {t('common.showing')} {(page - 1) * pageSize + 1}-
+                  {Math.min(page * pageSize, visibleTransactions.length)} {t('common.of')}{' '}
+                  {visibleTransactions.length}
+                </p>
+                <div className="flex gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={page === 1}
+                    onClick={() => setPage(page - 1)}
+                    aria-label={t('appShell.pages.previousPage')}
+                  >
+                    <ChevronLeft className="h-4 w-4" />
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={page >= totalPages}
+                    onClick={() => setPage(page + 1)}
+                    aria-label={t('appShell.pages.nextPage')}
+                  >
+                    <ChevronRight className="h-4 w-4" />
+                  </Button>
+                </div>
+              </div>
+            )}
+          </>
+        ))}
+
+      {/* ==================== UNMATCHED PAYMENTS ==================== */}
+      {view === 'unmatched' &&
+        (unmatchedLoading ? (
+          <SkeletonRows rows={6} cols={4} />
+        ) : unmatchedTxs.length === 0 ? (
+          <EmptyState
+            icon={<Link2 className="h-5 w-5" />}
+            title={t('admin.transactions.noUnmatchedPayments')}
+          />
+        ) : (
+          <>
+            <ul className="oc-only-mobile m-0 list-none flex-col p-0">
+              {unmatchedTxs.map((utx) => (
+                <li
+                  key={utx.id}
+                  className="flex min-h-[64px] items-center gap-3 border-b border-[var(--oc-border-subtle)] py-2"
+                >
+                  <div className="min-w-0 flex-1">
+                    <b className="block truncate text-base font-medium">
+                      {utx.counterparty || dash}
+                    </b>
+                    <small className="oc-mono block truncate text-[13px] text-muted-foreground">
+                      {utx.ogmCode || utx.referenceText || dash}
+                    </small>
+                    <small className="block text-[13px] text-muted-foreground">
+                      {fmtDate(utx.date)}
+                    </small>
+                  </div>
+                  <div className="flex shrink-0 flex-col items-end gap-1">
+                    <span className="oc-num text-[15px] font-semibold">{money(utx.amount)}</span>
+                    <Button variant="outline" size="sm" onClick={() => openMatchDialog(utx.id)}>
+                      <Link2 className="h-4 w-4" aria-hidden />
+                      {t('admin.transactions.matchToRegistration')}
+                    </Button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+            <div className="max-[640px]:hidden">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>{t('common.date')}</TableHead>
+                    <TableHead className="text-right">{t('common.amount')}</TableHead>
+                    <TableHead>{t('admin.transactions.counterparty')}</TableHead>
+                    <TableHead>{t('admin.transactions.reference')}</TableHead>
+                    <TableHead>{t('common.actions')}</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {unmatchedTxs.map((utx) => (
+                    <TableRow key={utx.id}>
+                      <TableCell>{fmtDate(utx.date)}</TableCell>
+                      <TableCell className="text-right tabular-nums">{money(utx.amount)}</TableCell>
+                      <TableCell>{utx.counterparty || dash}</TableCell>
+                      <TableCell>
+                        <span className="oc-mono text-xs">
+                          {utx.ogmCode || utx.referenceText || dash}
+                        </span>
+                      </TableCell>
+                      <TableCell>
+                        <Button variant="ghost" size="sm" onClick={() => openMatchDialog(utx.id)}>
+                          <Link2 className="h-4 w-4" aria-hidden />
+                          {t('admin.transactions.matchToRegistration')}
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          </>
+        ))}
 
       {/* Payment Details Dialog */}
       <Dialog open={paymentOpen} onOpenChange={setPaymentOpen}>
@@ -876,8 +930,16 @@ export default function AdminTransactionsPage() {
                     iban={paymentDetails.iban}
                     amount={paymentDetails.amount}
                     reference={paymentDetails.ogmCode}
-                    unstructured={paymentDetails.direction === 'outgoing' ? t('payments.shareRefund', { quantity: paymentDetails.quantity ?? '' }) : t('payments.sharePurchase', { quantity: paymentDetails.quantity ?? '' })}
-                    label={paymentDetails.direction === 'outgoing' ? t('payments.shareRefund', { quantity: paymentDetails.quantity ?? '' }) : t('payments.sharePurchase', { quantity: paymentDetails.quantity ?? '' })}
+                    unstructured={
+                      paymentDetails.direction === 'outgoing'
+                        ? t('payments.shareRefund', { quantity: paymentDetails.quantity ?? '' })
+                        : t('payments.sharePurchase', { quantity: paymentDetails.quantity ?? '' })
+                    }
+                    label={
+                      paymentDetails.direction === 'outgoing'
+                        ? t('payments.shareRefund', { quantity: paymentDetails.quantity ?? '' })
+                        : t('payments.sharePurchase', { quantity: paymentDetails.quantity ?? '' })
+                    }
                   />
                 </div>
               ) : (
@@ -921,7 +983,11 @@ export default function AdminTransactionsPage() {
                         className="text-muted-foreground hover:text-foreground transition-colors"
                         aria-label="Copy reference"
                       >
-                        {copiedOgm ? <Check className="h-3.5 w-3.5 text-green-500" /> : <Copy className="h-3.5 w-3.5" />}
+                        {copiedOgm ? (
+                          <Check className="h-3.5 w-3.5 text-success" />
+                        ) : (
+                          <Copy className="h-3.5 w-3.5" />
+                        )}
                       </button>
                     </div>
                   </div>
@@ -968,11 +1034,7 @@ export default function AdminTransactionsPage() {
               <Button variant="outline" onClick={() => setRejectOpen(false)}>
                 {t('common.cancel')}
               </Button>
-              <Button
-                variant="destructive"
-                onClick={handleReject}
-                disabled={!rejectReason.trim()}
-              >
+              <Button variant="destructive" onClick={handleReject} disabled={!rejectReason.trim()}>
                 {t('transactions.reject')}
               </Button>
             </DialogFooter>
@@ -985,7 +1047,9 @@ export default function AdminTransactionsPage() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{t('admin.transactions.cancelTransaction')}</DialogTitle>
-            <DialogDescription>{t('admin.transactions.cancelTransactionDescription')}</DialogDescription>
+            <DialogDescription>
+              {t('admin.transactions.cancelTransactionDescription')}
+            </DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
             <Textarea
@@ -1011,9 +1075,7 @@ export default function AdminTransactionsPage() {
         <DialogContent className="max-w-lg">
           <DialogHeader>
             <DialogTitle>{t('admin.transactions.matchToRegistration')}</DialogTitle>
-            <DialogDescription>
-              {t('admin.transactions.selectRegistration')}
-            </DialogDescription>
+            <DialogDescription>{t('admin.transactions.selectRegistration')}</DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
             <Input
@@ -1053,9 +1115,9 @@ export default function AdminTransactionsPage() {
                         <p className="font-medium text-sm tabular-nums">
                           {formatCurrency(Number(reg.totalAmount), locale)}
                         </p>
-                        <Badge variant="outline" className="text-xs">
-                          {t(`transactions.statuses.${reg.status}`)}
-                        </Badge>
+                        <StatusPill tone={statusTone(reg.status)} small>
+                          {statusLabel(reg.status)}
+                        </StatusPill>
                       </div>
                     </div>
                   </button>
@@ -1108,6 +1170,119 @@ export default function AdminTransactionsPage() {
         </DialogContent>
       </Dialog>
 
+      <Inspector
+        open={view === 'registrations' && !!selectedTx}
+        onClose={() => setSelectedId(null)}
+        placeholder={t('appShell.selectRow')}
+      >
+        {selectedTx && (
+          <>
+            <InspectorHead
+              initials={initials(getName(selectedTx.shareholder))}
+              title={getName(selectedTx.shareholder) || dash}
+              sub={`${typeLabel(selectedTx.type)} · ${fmtDate(selectedTx.createdAt)}`}
+              onClose={() => setSelectedId(null)}
+            />
+            <div className="oc-ins-status">
+              <StatusPill tone={statusTone(selectedTx.status)}>
+                {statusLabel(selectedTx.status)}
+              </StatusPill>
+            </div>
+            <InspectorSection title={t('appShell.pages.transaction')}>
+              <dl className="oc-kv">
+                <div>
+                  <dt>{t('transactions.typeLabel')}</dt>
+                  <dd>{typeLabel(selectedTx.type)}</dd>
+                </div>
+                {selectedTx.shareClass?.name && (
+                  <div>
+                    <dt>{t('appShell.pages.shareClass')}</dt>
+                    <dd>{selectedTx.shareClass.name}</dd>
+                  </div>
+                )}
+                <div>
+                  <dt>{t('shares.quantity')}</dt>
+                  <dd className="oc-num">{selectedTx.quantity}</dd>
+                </div>
+                <div>
+                  <dt>{t('appShell.pages.pricePerShare')}</dt>
+                  <dd className="oc-num">{money(selectedTx.pricePerShare)}</dd>
+                </div>
+                <div>
+                  <dt>{t('common.amount')}</dt>
+                  <dd className="oc-num">{money(selectedTx.totalAmount)}</dd>
+                </div>
+                {selectedTx.isSavings && selectedTx.type === 'BUY' && (
+                  <div>
+                    <dt>{t('appShell.pages.paid')}</dt>
+                    <dd className="oc-num">{money(getTotalPaid(selectedTx))}</dd>
+                  </div>
+                )}
+                {selectedTx.ogmCode && (
+                  <div>
+                    <dt>{t('admin.transactions.reference')}</dt>
+                    <dd className="oc-mono">{selectedTx.ogmCode}</dd>
+                  </div>
+                )}
+                <div>
+                  <dt>{t('transactions.registrationDate')}</dt>
+                  <dd>{fmtDate(selectedTx.createdAt)}</dd>
+                </div>
+                <div>
+                  <dt>{t('payments.paymentDate')}</dt>
+                  <dd>{fmtDate(getPaymentDate(selectedTx))}</dd>
+                </div>
+              </dl>
+            </InspectorSection>
+            <div className="oc-ins-actions">
+              {selectedTx.status === 'PENDING' && (
+                <Button variant="outline" onClick={() => handleApprove(selectedTx.id)}>
+                  <Check className="h-4 w-4" aria-hidden />
+                  {t('transactions.approve')}
+                </Button>
+              )}
+              {canShowPayment(selectedTx) && (
+                <Button
+                  variant="outline"
+                  onClick={() => showPaymentDetails(selectedTx.id, selectedTx.status)}
+                >
+                  {selectedTx.type === 'SELL' ? (
+                    <CreditCard className="h-4 w-4" aria-hidden />
+                  ) : (
+                    <QrCode className="h-4 w-4" aria-hidden />
+                  )}
+                  {selectedTx.type === 'SELL'
+                    ? t('admin.transactions.payRefund')
+                    : t('admin.transactions.paymentInfo')}
+                </Button>
+              )}
+              {canAddPayment(selectedTx) && (
+                <Button variant="outline" onClick={() => openAddPaymentDialog(selectedTx)}>
+                  <PlusCircle className="h-4 w-4" aria-hidden />
+                  {t('admin.transactions.addPayment')}
+                </Button>
+              )}
+              <Button variant="ghost" asChild>
+                <Link href={`/dashboard/admin/shareholders/${selectedTx.shareholder.id}`}>
+                  {t('admin.shareholders.viewDetails')}
+                </Link>
+              </Button>
+              {selectedTx.status === 'PENDING' && (
+                <Button variant="ghost" onClick={() => openRejectDialog(selectedTx.id)}>
+                  <X className="h-4 w-4" aria-hidden />
+                  {t('transactions.reject')}
+                </Button>
+              )}
+              {['PENDING', 'PENDING_PAYMENT'].includes(selectedTx.status) && (
+                <Button variant="ghost" onClick={() => openCancelDialog(selectedTx.id)}>
+                  <Ban className="h-4 w-4" aria-hidden />
+                  {t('admin.transactions.cancelTransaction')}
+                </Button>
+              )}
+            </div>
+          </>
+        )}
+      </Inspector>
     </div>
   );
 }

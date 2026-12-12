@@ -4,9 +4,7 @@ import { useEffect, useState, useCallback, useMemo } from 'react';
 import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/routing';
 import { api } from '@/lib/api';
-import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import {
@@ -24,7 +22,15 @@ import {
   toggleColumnSort,
   type ColumnSortState,
 } from '@/lib/table-utils';
-import { Plus, Eye, ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react';
+import { Plus, Eye, ArrowUpDown, ArrowUp, ArrowDown, CalendarDays } from 'lucide-react';
+import {
+  EmptyState,
+  PageHead,
+  SkeletonRows,
+  StatusPill,
+  statusTone,
+} from '@/components/app/primitives';
+import { PageActions } from '@/components/app/shell-context';
 import { formatDateTime } from '@opencoop/shared';
 import type { MeetingDto, MeetingStatus, MeetingType } from '@opencoop/shared';
 
@@ -68,23 +74,6 @@ export default function MeetingsListPage() {
     fetchMeetings();
   }, [fetchMeetings]);
 
-  const statusBadgeVariant = (
-    status: MeetingStatus,
-  ): 'default' | 'secondary' | 'outline' | 'destructive' => {
-    switch (status) {
-      case 'HELD':
-      case 'CLOSED':
-        return 'default';
-      case 'CONVOKED':
-        return 'secondary';
-      case 'CANCELLED':
-        return 'destructive';
-      case 'DRAFT':
-      default:
-        return 'outline';
-    }
-  };
-
   const statusLabel = (status: MeetingStatus) =>
     t(`meetings.status.${status.toLowerCase()}` as 'meetings.status.draft');
 
@@ -126,65 +115,130 @@ export default function MeetingsListPage() {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <h1 className="text-2xl font-bold">{t('meetings.title')}</h1>
-        <Button asChild className="self-start sm:self-auto">
+    <div>
+      <PageActions>
+        <Button asChild>
           <Link href="/dashboard/admin/meetings/new">
-            <Plus className="h-4 w-4 mr-2" />
+            <Plus className="h-4 w-4 mr-2" aria-hidden />
             {t('meetings.newMeeting')}
           </Link>
         </Button>
-      </div>
+      </PageActions>
+      <PageHead title={t('meetings.title')}>
+        {/* The top bar hides its actions on phones, so the primary sits next to the title there. */}
+        <span className="oc-only-mobile">
+          <Button asChild>
+            <Link href="/dashboard/admin/meetings/new">
+              <Plus className="h-4 w-4 mr-2" aria-hidden />
+              {t('meetings.newMeeting')}
+            </Link>
+          </Button>
+        </span>
+      </PageHead>
 
       {error && (
-        <Alert variant="destructive">
+        <Alert variant="destructive" className="mb-4">
           <AlertDescription>{error}</AlertDescription>
         </Alert>
       )}
 
-      <Card>
-        <CardContent className="pt-6">
-          {loading ? (
-            <div className="animate-pulse space-y-4">
-              {[...Array(3)].map((_, i) => (
-                <div key={i} className="h-12 bg-muted rounded" />
-              ))}
-            </div>
-          ) : meetings.length === 0 ? (
-            <div className="text-center py-12 text-muted-foreground">
-              {t('meetings.empty')}
-            </div>
-          ) : (
+      {loading ? (
+        <SkeletonRows rows={5} cols={4} />
+      ) : meetings.length === 0 ? (
+        <EmptyState
+          icon={<CalendarDays className="h-5 w-5" />}
+          title={t('meetings.empty')}
+          action={
+            <Button asChild variant="outline" className="mt-4 self-start">
+              <Link href="/dashboard/admin/meetings/new">
+                <Plus className="h-4 w-4 mr-2" aria-hidden />
+                {t('meetings.newMeeting')}
+              </Link>
+            </Button>
+          }
+        />
+      ) : (
+        <>
+          {/* Phone: 64px list rows */}
+          <ul className="oc-only-mobile m-0 list-none flex-col p-0">
+            {visibleMeetings.map((meeting) => (
+              <li key={meeting.id} className="border-b border-[var(--oc-border-subtle)]">
+                <Link
+                  href={`/dashboard/admin/meetings/${meeting.id}`}
+                  className="flex min-h-[64px] items-center gap-3 py-2 text-foreground no-underline"
+                >
+                  <div className="min-w-0 flex-1">
+                    <b className="block truncate text-base font-medium">{meeting.title}</b>
+                    <small className="block truncate text-[13px] text-muted-foreground">
+                      {formatDateTime(meeting.scheduledAt, locale, {
+                        dateStyle: 'medium',
+                        timeStyle: 'short',
+                      })}
+                      {' · '}
+                      {typeLabel(meeting.type)}
+                    </small>
+                  </div>
+                  <StatusPill tone={statusTone(meeting.status)}>
+                    {statusLabel(meeting.status)}
+                  </StatusPill>
+                </Link>
+              </li>
+            ))}
+            {visibleMeetings.length === 0 && (
+              <li className="py-6 text-center text-muted-foreground">{t('common.noResults')}</li>
+            )}
+          </ul>
+          <div className="max-[640px]:hidden">
             <Table>
               <TableHeader>
                 <TableRow>
                   <TableHead>
-                    <Button variant="ghost" size="sm" onClick={() => setColumnSort((prev) => toggleColumnSort(prev, 'title'))}>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setColumnSort((prev) => toggleColumnSort(prev, 'title'))}
+                    >
                       {t('meetings.columns.title')}
                       {sortIcon('title')}
                     </Button>
                   </TableHead>
                   <TableHead>
-                    <Button variant="ghost" size="sm" onClick={() => setColumnSort((prev) => toggleColumnSort(prev, 'date'))}>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setColumnSort((prev) => toggleColumnSort(prev, 'date'))}
+                    >
                       {t('meetings.columns.date')}
                       {sortIcon('date')}
                     </Button>
                   </TableHead>
                   <TableHead>
-                    <Button variant="ghost" size="sm" onClick={() => setColumnSort((prev) => toggleColumnSort(prev, 'type'))}>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setColumnSort((prev) => toggleColumnSort(prev, 'type'))}
+                    >
                       {t('meetings.columns.type')}
                       {sortIcon('type')}
                     </Button>
                   </TableHead>
                   <TableHead>
-                    <Button variant="ghost" size="sm" onClick={() => setColumnSort((prev) => toggleColumnSort(prev, 'status'))}>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setColumnSort((prev) => toggleColumnSort(prev, 'status'))}
+                    >
                       {t('meetings.columns.status')}
                       {sortIcon('status')}
                     </Button>
                   </TableHead>
                   <TableHead className="text-right">
-                    <Button variant="ghost" size="sm" className="ml-auto" onClick={() => setColumnSort((prev) => toggleColumnSort(prev, 'rsvps'))}>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="ml-auto"
+                      onClick={() => setColumnSort((prev) => toggleColumnSort(prev, 'rsvps'))}
+                    >
                       {t('meetings.columns.rsvps')}
                       {sortIcon('rsvps')}
                     </Button>
@@ -195,7 +249,9 @@ export default function MeetingsListPage() {
                   <TableHead>
                     <Input
                       value={columnFilters.title || ''}
-                      onChange={(e) => setColumnFilters((prev) => ({ ...prev, title: e.target.value }))}
+                      onChange={(e) =>
+                        setColumnFilters((prev) => ({ ...prev, title: e.target.value }))
+                      }
                       placeholder={t('common.filter')}
                       className="h-8"
                     />
@@ -203,7 +259,9 @@ export default function MeetingsListPage() {
                   <TableHead>
                     <Input
                       value={columnFilters.date || ''}
-                      onChange={(e) => setColumnFilters((prev) => ({ ...prev, date: e.target.value }))}
+                      onChange={(e) =>
+                        setColumnFilters((prev) => ({ ...prev, date: e.target.value }))
+                      }
                       placeholder={t('common.filter')}
                       className="h-8"
                     />
@@ -211,7 +269,9 @@ export default function MeetingsListPage() {
                   <TableHead>
                     <Input
                       value={columnFilters.type || ''}
-                      onChange={(e) => setColumnFilters((prev) => ({ ...prev, type: e.target.value }))}
+                      onChange={(e) =>
+                        setColumnFilters((prev) => ({ ...prev, type: e.target.value }))
+                      }
                       placeholder={t('common.filter')}
                       className="h-8"
                     />
@@ -219,7 +279,9 @@ export default function MeetingsListPage() {
                   <TableHead>
                     <Input
                       value={columnFilters.status || ''}
-                      onChange={(e) => setColumnFilters((prev) => ({ ...prev, status: e.target.value }))}
+                      onChange={(e) =>
+                        setColumnFilters((prev) => ({ ...prev, status: e.target.value }))
+                      }
                       placeholder={t('common.filter')}
                       className="h-8"
                     />
@@ -227,7 +289,9 @@ export default function MeetingsListPage() {
                   <TableHead>
                     <Input
                       value={columnFilters.rsvps || ''}
-                      onChange={(e) => setColumnFilters((prev) => ({ ...prev, rsvps: e.target.value }))}
+                      onChange={(e) =>
+                        setColumnFilters((prev) => ({ ...prev, rsvps: e.target.value }))
+                      }
                       placeholder={t('common.filter')}
                       className="h-8"
                     />
@@ -245,29 +309,35 @@ export default function MeetingsListPage() {
                 ) : (
                   visibleMeetings.map((meeting) => (
                     <TableRow key={meeting.id}>
-                      <TableCell className="font-medium">
+                      <TableCell>
                         <Link
                           href={`/dashboard/admin/meetings/${meeting.id}`}
-                          className="hover:underline"
+                          className="font-medium hover:underline"
                         >
                           {meeting.title}
                         </Link>
                       </TableCell>
-                      <TableCell>{formatDateTime(meeting.scheduledAt, locale, { dateStyle: 'medium', timeStyle: 'short' })}</TableCell>
                       <TableCell>
-                        <Badge variant="outline">{typeLabel(meeting.type)}</Badge>
+                        {formatDateTime(meeting.scheduledAt, locale, {
+                          dateStyle: 'medium',
+                          timeStyle: 'short',
+                        })}
                       </TableCell>
+                      <TableCell>{typeLabel(meeting.type)}</TableCell>
                       <TableCell>
-                        <Badge variant={statusBadgeVariant(meeting.status)}>
+                        <StatusPill tone={statusTone(meeting.status)}>
                           {statusLabel(meeting.status)}
-                        </Badge>
+                        </StatusPill>
                       </TableCell>
                       <TableCell className="text-right">
                         {meeting._count?.attendances ?? 0}
                       </TableCell>
                       <TableCell className="text-right">
                         <Button asChild variant="ghost" size="sm">
-                          <Link href={`/dashboard/admin/meetings/${meeting.id}`}>
+                          <Link
+                            href={`/dashboard/admin/meetings/${meeting.id}`}
+                            aria-label={meeting.title}
+                          >
                             <Eye className="h-4 w-4" />
                           </Link>
                         </Button>
@@ -277,9 +347,9 @@ export default function MeetingsListPage() {
                 )}
               </TableBody>
             </Table>
-          )}
-        </CardContent>
-      </Card>
+          </div>
+        </>
+      )}
     </div>
   );
 }
