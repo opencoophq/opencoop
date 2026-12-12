@@ -177,14 +177,16 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
       });
   }, [selectedCoop, canSeePonto]);
 
-  const handleLogout = () => {
-    // Writes held for an undo window go out first, pinned to this account. Logout revokes
-    // the session, so it waits for them (at most PENDING_WRITES_WAIT_MS).
+  // Writes held for an undo window, and those already sent, settle first, pinned to this
+  // account (at most PENDING_WRITES_WAIT_MS): logout revokes the session, a switch leaves it.
+  const afterPendingWrites = (next: () => void) => {
     void Promise.race([
       flushPendingWrites(),
       new Promise((resolve) => window.setTimeout(resolve, PENDING_WRITES_WAIT_MS)),
-    ]).finally(logoutNow);
+    ]).finally(next);
   };
+
+  const handleLogout = () => afterPendingWrites(logoutNow);
 
   const logoutNow = () => {
     api('/auth/logout', { method: 'POST' }).catch(() => {
@@ -206,10 +208,10 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
 
   const handleSwitchSession = (sessionId: string) => {
     if (sessionId === activeSessionId) return;
-    // Pinned to the current account's token, so the switch need not wait for them.
-    void flushPendingWrites();
-    switchSession(sessionId);
-    window.location.href = '/dashboard';
+    afterPendingWrites(() => {
+      switchSession(sessionId);
+      window.location.href = '/dashboard';
+    });
   };
 
   // The coop in context: the admin's selected coop, else the shareholder's coop.

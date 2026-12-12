@@ -21,6 +21,30 @@ it('resolves once every flushed write has settled, even when one fails', async (
   expect(done).toBe(true);
 });
 
+it('also waits for a write its timer already sent, until its request settles', async () => {
+  let finish!: () => void;
+  const request = new Promise<void>((resolve) => (finish = resolve));
+  registerPendingWrite('timer', () => request);
+  flushPendingWrite('timer'); // the undo window ran out: sent, no longer pending
+  expect(hasPendingWrite('timer')).toBe(false);
+
+  let done = false;
+  const logoutWait = flushPendingWrites().then(() => (done = true));
+  await Promise.resolve();
+  await Promise.resolve();
+  expect(done).toBe(false);
+  finish();
+  await logoutWait;
+  expect(done).toBe(true);
+});
+
+it('a settled write no longer holds up the wait', async () => {
+  registerPendingWrite('quick', () => Promise.resolve());
+  flushPendingWrite('quick');
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  await expect(flushPendingWrites()).resolves.toBeUndefined();
+});
+
 describe('pending writes', () => {
   it('flushes every pending write on pagehide, once', () => {
     const a = jest.fn();

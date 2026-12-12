@@ -26,7 +26,7 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { api, captureSessionToken } from '@/lib/api';
+import { api, captureFreshSessionToken } from '@/lib/api';
 import { isPlanLimitError } from '@/lib/plan-limit';
 import { isSilentChargeCardsLoadFailure } from '@/lib/charge-cards-validation';
 import { formatCurrency } from '@opencoop/shared';
@@ -69,6 +69,8 @@ const BANK_PRESETS = [
 
 /** Grace window (ms) in which a one-click match can still be taken back (DESIGN.md 4.10). */
 const UNDO_WINDOW_MS = 6000;
+// A confirmed match is sent within the undo window; its token must outlive that with room.
+const SESSION_MIN_VALIDITY_MS = 60_000;
 
 interface MatchedShareholder {
   firstName?: string | null;
@@ -193,6 +195,8 @@ function BankImport() {
   const [flashId, setFlashId] = useState<string | null>(null);
   // tx id -> pending one-click match (see confirmSuggestion).
   const pending = useRef(new Map<string, { timer: number; key: string; drop: () => void }>());
+  // tx ids whose confirmation is waiting for a session check (see confirmSuggestion).
+  const confirming = useRef(new Set<string>());
   // The coop the page shows now. Async results for another coop are dropped.
   const coopIdRef = useRef<string | null>(selectedCoop?.id ?? null);
   const currentCoopId = selectedCoop?.id ?? null;
@@ -478,13 +482,22 @@ function BankImport() {
    * sends it at once (keepalive, so it outlives the page). On an API error the row rolls
    * back and an error toast appears.
    */
-  const confirmSuggestion = (tx: BankTx, suggestion: Suggestion) => {
-    if (!selectedCoop || pending.current.has(tx.id)) return;
-    // The match belongs to the account that confirmed it, also when it is sent during a logout
-    // or account switch: send with that session's token and leave other sessions alone.
-    const session = captureSessionToken();
-    if (!session) return;
+  const confirmSuggestion = async (tx: BankTx, suggestion: Suggestion) => {
+    if (!selectedCoop || pending.current.has(tx.id) || confirming.current.has(tx.id)) return;
     const coopId = selectedCoop.id;
+    // The match belongs to the account that confirmed it, also when it is sent during a logout
+    // or account switch: it is sent with that session's token and leaves other sessions alone.
+    // That token must still be valid when the match goes out, so an expiring one is refreshed
+    // first; without a valid session there is no optimistic "matched".
+    confirming.current.add(tx.id);
+    const session = await captureFreshSessionToken(SESSION_MIN_VALIDITY_MS).finally(() =>
+      confirming.current.delete(tx.id),
+    );
+    if (!session) {
+      showToast({ message: t('appShell.bank.matchFailed'), tone: 'error' });
+      return;
+    }
+    if (!isCurrent(coopId) || pending.current.has(tx.id)) return;
     const key = `bank-match:${coopId}:${tx.id}`;
     const name = suggestion.name || t('appShell.bank.unknownCounterparty');
     setOptimistic((current) => ({ ...current, [tx.id]: name }));
@@ -641,7 +654,9 @@ function BankImport() {
             <Button
               variant="outline"
               size="sm"
-              onClick={() => (suggestion ? confirmSuggestion(tx, suggestion) : openMatchDialog(tx))}
+              onClick={() =>
+                suggestion ? void confirmSuggestion(tx, suggestion) : openMatchDialog(tx)
+              }
             >
               <Link2 className="h-4 w-4" />
               {t('admin.bankImport.match')}
@@ -792,7 +807,7 @@ function BankImport() {
         </InspectorSection>
         <div className="oc-ins-actions">
           {status === 'UNMATCHED' && suggestion && (
-            <Button variant="outline" onClick={() => confirmSuggestion(tx, suggestion)}>
+            <Button variant="outline" onClick={() => void confirmSuggestion(tx, suggestion)}>
               <Link2 className="h-4 w-4" />
               {t('appShell.bank.confirm')}
             </Button>

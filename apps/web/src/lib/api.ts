@@ -8,6 +8,7 @@ import {
 } from './sessions';
 import { hasPendingPostLoginRedirect, rememberPostLoginRedirect } from './post-login-redirect';
 import { PLAN_LIMIT_EVENT, parsePlanLimitError } from './plan-limit';
+import { decodeJwtPayload } from './jwt-payload';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
 
@@ -45,6 +46,38 @@ export function captureSessionToken(): { token: () => string; isActive: () => bo
     isActive,
     token: () => (isActive() ? (localStorage.getItem('accessToken') ?? captured) : captured),
   };
+}
+
+/** Expiry of a JWT in epoch milliseconds (from its `exp` claim), or null when unreadable. */
+function tokenExpiresAtMs(token: string): number | null {
+  try {
+    const exp = decodeJwtPayload<{ exp?: unknown }>(token).exp;
+    return typeof exp === 'number' && Number.isFinite(exp) ? exp * 1000 : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Like captureSessionToken, but first makes sure the active session's access token stays
+ * valid for at least `minValidityMs`. A token that expires sooner (or whose expiry cannot be
+ * read) is refreshed through the normal refresh path, which only ever writes the active
+ * session. Null when there is no session, the refresh fails, or the active session changed
+ * while refreshing: the caller must then not report the write as done.
+ */
+export async function captureFreshSessionToken(
+  minValidityMs: number,
+): Promise<ReturnType<typeof captureSessionToken>> {
+  if (typeof window === 'undefined') return null;
+  const sessionId = getActiveSessionId();
+  const token = localStorage.getItem('accessToken');
+  if (!token) return null;
+  const expiresAt = tokenExpiresAtMs(token);
+  if (expiresAt === null || expiresAt - Date.now() < minValidityMs) {
+    if (!(await tryRefreshToken())) return null;
+    if (getActiveSessionId() !== sessionId) return null;
+  }
+  return captureSessionToken();
 }
 
 export function resolveLogoUrl(logoUrl: string | null | undefined): string | null {

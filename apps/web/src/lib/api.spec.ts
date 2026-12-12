@@ -1,4 +1,4 @@
-import { api, captureSessionToken } from './api';
+import { api, captureFreshSessionToken, captureSessionToken } from './api';
 import { saveSession, switchSession } from './sessions';
 
 // A pending write confirmed by account A and flushed while the browser switches to account B
@@ -102,5 +102,66 @@ describe('api with pinnedAccessToken', () => {
     fetchMock.mockResolvedValue(reply('[]', 200));
     await api('/admin/coops/c1/bank-transactions');
     expect(authOf(fetchMock.mock.calls[0])).toBe('Bearer access-b');
+  });
+});
+
+// An access token that expires `inMs` from now (only the payload matters to the client).
+const jwt = (inMs: number, tag: string) => {
+  const payload = Buffer.from(
+    JSON.stringify({ sub: tag, exp: Math.floor((Date.now() + inMs) / 1000) }),
+  ).toString('base64url');
+  return `h.${payload}.s`;
+};
+
+describe('captureFreshSessionToken', () => {
+  it('uses a token that stays valid long enough without refreshing', async () => {
+    const valid = jwt(10 * 60_000, 'a');
+    localStorage.setItem('accessToken', valid);
+    const session = await captureFreshSessionToken(60_000);
+    expect(session!.token()).toBe(valid);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('refreshes an expired token first and binds the write to the fresh one', async () => {
+    localStorage.setItem('accessToken', jwt(-60_000, 'a-expired'));
+    const fresh = jwt(15 * 60_000, 'a-fresh');
+    fetchMock.mockResolvedValue(
+      reply(JSON.stringify({ accessToken: fresh, refreshToken: 'refresh-a2' }), 200),
+    );
+
+    const session = await captureFreshSessionToken(60_000);
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls[0][0]).toContain('/auth/refresh');
+    expect(session!.token()).toBe(fresh);
+    // A switch to B afterwards still sends A's fresh token, never the expired one.
+    switchSession(B);
+    expect(session!.token()).toBe(fresh);
+  });
+
+  it('refreshes a token that would expire inside the window', async () => {
+    localStorage.setItem('accessToken', jwt(5_000, 'a-soon'));
+    fetchMock.mockResolvedValue(
+      reply(JSON.stringify({ accessToken: jwt(15 * 60_000, 'a2'), refreshToken: 'r2' }), 200),
+    );
+    expect(await captureFreshSessionToken(60_000)).not.toBeNull();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('gives no session when the refresh fails, so no match is shown as done', async () => {
+    const expired = jwt(-60_000, 'a-expired');
+    localStorage.setItem('accessToken', expired);
+    fetchMock.mockResolvedValue(reply('{"message":"Unauthorized"}', 401));
+    expect(await captureFreshSessionToken(60_000)).toBeNull();
+    expect(localStorage.getItem('accessToken')).toBe(expired);
+  });
+
+  it('gives no session when the account switched while refreshing', async () => {
+    localStorage.setItem('accessToken', jwt(-60_000, 'a-expired'));
+    fetchMock.mockImplementation(async () => {
+      switchSession(B);
+      return reply(JSON.stringify({ accessToken: jwt(15 * 60_000, 'x'), refreshToken: 'r' }), 200);
+    });
+    expect(await captureFreshSessionToken(60_000)).toBeNull();
   });
 });
