@@ -94,10 +94,7 @@ apps/docs/src/app/[lang]/page.tsx
 apps/web/src/app/[locale]/(auth)/forgot-password/page.tsx
 apps/web/src/app/[locale]/(auth)/reset-password/page.tsx
 apps/web/src/app/[locale]/[coopSlug]/[channelSlug]/magic-link/page.tsx
-apps/web/src/app/[locale]/dashboard/admin/bank-import/page.tsx
 apps/web/src/app/[locale]/dashboard/admin/changelog/page.tsx
-apps/web/src/app/[locale]/dashboard/admin/dividends/[id]/page.tsx
-apps/web/src/app/[locale]/dashboard/admin/dividends/page.tsx
 apps/web/src/app/[locale]/dashboard/admin/layout.tsx
 apps/web/src/app/[locale]/dashboard/admin/meetings/[meetingId]/agenda/page.tsx
 apps/web/src/app/[locale]/dashboard/admin/meetings/[meetingId]/check-in/page.tsx
@@ -110,16 +107,12 @@ apps/web/src/app/[locale]/dashboard/admin/meetings/[meetingId]/proxies/page.tsx
 apps/web/src/app/[locale]/dashboard/admin/meetings/[meetingId]/voting/page.tsx
 apps/web/src/app/[locale]/dashboard/admin/meetings/_components/meeting-form.tsx
 apps/web/src/app/[locale]/dashboard/admin/meetings/new/page.tsx
-apps/web/src/app/[locale]/dashboard/admin/meetings/page.tsx
 apps/web/src/app/[locale]/dashboard/admin/messages/page.tsx
-apps/web/src/app/[locale]/dashboard/admin/page.tsx
 apps/web/src/app/[locale]/dashboard/admin/projects/page.tsx
 apps/web/src/app/[locale]/dashboard/admin/reports/page.tsx
 apps/web/src/app/[locale]/dashboard/admin/settings/channels/page.tsx
 apps/web/src/app/[locale]/dashboard/admin/share-classes/page.tsx
 apps/web/src/app/[locale]/dashboard/admin/shareholders/[id]/page.tsx
-apps/web/src/app/[locale]/dashboard/admin/shareholders/page.tsx
-apps/web/src/app/[locale]/dashboard/admin/transactions/page.tsx
 apps/web/src/app/[locale]/dashboard/charge-cards/page.tsx
 apps/web/src/app/[locale]/dashboard/dividends/page.tsx
 apps/web/src/app/[locale]/dashboard/documents/page.tsx
@@ -140,7 +133,6 @@ apps/web/src/components/charts/chart-action-bar.tsx
 apps/web/src/components/charts/shareholder-growth-chart.tsx
 apps/web/src/components/charts/transaction-activity-chart.tsx
 apps/web/src/components/epc-qr-code.tsx
-apps/web/src/components/feedback-button.tsx
 apps/web/src/components/referral-card.tsx
 apps/web/src/components/reports/annual-overview-preview.tsx
 apps/web/src/components/reports/capital-statement-preview.tsx
@@ -152,12 +144,9 @@ apps/web/src/components/reports/shareholder-register-preview.tsx
 apps/web/src/components/reports/shareholders-per-project-preview.tsx
 apps/web/src/components/theme-toggle.tsx
 apps/web/src/components/ui/alert.tsx
-apps/web/src/components/ui/badge.tsx
-apps/web/src/components/ui/button.tsx
 apps/web/src/components/ui/popover.tsx
 apps/web/src/components/ui/radio-group.tsx
 apps/web/src/components/ui/skeleton.tsx
-apps/web/src/components/ui/table.tsx
 apps/web/src/content/legal/legal-content.spec.ts
 apps/web/src/contexts/locale-context.tsx
 apps/web/src/lib/charge-card-entry.spec.ts
@@ -218,8 +207,6 @@ docs/superpowers/specs/2026-05-08-proxy-typed-name-resolution-design.md
 docs/superpowers/specs/2026-06-18-brevo-audience-sync-design.md
 docs/superpowers/specs/2026-09-10-message-drafts-audience-design.md
 e2e/helpers/charge-cards.ts
-e2e/helpers/dashboard.ts
-e2e/helpers/mobile-overflow.ts
 e2e/playwright.config.ts
 e2e/scripts/mobile-overflow.mjs
 e2e/tests/admin/charge-cards.spec.ts
@@ -238,7 +225,6 @@ e2e/tests/admin/transactions.spec.ts
 e2e/tests/public/charge-card-entry.spec.ts
 e2e/tests/public/charge-cards-login-redirect.spec.ts
 e2e/tests/shareholder/charge-card-entry.spec.ts
-e2e/tests/shareholder/charge-cards.spec.ts
 e2e/tests/shareholder/sell-shares.spec.ts
 packages/database/prisma/audit-household-data.ts
 packages/database/prisma/fix-jasmine-maurice-email-swap.ts
