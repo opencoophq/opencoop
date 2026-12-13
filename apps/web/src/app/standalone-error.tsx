@@ -28,7 +28,7 @@ export function StandaloneError({
           <div className="oc-backdrop" aria-hidden />
           <header className="frame focus-bar">
             <Link className="brand" href="/" aria-label="OpenCoop">
-              <Logo height={28} decorative />
+              <Logo height={39} decorative />
             </Link>
           </header>
           <main id="main" className="focus-main" style={{ textAlign: 'center' }}>

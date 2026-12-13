@@ -172,7 +172,7 @@ html:has(.oc-site) {
   border-radius: var(--oc-radius-sm);
 }
 .oc-site .brand img {
-  height: 28px;
+  height: 39px;
   width: auto;
 }
 /* Logo swap: both lockups are in the DOM, CSS shows the one that fits the theme (no flash, no JS needed) */
@@ -349,7 +349,7 @@ html:has(.oc-site) {
   margin-bottom: 8px;
 }
 .oc-site .drawer-top img {
-  height: 26px;
+  height: 36px;
   width: auto;
 }
 .oc-site .drawer-logo,
@@ -417,7 +417,7 @@ html:has(.oc-site) {
   flex-wrap: wrap;
 }
 .oc-site .footer-row img {
-  height: 24px;
+  height: 34px;
   width: auto;
 }
 .oc-site .footer-row p {
@@ -665,7 +665,7 @@ html[data-theme='light'] .oc-site .rounded-lg.border.bg-card {
   height: 72px;
 }
 .oc-site .focus-bar .brand img {
-  height: 28px;
+  height: 39px;
   width: auto;
 }
 .oc-site .focus-main {

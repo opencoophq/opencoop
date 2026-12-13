@@ -67,7 +67,7 @@ export function SiteFooter({
       )}
       <div className="frame footer-row">
         <span className="footer-logo">
-          <Logo height={24} />
+          <Logo height={34} />
         </span>
         <details className="company">
           <summary>© 2026 OpenCoop · Armlab BV · AGPL-3.0</summary>

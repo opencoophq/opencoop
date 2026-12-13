@@ -51,7 +51,7 @@ export function SiteHeader({ brandHref = '/' }: { brandHref?: '/' | '#top' }) {
       <DocsLink />
     </>
   );
-  const brand = <Logo height={28} decorative />;
+  const brand = <Logo height={39} decorative />;
   return (
     <>
       <a className="skip" href="#main">
@@ -106,7 +106,7 @@ export function SiteHeader({ brandHref = '/' }: { brandHref?: '/' | '#top' }) {
         <div className="drawer-panel">
           <div className="drawer-top">
             <span className="drawer-logo">
-              <Logo height={26} />
+              <Logo height={36} />
             </span>
             <button
               className="menu-btn"
