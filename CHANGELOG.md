@@ -41,6 +41,8 @@ original SemVer-style tags.
 
 ### Changed
 
+- **Logo B.** The OpenCoop logo is now logo B, a ring of four segments in two blues. It replaces the two interlocking rings in the site header and footer, the app rail and mobile top bar, the login and registration cards, the favicon, the Apple touch icon, the PWA and app icons, the share image, and the `logo.png` / `logo-icon.png` files for email clients. Only the logo changed; text and layout stay the same.
+
 - **Node 24 LTS, pinned by digest (TE-32).** The api, web, docs and migrate images now build `FROM node:24-alpine@sha256:<digest>` instead of the floating `node:20-alpine` (Node 20 reaches end of life in April 2026). CI reads the version from `.nvmrc` (now `24`) and `package.json` requires Node >= 24. Dependabot keeps the digest current and no longer proposes a new Node major; the next LTS move is by hand.
 
 - **Bronsgroen assets removed from the repo (TE-32).** `uploads/signatures/bronsgroen-signature.png` and `packages/database/scripts/bronsgroen-volunteer-board.sql` are gone from the tree. The certificate signature is served from the `api_uploads` volume, never from the repo. `.gitignore` no longer lets signature images into git.
