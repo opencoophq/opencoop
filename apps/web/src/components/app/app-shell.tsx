@@ -507,7 +507,7 @@ export function AppShell(props: AppShellProps) {
             className="oc-rail-logo"
             aria-label="OpenCoop"
           >
-            <OpenCoopMark className="h-[22px] w-[30px]" />
+            <OpenCoopMark className="h-[22px] w-[22px]" />
           </Link>
           <div className="oc-rail-items">{mainSections.map(railLink)}</div>
           <div className="oc-rail-foot">
@@ -601,7 +601,7 @@ export function AppShell(props: AppShellProps) {
               <img
                 className="oc-m-logo oc-m-logo-light"
                 src="/home/lockup-horizontal-light.svg"
-                width={118}
+                width={92}
                 height={22}
                 alt="OpenCoop"
               />
@@ -609,7 +609,7 @@ export function AppShell(props: AppShellProps) {
               <img
                 className="oc-m-logo oc-m-logo-dark"
                 src="/home/lockup-horizontal-dark.svg"
-                width={118}
+                width={92}
                 height={22}
                 alt="OpenCoop"
               />

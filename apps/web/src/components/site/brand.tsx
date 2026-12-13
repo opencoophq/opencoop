@@ -1,7 +1,7 @@
 import Image from 'next/image';
 
 /**
- * The approved OpenCoop lockup (PR #389). Both variants are in the DOM; oc-site.css shows
+ * The approved OpenCoop lockup (logo B, viewBox 500 x 120). Both variants are in the DOM; oc-site.css shows
  * the one that fits html[data-theme], so the right logo paints first without JavaScript.
  */
 export function Logo({
@@ -20,7 +20,7 @@ export function Logo({
           key={mode}
           className={'logo-on-' + mode}
           src={'/home/lockup-horizontal-' + mode + '.svg'}
-          width={Math.round((151 * height) / 28)}
+          width={Math.round((500 * height) / 120)}
           height={height}
           alt={decorative ? '' : 'OpenCoop'}
         />
@@ -29,24 +29,38 @@ export function Logo({
   );
 }
 
-/** The OpenCoop mark (two interlocking rings) without the wordmark, same in Day and Night. */
+/**
+ * The OpenCoop mark (logo B: a ring of four segments) without the wordmark. The segment colours
+ * come from --oc-mark-strong / --oc-mark-soft (oc-tokens.css), so it follows Day and Night like the
+ * lockups; outside an .oc-site or .oc-app shell it falls back to the Day colours.
+ */
 export function OpenCoopMark({ className, title }: { className?: string; title?: string }) {
+  const strong = { fill: 'var(--oc-mark-strong, #3457e0)' };
+  const soft = { fill: 'var(--oc-mark-soft, #7ca2f2)' };
   return (
     <svg
       className={className}
-      viewBox="0 0 168 120"
+      viewBox="0 0 120 120"
       xmlns="http://www.w3.org/2000/svg"
       role={title ? 'img' : undefined}
       aria-hidden={title ? undefined : true}
       aria-label={title}
     >
       <path
-        fill="#2563EB"
-        d="M83.321 115.283A60.001 60.001 0 1 1 110.009 93.153A34.212 34.212 0 0 1 92.706 82.528A39.714 39.714 0 1 0 66.017 99.255A65.502 65.502 0 0 0 83.321 115.283Z"
+        style={soft}
+        d="M10.87 53.97 A49.50 49.50 0 0 1 53.97 10.87 L56.53 31.71 A28.50 28.50 0 0 0 31.71 56.53 Z"
       />
       <path
-        fill="#60A5FA"
-        d="M164.417 21.432A60.001 60.001 0 0 0 95.133 4.716A65.502 65.502 0 0 1 112.436 20.744A39.714 39.714 0 0 1 148.876 34.472ZM68.445 26.845A60.001 60.001 0 0 0 164.417 98.567L148.876 85.527A39.714 39.714 0 0 1 85.748 37.471A34.212 34.212 0 0 0 68.445 26.845Z"
+        style={strong}
+        d="M66.03 10.87 A49.50 49.50 0 0 1 109.13 53.97 L88.29 56.53 A28.50 28.50 0 0 0 63.47 31.71 Z"
+      />
+      <path
+        style={soft}
+        d="M109.13 66.03 A49.50 49.50 0 0 1 66.03 109.13 L63.47 88.29 A28.50 28.50 0 0 0 88.29 63.47 Z"
+      />
+      <path
+        style={strong}
+        d="M53.97 109.13 A49.50 49.50 0 0 1 10.87 66.03 L31.71 63.47 A28.50 28.50 0 0 0 56.53 88.29 Z"
       />
     </svg>
   );
