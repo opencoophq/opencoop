@@ -499,6 +499,32 @@ html:not([data-theme='light']) .oc-theme-btn .oc-icon-moon {
   color: var(--oc-text-muted);
   padding: 8px 10px 6px;
 }
+/* Account menu: one compact row of language codes at the bottom (NL EN FR DE). */
+.oc-menu-langs {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 4px;
+}
+.oc-menu .oc-menu-lang {
+  justify-content: center;
+  padding: 4px 6px;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  color: var(--oc-text-muted);
+}
+.oc-menu .oc-menu-lang[aria-checked='true'] {
+  font-weight: 600;
+  color: var(--oc-text);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+@media (pointer: coarse) {
+  .oc-menu .oc-menu-lang {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
 .oc-menu-coop b {
   display: block;
   font-size: 14px;
