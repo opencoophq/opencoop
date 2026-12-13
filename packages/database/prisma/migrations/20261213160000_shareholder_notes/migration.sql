@@ -6,9 +6,10 @@
 -- Postgres runs as one transaction, so CREATE INDEX CONCURRENTLY cannot be used. The
 -- table is small, so the build takes milliseconds. The lock timeout makes the
 -- migration fail fast instead of queuing behind a long transaction and blocking every
--- shareholder write behind it (ADR 0001 uses 5s too). A failed run changes nothing
--- and can be retried.
-SET lock_timeout = '5s';
+-- shareholder write behind it (ADR 0001 uses 5s too). On a timeout the DDL rolls
+-- back; mark the migration rolled back (`prisma migrate resolve --rolled-back
+-- 20261213160000_shareholder_notes`) and deploy again.
+SET LOCAL lock_timeout = '5s';
 
 -- CreateEnum
 CREATE TYPE "ShareholderNoteSource" AS ENUM ('dashboard', 'mcp');
