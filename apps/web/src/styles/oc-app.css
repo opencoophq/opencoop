@@ -1086,22 +1086,6 @@ html[data-theme='light'] .oc-app .logo-on-light {
   display: inline;
 }
 
-/* Feedback button: clear of the status bar, the inspector column and the phone tab bar. */
-.oc-app .oc-fab {
-  bottom: calc(var(--oc-statusbar-h) + 16px);
-}
-@media (min-width: 1280px) {
-  .oc-shell[data-inspector='on'] .oc-fab {
-    right: calc(var(--oc-inspector-w) + 24px);
-  }
-}
-@media (max-width: 640px) {
-  .oc-app .oc-fab {
-    bottom: calc(var(--oc-tabbar-h) + 16px + env(safe-area-inset-bottom));
-    right: 16px;
-  }
-}
-
 /* Cards inside the app: flat panels on the main sheet, borders only. */
 .oc-app .rounded-lg.border.bg-card {
   box-shadow: none;

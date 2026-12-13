@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslations, useLocale } from 'next-intl';
 import { MessageSquarePlus, Loader2, CheckCircle2, Bug, Lightbulb } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -18,19 +18,46 @@ import { api } from '@/lib/api';
 
 interface FeedbackButtonProps {
   user: { email: string; name?: string; role: string };
+  /**
+   * `rail`: icon button in the app rail (desktop and tablet). `none`: no button, the dialog
+   * only, opened through `open` (the phone "More" sheet has the item there).
+   */
+  placement?: 'rail' | 'none';
+  /** Controlled open state, for opening the dialog from a menu item. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }
 
 type FeedbackType = 'bug' | 'feature';
 
-export function FeedbackButton({ user }: FeedbackButtonProps) {
+export function FeedbackButton({
+  user,
+  placement = 'rail',
+  open: openProp,
+  onOpenChange,
+}: FeedbackButtonProps) {
   const t = useTranslations('feedback');
   const locale = useLocale();
 
-  const [open, setOpen] = useState(false);
+  const [openState, setOpenState] = useState(false);
+  const open = openProp ?? openState;
+  const setOpen = (next: boolean) => {
+    setOpenState(next);
+    onOpenChange?.(next);
+  };
   const [type, setType] = useState<FeedbackType>('bug');
   const [submitting, setSubmitting] = useState(false);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState(false);
+
+  // Opened from outside (the phone "More" sheet): start from a clean form.
+  useEffect(() => {
+    if (openProp) {
+      setSuccess(false);
+      setError(false);
+      setType('bug');
+    }
+  }, [openProp]);
 
   const isAdmin = user.role === 'COOP_ADMIN' || user.role === 'SYSTEM_ADMIN';
 
@@ -70,14 +97,20 @@ export function FeedbackButton({ user }: FeedbackButtonProps) {
 
   return (
     <>
-      <Button
-        onClick={handleOpen}
-        size="icon"
-        className="oc-fab fixed bottom-6 right-6 z-30 h-12 w-12 rounded-full shadow-lg hover:shadow-xl transition-shadow"
-        aria-label={t('title')}
-      >
-        <MessageSquarePlus className="h-5 w-5" />
-      </Button>
+      {placement === 'rail' && (
+        <button
+          type="button"
+          onClick={handleOpen}
+          className="oc-rail-btn"
+          aria-label={t('title')}
+          data-testid="feedback-rail"
+        >
+          <MessageSquarePlus className="oc-icon" aria-hidden />
+          <span className="oc-tip" role="tooltip">
+            {t('title')}
+          </span>
+        </button>
+      )}
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="sm:max-w-md">
@@ -88,7 +121,7 @@ export function FeedbackButton({ user }: FeedbackButtonProps) {
 
           {success ? (
             <div className="text-center py-6">
-              <CheckCircle2 className="w-12 h-12 text-green-500 mx-auto mb-4" />
+              <CheckCircle2 className="w-12 h-12 text-success mx-auto mb-4" />
               <p className="text-lg font-medium">{t('success')}</p>
             </div>
           ) : (

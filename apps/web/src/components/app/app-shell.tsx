@@ -25,6 +25,7 @@ import {
   PanelLeft,
   MoreHorizontal,
   LogOut,
+  MessageSquarePlus,
   UserPlus,
   Check,
   Languages,
@@ -34,6 +35,7 @@ import {
 } from 'lucide-react';
 import { Link, usePathname, useRouter } from '@/i18n/routing';
 import { OpenCoopMark } from '@/components/site/brand';
+import { FeedbackButton } from '@/components/feedback-button';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -138,6 +140,7 @@ export function AppShell(props: AppShellProps) {
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [inspector, setInspectorState] = useState({ mounted: false, open: false });
   const [actionsEl, setActionsEl] = useState<HTMLElement | null>(null);
@@ -512,6 +515,7 @@ export function AppShell(props: AppShellProps) {
           <div className="oc-rail-items">{mainSections.map(railLink)}</div>
           <div className="oc-rail-foot">
             {footSections.map(railLink)}
+            <FeedbackButton user={user} placement="rail" />
             <button
               type="button"
               className="oc-rail-btn oc-theme-btn"
@@ -770,6 +774,18 @@ export function AppShell(props: AppShellProps) {
               <span>{t('auth.addAccount')}</span>
               <UserPlus className="h-4 w-4" aria-hidden />
             </Link>
+            <button
+              type="button"
+              className="oc-side-item"
+              data-testid="feedback-sheet-item"
+              onClick={() => {
+                setMoreOpen(false);
+                setFeedbackOpen(true);
+              }}
+            >
+              <span>{t('feedback.title')}</span>
+              <MessageSquarePlus className="h-4 w-4" aria-hidden />
+            </button>
             <button type="button" className="oc-side-item" onClick={props.onLogout}>
               <span>{t('auth.logout')}</span>
               <LogOut className="h-4 w-4" aria-hidden />
@@ -777,6 +793,14 @@ export function AppShell(props: AppShellProps) {
           </div>
         </MoreSheet>
       )}
+
+      {/* The phone "More" sheet opens the feedback dialog; the rail has its own button. */}
+      <FeedbackButton
+        user={user}
+        placement="none"
+        open={feedbackOpen}
+        onOpenChange={setFeedbackOpen}
+      />
 
       <CommandPalette
         open={paletteOpen}

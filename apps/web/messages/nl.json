@@ -2107,14 +2107,14 @@
       "typeFeature": "Functieverzoek",
       "title": "Titel",
       "titlePlaceholderBug": "Wat ging er mis?",
-      "titlePlaceholderFeature": "Een korte samenvatting van je idee",
+      "titlePlaceholderFeature": "Een korte samenvatting van uw idee",
       "description": "Beschrijving",
-      "descriptionPlaceholderBug": "Beschrijf het probleem, inclusief wat je verwachtte en wat er daadwerkelijk gebeurde...",
-      "descriptionPlaceholderFeature": "Beschrijf de functie die je graag zou zien en waarom deze nuttig zou zijn...",
+      "descriptionPlaceholderBug": "Beschrijf het probleem, inclusief wat u verwachtte en wat er daadwerkelijk gebeurde...",
+      "descriptionPlaceholderFeature": "Beschrijf de functie die u graag zou zien en waarom deze nuttig zou zijn...",
       "submitBug": "Bugmelding versturen",
       "submitFeature": "Functieverzoek versturen"
     },
-    "success": "Bedankt! Je feedback is verzonden. We bekijken het binnenkort.",
+    "success": "Bedankt! Uw feedback is verzonden. We bekijken het binnenkort.",
     "error": "Er ging iets mis. Probeer het opnieuw."
   },
   "audit": {
