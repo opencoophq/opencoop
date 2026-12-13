@@ -86,6 +86,28 @@ test.describe('Desktop shell', () => {
     await expect(sidebar).toBeVisible();
   });
 
+  test('the account menu has one compact language row, reachable by keyboard', async ({ page }) => {
+    await open(page);
+    await page.getByTestId('account-menu').click();
+    const menu = page.getByRole('menu');
+    const langs = menu.getByRole('group', { name: 'Taal' });
+    const names = ['Nederlands', 'English', 'Français', 'Deutsch'];
+    for (const [i, name] of names.entries()) {
+      const item = langs.getByRole('menuitemradio', { name });
+      await expect(item).toHaveText(['NL', 'EN', 'FR', 'DE'][i]);
+      await expect(item).toHaveAttribute('aria-checked', i === 0 ? 'true' : 'false');
+    }
+    // The old section with a "Taal" heading and four full rows is gone.
+    await expect(menu.locator('.oc-menu-label')).toHaveCount(0);
+    await expect(menu.getByRole('menuitem', { name: 'Uitloggen' })).toBeVisible();
+
+    // Keyboard: End lands on the last code (DE), Enter switches the language.
+    await page.keyboard.press('End');
+    await expect(langs.getByRole('menuitemradio', { name: 'Deutsch' })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(/\/de\/dashboard\/admin$/);
+  });
+
   test('Cmd+K and Ctrl+K open the palette; it filters, navigates and closes', async ({ page }) => {
     await open(page);
     for (const combo of ['Meta+k', 'Control+k']) {

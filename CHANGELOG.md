@@ -43,6 +43,8 @@ original SemVer-style tags.
 
 - **Feedback lives in the app rail.** In the logged-in app the floating feedback button at the bottom right is gone. Desktop and tablet show a feedback icon in the bottom group of the rail, above the settings gear; on phones the Meer sheet has a Feedback item. Both open the same form as before. The Dutch form text now uses u.
 
+- **Compact language choice in the account menu.** The account menu in the app rail no longer has a Taal section with four rows. One small row at the bottom shows NL EN FR DE, the active language underlined, like Energy Fleet. Each code is a menu item with the full language name as its label, reachable with the arrow keys, and 44px wide and tall on touch screens. Switching language works as before. The Meer sheet on phones is unchanged.
+
 - **Logo B.** The OpenCoop logo is now logo B, a ring of four segments in two blues. It replaces the two interlocking rings in the site header and footer, the app rail and mobile top bar, the login and registration cards, the favicon, the Apple touch icon, the PWA and app icons, the share image, and the `logo.png` / `logo-icon.png` files for email clients. Only the logo changed; text and layout stay the same.
 
 - **Node 24 LTS, pinned by digest (TE-32).** The api, web, docs and migrate images now build `FROM node:24-alpine@sha256:<digest>` instead of the floating `node:20-alpine` (Node 20 reaches end of life in April 2026). CI reads the version from `.nvmrc` (now `24`) and `package.json` requires Node >= 24. Dependabot keeps the digest current and no longer proposes a new Node major; the next LTS move is by hand.

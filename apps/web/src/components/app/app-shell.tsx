@@ -28,7 +28,6 @@ import {
   MessageSquarePlus,
   UserPlus,
   Check,
-  Languages,
   BookOpen,
   Keyboard,
   type LucideIcon,
@@ -39,6 +38,7 @@ import { FeedbackButton } from '@/components/feedback-button';
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
@@ -413,22 +413,6 @@ export function AppShell(props: AppShellProps) {
           </Link>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
-        <div className="oc-menu-label flex items-center gap-2">
-          <Languages className="h-3.5 w-3.5" aria-hidden />
-          {t('appShell.language')}
-        </div>
-        {LOCALES.map((l) => (
-          <DropdownMenuItem
-            key={l.code}
-            onClick={() => router.replace(pathname, { locale: l.code })}
-            className="flex items-center justify-between"
-            lang={l.code}
-          >
-            {l.label}
-            {locale === l.code && <Check className="h-4 w-4 text-[var(--oc-accent)]" aria-hidden />}
-          </DropdownMenuItem>
-        ))}
-        <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
           <a
             href="https://docs.opencoop.be"
@@ -455,6 +439,25 @@ export function AppShell(props: AppShellProps) {
           <LogOut className="h-4 w-4" aria-hidden />
           {t('auth.logout')}
         </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        {/* Compact language row, as in Energy Fleet: NL EN FR DE, the active one underlined. */}
+        <DropdownMenuGroup className="oc-menu-langs" aria-label={t('appShell.language')}>
+          {LOCALES.map((l) => (
+            <DropdownMenuItem
+              key={l.code}
+              role="menuitemradio"
+              aria-checked={locale === l.code}
+              aria-label={l.label}
+              title={l.label}
+              lang={l.code}
+              onSelect={() => router.replace(pathname, { locale: l.code })}
+              className="oc-menu-lang"
+              data-testid={`menu-locale-${l.code}`}
+            >
+              {l.code.toUpperCase()}
+            </DropdownMenuItem>
+          ))}
+        </DropdownMenuGroup>
       </DropdownMenuContent>
     </DropdownMenu>
   );
