@@ -80,3 +80,56 @@ describe('ShareholderActionsController.getReferralStats', () => {
     expect(stats.referralLink).toBe('http://localhost:3002/r/REF42');
   });
 });
+
+describe('ShareholderActionsController.updateProfile', () => {
+  it('returns the member allowlist of the updated row, never internal notes', async () => {
+    const row = {
+      id: 's1',
+      userId: 'u1',
+      type: 'INDIVIDUAL',
+      coopId: 'c1',
+      firstName: 'Jan',
+      phone: '0470',
+      nationalId: '85.01.01-123.45',
+      notes: [{ id: 'n1', body: 'SECRET-NOTE' }],
+    };
+    const prisma = {
+      shareholder: {
+        findUnique: jest
+          .fn()
+          .mockResolvedValue({ ...row, coop: { id: 'c1', minimumHoldingPeriod: 0 } }),
+        update: jest.fn().mockResolvedValue({ ...row, phone: '0471' }),
+      },
+    };
+    const audit = { diff: jest.fn().mockReturnValue([]), log: jest.fn() };
+    const controller = new ShareholderActionsController(
+      prisma as unknown as PrismaService,
+      audit as unknown as AuditService,
+      {} as RegistrationsService,
+      {} as DocumentsService,
+      {} as MessagesService,
+      new AppUrlService(),
+    );
+
+    const result = await controller.updateProfile(
+      's1',
+      { id: 'u1' } as CurrentUserData,
+      {
+        phone: '0471',
+      } as any,
+    );
+    const json = JSON.stringify(result);
+
+    expect(json).not.toContain('SECRET-NOTE');
+    expect(json).not.toContain('"notes"');
+    expect(result).toEqual({
+      id: 's1',
+      userId: 'u1',
+      type: 'INDIVIDUAL',
+      coopId: 'c1',
+      firstName: 'Jan',
+      phone: '0471',
+      nationalId: '85.01.01-123.45',
+    });
+  });
+});

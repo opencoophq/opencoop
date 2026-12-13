@@ -13,6 +13,7 @@ import { AuthModule } from './modules/auth/auth.module';
 import { UsersModule } from './modules/users/users.module';
 import { CoopsModule } from './modules/coops/coops.module';
 import { ShareholdersModule } from './modules/shareholders/shareholders.module';
+import { ShareholderNotesModule } from './modules/shareholder-notes/shareholder-notes.module';
 import { SharesModule } from './modules/shares/shares.module';
 import { ProjectsModule } from './modules/projects/projects.module';
 import { RegistrationsModule } from './modules/registrations/registrations.module';
@@ -83,6 +84,7 @@ import { MCP_SERVER_NAME, MCP_SERVER_VERSION } from './modules/mcp/feedback/feed
     UsersModule,
     CoopsModule,
     ShareholdersModule,
+    ShareholderNotesModule,
     SharesModule,
     ProjectsModule,
     RegistrationsModule,

@@ -47,6 +47,7 @@ import { assertNotDemoAccount, isDemoAccountEmail } from '../../common/demo/demo
 import { countryFromAddress } from '../email/coop-signup-notice';
 import * as Sentry from '@sentry/nestjs';
 import { recordSlug } from '../custom-domains/slug-history';
+import { toMemberShareholder } from '../shareholders/member-shareholder.serializer';
 
 /** Length of the self-signup Essentials trial. */
 export const ONBOARDING_TRIAL_DAYS = 30;
@@ -860,38 +861,13 @@ export class AuthService {
     const isLegacyUser = !user.emailVerified && (!user.emailVerifyToken || !!user.pendingEmail);
     const emailVerified = !!user.emailVerified || isLegacyUser;
 
-    // C5: Compute sharesOwned for each BUY registration so frontend doesn't fall back to quantity
-    const shareholdersWithComputed = safeUser.shareholders.map((s) => ({
-      ...s,
-      registrations: s.registrations.map((reg) => {
-        if (reg.payments) {
-          const totalPaid = computeTotalPaid(reg.payments);
-          const pricePerShare = Number(reg.pricePerShare);
-          const sharesOwned = computeVestedShares(totalPaid, pricePerShare, reg.quantity);
-          return {
-            ...reg,
-            totalPaid,
-            sharesOwned,
-            sharesRemaining: reg.quantity - sharesOwned,
-            fullyPaid: totalPaid >= Number(reg.totalAmount),
-          };
-        }
-        return reg;
-      }),
-    }));
-
-    // Sort shareholders: INDIVIDUAL first, then COMPANY, then MINOR
-    // This ensures dashboard pages (which use shareholders[0]) show the user's own record
-    const typePriority = { INDIVIDUAL: 0, COMPANY: 1, MINOR: 2 };
-    shareholdersWithComputed.sort(
-      (a, b) => (typePriority[a.type] ?? 9) - (typePriority[b.type] ?? 9),
-    );
-
-    // Compute vested shares for minor shareholders too
-    const minorShareholdersWithComputed =
-      (safeUser as any).registeredShareholders?.map((s: any) => ({
+    // C5: Compute sharesOwned for each BUY registration so frontend doesn't fall back to quantity.
+    // Every shareholder row goes through toMemberShareholder (an allowlist): this is a
+    // member-facing response, and admin-only data such as internal notes must not leak.
+    const shareholdersWithComputed = safeUser.shareholders.map((s) =>
+      toMemberShareholder({
         ...s,
-        registrations: s.registrations.map((reg: any) => {
+        registrations: s.registrations.map((reg) => {
           if (reg.payments) {
             const totalPaid = computeTotalPaid(reg.payments);
             const pricePerShare = Number(reg.pricePerShare);
@@ -906,13 +882,47 @@ export class AuthService {
           }
           return reg;
         }),
-      })) ?? [];
+      }),
+    );
+
+    // Sort shareholders: INDIVIDUAL first, then COMPANY, then MINOR
+    // This ensures dashboard pages (which use shareholders[0]) show the user's own record
+    const typePriority = { INDIVIDUAL: 0, COMPANY: 1, MINOR: 2 };
+    shareholdersWithComputed.sort(
+      (a, b) => (typePriority[a.type] ?? 9) - (typePriority[b.type] ?? 9),
+    );
+
+    // Compute vested shares for minor shareholders too
+    const minorShareholdersWithComputed =
+      safeUser.registeredShareholders?.map((s) =>
+        toMemberShareholder({
+          ...s,
+          registrations: s.registrations.map((reg) => {
+            if (reg.payments) {
+              const totalPaid = computeTotalPaid(reg.payments);
+              const pricePerShare = Number(reg.pricePerShare);
+              const sharesOwned = computeVestedShares(totalPaid, pricePerShare, reg.quantity);
+              return {
+                ...reg,
+                totalPaid,
+                sharesOwned,
+                sharesRemaining: reg.quantity - sharesOwned,
+                fullyPaid: totalPaid >= Number(reg.totalAmount),
+              };
+            }
+            return reg;
+          }),
+        }),
+      ) ?? [];
 
     return {
       ...safeUser,
       // An expired change is shown as none.
       pendingEmail: activePendingEmail(user),
       shareholders: shareholdersWithComputed,
+      // Same rows as minorShareholders without the computed registration fields. The
+      // ...safeUser spread above carries the raw rows; replace them with member output.
+      registeredShareholders: safeUser.registeredShareholders?.map(toMemberShareholder),
       minorShareholders: minorShareholdersWithComputed,
       emailVerified,
       hasPassword: !!passwordHash,
