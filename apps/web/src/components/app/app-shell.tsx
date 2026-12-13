@@ -387,6 +387,12 @@ export function AppShell(props: AppShellProps) {
           <p className="truncate text-sm font-semibold">{user.name || user.email}</p>
           {user.name && <p className="truncate text-xs text-muted-foreground">{user.email}</p>}
         </DropdownMenuLabel>
+        <DropdownMenuItem asChild>
+          <Link href="/dashboard/settings" className="flex items-center gap-2">
+            <UserCog className="h-4 w-4" aria-hidden />
+            {t('appShell.profile')}
+          </Link>
+        </DropdownMenuItem>
         {props.sessions
           .filter((s) => s.id !== props.activeSessionId)
           .map((s) => (
@@ -744,6 +750,10 @@ export function AppShell(props: AppShellProps) {
           </div>
           <div className="oc-side-group">
             <div className="oc-side-label">{user.name || user.email}</div>
+            <Link href="/dashboard/settings" className="oc-side-item">
+              <span>{t('appShell.profile')}</span>
+              <UserCog className="h-4 w-4" aria-hidden />
+            </Link>
             {props.sessions
               .filter((s) => s.id !== props.activeSessionId)
               .map((s) => (
