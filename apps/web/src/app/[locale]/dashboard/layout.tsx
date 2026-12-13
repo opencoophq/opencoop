@@ -11,7 +11,6 @@ import { PermissionsProvider, usePermissions } from '@/contexts/permissions-cont
 import { Loader2, LogOut, Mail as MailIcon, AlertTriangle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { FeedbackButton } from '@/components/feedback-button';
 import { flushPendingWrites } from '@/lib/pending-writes';
 import { api, resolveLogoUrl } from '@/lib/api';
 import { getTrialNotice } from '@/lib/trial-notice';
@@ -373,7 +372,6 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
       banners={banners}
     >
       {children}
-      {user && <FeedbackButton user={user} />}
       <PlanLimitDialog />
     </AppShell>
   );
