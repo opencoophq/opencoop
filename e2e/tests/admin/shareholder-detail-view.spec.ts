@@ -31,6 +31,10 @@ test.describe('Shareholder detail view', () => {
 
     // Verify audit history section exists
     await expect(page.getByText('Wijzigingsgeschiedenis')).toBeVisible();
+
+    // Internal notes card (admin with canManageShareholders + canViewPII)
+    await expect(page.getByRole('heading', { name: 'Interne notities' })).toBeVisible();
+    await expect(page.getByText('Intern, niet zichtbaar voor de coöperant')).toBeVisible();
   });
 
   test('displays company shareholder details', async ({ page }) => {

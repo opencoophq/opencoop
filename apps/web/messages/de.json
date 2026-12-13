@@ -3348,5 +3348,36 @@
       "emptyTitle": "Noch keine Gesellschafter",
       "emptyText": "Fügen Sie Ihren ersten Gesellschafter hinzu oder importieren Sie eine Datei."
     }
+  },
+  "shareholderNotes": {
+    "title": "Interne Notizen",
+    "internalLabel": "Intern, für den Anteilseigner nicht sichtbar",
+    "hint": "Schreiben Sie sachlich und fachlich. Notizen unterliegen dem Auskunftsrecht des Anteilseigners.",
+    "newNoteLabel": "Neue Notiz",
+    "placeholder": "Neue Notiz…",
+    "counter": "{count} / {max}",
+    "add": "Notiz hinzufügen",
+    "emptyTitle": "Noch keine Notizen",
+    "emptyBody": "Fügen Sie die erste interne Notiz für diesen Anteilseigner hinzu.",
+    "loadError": "Die Notizen konnten nicht geladen werden. Bitte versuchen Sie es erneut.",
+    "retry": "Erneut versuchen",
+    "loadMore": "Mehr laden",
+    "you": "(Sie)",
+    "edited": "bearbeitet",
+    "viaMcp": "via MCP/Bot",
+    "edit": "Bearbeiten",
+    "delete": "Löschen",
+    "editLabel": "Notiz bearbeiten",
+    "save": "Speichern",
+    "cancel": "Abbrechen",
+    "deleteConfirmTitle": "Notiz löschen?",
+    "deleteConfirmBody": "Die Notiz verschwindet aus der Liste.",
+    "errors": {
+      "invalid": "Ihre Notiz ist leer oder länger als 4000 Zeichen.",
+      "forbidden": "Sie dürfen diese Notiz nicht ändern.",
+      "notFound": "Diese Notiz existiert nicht mehr. Aktualisieren Sie die Seite.",
+      "subscription": "Ihr Abonnement erlaubt keine Änderungen. Notizen können nicht angepasst werden.",
+      "generic": "Speichern fehlgeschlagen. Bitte versuchen Sie es erneut."
+    }
   }
 }
