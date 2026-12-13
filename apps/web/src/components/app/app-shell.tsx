@@ -514,8 +514,8 @@ export function AppShell(props: AppShellProps) {
           </Link>
           <div className="oc-rail-items">{mainSections.map(railLink)}</div>
           <div className="oc-rail-foot">
-            {footSections.map(railLink)}
             <FeedbackButton user={user} placement="rail" />
+            {footSections.map(railLink)}
             <button
               type="button"
               className="oc-rail-btn oc-theme-btn"

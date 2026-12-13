@@ -121,7 +121,7 @@ export function FeedbackButton({
 
           {success ? (
             <div className="text-center py-6">
-              <CheckCircle2 className="w-12 h-12 text-success mx-auto mb-4" />
+              <CheckCircle2 className="w-12 h-12 text-green-500 mx-auto mb-4" />
               <p className="text-lg font-medium">{t('success')}</p>
             </div>
           ) : (

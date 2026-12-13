@@ -41,7 +41,7 @@ original SemVer-style tags.
 
 ### Changed
 
-- **Feedback lives in the app rail.** In the logged-in app the floating feedback button at the bottom right is gone. Desktop and tablet show a feedback icon in the rail, next to the theme toggle; on phones the Meer sheet has a Feedback item. Both open the same form as before. The Dutch form text now uses u.
+- **Feedback lives in the app rail.** In the logged-in app the floating feedback button at the bottom right is gone. Desktop and tablet show a feedback icon in the bottom group of the rail, above the settings gear; on phones the Meer sheet has a Feedback item. Both open the same form as before. The Dutch form text now uses u.
 
 - **Logo B.** The OpenCoop logo is now logo B, a ring of four segments in two blues. It replaces the two interlocking rings in the site header and footer, the app rail and mobile top bar, the login and registration cards, the favicon, the Apple touch icon, the PWA and app icons, the share image, and the `logo.png` / `logo-icon.png` files for email clients. Only the logo changed; text and layout stay the same.
 
