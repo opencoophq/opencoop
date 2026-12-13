@@ -47,6 +47,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { ChevronLeft, Save, Check, X, ShoppingCart, TrendingDown, FileDown, QrCode, CreditCard, ExternalLink, MessageSquare, Loader2, Users, Unlink } from 'lucide-react';
 import { api, apiFetch } from '@/lib/api';
 import { LinkShareholderDialog } from '@/components/admin/link-shareholder-dialog';
+import { ShareholderNotesCard } from '@/components/admin/shareholder-notes-card';
 import { ShareholderStatusBadge } from '@/components/shareholder-status-badge';
 
 interface ShareClass {
@@ -1350,6 +1351,15 @@ export default function ShareholderDetailPage() {
           )}
         </CardContent>
       </Card>
+
+      {/* Internal notes (hidden without canManageShareholders + canViewPII) */}
+      {selectedCoop && shareholderId && (
+        <ShareholderNotesCard
+          key={`${selectedCoop.id}:${shareholderId}`}
+          coopId={selectedCoop.id}
+          shareholderId={shareholderId}
+        />
+      )}
 
       {/* Buy Shares Dialog */}
       <Dialog open={buyOpen} onOpenChange={setBuyOpen}>
