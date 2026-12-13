@@ -309,6 +309,18 @@ describeDb('ShareholderNotesService (database)', () => {
   describe('concurrent writes', () => {
     const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+    /** Resolves once another session of this database waits on a lock (max 10 s). */
+    async function waitForLockWait() {
+      for (let i = 0; i < 200; i += 1) {
+        const [row] = await prisma.$queryRaw<{ n: number }[]>`
+          SELECT count(*)::int AS n FROM pg_stat_activity
+          WHERE datname = current_database() AND wait_event_type = 'Lock'`;
+        if (row.n > 0) return;
+        await pause(50);
+      }
+      throw new Error('the competing transaction never waited on the lock');
+    }
+
     /** Holds a row lock on the note while `during` runs, then commits `change`. */
     async function whileLocked(
       noteId: string,
@@ -323,7 +335,7 @@ describeDb('ShareholderNotesService (database)', () => {
             (value) => ({ value }),
             (error) => ({ error }),
           );
-          await pause(300);
+          await waitForLockWait();
           await change(tx);
         },
         { timeout: 10_000 },
