@@ -137,7 +137,11 @@ over MCP come later. `update_shareholder` has no notes field.
 | `UPDATE` | `[{ field: 'body', oldValue: <old text>, newValue: <new text> }]`                                              |
 | `DELETE` | `[{ field: 'deletedAt', oldValue: null, newValue: <ISO> }]`                                                    |
 
-The MCP `list_audit_logs` tool masks `body` for a key owner without `canViewPII`.
+The text stays in the row (history, access requests), but the audit readers never show
+it: the admin audit log, MCP `list_audit_logs` and the system admin view replace every
+`body` value of a `ShareholderNote` row with `[internal note]`. Their permissions are
+wider than the notes' own (a `READ_ONLY` key can call `list_audit_logs`). The erasure
+job replaces the stored text with `[erased]`.
 
 ## Privacy (AVG / GDPR)
 

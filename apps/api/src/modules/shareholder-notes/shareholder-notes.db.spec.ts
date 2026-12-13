@@ -251,6 +251,19 @@ describeDb('ShareholderNotesService (database)', () => {
       ).toBe(0);
     });
 
+    it('keeps the text in the audit row but never shows it through the audit readers', async () => {
+      const note = await add(coopA, holderA, author, 'Alleen voor notities');
+      await notes.update(coopA, holderA, note.id, author, 'Alleen voor notities, v2');
+      const audit = new AuditService(prisma as any);
+      const page = await audit.findByCoop(coopA, { entity: NOTE_AUDIT_ENTITY, entityId: note.id });
+      expect(page.items).toHaveLength(2);
+      expect(JSON.stringify(page.items)).not.toContain('Alleen voor notities');
+      const stored = await prisma.auditLog.findMany({
+        where: { entity: NOTE_AUDIT_ENTITY, entityId: note.id },
+      });
+      expect(JSON.stringify(stored.map((r) => r.changes))).toContain('Alleen voor notities, v2');
+    });
+
     it("refuses another admin's edit and delete with NOTE_FORBIDDEN", async () => {
       const note = await add(coopA, holderA, author, 'Van de auteur');
       expect(

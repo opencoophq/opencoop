@@ -12,6 +12,32 @@ const SENSITIVE_FIELDS = new Set([
   'brevoApiKey',
 ]);
 
+/** Audit entity of internal shareholder notes (shareholder-notes.service.ts). */
+const NOTE_ENTITY = 'ShareholderNote';
+export const NOTE_TEXT_HIDDEN = '[internal note]';
+
+/**
+ * Audit readers (the admin audit log, MCP list_audit_logs, system admin) never see the
+ * text of an internal note: their permissions are wider than the notes' own (a READ_ONLY
+ * key must not read notes). The text stays in the row for history and access requests;
+ * the erasure job blanks it.
+ */
+export function hideNoteText<T extends { entity: string; changes: unknown }>(row: T): T {
+  if (row.entity !== NOTE_ENTITY || !Array.isArray(row.changes)) return row;
+  return {
+    ...row,
+    changes: row.changes.map((c) =>
+      c && typeof c === 'object' && (c as Change).field === 'body'
+        ? {
+            field: 'body',
+            oldValue: (c as Change).oldValue === null ? null : NOTE_TEXT_HIDDEN,
+            newValue: (c as Change).newValue === null ? null : NOTE_TEXT_HIDDEN,
+          }
+        : c,
+    ),
+  };
+}
+
 interface Change {
   field: string;
   oldValue: unknown;
@@ -125,7 +151,13 @@ export class AuditService {
       this.prisma.auditLog.count({ where }),
     ]);
 
-    return { items, total, page, limit, totalPages: Math.ceil(total / limit) };
+    return {
+      items: items.map(hideNoteText),
+      total,
+      page,
+      limit,
+      totalPages: Math.ceil(total / limit),
+    };
   }
 
   async findAll(
@@ -164,6 +196,12 @@ export class AuditService {
       this.prisma.auditLog.count({ where }),
     ]);
 
-    return { items, total, page, limit, totalPages: Math.ceil(total / limit) };
+    return {
+      items: items.map(hideNoteText),
+      total,
+      page,
+      limit,
+      totalPages: Math.ceil(total / limit),
+    };
   }
 }
