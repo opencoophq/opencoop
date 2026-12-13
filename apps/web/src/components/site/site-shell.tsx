@@ -46,7 +46,7 @@ export function FocusShell({ children }: { children: ReactNode }) {
       <div className="oc-backdrop" aria-hidden />
       <header className="frame focus-bar">
         <Link className="brand" href="/" aria-label={t('home')}>
-          <Logo height={28} decorative />
+          <Logo height={39} decorative />
         </Link>
         <ThemeSwitch />
       </header>

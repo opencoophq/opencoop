@@ -3,12 +3,15 @@ import Image from 'next/image';
 /**
  * The approved OpenCoop lockup (logo B, viewBox 500 x 120). Both variants are in the DOM; oc-site.css shows
  * the one that fits html[data-theme], so the right logo paints first without JavaScript.
+ * Heights are 39/28 of the logo A lockup's (28 -> 39). The B ring and wordmark sit inside padding
+ * in the 500x120 box, so at this scale the visible lockup, the wordmark and the mark are each at
+ * least as large as logo A was.
  */
 export function Logo({
   height,
   decorative = false,
 }: {
-  height: 24 | 26 | 28;
+  height: 34 | 36 | 39;
   decorative?: boolean;
 }) {
   return (
