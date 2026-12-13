@@ -170,6 +170,7 @@ describeDb('cross-tenant contract: coop A admin cannot reach coop B', () => {
         where: { shareholder: where },
         orderBy: { id: 'asc' },
       }),
+      prisma.shareholderNote.findMany({ where, orderBy: { id: 'asc' } }),
     ]);
     // lastUsedAt on B's API key is the only column a read may touch, and A never uses it.
     return JSON.stringify(parts);
@@ -366,6 +367,16 @@ describeDb('cross-tenant contract: coop A admin cannot reach coop B', () => {
         filePath: `/uploads/${label}.pdf`,
       },
     });
+    const shareholderNote = await prisma.shareholderNote.create({
+      data: {
+        coopId: coop.id,
+        shareholderId: shareholder.id,
+        authorUserId: owner.id,
+        authorLabel: `Admin ${label}`,
+        source: 'dashboard',
+        body: `Note about Bertha ${label}`,
+      },
+    });
     return {
       coop: coop.id,
       shareholder: shareholder.id,
@@ -397,6 +408,7 @@ describeDb('cross-tenant contract: coop A admin cannot reach coop B', () => {
       invitation: invitation.id,
       apiKey: apiKey.id,
       shareholderDocument: shareholderDocument.id,
+      shareholderNote: shareholderNote.id,
     };
   }
 

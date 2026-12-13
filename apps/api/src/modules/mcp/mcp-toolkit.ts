@@ -58,6 +58,8 @@ const AUDIT_PII_FIELDS = new Set([
   'companyId',
   // Free text an admin types (e.g. charge card mark-paid) can name a person.
   'note',
+  // Text of an internal shareholder note (audit entity ShareholderNote).
+  'body',
 ]);
 
 const SUBSCRIPTION_REQUIRED_MESSAGE =
@@ -90,6 +92,11 @@ interface McpToolOptions<D> {
   /** At least one of these must be granted, on top of `permission`. SYSTEM_ADMIN bypasses. */
   anyPermission?: CoopPermissionKey[];
   write?: boolean;
+  /**
+   * Needs a READ_WRITE key even though the tool only reads (internal shareholder notes:
+   * a READ_ONLY key never sees them). Unlike `write`, a read-only subscription passes.
+   */
+  requireWriteKey?: boolean;
   dto?: ClassConstructor<D>;
   platform?: undefined;
 }
@@ -180,7 +187,7 @@ export class McpToolkit {
     const scope = this.auth.getScope();
     if (coopId === null) {
       // A platform key is read-only, so a write tool gets the usual read-only answer.
-      if (opts.write && scope !== 'READ_WRITE') {
+      if ((opts.write || opts.requireWriteKey) && scope !== 'READ_WRITE') {
         throw new ForbiddenException('This API key is read-only');
       }
       throw new ForbiddenException(PLATFORM_KEY_COOP_TOOL_MESSAGE);
@@ -202,7 +209,7 @@ export class McpToolkit {
     ) {
       throw new ForbiddenException('Insufficient permissions');
     }
-    if (opts.write && scope !== 'READ_WRITE') {
+    if ((opts.write || opts.requireWriteKey) && scope !== 'READ_WRITE') {
       throw new ForbiddenException('This API key is read-only');
     }
     if (opts.write && role !== 'SYSTEM_ADMIN' && (await this.billingService.isReadOnly(coopId))) {

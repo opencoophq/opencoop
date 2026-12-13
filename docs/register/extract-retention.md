@@ -117,7 +117,8 @@ pnpm --filter @opencoop/api register:extracts -- --purge-expired --dry-run
 - The output holds ids, slugs and counts only. It prints no personal data.
 - A shareholder id that does not belong to the coop is refused.
 - Exit code: 0 on success, 1 on an error, 2 on bad arguments.
-- The job changes only `register_extracts`. It does not change the shareholder row or the
+- The job changes `register_extracts`, and with `--pseudonymise-shareholder` also the
+  member's internal notes (next section). It does not change the shareholder row or the
   register entries.
 - Order on an erasure request: first remove the personal data from the shareholder row (by
   hand; OpenCoop has no erasure flow yet), then run the job. An extract generated in between
@@ -125,6 +126,20 @@ pnpm --filter @opencoop/api register:extracts -- --purge-expired --dry-run
 - The job refuses a full extract with a member block that has no history lines, because it
   cannot tell whose block it is. That content does not occur today; the error says which
   member number to check by hand.
+
+## Internal notes on an erasure request
+
+`--pseudonymise-shareholder` also erases the member's internal notes
+(`shareholder_notes`, docs/api/shareholder-notes.md), after the extracts and in its own
+transaction:
+
+- Every note of the member in that coop is deleted for good, soft-deleted notes included.
+- In `audit_logs` (entity `ShareholderNote`) the old and new text of every `body` change
+  becomes `[erased]`. Action, actor, time and the other fields stay.
+- `--dry-run` prints the counts and changes nothing.
+
+Notes are admin remarks, not part of the share register (WVV 6:24), so no retention duty
+keeps them. A rerun finds nothing and changes nothing. The output prints counts only.
 
 ## Migration and rollback
 

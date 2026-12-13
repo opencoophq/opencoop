@@ -2,6 +2,8 @@ import 'reflect-metadata';
 import { PrismaClient } from '@opencoop/database';
 import { PrismaService } from '../prisma/prisma.service';
 import { RegisterExtractRetentionService } from '../modules/register/register-extract-retention.service';
+import { AuditService } from '../modules/audit/audit.service';
+import { ShareholderNotesService } from '../modules/shareholder-notes/shareholder-notes.service';
 
 /**
  * Operator job for register_extracts (docs/register/extract-retention.md). Never run at
@@ -13,7 +15,9 @@ import { RegisterExtractRetentionService } from '../modules/register/register-ex
  *
  * --purge-expired deletes extracts created more than 10 years ago (all coops, or one).
  * --pseudonymise-shareholder replaces one member's personal data in that coop's
- * extracts, for an erasure request. Prints ids, slugs and counts only. Exit code 1 on
+ * extracts, for an erasure request. The same step erases the member's internal notes
+ * (shareholder_notes rows, and their text in audit_logs): notes are not part of the
+ * register, so no retention duty keeps them. Prints ids, slugs and counts only. Exit code 1 on
  * an error, 2 on bad arguments. Uses DATABASE_URL. Starts no HTTP server, queue or cron.
  */
 
@@ -61,6 +65,10 @@ async function main(): Promise<number> {
 
   const prisma = new PrismaClient();
   const retention = new RegisterExtractRetentionService(prisma as unknown as PrismaService);
+  const notes = new ShareholderNotesService(
+    prisma as unknown as PrismaService,
+    new AuditService(prisma as unknown as PrismaService),
+  );
   const dry = args.dryRun ? ' (dry run)' : '';
   try {
     let coopId: string | undefined;
@@ -98,6 +106,15 @@ async function main(): Promise<number> {
         `${result.memberBlocks} member block(s), ${result.counterparties} counterparty name(s)`,
     );
     for (const id of result.changedExtractIds) console.log(`  extract ${id}`);
+
+    const erased = await notes.eraseForShareholder(coopId as string, args.shareholderId, {
+      dryRun: args.dryRun,
+    });
+    console.log(
+      `Internal notes${dry} for shareholder ${args.shareholderId}: ${erased.notes} note(s) ` +
+        `${args.dryRun ? 'would be deleted' : 'deleted'}, ${erased.auditRows} audit row(s) ` +
+        `${args.dryRun ? 'would be blanked' : 'blanked'}`,
+    );
     return 0;
   } catch (error) {
     console.error(`Register extract retention failed: ${(error as Error).message}`);
