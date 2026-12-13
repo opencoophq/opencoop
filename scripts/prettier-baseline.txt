@@ -112,7 +112,6 @@ apps/web/src/app/[locale]/dashboard/admin/projects/page.tsx
 apps/web/src/app/[locale]/dashboard/admin/reports/page.tsx
 apps/web/src/app/[locale]/dashboard/admin/settings/channels/page.tsx
 apps/web/src/app/[locale]/dashboard/admin/share-classes/page.tsx
-apps/web/src/app/[locale]/dashboard/admin/shareholders/[id]/page.tsx
 apps/web/src/app/[locale]/dashboard/charge-cards/page.tsx
 apps/web/src/app/[locale]/dashboard/dividends/page.tsx
 apps/web/src/app/[locale]/dashboard/documents/page.tsx
@@ -214,7 +213,6 @@ e2e/tests/admin/share-classes.spec.ts
 e2e/tests/admin/shareholder-audit-history.spec.ts
 e2e/tests/admin/shareholder-buy-shares.spec.ts
 e2e/tests/admin/shareholder-create.spec.ts
-e2e/tests/admin/shareholder-detail-view.spec.ts
 e2e/tests/admin/shareholder-edit-company.spec.ts
 e2e/tests/admin/shareholder-edit-individual.spec.ts
 e2e/tests/admin/shareholder-list.spec.ts
