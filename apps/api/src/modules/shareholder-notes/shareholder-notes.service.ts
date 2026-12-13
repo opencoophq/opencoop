@@ -83,6 +83,7 @@ export function normaliseNoteBody(body: unknown): string {
   const text = typeof body === 'string' ? body.trim() : '';
   if (text.length === 0 || text.length > NOTE_BODY_MAX) {
     throw new BadRequestException({
+      statusCode: 400,
       code: NOTE_BODY_INVALID,
       message: `Note body must be 1 to ${NOTE_BODY_MAX} characters of text`,
     });
@@ -93,6 +94,7 @@ export function normaliseNoteBody(body: unknown): string {
 function assertMayModify(note: Pick<ShareholderNote, 'authorUserId'>, actor: NoteActor): void {
   if (!mayModifyNote(note, actor)) {
     throw new ForbiddenException({
+      statusCode: 403,
       code: NOTE_FORBIDDEN,
       message: 'Only the author or an admin who manages admins may change this note',
     });
@@ -100,7 +102,7 @@ function assertMayModify(note: Pick<ShareholderNote, 'authorUserId'>, actor: Not
 }
 
 const noteNotFound = () =>
-  new NotFoundException({ code: NOTE_NOT_FOUND, message: 'Note not found' });
+  new NotFoundException({ statusCode: 404, code: NOTE_NOT_FOUND, message: 'Note not found' });
 
 /**
  * Internal notes about one shareholder. Every query runs in a transaction bound to the
@@ -283,26 +285,41 @@ export class ShareholderNotesService {
     opts: { dryRun?: boolean } = {},
   ): Promise<{ notes: number; auditRows: number }> {
     return withCoopTransaction(this.prisma, coopId, async (tx) => {
-      const notes = await tx.shareholderNote.findMany({
-        where: { coopId, shareholderId },
-        select: { id: true },
-      });
-      const ids = notes.map((n) => n.id);
+      // Serialise with note writes. Locking the shareholder row blocks new notes (their
+      // foreign key check needs a key-share lock on it) until this transaction ends.
+      // DELETE ... RETURNING waits for edits and deletes in flight (they lock the note
+      // row), and the audit rows are read after it, so an edit that committed in
+      // between is blanked too.
+      await tx.$queryRaw`
+        SELECT id FROM "shareholders" WHERE id = ${shareholderId} AND "coopId" = ${coopId}
+        FOR UPDATE`;
+      const ids = opts.dryRun
+        ? (
+            await tx.shareholderNote.findMany({
+              where: { coopId, shareholderId },
+              select: { id: true },
+            })
+          ).map((n) => n.id)
+        : (
+            await tx.$queryRaw<{ id: string }[]>`
+              DELETE FROM "shareholder_notes"
+              WHERE "coopId" = ${coopId} AND "shareholderId" = ${shareholderId}
+              RETURNING id`
+          ).map((n) => n.id);
       const auditRows = ids.length
         ? await tx.auditLog.findMany({
             where: { coopId, entity: NOTE_AUDIT_ENTITY, entityId: { in: ids } },
             select: { id: true, changes: true },
           })
         : [];
-      if (opts.dryRun) return { notes: ids.length, auditRows: auditRows.length };
-
-      for (const row of auditRows) {
-        await tx.auditLog.update({
-          where: { id: row.id },
-          data: { changes: eraseBodyChanges(row.changes) },
-        });
+      if (!opts.dryRun) {
+        for (const row of auditRows) {
+          await tx.auditLog.update({
+            where: { id: row.id },
+            data: { changes: eraseBodyChanges(row.changes) },
+          });
+        }
       }
-      await tx.shareholderNote.deleteMany({ where: { coopId, shareholderId } });
       return { notes: ids.length, auditRows: auditRows.length };
     });
   }
@@ -318,6 +335,7 @@ export class ShareholderNotesService {
     });
     if (!found) {
       throw new NotFoundException({
+        statusCode: 404,
         code: SHAREHOLDER_NOT_FOUND,
         message: 'Shareholder not found',
       });
@@ -332,6 +350,16 @@ export class ShareholderNotesService {
   ): Promise<ShareholderNote> {
     // No separate shareholder check: a note of another shareholder or coop is simply
     // not found, so the answer never confirms that an id exists elsewhere.
+    // Row lock first: concurrent edits and deletes of one note run one after the other,
+    // so the audit row always records the text that was really replaced, and an edit
+    // never lands on a note deleted a moment earlier (the WHERE is re-checked after the
+    // wait).
+    const locked = await tx.$queryRaw<{ id: string }[]>`
+      SELECT id FROM "shareholder_notes"
+      WHERE id = ${noteId} AND "coopId" = ${coopId} AND "shareholderId" = ${shareholderId}
+        AND "deletedAt" IS NULL
+      FOR UPDATE`;
+    if (locked.length === 0) throw noteNotFound();
     const note = await tx.shareholderNote.findFirst({
       where: { id: noteId, coopId, shareholderId, deletedAt: null },
     });
