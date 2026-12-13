@@ -128,7 +128,6 @@ apps/web/src/app/[locale]/dashboard/transactions/page.tsx
 apps/web/src/app/[locale]/r/[referralCode]/page.tsx
 apps/web/src/components/admin/link-shareholder-dialog.tsx
 apps/web/src/components/charts/capital-by-project-chart.tsx
-apps/web/src/components/charts/capital-timeline-chart.tsx
 apps/web/src/components/charts/chart-action-bar.tsx
 apps/web/src/components/charts/shareholder-growth-chart.tsx
 apps/web/src/components/charts/transaction-activity-chart.tsx
