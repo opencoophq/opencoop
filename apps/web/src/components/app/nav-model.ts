@@ -214,8 +214,8 @@ export function buildNav(input: NavInput): NavSection[] {
     });
   }
 
-  // Instellingen holds Kanalen, Facturatie, Team and the changelog (DESIGN.md 1), plus the
-  // admin's own account settings, which used to sit only in the account menu.
+  // Instellingen holds Kanalen, Facturatie, Team and the changelog (DESIGN.md 1). The admin's own
+  // profile and settings live in the account menu ("Profiel en instellingen").
   out.push(
     ...section(
       { id: 'settings', icon: 'settings', labelKey: 'common.settings', foot: true, items: [] },
@@ -236,7 +236,6 @@ export function buildNav(input: NavInput): NavSection[] {
         input.hasCoop &&
           can('canManageAdmins') && { href: `${A}/team`, labelKey: 'admin.team.title' },
         input.hasCoop && { href: `${A}/changelog`, labelKey: 'changelog.title' },
-        { href: '/dashboard/settings', labelKey: 'appShell.mySettings' },
       ],
     ),
   );

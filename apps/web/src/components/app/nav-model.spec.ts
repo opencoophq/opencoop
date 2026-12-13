@@ -44,7 +44,6 @@ describe('buildNav', () => {
       '/dashboard/admin',
       '/dashboard/admin/dividends',
       '/dashboard/admin/changelog',
-      '/dashboard/settings',
     ]);
     // No permissions: no empty sections on the rail.
     expect(buildNav(admin({ can: none })).every((s) => s.items.length > 0)).toBe(true);
