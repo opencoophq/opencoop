@@ -306,6 +306,103 @@ describeDb('ShareholderNotesService (database)', () => {
     });
   });
 
+  describe('concurrent writes', () => {
+    const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+    /** Holds a row lock on the note while `during` runs, then commits `change`. */
+    async function whileLocked(
+      noteId: string,
+      during: () => Promise<unknown>,
+      change: (tx: Prisma.TransactionClient) => Promise<unknown>,
+    ) {
+      let waiting!: Promise<unknown>;
+      await prisma.$transaction(
+        async (tx) => {
+          await tx.$queryRaw`SELECT id FROM "shareholder_notes" WHERE id = ${noteId} FOR UPDATE`;
+          waiting = during().then(
+            (value) => ({ value }),
+            (error) => ({ error }),
+          );
+          await pause(300);
+          await change(tx);
+        },
+        { timeout: 10_000 },
+      );
+      return waiting as Promise<{ value?: unknown; error?: unknown }>;
+    }
+
+    it('an edit waits for a concurrent edit and audits the text it really replaced', async () => {
+      const note = await add(coopA, holderA, author, 'Versie A');
+      const result = await whileLocked(
+        note.id,
+        () => notes.update(coopA, holderA, note.id, author, 'Versie C'),
+        (tx) =>
+          tx.shareholderNote.update({
+            where: { id: note.id },
+            data: { body: 'Versie B', updatedAt: new Date() },
+          }),
+      );
+      expect(result.error).toBeUndefined();
+      const audit = await prisma.auditLog.findFirstOrThrow({
+        where: { entity: NOTE_AUDIT_ENTITY, entityId: note.id, action: 'UPDATE' },
+      });
+      expect(audit.changes).toEqual([
+        { field: 'body', oldValue: 'Versie B', newValue: 'Versie C' },
+      ]);
+    });
+
+    it('an edit that waited for a concurrent delete answers 404 and writes nothing', async () => {
+      const note = await add(coopA, holderA, author, 'Wordt zo verwijderd');
+      const result = await whileLocked(
+        note.id,
+        () => notes.update(coopA, holderA, note.id, author, 'Te laat'),
+        (tx) =>
+          tx.shareholderNote.update({ where: { id: note.id }, data: { deletedAt: new Date() } }),
+      );
+      expect((result.error as { getStatus(): number }).getStatus()).toBe(404);
+      const row = await prisma.shareholderNote.findUniqueOrThrow({ where: { id: note.id } });
+      expect(row.body).toBe('Wordt zo verwijderd');
+      expect(
+        await prisma.auditLog.count({
+          where: { entity: NOTE_AUDIT_ENTITY, entityId: note.id, action: 'UPDATE' },
+        }),
+      ).toBe(0);
+    });
+
+    it('erasure waits for an edit in flight and blanks the text that edit wrote', async () => {
+      const coop = (await createTestCoop(prisma)).id;
+      coopIds.push(coop);
+      const target = (await createTestShareholder(prisma, coop)).id;
+      const note = await add(coop, target, author, 'Voor het wissen');
+      const result = await whileLocked(
+        note.id,
+        () => notes.eraseForShareholder(coop, target),
+        async (tx) => {
+          await tx.shareholderNote.update({
+            where: { id: note.id },
+            data: { body: 'Tijdens het wissen', updatedAt: new Date() },
+          });
+          await tx.auditLog.create({
+            data: {
+              coopId: coop,
+              entity: NOTE_AUDIT_ENTITY,
+              entityId: note.id,
+              action: 'UPDATE',
+              changes: [
+                { field: 'body', oldValue: 'Voor het wissen', newValue: 'Tijdens het wissen' },
+              ],
+            },
+          });
+        },
+      );
+      expect(result.value).toEqual({ notes: 1, auditRows: 2 });
+      const audit = await prisma.auditLog.findMany({
+        where: { entity: NOTE_AUDIT_ENTITY, entityId: note.id },
+      });
+      expect(JSON.stringify(audit.map((a) => a.changes))).not.toMatch(/wissen/);
+    });
+  });
+
   describe('soft delete', () => {
     it('hides the note, keeps the row, audits it, and refuses later changes with 404', async () => {
       const note = await add(coopA, holderA, author, 'Wordt verwijderd');

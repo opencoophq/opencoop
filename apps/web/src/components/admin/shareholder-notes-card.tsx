@@ -107,7 +107,9 @@ function NoteItem({ note, basePath, onUpdated, onDeleted }: NoteItemProps) {
         minute: '2-digit',
       });
 
-  const canSave = draft.trim().length > 0 && draft.length <= NOTE_MAX_LENGTH && !busy;
+  // The API trims before it checks the limit, so count the trimmed text.
+  const length = draft.trim().length;
+  const canSave = length > 0 && length <= NOTE_MAX_LENGTH && !busy;
 
   function startEdit() {
     setDraft(note.body);
@@ -184,7 +186,7 @@ function NoteItem({ note, basePath, onUpdated, onDeleted }: NoteItemProps) {
             ref={editRef}
             value={draft}
             aria-label={t('editLabel')}
-            aria-invalid={draft.length > NOTE_MAX_LENGTH}
+            aria-invalid={length > NOTE_MAX_LENGTH}
             className="min-h-24"
             readOnly={busy}
             onChange={(e) => setDraft(e.target.value)}
@@ -197,7 +199,7 @@ function NoteItem({ note, basePath, onUpdated, onDeleted }: NoteItemProps) {
           />
           <ErrorLine message={error} />
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <Counter length={draft.length} />
+            <Counter length={length} />
             <div className="flex gap-2">
               <Button variant="outline" className="min-h-10" onClick={cancel} disabled={busy}>
                 {t('cancel')}
@@ -338,7 +340,10 @@ export function ShareholderNotesCard({
     setAttempt((n) => n + 1);
   }
 
-  const canAdd = draft.trim().length > 0 && draft.length <= NOTE_MAX_LENGTH && !saving;
+  // The API trims before it checks the limit, so count the trimmed text. Adding waits
+  // for the first page: a late list response would otherwise replace the new note.
+  const length = draft.trim().length;
+  const canAdd = state === 'ready' && length > 0 && length <= NOTE_MAX_LENGTH && !saving;
 
   async function add() {
     if (!canAdd) return;
@@ -379,7 +384,7 @@ export function ShareholderNotesCard({
           <Textarea
             value={draft}
             aria-label={t('newNoteLabel')}
-            aria-invalid={draft.length > NOTE_MAX_LENGTH}
+            aria-invalid={length > NOTE_MAX_LENGTH}
             placeholder={t('placeholder')}
             className="min-h-24"
             readOnly={saving}
@@ -392,7 +397,7 @@ export function ShareholderNotesCard({
             }}
           />
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <Counter length={draft.length} />
+            <Counter length={length} />
             <Button className="min-h-10" onClick={add} disabled={!canAdd}>
               {saving && <Loader2 className="animate-spin" aria-hidden="true" />}
               {t('add')}
@@ -417,7 +422,7 @@ export function ShareholderNotesCard({
           </div>
         )}
 
-        {state === 'ready' && items.length === 0 && (
+        {state === 'ready' && items.length === 0 && !nextCursor && (
           <div className="border-t pt-6 text-center">
             <p className="font-medium">{t('emptyTitle')}</p>
             <p className="text-sm text-muted-foreground">{t('emptyBody')}</p>
@@ -425,35 +430,34 @@ export function ShareholderNotesCard({
         )}
 
         {state === 'ready' && items.length > 0 && (
-          <>
-            <ol aria-label={t('title')} className="border-t">
-              {items.map((note) => (
-                <NoteItem
-                  key={note.id}
-                  note={note}
-                  basePath={basePath}
-                  onUpdated={(updated) =>
-                    setItems((prev) => prev.map((n) => (n.id === updated.id ? updated : n)))
-                  }
-                  onDeleted={(id) => setItems((prev) => prev.filter((n) => n.id !== id))}
-                />
-              ))}
-            </ol>
-            {moreError && <ErrorLine message={t('loadError')} />}
-            {nextCursor && (
-              <div className="text-center">
-                <Button
-                  variant="outline"
-                  className="min-h-10"
-                  onClick={loadMore}
-                  disabled={loadingMore}
-                >
-                  {loadingMore && <Loader2 className="animate-spin" aria-hidden="true" />}
-                  {t('loadMore')}
-                </Button>
-              </div>
-            )}
-          </>
+          <ol aria-label={t('title')} className="border-t">
+            {items.map((note) => (
+              <NoteItem
+                key={note.id}
+                note={note}
+                basePath={basePath}
+                onUpdated={(updated) =>
+                  setItems((prev) => prev.map((n) => (n.id === updated.id ? updated : n)))
+                }
+                onDeleted={(id) => setItems((prev) => prev.filter((n) => n.id !== id))}
+              />
+            ))}
+          </ol>
+        )}
+        {/* Shown even when every loaded note was deleted: older pages may still exist. */}
+        {state === 'ready' && moreError && <ErrorLine message={t('loadError')} />}
+        {state === 'ready' && nextCursor && (
+          <div className="text-center">
+            <Button
+              variant="outline"
+              className="min-h-10"
+              onClick={loadMore}
+              disabled={loadingMore}
+            >
+              {loadingMore && <Loader2 className="animate-spin" aria-hidden="true" />}
+              {t('loadMore')}
+            </Button>
+          </div>
         )}
       </CardContent>
     </Card>

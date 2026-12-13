@@ -1,5 +1,14 @@
 -- Internal shareholder notes (docs/api/shareholder-notes.md). Additive: a new table, a new
 -- enum and a new unique index on shareholders. No backfill.
+--
+-- The unique index and the composite foreign key lock "shareholders" against writes
+-- while they are built. Prisma sends this file as one multi-statement script, which
+-- Postgres runs as one transaction, so CREATE INDEX CONCURRENTLY cannot be used. The
+-- table is small, so the build takes milliseconds. The lock timeout makes the
+-- migration fail fast instead of queuing behind a long transaction and blocking every
+-- shareholder write behind it (ADR 0001 uses 5s too). A failed run changes nothing
+-- and can be retried.
+SET lock_timeout = '5s';
 
 -- CreateEnum
 CREATE TYPE "ShareholderNoteSource" AS ENUM ('dashboard', 'mcp');

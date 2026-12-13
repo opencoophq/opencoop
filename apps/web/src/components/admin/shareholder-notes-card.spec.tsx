@@ -171,4 +171,36 @@ describe('ShareholderNotesCard', () => {
     expect(host.querySelector('ol')).toBeNull();
     expect(host.textContent).toContain('Nog geen notities');
   });
+
+  it('keeps Meer laden when every loaded note is deleted but older pages exist', async () => {
+    await render([note()], 'n1');
+    act(() => buttonByText('Verwijderen')!.click());
+    mockApi.mockResolvedValueOnce(undefined);
+    const confirm = host.querySelector('[role="alertdialog"] button') as HTMLButtonElement;
+    await act(async () => confirm.click());
+    await flush();
+    expect(host.textContent).not.toContain('Nog geen notities');
+    expect(buttonByText('Meer laden')).toBeDefined();
+  });
+
+  it('counts the trimmed text, like the API', async () => {
+    await render([]);
+    type(textarea(), `  ${'a'.repeat(4000)}  `);
+    expect(buttonByText('Notitie toevoegen')!.disabled).toBe(false);
+    expect(host.textContent).toContain('4000 / 4000');
+  });
+
+  it('does not add a note before the list has loaded', async () => {
+    let resolveList!: (v: unknown) => void;
+    mockApi.mockReturnValueOnce(new Promise((r) => (resolveList = r)));
+    await act(async () => {
+      root.render(<ShareholderNotesCard coopId="c1" shareholderId="s1" />);
+    });
+    type(textarea(), 'Te vroeg');
+    expect(buttonByText('Notitie toevoegen')!.disabled).toBe(true);
+    await act(async () => resolveList({ items: [], nextCursor: null }));
+    await flush();
+    expect(buttonByText('Notitie toevoegen')!.disabled).toBe(false);
+    expect(mockApi).toHaveBeenCalledTimes(1);
+  });
 });
