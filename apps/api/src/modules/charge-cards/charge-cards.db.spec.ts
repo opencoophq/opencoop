@@ -30,7 +30,12 @@ describeDb('ChargeCardsService concurrency (database)', () => {
 
   beforeEach(() => {
     email = { sendChargeCardCoopNotice: jest.fn().mockResolvedValue(undefined) };
-    service = new ChargeCardsService(prisma as any, new OgmService(prisma as any), email as any);
+    service = new ChargeCardsService(
+      prisma as any,
+      new OgmService(prisma as any),
+      email as any,
+      { notifyRequested: jest.fn().mockResolvedValue(0) } as any,
+    );
   });
 
   it('two concurrent requests against one unreplaced LOST card produce exactly one replacement, and the other either a normal card or a 409', async () => {
@@ -79,17 +84,27 @@ describeDb('ChargeCardsService concurrency (database)', () => {
       expect(normal[0].value.card.feeInclVat).toBe(6);
     }
 
-    const cardsAfter = await prisma.chargeCard.findMany({ where: { shareholderId: shareholder.id } });
+    const cardsAfter = await prisma.chargeCard.findMany({
+      where: { shareholderId: shareholder.id },
+    });
     expect(cardsAfter.filter((c) => c.replacesCardId === lost.id)).toHaveLength(1);
   });
 
   it('races a cancel against another transition on the same card: exactly one wins, the other is refused', async () => {
     const coop = await createTestCoop(prisma, { chargeCardsEnabled: true } as any);
     const shareholder = await createTestShareholder(prisma, coop.id);
-    const requested = await createTestChargeCard(prisma, coop.id, shareholder.id, { status: 'REQUESTED' } as any);
+    const requested = await createTestChargeCard(prisma, coop.id, shareholder.id, {
+      status: 'REQUESTED',
+    } as any);
 
     const results = await Promise.allSettled([
-      transitionCard(prisma as any, { id: requested.id }, { status: 'REQUESTED' }, { status: 'CANCELLED' }, 'cancel race A'),
+      transitionCard(
+        prisma as any,
+        { id: requested.id },
+        { status: 'REQUESTED' },
+        { status: 'CANCELLED' },
+        'cancel race A',
+      ),
       transitionCard(
         prisma as any,
         { id: requested.id },

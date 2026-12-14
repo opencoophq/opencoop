@@ -232,6 +232,11 @@ export function buildNav(input: NavInput): NavSection[] {
             labelKey: 'admin.channels.title',
           },
         input.hasCoop &&
+          can('canManageSettings') && {
+            href: `${A}/settings/charge-card-notifications`,
+            labelKey: 'chargeCards.notifications.title',
+          },
+        input.hasCoop &&
           can('canManageSettings') && { href: `${A}/billing`, labelKey: 'admin.billing.title' },
         input.hasCoop &&
           can('canManageAdmins') && { href: `${A}/team`, labelKey: 'admin.team.title' },

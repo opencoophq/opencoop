@@ -39,6 +39,7 @@ import {
   Copy,
   Check,
   Layers,
+  BellRing,
   ChevronRight,
   Landmark,
   Building2,
@@ -923,6 +924,24 @@ export default function AdminSettingsPage({ mcpUrl }: AdminSettingsPageProps) {
                   <p className="font-semibold">{t('admin.channels.title')}</p>
                   <p className="text-sm text-muted-foreground">
                     {t('admin.channels.settingsDescription')}
+                  </p>
+                </div>
+                <ChevronRight className="h-5 w-5 text-muted-foreground" />
+              </div>
+            </CardContent>
+          </Card>
+        </Link>
+
+        {/* Charge card request notifications */}
+        <Link href="/dashboard/admin/settings/charge-card-notifications" className="block">
+          <Card className="hover:border-primary/50 transition-colors cursor-pointer">
+            <CardContent className="py-4">
+              <div className="flex items-center gap-3">
+                <BellRing className="h-5 w-5 text-muted-foreground" />
+                <div className="flex-1">
+                  <p className="font-semibold">{t('chargeCards.notifications.title')}</p>
+                  <p className="text-sm text-muted-foreground">
+                    {t('chargeCards.notifications.settingsDescription')}
                   </p>
                 </div>
                 <ChevronRight className="h-5 w-5 text-muted-foreground" />

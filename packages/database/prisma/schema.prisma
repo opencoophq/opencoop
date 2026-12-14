@@ -192,10 +192,12 @@ model Coop {
   apiKeyPrefix             String?
 
   // Charge cards (laadpassen). Fees are incl. VAT; the VAT rate is stored for later invoicing.
-  chargeCardsEnabled       Boolean @default(false)
-  chargeCardFee            Decimal @default(6.00) @db.Decimal(12, 2)
-  chargeCardReplacementFee Decimal @default(12.00) @db.Decimal(12, 2)
-  chargeCardVatRate        Decimal @default(21) @db.Decimal(5, 2)
+  chargeCardsEnabled                    Boolean @default(false)
+  chargeCardFee                         Decimal @default(6.00) @db.Decimal(12, 2)
+  chargeCardReplacementFee              Decimal @default(12.00) @db.Decimal(12, 2)
+  chargeCardVatRate                     Decimal @default(21) @db.Decimal(5, 2)
+  // Master switch for the request notices to chargeCardNotificationRecipients.
+  chargeCardRequestNotificationsEnabled Boolean @default(true)
 
   // Volunteer registration. Off until a coop turns it on. Empty interests
   // means the built-in defaults (flyers, stands, workshops, technical, admin).
@@ -301,32 +303,34 @@ model Coop {
   reverseChargeApprovedById String? // User id of the approving SYSTEM_ADMIN, no FK
 
   // Relations
-  channels         Channel[]
-  admins           CoopAdmin[]
-  roles            CoopRole[]
-  adminInvitations AdminInvitation[]
-  shareholders     Shareholder[]
-  shareClasses     ShareClass[]
-  projects         Project[]
-  registrations    Registration[]
-  payments         Payment[]
-  shareTransfers   ShareTransfer[]
-  bankImports      BankImport[]
-  bankTransactions BankTransaction[]
-  dividendPeriods  DividendPeriod[]
-  emailLogs        EmailLog[]
-  conversations    Conversation[]
-  subscription     Subscription?
-  trialReminders   TrialReminder[]
-  pontoConnection  PontoConnection?
-  auditLogs        AuditLog[]
-  apiKeys          ApiKey[]
-  meetings         Meeting[]
-  chargeCards      ChargeCard[]
-  volunteers       Volunteer[]
-  registerEntries  RegisterEntry[]
-  registerExtracts RegisterExtract[]
-  slugHistory      CoopSlug[]
+  channels                         Channel[]
+  admins                           CoopAdmin[]
+  roles                            CoopRole[]
+  adminInvitations                 AdminInvitation[]
+  shareholders                     Shareholder[]
+  shareClasses                     ShareClass[]
+  projects                         Project[]
+  registrations                    Registration[]
+  payments                         Payment[]
+  shareTransfers                   ShareTransfer[]
+  bankImports                      BankImport[]
+  bankTransactions                 BankTransaction[]
+  dividendPeriods                  DividendPeriod[]
+  emailLogs                        EmailLog[]
+  conversations                    Conversation[]
+  subscription                     Subscription?
+  trialReminders                   TrialReminder[]
+  pontoConnection                  PontoConnection?
+  auditLogs                        AuditLog[]
+  apiKeys                          ApiKey[]
+  meetings                         Meeting[]
+  chargeCards                      ChargeCard[]
+  chargeCardNotificationRecipients ChargeCardNotificationRecipient[]
+  chargeCardNotificationDeliveries ChargeCardNotificationDelivery[]
+  volunteers                       Volunteer[]
+  registerEntries                  RegisterEntry[]
+  registerExtracts                 RegisterExtract[]
+  slugHistory                      CoopSlug[]
 
   @@map("coops")
 }
@@ -445,21 +449,22 @@ model User {
   dpaVersion      String?
 
   // Relations
-  coopAdminOf                CoopAdmin[]
-  shareholders               Shareholder[]                  @relation("UserShareholder")
-  registeredShareholders     Shareholder[]                  @relation("RegisteredBy")
-  processedRegistrations     Registration[]
-  matchedPayments            Payment[]                      @relation("PaymentMatcher")
-  processedShareTransfers    ShareTransfer[]                @relation("ShareTransferProcessedBy")
-  importedBankFiles          BankImport[]
-  magicLinkTokens            MagicLinkToken[]
-  webAuthnCredentials        WebAuthnCredential[]
-  auditLogs                  AuditLog[]
-  conversationsCreated       Conversation[]                 @relation("ConversationCreatedBy")
-  refreshTokens              RefreshToken[]
-  apiKeys                    ApiKey[]
-  emancipationTokensReceived ShareholderEmancipationToken[] @relation("EmancipationRecipient")
-  volunteers                 Volunteer[]
+  coopAdminOf                             CoopAdmin[]
+  shareholders                            Shareholder[]                     @relation("UserShareholder")
+  registeredShareholders                  Shareholder[]                     @relation("RegisteredBy")
+  processedRegistrations                  Registration[]
+  matchedPayments                         Payment[]                         @relation("PaymentMatcher")
+  processedShareTransfers                 ShareTransfer[]                   @relation("ShareTransferProcessedBy")
+  importedBankFiles                       BankImport[]
+  magicLinkTokens                         MagicLinkToken[]
+  webAuthnCredentials                     WebAuthnCredential[]
+  auditLogs                               AuditLog[]
+  conversationsCreated                    Conversation[]                    @relation("ConversationCreatedBy")
+  refreshTokens                           RefreshToken[]
+  apiKeys                                 ApiKey[]
+  emancipationTokensReceived              ShareholderEmancipationToken[]    @relation("EmancipationRecipient")
+  volunteers                              Volunteer[]
+  chargeCardNotificationRecipientsCreated ChargeCardNotificationRecipient[] @relation("ChargeCardNotificationRecipientCreatedBy")
 
   @@map("users")
 }
@@ -484,12 +489,12 @@ model WebAuthnCredential {
 }
 
 model RefreshToken {
-  id        String    @id @default(cuid())
-  tokenHash String    @unique
-  userId    String
-  expiresAt DateTime
-  createdAt DateTime  @default(now())
-  revokedAt DateTime?
+  id          String    @id @default(cuid())
+  tokenHash   String    @unique
+  userId      String
+  expiresAt   DateTime
+  createdAt   DateTime  @default(now())
+  revokedAt   DateTime?
   // Host-scoped session (CD-6): set together when minted on a coop host, else both null.
   // CHECK refresh_tokens_scope_pair (migration 20261202160000_refresh_token_host_scope).
   scopeCoopId String?
@@ -1024,16 +1029,59 @@ model ChargeCard {
   blockedAt          DateTime?
   activatedAt        DateTime? // set on issue, re-enable request and every unblock
 
-  coop         Coop        @relation(fields: [coopId], references: [id], onDelete: Cascade)
-  shareholder  Shareholder @relation(fields: [shareholderId], references: [id], onDelete: Cascade)
-  replacesCard ChargeCard? @relation("ChargeCardReplacement", fields: [replacesCardId], references: [id], onDelete: SetNull)
-  replacedBy   ChargeCard? @relation("ChargeCardReplacement")
-  payments     Payment[]
+  coop                   Coop                             @relation(fields: [coopId], references: [id], onDelete: Cascade)
+  shareholder            Shareholder                      @relation(fields: [shareholderId], references: [id], onDelete: Cascade)
+  replacesCard           ChargeCard?                      @relation("ChargeCardReplacement", fields: [replacesCardId], references: [id], onDelete: SetNull)
+  replacedBy             ChargeCard?                      @relation("ChargeCardReplacement")
+  payments               Payment[]
+  notificationDeliveries ChargeCardNotificationDelivery[]
 
   @@unique([coopId, cardNumber])
+  @@unique([coopId, id]) // target of composite (coopId, id) foreign keys (ADR 0001, decision 2)
   @@index([shareholderId])
   @@index([coopId, status])
   @@map("charge_cards")
+}
+
+// External addresses that get an email when a charge card is requested.
+// No account, no admin rights: only the address. `email` is stored lower-cased
+// (DB CHECK charge_card_notification_recipients_email_lowercase), so the unique
+// index below is unique on (coopId, lower(email)).
+model ChargeCardNotificationRecipient {
+  id        String   @id @default(cuid())
+  coopId    String
+  email     String
+  enabled   Boolean  @default(true)
+  createdAt DateTime @default(now())
+  createdBy String? // user id of the admin who added it; NULL once that user is deleted
+
+  coop          Coop                             @relation(fields: [coopId], references: [id], onDelete: Cascade)
+  createdByUser User?                            @relation("ChargeCardNotificationRecipientCreatedBy", fields: [createdBy], references: [id], onDelete: SetNull)
+  deliveries    ChargeCardNotificationDelivery[]
+
+  @@unique([coopId, email])
+  @@unique([coopId, id]) // target of composite (coopId, id) foreign keys (ADR 0001, decision 2)
+  @@map("charge_card_notification_recipients")
+}
+
+// One row per (charge card, recipient) notice queued. The unique index makes the
+// trigger idempotent: a second run for the same request sends nothing.
+// Composite foreign keys keep card, recipient and row in the same coop.
+model ChargeCardNotificationDelivery {
+  id           String   @id @default(cuid())
+  coopId       String
+  chargeCardId String
+  recipientId  String
+  emailLogId   String?
+  createdAt    DateTime @default(now())
+
+  coop       Coop                            @relation(fields: [coopId], references: [id], onDelete: Cascade)
+  chargeCard ChargeCard                      @relation(fields: [coopId, chargeCardId], references: [coopId, id], onDelete: Cascade)
+  recipient  ChargeCardNotificationRecipient @relation(fields: [coopId, recipientId], references: [coopId, id], onDelete: Cascade)
+
+  @@unique([chargeCardId, recipientId])
+  @@index([coopId, recipientId])
+  @@map("charge_card_notification_deliveries")
 }
 
 // ============================================================================

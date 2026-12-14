@@ -14,6 +14,11 @@ import { decryptStoredSecret } from '../../common/crypto/stored-secret';
 import { EmailAttachment, FileEmailAttachment, toGraphAttachment } from './email-attachments';
 import { buildEpcQrInlineAttachment } from './epc-qr-attachment';
 import { platformFromAddress } from './sender-domain';
+import {
+  buildChargeCardRequestNotice,
+  CHARGE_CARD_REQUEST_NOTICE_TEMPLATE,
+  type ChargeCardRequestNoticeData,
+} from './charge-card-request-notice';
 
 interface EmailJob {
   emailLogId: string;
@@ -116,6 +121,30 @@ export class EmailProcessor {
             ? await this.buildSharePurchaseQr(templateData, coop.name)
             : null;
 
+        // The charge-card request notice is a complete document with its own
+        // layout and a plain-text part. It is app mail about OpenCoop (log in to
+        // see the request), so it always goes out through the platform sender.
+        if (templateKey === CHARGE_CARD_REQUEST_NOTICE_TEMPLATE) {
+          const mail = buildChargeCardRequestNotice({
+            ...(templateData as unknown as ChargeCardRequestNoticeData),
+            coopName: coop.name,
+          });
+          await this.sendViaPlatformSmtp(
+            coop.name,
+            coop.coopEmail,
+            to,
+            subject,
+            mail.html,
+            attachments,
+            mail.text,
+          );
+          await this.prisma.emailLog.update({
+            where: { id: emailLogId },
+            data: { status: 'SENT', sentAt: new Date() },
+          });
+          return;
+        }
+
         // Get email content from template
         const html = this.renderTemplate(templateKey, templateData, coop.name, {
           hideBranding: effectiveHideBranding(coop),
@@ -217,6 +246,7 @@ export class EmailProcessor {
     subject: string,
     html: string,
     attachments?: EmailAttachment[],
+    text?: string,
   ) {
     const host = process.env.SMTP_HOST;
     const port = parseInt(process.env.SMTP_PORT || '587', 10);
@@ -244,6 +274,7 @@ export class EmailProcessor {
       to,
       subject,
       html,
+      ...(text ? { text } : {}),
       attachments,
     });
   }

@@ -92,6 +92,20 @@ describe('buildNav', () => {
   });
 });
 
+describe('charge card notification settings item', () => {
+  const HREF = '/dashboard/admin/settings/charge-card-notifications';
+  it('shows under Instellingen with canManageSettings only', () => {
+    const settings = buildNav(admin()).find((s) => s.id === 'settings');
+    expect(settings?.items.map((i) => i.href)).toContain(HREF);
+    const can = (key: string) => key !== 'canManageSettings';
+    expect(hrefs(admin({ can }))).not.toContain(HREF);
+  });
+
+  it('is the active item on its own page', () => {
+    expect(findActive(buildNav(admin()), HREF)?.item.href).toBe(HREF);
+  });
+});
+
 describe('findActive', () => {
   const sections = buildNav(admin());
   it('matches detail pages to their list and prefers the longest href', () => {

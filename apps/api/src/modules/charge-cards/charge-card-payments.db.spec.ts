@@ -47,7 +47,14 @@ describeDb('charge card payments under concurrency (database)', () => {
       new PlanLimitsService(prisma as any),
     );
     const email = { sendChargeCardCoopNotice: jest.fn().mockResolvedValue(undefined) };
-    cards = new ChargeCardsService(prisma as any, ogm, email as any);
+    cards = new ChargeCardsService(
+      prisma as any,
+      ogm,
+      email as any,
+      {
+        notifyRequested: jest.fn().mockResolvedValue(0),
+      } as any,
+    );
   });
 
   afterAll(async () => {

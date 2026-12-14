@@ -2889,6 +2889,35 @@
       "heading": "Laadpassen die wachten op betaling",
       "card": "Laadpas",
       "loadError": "Kon laadpassen niet laden."
+    },
+    "notifications": {
+      "title": "Meldingen laadpasaanvragen",
+      "settingsDescription": "Wie een e-mail krijgt bij een nieuwe laadpasaanvraag",
+      "back": "Terug naar instellingen",
+      "explanation": "Wanneer een nieuwe laadpasaanvraag binnenkomt, sturen wij een e-mail naar onderstaande ontvangers.",
+      "toggleOn": "Meldingen aan",
+      "toggleOff": "Meldingen uit",
+      "emailLabel": "E-mailadres ontvanger",
+      "emailPlaceholder": "naam@voorbeeld.be",
+      "add": "Toevoegen",
+      "footer": "De e-mail bevat geen persoonsgegevens van de aanvrager. Ontvangers moeten inloggen om de aanvraag te bekijken.",
+      "empty": "Nog geen ontvangers. Voeg een e-mailadres toe om meldingen te ontvangen.",
+      "remove": "{email} verwijderen",
+      "recipientOff": "uitgeschakeld",
+      "errors": {
+        "invalid": "Dit e-mailadres is niet geldig. Controleer het adres en probeer opnieuw.",
+        "duplicate": "Dit e-mailadres staat al in de lijst.",
+        "required": "Vul een e-mailadres in.",
+        "saveFailed": "Opslaan is niet gelukt. Probeer het later opnieuw.",
+        "limit": "U kunt maximaal 10 ontvangers toevoegen."
+      },
+      "toast": {
+        "added": "{email} is toegevoegd.",
+        "removed": "{email} is verwijderd.",
+        "undo": "Ongedaan maken",
+        "enabled": "Meldingen zijn ingeschakeld.",
+        "disabled": "Meldingen zijn uitgeschakeld."
+      }
     }
   },
   "volunteers": {
