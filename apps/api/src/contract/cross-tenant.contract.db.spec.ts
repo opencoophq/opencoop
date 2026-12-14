@@ -332,6 +332,9 @@ describeDb('cross-tenant contract: coop A admin cannot reach coop B', () => {
         feeInclVat: 6,
       },
     });
+    const chargeCardNotificationRecipient = await prisma.chargeCardNotificationRecipient.create({
+      data: { coopId: coop.id, email: `notify-${label}@contract.example.test` },
+    });
     const volunteer = await prisma.volunteer.create({
       data: {
         coopId: coop.id,
@@ -390,6 +393,7 @@ describeDb('cross-tenant contract: coop A admin cannot reach coop B', () => {
       conversation: conversation.id,
       message: message.id,
       chargeCard: chargeCard.id,
+      chargeCardNotificationRecipient: chargeCardNotificationRecipient.id,
       volunteer: volunteer.id,
       coopAdmin: coopAdmin.id,
       user: owner.id,

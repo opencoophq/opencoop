@@ -2886,6 +2886,35 @@
       "heading": "Cartes de recharge en attente de paiement",
       "card": "Carte de recharge",
       "loadError": "Impossible de charger les cartes de recharge."
+    },
+    "notifications": {
+      "title": "Notifications des demandes de carte de recharge",
+      "settingsDescription": "Qui reçoit un e-mail lors d'une nouvelle demande de carte de recharge",
+      "back": "Retour aux paramètres",
+      "explanation": "Lorsqu'une nouvelle demande de carte de recharge arrive, nous envoyons un e-mail aux destinataires ci-dessous.",
+      "toggleOn": "Notifications activées",
+      "toggleOff": "Notifications désactivées",
+      "emailLabel": "Adresse e-mail du destinataire",
+      "emailPlaceholder": "nom@exemple.be",
+      "add": "Ajouter",
+      "footer": "L'e-mail ne contient aucune donnée personnelle du demandeur. Les destinataires doivent se connecter pour consulter la demande.",
+      "empty": "Pas encore de destinataires. Ajoutez une adresse e-mail pour recevoir les notifications.",
+      "remove": "Supprimer {email}",
+      "recipientOff": "désactivé",
+      "errors": {
+        "invalid": "Cette adresse e-mail n'est pas valide. Vérifiez l'adresse et réessayez.",
+        "duplicate": "Cette adresse e-mail figure déjà dans la liste.",
+        "required": "Saisissez une adresse e-mail.",
+        "saveFailed": "L'enregistrement a échoué. Réessayez plus tard.",
+        "limit": "Vous pouvez ajouter 10 destinataires au maximum."
+      },
+      "toast": {
+        "added": "{email} a été ajouté.",
+        "removed": "{email} a été supprimé.",
+        "undo": "Annuler",
+        "enabled": "Les notifications sont activées.",
+        "disabled": "Les notifications sont désactivées."
+      }
     }
   },
   "volunteers": {

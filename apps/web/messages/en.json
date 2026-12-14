@@ -2889,6 +2889,35 @@
       "heading": "Charge cards awaiting payment",
       "card": "Charge card",
       "loadError": "Could not load charge cards."
+    },
+    "notifications": {
+      "title": "Charge card request notifications",
+      "settingsDescription": "Who gets an email when a charge card is requested",
+      "back": "Back to settings",
+      "explanation": "When a new charge card request comes in, we send an email to the recipients below.",
+      "toggleOn": "Notifications on",
+      "toggleOff": "Notifications off",
+      "emailLabel": "Recipient email address",
+      "emailPlaceholder": "name@example.com",
+      "add": "Add",
+      "footer": "The email contains no personal data of the applicant. Recipients must log in to view the request.",
+      "empty": "No recipients yet. Add an email address to receive notifications.",
+      "remove": "Remove {email}",
+      "recipientOff": "off",
+      "errors": {
+        "invalid": "This email address is not valid. Check the address and try again.",
+        "duplicate": "This email address is already in the list.",
+        "required": "Enter an email address.",
+        "saveFailed": "Saving failed. Please try again later.",
+        "limit": "You can add at most 10 recipients."
+      },
+      "toast": {
+        "added": "{email} has been added.",
+        "removed": "{email} has been removed.",
+        "undo": "Undo",
+        "enabled": "Notifications are on.",
+        "disabled": "Notifications are off."
+      }
     }
   },
   "volunteers": {

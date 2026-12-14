@@ -1,4 +1,9 @@
-import { BadRequestException, ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import { Prisma } from '@opencoop/database';
 import { ChargeCardsService } from './charge-cards.service';
 
@@ -59,6 +64,7 @@ describe('ChargeCardsService (shareholder side)', () => {
   let prisma: any;
   let ogm: { nextOgmCode: jest.Mock };
   let email: { sendChargeCardCoopNotice: jest.Mock };
+  let notifier: { notifyRequested: jest.Mock };
   let service: ChargeCardsService;
 
   beforeEach(() => {
@@ -79,12 +85,15 @@ describe('ChargeCardsService (shareholder side)', () => {
     };
     ogm = { nextOgmCode: jest.fn().mockResolvedValue(OGM) };
     email = { sendChargeCardCoopNotice: jest.fn().mockResolvedValue(undefined) };
-    service = new ChargeCardsService(prisma, ogm as any, email as any);
+    notifier = { notifyRequested: jest.fn().mockResolvedValue(1) };
+    service = new ChargeCardsService(prisma, ogm as any, email as any, notifier as any);
   });
 
   describe('access', () => {
     it('refuses the shareholder record of another user', async () => {
-      await expect(service.listForShareholder('sh-1', 'someone-else')).rejects.toThrow(ForbiddenException);
+      await expect(service.listForShareholder('sh-1', 'someone-else')).rejects.toThrow(
+        ForbiddenException,
+      );
     });
 
     it('lets a parent act for a minor they registered', async () => {
@@ -92,19 +101,25 @@ describe('ChargeCardsService (shareholder side)', () => {
         shareholder({ type: 'MINOR', userId: null, registeredByUserId: 'parent-1' }),
       );
 
-      await expect(service.listForShareholder('sh-1', 'parent-1')).resolves.toMatchObject({ enabled: true });
+      await expect(service.listForShareholder('sh-1', 'parent-1')).resolves.toMatchObject({
+        enabled: true,
+      });
     });
 
     it('returns 404 for an unknown shareholder', async () => {
       prisma.shareholder.findUnique.mockResolvedValue(null);
 
-      await expect(service.listForShareholder('missing', 'user-1')).rejects.toThrow(NotFoundException);
+      await expect(service.listForShareholder('missing', 'user-1')).rejects.toThrow(
+        NotFoundException,
+      );
     });
   });
 
   describe('listForShareholder', () => {
-    it('returns enabled=false but still returns the shareholder\'s existing cards when the coop has the feature off', async () => {
-      prisma.shareholder.findUnique.mockResolvedValue(shareholder({}, { chargeCardsEnabled: false }));
+    it("returns enabled=false but still returns the shareholder's existing cards when the coop has the feature off", async () => {
+      prisma.shareholder.findUnique.mockResolvedValue(
+        shareholder({}, { chargeCardsEnabled: false }),
+      );
       prisma.chargeCard.findMany.mockResolvedValue([card({ status: 'ACTIVE' })]);
 
       const result = await service.listForShareholder('sh-1', 'user-1');
@@ -127,11 +142,19 @@ describe('ChargeCardsService (shareholder side)', () => {
         fee: 6,
         replacementFee: 12,
         shareholderStatus: 'ACTIVE',
-        coop: { name: 'Bronsgroen', slug: 'bronsgroen', bankIban: 'BE68539007547034', bankBic: 'GKCCBEBB' },
+        coop: {
+          name: 'Bronsgroen',
+          slug: 'bronsgroen',
+          bankIban: 'BE68539007547034',
+          bankBic: 'GKCCBEBB',
+        },
         cards: [{ id: 'card-1', feeInclVat: 6, replaced: false }],
       });
       expect(prisma.chargeCard.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ where: { shareholderId: 'sh-1' }, orderBy: { requestedAt: 'desc' } }),
+        expect.objectContaining({
+          where: { shareholderId: 'sh-1' },
+          orderBy: { requestedAt: 'desc' },
+        }),
       );
     });
 
@@ -146,7 +169,9 @@ describe('ChargeCardsService (shareholder side)', () => {
     });
 
     it('previews the next request as a replacement, at the replacement fee, when an unreplaced LOST card exists', async () => {
-      prisma.chargeCard.findFirst.mockResolvedValue(card({ id: 'lost-1', status: 'BLOCKED', blockReason: 'LOST' }));
+      prisma.chargeCard.findFirst.mockResolvedValue(
+        card({ id: 'lost-1', status: 'BLOCKED', blockReason: 'LOST' }),
+      );
 
       const result = await service.listForShareholder('sh-1', 'user-1');
 
@@ -154,7 +179,9 @@ describe('ChargeCardsService (shareholder side)', () => {
     });
 
     it('omits the next-request preview when the coop has the feature off', async () => {
-      prisma.shareholder.findUnique.mockResolvedValue(shareholder({}, { chargeCardsEnabled: false }));
+      prisma.shareholder.findUnique.mockResolvedValue(
+        shareholder({}, { chargeCardsEnabled: false }),
+      );
 
       const result = await service.listForShareholder('sh-1', 'user-1');
 
@@ -165,7 +192,9 @@ describe('ChargeCardsService (shareholder side)', () => {
 
   describe('request', () => {
     it('refuses when the coop has charge cards off', async () => {
-      prisma.shareholder.findUnique.mockResolvedValue(shareholder({}, { chargeCardsEnabled: false }));
+      prisma.shareholder.findUnique.mockResolvedValue(
+        shareholder({}, { chargeCardsEnabled: false }),
+      );
 
       await expect(service.request('sh-1', 'user-1', {})).rejects.toThrow(ForbiddenException);
       expect(prisma.chargeCard.create).not.toHaveBeenCalled();
@@ -214,6 +243,21 @@ describe('ChargeCardsService (shareholder side)', () => {
         amount: 6,
         isReplacement: false,
       });
+      // External notification recipients: once, with the committed card.
+      expect(notifier.notifyRequested).toHaveBeenCalledTimes(1);
+      expect(notifier.notifyRequested).toHaveBeenCalledWith(card());
+    });
+
+    it('does not notify external recipients when the request is refused', async () => {
+      prisma.shareholder.findUnique.mockResolvedValue(shareholder({ status: 'INACTIVE' }));
+      await expect(service.request('sh-1', 'user-1', {})).rejects.toThrow();
+      expect(notifier.notifyRequested).not.toHaveBeenCalled();
+    });
+
+    it('does not notify external recipients when the card insert fails', async () => {
+      prisma.chargeCard.create.mockRejectedValue(new Error('db down'));
+      await expect(service.request('sh-1', 'user-1', {})).rejects.toThrow('db down');
+      expect(notifier.notifyRequested).not.toHaveBeenCalled();
     });
 
     it('stores a blank label as null', async () => {
@@ -221,13 +265,22 @@ describe('ChargeCardsService (shareholder side)', () => {
 
       await service.request('sh-1', 'user-1', { label: '   ' });
 
-      expect(prisma.chargeCard.create).toHaveBeenCalledWith({ data: expect.objectContaining({ label: null }) });
+      expect(prisma.chargeCard.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({ label: null }),
+      });
     });
 
     it('automatically becomes the replacement when the shareholder has an unreplaced LOST card', async () => {
-      prisma.chargeCard.findFirst.mockResolvedValue(card({ id: 'lost-1', status: 'BLOCKED', blockReason: 'LOST' }));
+      prisma.chargeCard.findFirst.mockResolvedValue(
+        card({ id: 'lost-1', status: 'BLOCKED', blockReason: 'LOST' }),
+      );
       prisma.chargeCard.create.mockResolvedValue(
-        card({ id: 'card-2', feeInclVat: new Prisma.Decimal('12.00'), isReplacement: true, replacesCardId: 'lost-1' }),
+        card({
+          id: 'card-2',
+          feeInclVat: new Prisma.Decimal('12.00'),
+          isReplacement: true,
+          replacesCardId: 'lost-1',
+        }),
       );
 
       await service.request('sh-1', 'user-1', {});
@@ -246,7 +299,9 @@ describe('ChargeCardsService (shareholder side)', () => {
     });
 
     it('turns a unique-index race on replacesCardId into 409', async () => {
-      prisma.chargeCard.findFirst.mockResolvedValue(card({ id: 'lost-1', status: 'BLOCKED', blockReason: 'LOST' }));
+      prisma.chargeCard.findFirst.mockResolvedValue(
+        card({ id: 'lost-1', status: 'BLOCKED', blockReason: 'LOST' }),
+      );
       prisma.chargeCard.create.mockRejectedValue(
         new Prisma.PrismaClientKnownRequestError('Unique constraint failed', {
           code: 'P2002',
@@ -262,7 +317,9 @@ describe('ChargeCardsService (shareholder side)', () => {
       prisma.shareholder.findUnique.mockResolvedValue(shareholder({}, { coopEmail: null }));
       prisma.chargeCard.create.mockResolvedValue(card());
 
-      await expect(service.request('sh-1', 'user-1', {})).resolves.toMatchObject({ card: { id: 'card-1' } });
+      await expect(service.request('sh-1', 'user-1', {})).resolves.toMatchObject({
+        card: { id: 'card-1' },
+      });
       expect(email.sendChargeCardCoopNotice).not.toHaveBeenCalled();
     });
 
@@ -331,17 +388,20 @@ describe('ChargeCardsService (shareholder side)', () => {
       );
     });
 
-    it.each(['PAID', 'ACTIVE'])('keeps the 400 for a %s card, even when it holds a payment', async (status) => {
-      prisma.chargeCard.findFirst.mockResolvedValue({ id: 'card-1' });
-      prisma.$queryRaw.mockResolvedValue([{ id: 'card-1', status }]);
-      prisma.payment.count.mockResolvedValue(1);
+    it.each(['PAID', 'ACTIVE'])(
+      'keeps the 400 for a %s card, even when it holds a payment',
+      async (status) => {
+        prisma.chargeCard.findFirst.mockResolvedValue({ id: 'card-1' });
+        prisma.$queryRaw.mockResolvedValue([{ id: 'card-1', status }]);
+        prisma.payment.count.mockResolvedValue(1);
 
-      const result = service.cancel('sh-1', 'user-1', 'card-1');
+        const result = service.cancel('sh-1', 'user-1', 'card-1');
 
-      await expect(result).rejects.toThrow(BadRequestException);
-      await expect(result).rejects.toThrow('Only a requested card can be cancelled');
-      expect(prisma.chargeCard.updateMany).not.toHaveBeenCalled();
-    });
+        await expect(result).rejects.toThrow(BadRequestException);
+        await expect(result).rejects.toThrow('Only a requested card can be cancelled');
+        expect(prisma.chargeCard.updateMany).not.toHaveBeenCalled();
+      },
+    );
 
     it('refuses with 409 to cancel a REQUESTED card that holds a payment', async () => {
       prisma.chargeCard.findFirst.mockResolvedValue({ id: 'card-1' });
@@ -354,7 +414,7 @@ describe('ChargeCardsService (shareholder side)', () => {
       expect(prisma.chargeCard.updateMany).not.toHaveBeenCalled();
     });
 
-    it('returns 404 without revealing payments when the locked row is not the shareholder\'s', async () => {
+    it("returns 404 without revealing payments when the locked row is not the shareholder's", async () => {
       prisma.$queryRaw.mockResolvedValue([]);
 
       await expect(service.cancel('sh-1', 'user-1', 'card-9')).rejects.toThrow(NotFoundException);
@@ -364,13 +424,18 @@ describe('ChargeCardsService (shareholder side)', () => {
 
     it('reports a card lost and flags the provider sync', async () => {
       prisma.chargeCard.findFirst.mockResolvedValue({ id: 'card-1' });
-      prisma.chargeCard.findUniqueOrThrow.mockResolvedValue(card({ status: 'BLOCKED', blockReason: 'LOST' }));
+      prisma.chargeCard.findUniqueOrThrow.mockResolvedValue(
+        card({ status: 'BLOCKED', blockReason: 'LOST' }),
+      );
 
       await service.reportLost('sh-1', 'user-1', 'card-1');
 
       const call = prisma.chargeCard.updateMany.mock.calls[0][0];
       expect(call.where).toEqual({
-        AND: [{ id: 'card-1' }, { OR: [{ status: 'ACTIVE' }, { status: 'BLOCKED', blockReason: { not: 'LOST' } }] }],
+        AND: [
+          { id: 'card-1' },
+          { OR: [{ status: 'ACTIVE' }, { status: 'BLOCKED', blockReason: { not: 'LOST' } }] },
+        ],
       });
       expect(call.data).toEqual({
         status: 'BLOCKED',
@@ -384,7 +449,9 @@ describe('ChargeCardsService (shareholder side)', () => {
       prisma.chargeCard.findFirst
         .mockResolvedValueOnce(card({ status: 'ACTIVE' }))
         .mockResolvedValueOnce(card({ status: 'ACTIVE', providerSyncNeeded: true }));
-      prisma.chargeCard.findUniqueOrThrow.mockResolvedValue(card({ status: 'ACTIVE', providerSyncNeeded: true }));
+      prisma.chargeCard.findUniqueOrThrow.mockResolvedValue(
+        card({ status: 'ACTIVE', providerSyncNeeded: true }),
+      );
 
       await service.requestReenable('sh-1', 'user-1', 'card-1');
       await service.requestReenable('sh-1', 'user-1', 'card-1');
@@ -394,6 +461,7 @@ describe('ChargeCardsService (shareholder side)', () => {
         where: { id: 'card-1', status: 'ACTIVE', providerSyncNeeded: false },
         data: { providerSyncNeeded: true, activatedAt: expect.any(Date) },
       });
+      expect(notifier.notifyRequested).not.toHaveBeenCalled();
       expect(email.sendChargeCardCoopNotice).toHaveBeenCalledTimes(1);
       expect(email.sendChargeCardCoopNotice).toHaveBeenCalledWith(
         'coop-1',
@@ -405,7 +473,9 @@ describe('ChargeCardsService (shareholder side)', () => {
     it('stays quiet when it loses the race to flip providerSyncNeeded', async () => {
       prisma.chargeCard.findFirst.mockResolvedValue(card({ status: 'ACTIVE' }));
       prisma.chargeCard.updateMany.mockResolvedValue({ count: 0 });
-      prisma.chargeCard.findUniqueOrThrow.mockResolvedValue(card({ status: 'BLOCKED', blockReason: 'ADMIN' }));
+      prisma.chargeCard.findUniqueOrThrow.mockResolvedValue(
+        card({ status: 'BLOCKED', blockReason: 'ADMIN' }),
+      );
 
       const result = await service.requestReenable('sh-1', 'user-1', 'card-1');
 
@@ -414,23 +484,33 @@ describe('ChargeCardsService (shareholder side)', () => {
     });
 
     it('refuses a re-enable for a card that is not ACTIVE', async () => {
-      prisma.chargeCard.findFirst.mockResolvedValue(card({ status: 'BLOCKED', blockReason: 'ADMIN' }));
+      prisma.chargeCard.findFirst.mockResolvedValue(
+        card({ status: 'BLOCKED', blockReason: 'ADMIN' }),
+      );
 
-      await expect(service.requestReenable('sh-1', 'user-1', 'card-1')).rejects.toThrow(BadRequestException);
+      await expect(service.requestReenable('sh-1', 'user-1', 'card-1')).rejects.toThrow(
+        BadRequestException,
+      );
     });
 
     it('refuses a re-enable when the shareholder is not ACTIVE', async () => {
       prisma.shareholder.findUnique.mockResolvedValue(shareholder({ status: 'INACTIVE' }));
       prisma.chargeCard.findFirst.mockResolvedValue(card({ status: 'ACTIVE' }));
 
-      await expect(service.requestReenable('sh-1', 'user-1', 'card-1')).rejects.toThrow(BadRequestException);
+      await expect(service.requestReenable('sh-1', 'user-1', 'card-1')).rejects.toThrow(
+        BadRequestException,
+      );
       expect(prisma.chargeCard.updateMany).not.toHaveBeenCalled();
     });
 
     it('refuses a re-enable when charge cards are disabled', async () => {
-      prisma.shareholder.findUnique.mockResolvedValue(shareholder({}, { chargeCardsEnabled: false }));
+      prisma.shareholder.findUnique.mockResolvedValue(
+        shareholder({}, { chargeCardsEnabled: false }),
+      );
 
-      await expect(service.requestReenable('sh-1', 'user-1', 'card-1')).rejects.toThrow(ForbiddenException);
+      await expect(service.requestReenable('sh-1', 'user-1', 'card-1')).rejects.toThrow(
+        ForbiddenException,
+      );
       expect(prisma.chargeCard.findFirst).not.toHaveBeenCalled();
     });
   });
@@ -462,7 +542,11 @@ describe('ChargeCardsService (shareholder side)', () => {
     });
 
     it('hides the fee when the coop has charge cards switched off', async () => {
-      prisma.coop.findUnique.mockResolvedValue({ ...coopRow, chargeCardsEnabled: false, channels: [] });
+      prisma.coop.findUnique.mockResolvedValue({
+        ...coopRow,
+        chargeCardsEnabled: false,
+        channels: [],
+      });
 
       await expect(service.publicInfo('bronsgroen')).resolves.toMatchObject({
         enabled: false,

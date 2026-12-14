@@ -40,6 +40,7 @@ export interface CoopIds {
   conversation: string;
   message: string;
   chargeCard: string;
+  chargeCardNotificationRecipient: string;
   volunteer: string;
   coopAdmin: string;
   user: string;
@@ -78,6 +79,8 @@ const ID_BY_SEGMENT: Record<string, RowKey> = {
   dividends: 'dividendPeriod',
   meetings: 'meeting',
   projects: 'project',
+  // charge-card-notifications/recipients/:id
+  recipients: 'chargeCardNotificationRecipient',
   registrations: 'registration',
   'share-classes': 'shareClass',
   shareholders: 'shareholder',

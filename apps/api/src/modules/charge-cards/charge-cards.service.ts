@@ -21,6 +21,7 @@ import {
 } from './charge-card-transition';
 import { ChargeCardView, shareholderDisplayName, toChargeCardView } from './charge-card-view';
 import { RequestChargeCardDto } from './dto/request-charge-card.dto';
+import { ChargeCardRequestNotifier } from './charge-card-request-notifier';
 
 const OWN_SHAREHOLDER_SELECT = {
   id: true,
@@ -71,6 +72,7 @@ export class ChargeCardsService {
     private readonly prisma: PrismaService,
     private readonly ogm: OgmService,
     private readonly email: EmailService,
+    private readonly requestNotifier: ChargeCardRequestNotifier,
   ) {}
 
   /**
@@ -105,7 +107,9 @@ export class ChargeCardsService {
       primaryColor: channel?.primaryColor ?? '#1e40af',
       enabled: coop.chargeCardsEnabled,
       feeInclVat: coop.chargeCardsEnabled ? coop.chargeCardFee.toString() : null,
-      replacementFeeInclVat: coop.chargeCardsEnabled ? coop.chargeCardReplacementFee.toString() : null,
+      replacementFeeInclVat: coop.chargeCardsEnabled
+        ? coop.chargeCardReplacementFee.toString()
+        : null,
     };
   }
 
@@ -130,7 +134,12 @@ export class ChargeCardsService {
       : null;
     return {
       enabled: sh.coop.chargeCardsEnabled,
-      coop: { name: sh.coop.name, slug: sh.coop.slug, bankIban: sh.coop.bankIban, bankBic: sh.coop.bankBic },
+      coop: {
+        name: sh.coop.name,
+        slug: sh.coop.slug,
+        bankIban: sh.coop.bankIban,
+        bankBic: sh.coop.bankBic,
+      },
       shareholderStatus: sh.status,
       fee: Number(sh.coop.chargeCardFee),
       replacementFee: Number(sh.coop.chargeCardReplacementFee),
@@ -152,7 +161,10 @@ export class ChargeCardsService {
       throw new BadRequestException('Only active shareholders can request a charge card');
     }
 
-    const { feeInclVat, isReplacement, replacesCardId } = await this.nextRequestTerms(sh.id, sh.coop);
+    const { feeInclVat, isReplacement, replacesCardId } = await this.nextRequestTerms(
+      sh.id,
+      sh.coop,
+    );
 
     let card: ChargeCard;
     try {
@@ -184,6 +196,8 @@ export class ChargeCardsService {
     }
 
     await this.notifyCoop(sh, 'requested', card);
+    // External recipients (charge_card_notification_recipients). Never throws.
+    await this.requestNotifier.notifyRequested(card);
     return {
       card: toChargeCardView(card),
       payment: {
@@ -237,12 +251,18 @@ export class ChargeCardsService {
    * shareholder tells us the card stopped working; the admin re-enables it in
    * the provider portal. Idempotent: a second click does not email again.
    */
-  async requestReenable(shareholderId: string, userId: string, cardId: string): Promise<ChargeCardView> {
+  async requestReenable(
+    shareholderId: string,
+    userId: string,
+    cardId: string,
+  ): Promise<ChargeCardView> {
     const sh = await this.loadOwnShareholder(shareholderId, userId);
     if (!sh.coop.chargeCardsEnabled) {
       throw new ForbiddenException('Charge cards are not enabled for this cooperative');
     }
-    const existing = await this.prisma.chargeCard.findFirst({ where: { id: cardId, shareholderId: sh.id } });
+    const existing = await this.prisma.chargeCard.findFirst({
+      where: { id: cardId, shareholderId: sh.id },
+    });
     if (!existing) {
       throw new NotFoundException('Charge card not found');
     }

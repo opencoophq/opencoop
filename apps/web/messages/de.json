@@ -2886,6 +2886,35 @@
       "heading": "Ladekarten, die auf Zahlung warten",
       "card": "Ladekarte",
       "loadError": "Laden der Ladekarten nicht möglich."
+    },
+    "notifications": {
+      "title": "Benachrichtigungen zu Ladekartenanträgen",
+      "settingsDescription": "Wer bei einem neuen Ladekartenantrag eine E-Mail erhält",
+      "back": "Zurück zu den Einstellungen",
+      "explanation": "Wenn ein neuer Ladekartenantrag eingeht, senden wir eine E-Mail an die folgenden Empfänger.",
+      "toggleOn": "Benachrichtigungen an",
+      "toggleOff": "Benachrichtigungen aus",
+      "emailLabel": "E-Mail-Adresse des Empfängers",
+      "emailPlaceholder": "name@beispiel.de",
+      "add": "Hinzufügen",
+      "footer": "Die E-Mail enthält keine personenbezogenen Daten der antragstellenden Person. Empfänger müssen sich anmelden, um den Antrag einzusehen.",
+      "empty": "Noch keine Empfänger. Fügen Sie eine E-Mail-Adresse hinzu, um Benachrichtigungen zu erhalten.",
+      "remove": "{email} entfernen",
+      "recipientOff": "aus",
+      "errors": {
+        "invalid": "Diese E-Mail-Adresse ist ungültig. Prüfen Sie die Adresse und versuchen Sie es erneut.",
+        "duplicate": "Diese E-Mail-Adresse steht bereits in der Liste.",
+        "required": "Geben Sie eine E-Mail-Adresse ein.",
+        "saveFailed": "Speichern fehlgeschlagen. Bitte versuchen Sie es später erneut.",
+        "limit": "Sie können höchstens 10 Empfänger hinzufügen."
+      },
+      "toast": {
+        "added": "{email} wurde hinzugefügt.",
+        "removed": "{email} wurde entfernt.",
+        "undo": "Rückgängig",
+        "enabled": "Benachrichtigungen sind eingeschaltet.",
+        "disabled": "Benachrichtigungen sind ausgeschaltet."
+      }
     }
   },
   "volunteers": {

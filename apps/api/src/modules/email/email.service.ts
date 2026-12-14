@@ -24,6 +24,11 @@ import {
   type MailEnvelope,
 } from './sender-domain';
 import { applyTokens, getCopy } from './email-copy';
+import {
+  CHARGE_CARD_REQUEST_NOTICE_TEMPLATE,
+  chargeCardRequestNoticeSubject,
+  type ChargeCardRequestNoticeData,
+} from './charge-card-request-notice';
 
 export type TrialReminderKind = 'DAYS_7' | 'DAYS_1' | 'ENDED';
 
@@ -575,6 +580,25 @@ export class EmailService {
       subject: subjects[data.kind][language] || subjects[data.kind]['nl'],
       templateKey: 'charge-card-coop-notice',
       templateData: { ...data, language },
+    });
+  }
+
+  /**
+   * Notice to one external charge-card notification recipient. The processor
+   * renders it (charge-card-request-notice.ts) and sends it through the
+   * platform sender. Returns the email_logs row.
+   */
+  async sendChargeCardRequestNotice(
+    coopId: string,
+    to: string,
+    data: Omit<ChargeCardRequestNoticeData, 'coopName'> & { coopName: string },
+  ) {
+    return this.send({
+      coopId,
+      to,
+      subject: chargeCardRequestNoticeSubject(data.coopName),
+      templateKey: CHARGE_CARD_REQUEST_NOTICE_TEMPLATE,
+      templateData: { ...data },
     });
   }
 
