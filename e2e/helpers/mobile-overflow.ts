@@ -6,6 +6,52 @@ export const PHONE_VIEWPORTS = [
   { width: 390, height: 844 },
 ];
 
+const COOKIE_NOTICE_KEY = 'opencoop-cookie-notice-dismissed';
+
+/** Shows the cookie banner again, as on a first visit, for every page this test opens. */
+export async function showCookieBanner(page: Page) {
+  await page.addInitScript((key) => localStorage.removeItem(key), COOKIE_NOTICE_KEY);
+}
+
+/**
+ * Fails when a form field is smaller than 16px. iOS Safari zooms in when such a
+ * field gets focus (the login fields autofocus), and a client-side redirect keeps
+ * that zoom: the dashboard then opens zoomed in and shifted until a reload.
+ */
+export async function expectNoFocusZoom(page: Page) {
+  const small = await page.evaluate(() =>
+    [...document.querySelectorAll('input, textarea, select')]
+      .filter((el) => {
+        const type = el.getAttribute('type');
+        if (type && ['checkbox', 'radio', 'hidden', 'file', 'submit', 'button'].includes(type)) {
+          return false;
+        }
+        const r = el.getBoundingClientRect();
+        return r.width > 0 && r.height > 0;
+      })
+      .map((el) => ({
+        field: `<${el.tagName.toLowerCase()} name="${el.getAttribute('name') ?? ''}">`,
+        size: parseFloat(getComputedStyle(el).fontSize),
+      }))
+      .filter((f) => f.size < 16),
+  );
+  expect(small, `fields under 16px zoom iOS Safari in on focus`).toEqual([]);
+}
+
+/** Fails when the page or the cookie banner is wider than the screen. */
+export async function expectFitsWithBanner(page: Page) {
+  const banner = page.getByRole('button', { name: 'OK', exact: true });
+  await expect(banner).toBeVisible();
+  const r = await page.evaluate(() => ({
+    width: window.innerWidth,
+    scrollWidth: document.documentElement.scrollWidth,
+  }));
+  expect(r.scrollWidth, 'page is wider than the screen').toBeLessThanOrEqual(r.width);
+  const box = (await banner.boundingBox())!;
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(r.width);
+}
+
 /**
  * Fails when a page is wider than the phone screen. On iOS Safari such a page
  * widens the layout viewport, so the whole dashboard (fixed top bar included)
