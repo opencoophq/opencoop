@@ -346,7 +346,7 @@ export default function ChannelClaimGiftPage() {
                     <Label>{t('shareholder.fields.birthDate')}</Label>
                     <input
                       type="date"
-                      className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                      className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-base sm:text-sm"
                       value={form.watch('birthDate') || ''}
                       onChange={(e) => form.setValue('birthDate', e.target.value)}
                     />
