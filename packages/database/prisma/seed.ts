@@ -136,7 +136,7 @@ async function main() {
         canViewShareholderRegister: true,
         canViewVolunteers: false,
         canViewChargeCards: false,
-        canManageChargeCards: false,
+        canManageChargeCards: true,
       },
     },
     {

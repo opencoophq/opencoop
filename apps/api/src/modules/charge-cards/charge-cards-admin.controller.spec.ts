@@ -161,6 +161,15 @@ describe('ChargeCardsAdminController.list PII', () => {
     shareholderNumber: 7,
     shareholderName: 'Fien Vermeulen',
     shareholderEmail: 'fien@example.be',
+    shareholderPhone: '+32 470 12 34 56',
+    deliveryAddress: {
+      street: 'Kerkstraat',
+      number: '12',
+      box: null,
+      postalCode: '9000',
+      city: 'Gent',
+      country: 'BE',
+    },
   };
   const service = { list: jest.fn() };
   const controller = new ChargeCardsAdminController(service as unknown as ChargeCardsAdminService);
@@ -194,8 +203,37 @@ describe('ChargeCardsAdminController.list PII', () => {
       ...row,
       shareholderName: 'Aandeelhouder #7',
       shareholderEmail: '***',
+      shareholderPhone: null,
+      deliveryAddress: null,
     });
     expect(service.list).toHaveBeenCalledWith('coop-1', { status: undefined, todo: true });
+  });
+
+  it('gives canManageChargeCards the shipping contact without canViewPII', async () => {
+    await expect(
+      controller.list(
+        'coop-1',
+        {},
+        user({ canManageChargeCards: true, canViewPII: false, canManageShareholders: false }),
+      ),
+    ).resolves.toEqual([row]);
+  });
+
+  it('keeps the list masked for canManageShareholders or canViewChargeCards without canViewPII', async () => {
+    const roles: Record<string, boolean>[] = [
+      { canManageShareholders: true, canViewPII: false },
+      { canViewChargeCards: true, canViewPII: false },
+      { canViewChargeCards: true, canViewPII: false, canManageChargeCards: false },
+    ];
+    for (const perms of roles) {
+      const [masked] = await controller.list('coop-1', {}, user(perms));
+      expect(masked).toMatchObject({
+        shareholderName: 'Aandeelhouder #7',
+        shareholderEmail: '***',
+        shareholderPhone: null,
+        deliveryAddress: null,
+      });
+    }
   });
 
   it('does not mask for SYSTEM_ADMIN', async () => {

@@ -1292,7 +1292,7 @@
       "canViewShareholderRegister": "View shareholder register",
       "canViewVolunteers": "View and contact volunteers",
       "canViewChargeCards": "View charge cards (who registered)",
-      "canManageChargeCards": "Manage charge cards (mark paid and issue)"
+      "canManageChargeCards": "Manage charge cards (mark paid, issue, see shipping contact)"
     },
     "billing": {
       "title": "Billing",
@@ -2874,7 +2874,8 @@
         "OTHER": "Other"
       },
       "paymentNote": "Note (optional)",
-      "markPaidSubmit": "Mark as paid"
+      "markPaidSubmit": "Mark as paid",
+      "addressBox": "box"
     },
     "settings": {
       "title": "Charge cards",

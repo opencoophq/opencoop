@@ -63,6 +63,17 @@ describe('buildNav', () => {
     );
   });
 
+  it('gives canManageChargeCards alone the charge cards, not the member pages', () => {
+    const can = (p: string) => p === 'canManageChargeCards';
+    const shown = hrefs(
+      admin({ can, coop: { chargeCardsEnabled: true, formalRegisterEnabled: true } }),
+    );
+    expect(shown).toContain('/dashboard/admin/charge-cards');
+    expect(shown).not.toContain('/dashboard/admin/shareholders');
+    expect(shown).not.toContain('/dashboard/admin/register');
+    expect(shown).not.toContain('/dashboard/admin/reports');
+  });
+
   it('adds the system section for system admins only', () => {
     expect(buildNav(admin()).some((s) => s.id === 'system')).toBe(false);
     expect(buildNav(admin({ role: 'SYSTEM_ADMIN' })).some((s) => s.id === 'system')).toBe(true);

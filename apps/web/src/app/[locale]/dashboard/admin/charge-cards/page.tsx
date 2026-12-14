@@ -41,6 +41,7 @@ import {
 import { formatCurrency } from '@opencoop/shared';
 import { Loader2 } from 'lucide-react';
 import { chargeCardActions } from '@/lib/charge-card-admin-actions';
+import { ChargeCardDeliveryAddress, deliveryAddressLines } from '@/lib/charge-card-contact';
 
 type CardStatus = 'REQUESTED' | 'PAID' | 'ACTIVE' | 'BLOCKED' | 'CANCELLED';
 type Filter = 'ALL' | CardStatus | 'TODO';
@@ -76,6 +77,9 @@ interface AdminChargeCard {
   shareholderName: string;
   shareholderEmail: string | null;
   shareholderNumber: number | null;
+  /** Shipping contact; null when masked (no canViewPII or canManageChargeCards) or not stored. */
+  shareholderPhone: string | null;
+  deliveryAddress: ChargeCardDeliveryAddress | null;
   totalPaid: number;
   waitingWorkingDays: number | null;
   overdue: boolean;
@@ -249,6 +253,10 @@ export default function AdminChargeCardsPage() {
               <TableBody>
                 {cards.map((card) => {
                   const shown = new Set(chargeCardActions(card, { canManageAll, canHandOut }));
+                  const addressLines = deliveryAddressLines(
+                    card.deliveryAddress,
+                    t('admin.addressBox'),
+                  );
                   return (
                     <TableRow
                       key={card.id}
@@ -272,6 +280,23 @@ export default function AdminChargeCardsPage() {
                             )}
                             {card.shareholderNumber != null && card.shareholderEmail && ' · '}
                             {card.shareholderEmail && <span>{card.shareholderEmail}</span>}
+                          </div>
+                        )}
+                        {(card.shareholderPhone || addressLines.length > 0) && (
+                          <div className="mt-1 text-xs text-muted-foreground">
+                            {card.shareholderPhone && (
+                              <div>
+                                <a
+                                  href={`tel:${card.shareholderPhone.replace(/\s+/g, '')}`}
+                                  className="hover:underline"
+                                >
+                                  {card.shareholderPhone}
+                                </a>
+                              </div>
+                            )}
+                            {addressLines.map((line) => (
+                              <div key={line}>{line}</div>
+                            ))}
                           </div>
                         )}
                       </TableCell>

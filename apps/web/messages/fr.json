@@ -1290,7 +1290,7 @@
       "canViewShareholderRegister": "Voir le registre des coopérateurs",
       "canViewVolunteers": "Voir et contacter les bénévoles",
       "canViewChargeCards": "Voir les cartes de recharge (qui s'est inscrit)",
-      "canManageChargeCards": "Gérer les cartes de recharge (marquer comme payée et remettre)"
+      "canManageChargeCards": "Gérer les cartes de recharge (marquer comme payée, remettre, voir les coordonnées d'envoi)"
     },
     "billing": {
       "title": "Facturation",
@@ -2871,7 +2871,8 @@
         "OTHER": "Autre"
       },
       "paymentNote": "Remarque (facultatif)",
-      "markPaidSubmit": "Marquer comme payé"
+      "markPaidSubmit": "Marquer comme payé",
+      "addressBox": "bte"
     },
     "settings": {
       "title": "Cartes de recharge",

@@ -11,11 +11,24 @@ import {
   RequirePermission,
 } from '../../common/decorators/permissions.decorator';
 import { CurrentUser, CurrentUserData } from '../../common/decorators/current-user.decorator';
-import { maskShareholderRowPII } from '../../common/utils/mask-pii';
-import { ChargeCardsAdminService } from './charge-cards-admin.service';
+import { isPermitted } from '../../common/utils/coop-permissions';
+import { ChargeCardsAdminService, maskChargeCardContact } from './charge-cards-admin.service';
 import { IssueChargeCardDto } from './dto/issue-charge-card.dto';
 import { MarkChargeCardPaidDto } from './dto/mark-charge-card-paid.dto';
 import { ListChargeCardsQueryDto } from './dto/list-charge-cards.query';
+
+/**
+ * Who sees the shipping contact (name, email, phone, address) on the card list:
+ * an admin with canViewPII, as before, or one granted canManageChargeCards, who
+ * hands the cards out. canViewChargeCards or canManageShareholders alone keep
+ * the masked list. This grants nothing on the shareholder routes.
+ */
+export function mayViewShippingContact(user: CurrentUserData, coopId: string): boolean {
+  if (user.role === 'SYSTEM_ADMIN') return true;
+  const permissions = user.coopPermissions?.[coopId];
+  if (!permissions) return false;
+  return permissions.canViewPII !== false || isPermitted(permissions, 'canManageChargeCards');
+}
 
 @ApiTags('charge-cards-admin')
 @ApiBearerAuth()
@@ -42,9 +55,7 @@ export class ChargeCardsAdminController {
       status: query.status,
       todo: query.todo === 'true',
     });
-    const canViewPII =
-      user.role === 'SYSTEM_ADMIN' || user.coopPermissions?.[coopId]?.canViewPII !== false;
-    return canViewPII ? rows : rows.map(maskShareholderRowPII);
+    return mayViewShippingContact(user, coopId) ? rows : rows.map(maskChargeCardContact);
   }
 
   @RequireAnyPermission('canManageChargeCards', 'canManageShareholders')
