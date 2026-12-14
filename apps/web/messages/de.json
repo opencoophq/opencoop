@@ -1290,7 +1290,7 @@
       "canViewShareholderRegister": "Anteilseignerregister einsehen",
       "canViewVolunteers": "Freiwillige ansehen und kontaktieren",
       "canViewChargeCards": "Ladekarten ansehen (wer registriert hat)",
-      "canManageChargeCards": "Ladekarten verwalten (als bezahlt markieren und ausgeben)"
+      "canManageChargeCards": "Ladekarten verwalten (als bezahlt markieren, ausgeben, Versandkontakt sehen)"
     },
     "billing": {
       "title": "Abrechnung",
@@ -2871,7 +2871,8 @@
         "OTHER": "Andere"
       },
       "paymentNote": "Bemerkung (optional)",
-      "markPaidSubmit": "Als bezahlt markieren"
+      "markPaidSubmit": "Als bezahlt markieren",
+      "addressBox": "Box"
     },
     "settings": {
       "title": "Ladekarten",

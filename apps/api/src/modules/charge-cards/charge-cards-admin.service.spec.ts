@@ -140,6 +140,79 @@ describe('ChargeCardsAdminService', () => {
       });
     });
 
+    it('reads only the shipping contact from the profile: no register, IBAN, birth date or national id', async () => {
+      await service.list('coop-1', {}, now);
+
+      const select = prisma.chargeCard.findMany.mock.calls[0][0].include.shareholder.select;
+      expect(Object.keys(select).sort()).toEqual(
+        [
+          'address',
+          'companyName',
+          'email',
+          'firstName',
+          'lastName',
+          'memberNumber',
+          'phone',
+          'status',
+          'user',
+        ].sort(),
+      );
+    });
+
+    it('returns phone and the known address keys, and null for an empty contact', async () => {
+      prisma.chargeCard.findMany.mockResolvedValue([
+        card({
+          id: 'full',
+          shareholder: {
+            firstName: 'Fien',
+            lastName: 'Vermeulen',
+            companyName: null,
+            status: 'ACTIVE',
+            memberNumber: 42,
+            email: 'fien@example.be',
+            user: null,
+            phone: ' +32 470 12 34 56 ',
+            address: {
+              street: 'Kerkstraat',
+              number: 12,
+              postalCode: '9000',
+              city: 'Gent',
+              country: 'BE',
+              note: 'not for the card list',
+            },
+          },
+        }),
+        card({
+          id: 'empty',
+          shareholder: {
+            firstName: 'Wim',
+            lastName: 'Claes',
+            companyName: null,
+            status: 'ACTIVE',
+            memberNumber: 1,
+            email: null,
+            user: null,
+            phone: '  ',
+            address: { street: '', city: '  ' },
+          },
+        }),
+      ]);
+
+      const rows = await service.list('coop-1', {}, now);
+
+      expect(rows[0].shareholderPhone).toBe('+32 470 12 34 56');
+      expect(rows[0].deliveryAddress).toEqual({
+        street: 'Kerkstraat',
+        number: '12',
+        box: null,
+        postalCode: '9000',
+        city: 'Gent',
+        country: 'BE',
+      });
+      expect(rows[1].shareholderPhone).toBeNull();
+      expect(rows[1].deliveryAddress).toBeNull();
+    });
+
     it('filters on status and on the provider to-do flag, within the coop', async () => {
       await service.list('coop-1', { status: 'BLOCKED', todo: true }, now);
 

@@ -71,7 +71,7 @@ export const DEFAULT_ROLES: Record<string, CoopPermissions> = {
     canViewShareholderRegister: true,
     canViewVolunteers: false,
     canViewChargeCards: false,
-    canManageChargeCards: false,
+    canManageChargeCards: true,
   },
   Viewer: {
     canManageShareholders: false,

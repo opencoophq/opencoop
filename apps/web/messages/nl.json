@@ -1292,7 +1292,7 @@
       "canViewShareholderRegister": "Aandeelhoudersregister inzien",
       "canViewVolunteers": "Vrijwilligers bekijken en contacteren",
       "canViewChargeCards": "Laadpassen bekijken (wie registreerde)",
-      "canManageChargeCards": "Laadpassen beheren (betaling markeren en uitreiken)"
+      "canManageChargeCards": "Laadpassen beheren (betaling markeren, uitreiken, verzendgegevens zien)"
     },
     "billing": {
       "title": "Facturatie",
@@ -2874,7 +2874,8 @@
         "OTHER": "Andere"
       },
       "paymentNote": "Opmerking (optioneel)",
-      "markPaidSubmit": "Als betaald markeren"
+      "markPaidSubmit": "Als betaald markeren",
+      "addressBox": "bus"
     },
     "settings": {
       "title": "Laadpassen",

@@ -49,6 +49,43 @@ describeDb('ChargeCardsAdminService (database)', () => {
     );
   });
 
+  it('lists the shipping contact of the shareholder and nothing else from the profile', async () => {
+    const coop = await createTestCoop(prisma, { chargeCardsEnabled: true });
+    const shareholder = await createTestShareholder(prisma, coop.id);
+    await prisma.shareholder.update({
+      where: { id: shareholder.id },
+      data: {
+        email: 'laadpas@dbtest.invalid',
+        phone: '+32 470 00 00 01',
+        address: { street: 'Kerkstraat', number: '12', postalCode: '9000', city: 'Gent' },
+        bankIban: 'BE68539007547034',
+        nationalId: '85073003328',
+        birthDate: new Date('1985-07-30'),
+      },
+    });
+    await createTestChargeCard(prisma, coop.id, shareholder.id, { status: 'PAID' } as any);
+
+    const [row] = await service.list(coop.id, {});
+
+    expect(row).toMatchObject({
+      shareholderName: 'Db Test',
+      shareholderEmail: 'laadpas@dbtest.invalid',
+      shareholderPhone: '+32 470 00 00 01',
+      deliveryAddress: {
+        street: 'Kerkstraat',
+        number: '12',
+        box: null,
+        postalCode: '9000',
+        city: 'Gent',
+        country: null,
+      },
+    });
+    const text = JSON.stringify(row);
+    expect(text).not.toContain('BE68539007547034');
+    expect(text).not.toContain('85073003328');
+    expect(text).not.toContain('1985');
+  });
+
   it('answers 409 when a second card is issued with a card number already used in the coop', async () => {
     const coop = await createTestCoop(prisma, { chargeCardsEnabled: true });
     const shareholder = await createTestShareholder(prisma, coop.id);

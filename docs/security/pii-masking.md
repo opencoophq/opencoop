@@ -31,7 +31,7 @@ endpoints known to mask, not every endpoint that returns names.
 | Endpoint                                                                                                  | Masked                                                                              |
 | --------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
 | `GET shareholders`, `GET shareholders/:id`, `GET shareholders/:id/minors`, `PUT shareholders/:id`         | name, contact data, bank and identity data                                          |
-| `GET charge-cards`                                                                                        | registering member's name and email                                                 |
+| `GET charge-cards`                                                                                        | registering member's name and email; phone and address become `null` (see below)    |
 | `GET reports/capital-statement`, `GET reports/capital-statement/csv`, `GET reports/capital-statement/pdf` | `shareholderName` of each movement                                                  |
 | `GET reports/dividend-summary`, `GET reports/dividend-summary/csv`                                        | `shareholderName` of each payout                                                    |
 | `GET dividends/:id`, `POST dividends/:id/calculate`, `POST dividends/:id/mark-paid`                       | `payouts[].shareholder` name and email (the last two return the same detail object) |
@@ -50,6 +50,24 @@ The capital statement and dividend summary mask inside `ReportsService`
 (the `canViewPII` argument), so the JSON, CSV and PDF use one code path.
 The dividend period detail is masked in the controller with
 `maskDividendPeriodPII`.
+
+## Charge-card shipping contact (`canManageChargeCards`)
+
+`GET charge-cards` returns, per card, the shipping contact of the registering
+member: name, email, member number, `shareholderPhone` and `deliveryAddress`
+(only the keys `street`, `number`, `box`, `postalCode`, `city`, `country` of
+`Shareholder.address`). Nothing else from the profile is read: the select in
+`ChargeCardsAdminService.list` is pinned by a spec.
+
+An admin sees that contact with `canViewPII`, or with `canManageChargeCards`
+even without `canViewPII`: handing out a card needs an address (issue #404).
+`canViewChargeCards` or `canManageShareholders` alone keep the masked row
+(`maskChargeCardContact`: name and email masked, phone and address `null`).
+The rule is `mayViewShippingContact` in `charge-cards-admin.controller.ts`.
+`canManageChargeCards` opens no shareholder or register route and does not
+unmask them (`modules/admin/charge-card-permission-scope.spec.ts`). The MCP
+tool `list_charge_cards` returns no phone or address and still masks without
+`canViewPII`.
 
 ## Payment details
 

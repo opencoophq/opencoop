@@ -54,19 +54,19 @@ Any administrator with **Manage settings** can turn the feature on. An OpenCoop 
 
 ## Permissions
 
-The admin **Charge cards** page appears for administrators with at least one of these permissions: **View charge cards (who registered)**, **Manage charge cards (mark paid and issue)**, or **Manage shareholders**.
+The admin **Charge cards** page appears for administrators with at least one of these permissions: **View charge cards (who registered)**, **Manage charge cards (mark paid, issue, see shipping contact)**, or **Manage shareholders**.
 
 | Action | Permission needed |
 |--------|-------------------|
 | See the list, including who registered each card | Any of the three permissions |
-| **Mark as paid**, **Issue** | **Manage charge cards (mark paid and issue)** or **Manage shareholders** |
+| **Mark as paid**, **Issue** | **Manage charge cards (mark paid, issue, see shipping contact)** or **Manage shareholders** |
 | **Block**, **Unblock**, **Mark lost**, **Cancel**, **Done in portal** | **Manage shareholders** |
 
 <Important>
-**View charge cards (who registered)** and **Manage charge cards (mark paid and issue)** are not part of any default role. Assign them yourself under **Team → Roles**. See [Team and roles](/en/docs/coop-admin#team-and-roles).
+**View charge cards (who registered)** is not part of any default role. **Manage charge cards (mark paid, issue, see shipping contact)** is on in the default **Admin** role of a new coop; in an existing coop, switch it on yourself. Assign both under **Team → Roles**. See [Team and roles](/en/docs/coop-admin#team-and-roles).
 </Important>
 
-For each card, the list shows who registered it: name, email, and member number. Without the **View personal information** permission, the name and email are masked.
+For each card, the list shows who registered it and where to send the card: name, email, member number, phone, and address as stored on the shareholder. Nothing else from the member profile is shown. Without **View personal information**, the name and email are masked and the phone and address are hidden, unless the administrator has **Manage charge cards (mark paid, issue, see shipping contact)**. That permission shows the shipping contact on this page only: the shareholder pages and the register stay closed or masked.
 
 ## How a shareholder requests a card
 

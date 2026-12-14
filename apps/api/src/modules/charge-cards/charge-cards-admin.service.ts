@@ -9,6 +9,7 @@ import { ChargeCard, ChargeCardStatus, Prisma, ShareholderStatus } from '@openco
 import { computeTotalPaid } from '@opencoop/shared';
 import { brusselsDay, parseDay } from '../../common/utils/brussels-day';
 import { PrismaService } from '../../prisma/prisma.service';
+import { maskShareholderRowPII } from '../../common/utils/mask-pii';
 import { AppUrlService } from '../../common/urls/app-url.service';
 import { AuditService } from '../audit/audit.service';
 import { EmailService } from '../email/email.service';
@@ -35,10 +36,52 @@ export interface AdminChargeCardRow extends ChargeCardView {
   /** Shareholder.memberNumber (vennotennummer). */
   shareholderNumber: number | null;
   shareholderStatus: ShareholderStatus;
+  /** Shipping contact: the shareholder's phone, nothing else from the profile. */
+  shareholderPhone: string | null;
+  /** Shipping contact: the address as stored on the shareholder. */
+  deliveryAddress: ChargeCardDeliveryAddress | null;
   totalPaid: number;
   /** Working days since the request (REQUESTED) or the payment (PAID); null otherwise. */
   waitingWorkingDays: number | null;
   overdue: boolean;
+}
+
+export interface ChargeCardDeliveryAddress {
+  street: string | null;
+  number: string | null;
+  box: string | null;
+  postalCode: string | null;
+  city: string | null;
+  country: string | null;
+}
+
+const ADDRESS_KEYS = ['street', 'number', 'box', 'postalCode', 'city', 'country'] as const;
+
+/**
+ * Copies only the known address keys from Shareholder.address (a JSON column),
+ * so nothing else stored there reaches the charge-card list. Null when empty.
+ */
+export function toDeliveryAddress(raw: unknown): ChargeCardDeliveryAddress | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const source = raw as Record<string, unknown>;
+  const address = {} as ChargeCardDeliveryAddress;
+  let any = false;
+  for (const key of ADDRESS_KEYS) {
+    const value = source[key];
+    const text =
+      typeof value === 'string' ? value.trim() : typeof value === 'number' ? String(value) : '';
+    address[key] = text || null;
+    any = any || text !== '';
+  }
+  return any ? address : null;
+}
+
+/**
+ * The row for an admin who may not see the shipping contact: name and email
+ * masked as on the shareholder list, phone and address removed.
+ */
+export function maskChargeCardContact(row: AdminChargeCardRow): AdminChargeCardRow {
+  return { ...maskShareholderRowPII(row), shareholderPhone: null, deliveryAddress: null };
 }
 
 @Injectable()
@@ -72,6 +115,8 @@ export class ChargeCardsAdminService {
             status: true,
             memberNumber: true,
             email: true,
+            phone: true,
+            address: true,
             user: { select: { email: true } },
           },
         },
@@ -94,6 +139,8 @@ export class ChargeCardsAdminService {
         shareholderEmail: resolveShareholderEmail(card.shareholder),
         shareholderNumber: card.shareholder.memberNumber ?? null,
         shareholderStatus: card.shareholder.status,
+        shareholderPhone: card.shareholder.phone?.trim() || null,
+        deliveryAddress: toDeliveryAddress(card.shareholder.address),
         totalPaid: computeTotalPaid(card.payments),
         waitingWorkingDays: waitingSince ? workingDaysBetween(waitingSince, now) : null,
         overdue: waitingSince !== null && isOverdue(waitingSince, now),
