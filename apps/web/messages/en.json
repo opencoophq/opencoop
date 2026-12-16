@@ -3352,5 +3352,36 @@
       "emptyTitle": "No shareholders yet",
       "emptyText": "Add your first shareholder or import a file."
     }
+  },
+  "shareholderNotes": {
+    "title": "Internal notes",
+    "internalLabel": "Internal, not visible to the member",
+    "hint": "Write factually and professionally. Notes fall under the member's right of access.",
+    "newNoteLabel": "New note",
+    "placeholder": "New note…",
+    "counter": "{count} / {max}",
+    "add": "Add note",
+    "emptyTitle": "No notes yet",
+    "emptyBody": "Add the first internal note for this member.",
+    "loadError": "Could not load the notes. Please try again.",
+    "retry": "Try again",
+    "loadMore": "Load more",
+    "you": "(you)",
+    "edited": "edited",
+    "viaMcp": "via MCP/bot",
+    "edit": "Edit",
+    "delete": "Delete",
+    "editLabel": "Edit note",
+    "save": "Save",
+    "cancel": "Cancel",
+    "deleteConfirmTitle": "Delete note?",
+    "deleteConfirmBody": "The note will disappear from the list.",
+    "errors": {
+      "invalid": "Your note is empty or longer than 4000 characters.",
+      "forbidden": "You are not allowed to change this note.",
+      "notFound": "This note no longer exists. Refresh the page.",
+      "subscription": "Your subscription does not allow changes. Notes cannot be modified.",
+      "generic": "Saving failed. Please try again."
+    }
   }
 }

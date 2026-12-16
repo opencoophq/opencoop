@@ -19,6 +19,7 @@ import { CurrentUser, CurrentUserData } from '../../common/decorators/current-us
 import { PrismaService } from '../../prisma/prisma.service';
 import { AppUrlService } from '../../common/urls/app-url.service';
 import { AuditService } from '../audit/audit.service';
+import { toMemberShareholder } from './member-shareholder.serializer';
 import { RegistrationsService } from '../registrations/registrations.service';
 import { MessagesService } from '../messages/messages.service';
 import { CreateMessageDto } from '../messages/dto/create-message.dto';
@@ -307,7 +308,8 @@ export class ShareholderActionsController {
       });
     }
 
-    return result;
+    // Allowlist, never the raw row: admin-only shareholder data must not reach members.
+    return toMemberShareholder(result);
   }
 
   @Get('documents/:documentId/download')

@@ -5,8 +5,14 @@ test.describe('Shareholder detail view', () => {
     await page.goto('/nl/dashboard/admin/shareholders');
     // Search for the shareholder by email (name may not be on page 1)
     await page.getByPlaceholder('Zoeken').fill('jan.peeters@email.be');
-    await expect(page.getByRole('cell', { name: 'jan.peeters@email.be' })).toBeVisible({ timeout: 10_000 });
-    await page.getByRole('row').filter({ hasText: 'jan.peeters@email.be' }).getByRole('link').click();
+    await expect(page.getByRole('cell', { name: 'jan.peeters@email.be' })).toBeVisible({
+      timeout: 10_000,
+    });
+    await page
+      .getByRole('row')
+      .filter({ hasText: 'jan.peeters@email.be' })
+      .getByRole('link')
+      .click();
     await expect(page).toHaveURL(/\/dashboard\/admin\/shareholders\/.+/);
 
     // Verify personal info fields are populated
@@ -31,14 +37,24 @@ test.describe('Shareholder detail view', () => {
 
     // Verify audit history section exists
     await expect(page.getByText('Wijzigingsgeschiedenis')).toBeVisible();
+
+    // Internal notes card (admin with canManageShareholders + canViewPII)
+    await expect(page.getByRole('heading', { name: 'Interne notities' })).toBeVisible();
+    await expect(page.getByText('Intern, niet zichtbaar voor de coöperant')).toBeVisible();
   });
 
   test('displays company shareholder details', async ({ page }) => {
     await page.goto('/nl/dashboard/admin/shareholders');
     // Search for the shareholder by email (name may not be on page 1)
     await page.getByPlaceholder('Zoeken').fill('info@bakkerijjanssens.be');
-    await expect(page.getByRole('cell', { name: 'info@bakkerijjanssens.be' })).toBeVisible({ timeout: 10_000 });
-    await page.getByRole('row').filter({ hasText: 'info@bakkerijjanssens.be' }).getByRole('link').click();
+    await expect(page.getByRole('cell', { name: 'info@bakkerijjanssens.be' })).toBeVisible({
+      timeout: 10_000,
+    });
+    await page
+      .getByRole('row')
+      .filter({ hasText: 'info@bakkerijjanssens.be' })
+      .getByRole('link')
+      .click();
     await expect(page).toHaveURL(/\/dashboard\/admin\/shareholders\/.+/);
 
     // Verify company name field is populated
@@ -60,8 +76,14 @@ test.describe('Shareholder detail view', () => {
     await page.goto('/nl/dashboard/admin/shareholders');
     // Search for the shareholder by email (name may not be on page 1)
     await page.getByPlaceholder('Zoeken').fill('jan.peeters@email.be');
-    await expect(page.getByRole('cell', { name: 'jan.peeters@email.be' })).toBeVisible({ timeout: 10_000 });
-    await page.getByRole('row').filter({ hasText: 'jan.peeters@email.be' }).getByRole('link').click();
+    await expect(page.getByRole('cell', { name: 'jan.peeters@email.be' })).toBeVisible({
+      timeout: 10_000,
+    });
+    await page
+      .getByRole('row')
+      .filter({ hasText: 'jan.peeters@email.be' })
+      .getByRole('link')
+      .click();
     await expect(page).toHaveURL(/\/dashboard\/admin\/shareholders\/.+/);
 
     // Click back button

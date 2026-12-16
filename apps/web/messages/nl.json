@@ -3352,5 +3352,36 @@
       "emptyTitle": "Nog geen aandeelhouders",
       "emptyText": "Voeg uw eerste aandeelhouder toe of importeer een bestand."
     }
+  },
+  "shareholderNotes": {
+    "title": "Interne notities",
+    "internalLabel": "Intern, niet zichtbaar voor de coöperant",
+    "hint": "Schrijf feitelijk en zakelijk. Notities vallen onder het inzagerecht van de coöperant.",
+    "newNoteLabel": "Nieuwe notitie",
+    "placeholder": "Nieuwe notitie…",
+    "counter": "{count} / {max}",
+    "add": "Notitie toevoegen",
+    "emptyTitle": "Nog geen notities",
+    "emptyBody": "Voeg de eerste interne notitie voor deze coöperant toe.",
+    "loadError": "Notities laden is niet gelukt. Probeer het opnieuw.",
+    "retry": "Opnieuw proberen",
+    "loadMore": "Meer laden",
+    "you": "(u)",
+    "edited": "bewerkt",
+    "viaMcp": "via MCP/bot",
+    "edit": "Bewerken",
+    "delete": "Verwijderen",
+    "editLabel": "Notitie bewerken",
+    "save": "Opslaan",
+    "cancel": "Annuleren",
+    "deleteConfirmTitle": "Notitie verwijderen?",
+    "deleteConfirmBody": "De notitie verdwijnt uit de lijst.",
+    "errors": {
+      "invalid": "Uw notitie is leeg of langer dan 4000 tekens.",
+      "forbidden": "U mag deze notitie niet wijzigen.",
+      "notFound": "Deze notitie bestaat niet meer. Ververs de pagina.",
+      "subscription": "Uw abonnement laat geen wijzigingen toe. Notities kunnen niet worden aangepast.",
+      "generic": "Opslaan is niet gelukt. Probeer het opnieuw."
+    }
   }
 }

@@ -321,6 +321,7 @@ model Coop {
   pontoConnection  PontoConnection?
   auditLogs        AuditLog[]
   apiKeys          ApiKey[]
+  shareholderNotes ShareholderNote[]
   meetings         Meeting[]
   chargeCards      ChargeCard[]
   volunteers       Volunteer[]
@@ -458,6 +459,7 @@ model User {
   conversationsCreated       Conversation[]                 @relation("ConversationCreatedBy")
   refreshTokens              RefreshToken[]
   apiKeys                    ApiKey[]
+  shareholderNotesAuthored   ShareholderNote[]
   emancipationTokensReceived ShareholderEmancipationToken[] @relation("EmancipationRecipient")
   volunteers                 Volunteer[]
 
@@ -484,12 +486,12 @@ model WebAuthnCredential {
 }
 
 model RefreshToken {
-  id        String    @id @default(cuid())
-  tokenHash String    @unique
-  userId    String
-  expiresAt DateTime
-  createdAt DateTime  @default(now())
-  revokedAt DateTime?
+  id          String    @id @default(cuid())
+  tokenHash   String    @unique
+  userId      String
+  expiresAt   DateTime
+  createdAt   DateTime  @default(now())
+  revokedAt   DateTime?
   // Host-scoped session (CD-6): set together when minted on a coop host, else both null.
   // CHECK refresh_tokens_scope_pair (migration 20261202160000_refresh_token_host_scope).
   scopeCoopId String?
@@ -739,10 +741,47 @@ model Shareholder {
   registerEntries          RegisterEntry[]               @relation("RegisterEntryShareholder")
   registerEntriesAsCounter RegisterEntry[]               @relation("RegisterEntryCounterparty")
   registerExtracts         RegisterExtract[]
+  notes                    ShareholderNote[]
 
   // Unique email per coop (null emails allowed for minors - PostgreSQL allows multiple nulls)
   @@unique([coopId, email])
+  // Target of composite (coopId, shareholderId) foreign keys (ADR 0001, decision 2).
+  @@unique([coopId, id])
   @@map("shareholders")
+}
+
+enum ShareholderNoteSource {
+  dashboard
+  mcp
+}
+
+// Internal notes coop admins keep about one shareholder. Never shown to the
+// shareholder: not in the member portal, member exports, emails or documents.
+// Forced RLS (coop_isolation), see migration 20261213160000_shareholder_notes
+// and docs/api/shareholder-notes.md.
+model ShareholderNote {
+  id            String                @id @default(cuid())
+  coopId        String
+  shareholderId String
+  // Null when the author's user account is gone; authorLabel keeps the name.
+  authorUserId  String?
+  // Admin's name at write time, or the API key's name for source = mcp.
+  authorLabel   String
+  source        ShareholderNoteSource
+  // Plain text, 1-4000 characters (DB CHECK shareholder_notes_body_length).
+  body          String
+  createdAt     DateTime              @default(now())
+  // Set by the service on edit; equals createdAt until the first edit.
+  updatedAt     DateTime              @default(now())
+  deletedAt     DateTime?
+
+  coop        Coop        @relation(fields: [coopId], references: [id], onDelete: Cascade)
+  shareholder Shareholder @relation(fields: [coopId, shareholderId], references: [coopId, id], onDelete: Cascade)
+  author      User?       @relation(fields: [authorUserId], references: [id], onDelete: SetNull)
+
+  @@index([coopId, shareholderId, createdAt(sort: Desc)])
+  @@index([authorUserId])
+  @@map("shareholder_notes")
 }
 
 model BeneficialOwner {

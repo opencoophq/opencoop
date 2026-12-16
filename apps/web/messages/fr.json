@@ -3349,5 +3349,36 @@
       "emptyTitle": "Aucun associé pour l'instant",
       "emptyText": "Ajoutez votre premier associé ou importez un fichier."
     }
+  },
+  "shareholderNotes": {
+    "title": "Notes internes",
+    "internalLabel": "Interne, non visible par le coopérateur",
+    "hint": "Rédigez de manière factuelle et professionnelle. Les notes relèvent du droit d'accès du coopérateur.",
+    "newNoteLabel": "Nouvelle note",
+    "placeholder": "Nouvelle note…",
+    "counter": "{count} / {max}",
+    "add": "Ajouter la note",
+    "emptyTitle": "Aucune note pour l'instant",
+    "emptyBody": "Ajoutez la première note interne pour ce coopérateur.",
+    "loadError": "Impossible de charger les notes. Veuillez réessayer.",
+    "retry": "Réessayer",
+    "loadMore": "Charger plus",
+    "you": "(vous)",
+    "edited": "modifiée",
+    "viaMcp": "via MCP/bot",
+    "edit": "Modifier",
+    "delete": "Supprimer",
+    "editLabel": "Modifier la note",
+    "save": "Enregistrer",
+    "cancel": "Annuler",
+    "deleteConfirmTitle": "Supprimer la note ?",
+    "deleteConfirmBody": "La note disparaît de la liste.",
+    "errors": {
+      "invalid": "Votre note est vide ou dépasse 4000 caractères.",
+      "forbidden": "Vous n'êtes pas autorisé à modifier cette note.",
+      "notFound": "Cette note n'existe plus. Actualisez la page.",
+      "subscription": "Votre abonnement n'autorise pas de modifications. Les notes ne peuvent pas être modifiées.",
+      "generic": "L'enregistrement a échoué. Veuillez réessayer."
+    }
   }
 }

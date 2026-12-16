@@ -494,3 +494,91 @@ describe('AuthService — getProfile shareholderCoops.hasChargeCards flag', () =
     expect(result.shareholderCoops[0].hasChargeCards).toBe(false);
   });
 });
+
+// ============================================================================
+// AuthService.getProfile — member responses use the shareholder allowlist
+// ============================================================================
+
+describe('AuthService — getProfile never returns internal shareholder notes', () => {
+  function buildService(prisma: any) {
+    return new AuthService(
+      prisma,
+      {} as any, // usersService (unused by getProfile)
+      {} as any, // jwtService
+      {} as any, // emailService
+      {} as any, // authEmail
+      {} as any, // coopsService
+      {} as any, // auditService
+      {} as any, // tokenService
+      new AppUrlService(),
+    );
+  }
+
+  const secretNotes = [{ id: 'note-1', body: 'SECRET-NOTE' }];
+
+  function shareholderRow(id: string, type: string) {
+    return {
+      id,
+      type,
+      firstName: 'Jan',
+      nationalId: '85.01.01-123.45',
+      notes: secretNotes,
+      // The coop is an explicit select in getProfile (also feeds shareholderCoops), so no
+      // unknown keys there.
+      coop: { id: 'coop-1', name: 'Demo coop', slug: 'demo', channels: [] },
+      _count: { chargeCards: 0 },
+      registrations: [
+        {
+          id: `${id}-reg`,
+          quantity: 2,
+          pricePerShare: 250,
+          totalAmount: 500,
+          status: 'ACTIVE',
+          notes: secretNotes,
+          payments: [{ id: 'p1', amount: 500, bankDate: new Date(), notes: secretNotes }],
+        },
+      ],
+      dividendPayouts: [],
+      documents: [],
+    };
+  }
+
+  function buildUser() {
+    return {
+      id: 'user-1',
+      email: 'jan@x.com',
+      role: 'SHAREHOLDER',
+      coopAdminOf: [],
+      shareholders: [shareholderRow('sh-1', 'INDIVIDUAL')],
+      registeredShareholders: [shareholderRow('sh-minor', 'MINOR')],
+      emailVerified: new Date(),
+      emailVerifyToken: null,
+      passwordHash: null,
+      emailVerifyExpires: null,
+      passwordResetToken: null,
+      passwordResetExpires: null,
+      mfaSecret: null,
+      mfaRecoveryCodes: null,
+      googleId: null,
+      appleId: null,
+    };
+  }
+
+  it('drops notes from shareholders, registeredShareholders and minorShareholders', async () => {
+    const prisma = { user: { findUnique: jest.fn().mockResolvedValue(buildUser()) } };
+
+    const result: any = await buildService(prisma).getProfile('user-1');
+    const json = JSON.stringify(result);
+
+    expect(json).not.toContain('SECRET-NOTE');
+    expect(json).not.toContain('"notes"');
+    // The shape is otherwise unchanged.
+    expect(result.shareholders[0].id).toBe('sh-1');
+    expect(result.shareholders[0].nationalId).toBe('85.01.01-123.45');
+    expect(result.shareholders[0].registrations[0].sharesOwned).toBe(2);
+    expect(result.minorShareholders[0].id).toBe('sh-minor');
+    expect(result.minorShareholders[0].registrations[0].fullyPaid).toBe(true);
+    expect(result.registeredShareholders[0].id).toBe('sh-minor');
+    expect(result.registeredShareholders[0].registrations[0].sharesOwned).toBeUndefined();
+  });
+});

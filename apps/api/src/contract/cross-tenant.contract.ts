@@ -47,6 +47,7 @@ export interface CoopIds {
   invitation: string;
   apiKey: string;
   shareholderDocument: string;
+  shareholderNote: string;
 }
 
 type RowKey = keyof CoopIds;
@@ -95,6 +96,7 @@ const NAMED_PARAMS: Record<string, RowKey | { fixed: string }> = {
   invitationId: 'invitation',
   itemId: 'agendaItem',
   messageId: 'message',
+  noteId: 'shareholderNote',
   proxyId: 'proxy',
   registrationId: 'registration',
   resId: 'resolution',

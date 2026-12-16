@@ -44,9 +44,25 @@ import { formatCurrency, formatDate, formatIban } from '@opencoop/shared';
 import { EpcQrCode } from '@/components/epc-qr-code';
 import { Textarea } from '@/components/ui/textarea';
 import { Checkbox } from '@/components/ui/checkbox';
-import { ChevronLeft, Save, Check, X, ShoppingCart, TrendingDown, FileDown, QrCode, CreditCard, ExternalLink, MessageSquare, Loader2, Users, Unlink } from 'lucide-react';
+import {
+  ChevronLeft,
+  Save,
+  Check,
+  X,
+  ShoppingCart,
+  TrendingDown,
+  FileDown,
+  QrCode,
+  CreditCard,
+  ExternalLink,
+  MessageSquare,
+  Loader2,
+  Users,
+  Unlink,
+} from 'lucide-react';
 import { api, apiFetch } from '@/lib/api';
 import { LinkShareholderDialog } from '@/components/admin/link-shareholder-dialog';
+import { ShareholderNotesCard } from '@/components/admin/shareholder-notes-card';
 import { ShareholderStatusBadge } from '@/components/shareholder-status-badge';
 
 interface ShareClass {
@@ -240,7 +256,9 @@ export default function ShareholderDetailPage() {
   const [rejectReason, setRejectReason] = useState('');
 
   // Type management state
-  const [shareholderType, setShareholderType] = useState<'INDIVIDUAL' | 'COMPANY' | 'MINOR'>('INDIVIDUAL');
+  const [shareholderType, setShareholderType] = useState<'INDIVIDUAL' | 'COMPANY' | 'MINOR'>(
+    'INDIVIDUAL',
+  );
   const [parentSearch, setParentSearch] = useState('');
   const [parentResults, setParentResults] = useState<ParentShareholder[]>([]);
   const [selectedParent, setSelectedParent] = useState<ParentShareholder | null>(null);
@@ -322,7 +340,7 @@ export default function ShareholderDetailPage() {
     api<{ items: AuditLog[] }>(
       `/admin/coops/${selectedCoop.id}/audit-logs?entity=Shareholder&entityId=${shareholderId}&limit=50`,
     )
-      .then((res) => setAuditLogs(Array.isArray(res) ? res : res.items ?? []))
+      .then((res) => setAuditLogs(Array.isArray(res) ? res : (res.items ?? [])))
       .catch(() => setAuditLogs([]))
       .finally(() => setAuditLoading(false));
   }, [selectedCoop, shareholderId]);
@@ -361,7 +379,18 @@ export default function ShareholderDetailPage() {
 
     try {
       // Transform flat form fields to match backend DTO structure
-      const { street, houseNumber, postalCode, city, country, email, bankIban, bankBic, birthDate, ...rest } = data;
+      const {
+        street,
+        houseNumber,
+        postalCode,
+        city,
+        country,
+        email,
+        bankIban,
+        bankBic,
+        birthDate,
+        ...rest
+      } = data;
 
       const body: Record<string, unknown> = { ...rest };
 
@@ -460,9 +489,12 @@ export default function ShareholderDetailPage() {
     setUnlinkLoading(true);
     setError(null);
     try {
-      await api(`/admin/coops/${selectedCoop.id}/shareholders/${shareholderId}/household/emancipate`, {
-        method: 'POST',
-      });
+      await api(
+        `/admin/coops/${selectedCoop.id}/shareholders/${shareholderId}/household/emancipate`,
+        {
+          method: 'POST',
+        },
+      );
       setSuccess(t('common.success'));
       reloadShareholder();
     } catch (err) {
@@ -622,7 +654,13 @@ export default function ShareholderDetailPage() {
   };
 
   const openSellDialog = () => {
-    const activeRegs = shareholder?.registrations.filter((r) => r.type === 'BUY' && (r.status === 'ACTIVE' || r.status === 'COMPLETED') && (r.sharesOwned ?? r.quantity) > 0) || [];
+    const activeRegs =
+      shareholder?.registrations.filter(
+        (r) =>
+          r.type === 'BUY' &&
+          (r.status === 'ACTIVE' || r.status === 'COMPLETED') &&
+          (r.sharesOwned ?? r.quantity) > 0,
+      ) || [];
     setSellRegistrationId(activeRegs[0]?.id || '');
     setSellQuantity(1);
     setSellResult(null);
@@ -679,7 +717,13 @@ export default function ShareholderDetailPage() {
 
   const selectedShareClass = shareClasses.find((sc) => sc.id === buyShareClassId);
   const buyTotal = (selectedShareClass?.pricePerShare || 0) * buyQuantity;
-  const activeRegs = shareholder?.registrations.filter((r) => r.type === 'BUY' && (r.status === 'ACTIVE' || r.status === 'COMPLETED') && (r.sharesOwned ?? r.quantity) > 0) || [];
+  const activeRegs =
+    shareholder?.registrations.filter(
+      (r) =>
+        r.type === 'BUY' &&
+        (r.status === 'ACTIVE' || r.status === 'COMPLETED') &&
+        (r.sharesOwned ?? r.quantity) > 0,
+    ) || [];
   const selectedSellReg = shareholder?.registrations.find((r) => r.id === sellRegistrationId);
 
   if (loading) {
@@ -736,7 +780,13 @@ export default function ShareholderDetailPage() {
               {t('admin.shareholderDetail.viewAsShareholder')}
             </Link>
           </Button>
-          <Button variant="outline" onClick={() => { setError(null); setMessageOpen(true); }}>
+          <Button
+            variant="outline"
+            onClick={() => {
+              setError(null);
+              setMessageOpen(true);
+            }}
+          >
             <MessageSquare className="h-4 w-4 mr-2" />
             {t('messages.newConversation')}
           </Button>
@@ -781,7 +831,8 @@ export default function ShareholderDetailPage() {
               <CardDescription>
                 {shareholder.type !== shareholderType && (
                   <Badge variant="outline">
-                    {t(`shareholder.type.${shareholder.type.toLowerCase()}`)} → {t(`shareholder.type.${shareholderType.toLowerCase()}`)}
+                    {t(`shareholder.type.${shareholder.type.toLowerCase()}`)} →{' '}
+                    {t(`shareholder.type.${shareholderType.toLowerCase()}`)}
                   </Badge>
                 )}
               </CardDescription>
@@ -819,11 +870,19 @@ export default function ShareholderDetailPage() {
                   </div>
                   <div className="space-y-2">
                     <Label>{t('shareholder.fields.companyId')}</Label>
-                    <Input {...form.register('companyId')} readOnly={piiHidden} placeholder="0XXX.XXX.XXX" />
+                    <Input
+                      {...form.register('companyId')}
+                      readOnly={piiHidden}
+                      placeholder="0XXX.XXX.XXX"
+                    />
                   </div>
                   <div className="space-y-2">
                     <Label>{t('shareholder.fields.vatNumber')}</Label>
-                    <Input {...form.register('vatNumber')} readOnly={piiHidden} placeholder="BE0XXX.XXX.XXX" />
+                    <Input
+                      {...form.register('vatNumber')}
+                      readOnly={piiHidden}
+                      placeholder="BE0XXX.XXX.XXX"
+                    />
                   </div>
                 </>
               ) : (
@@ -982,12 +1041,20 @@ export default function ShareholderDetailPage() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <Label>{t('payments.iban')}</Label>
-                    <Input {...form.register('bankIban')} readOnly={piiHidden} placeholder="e.g. BE68 5390 0754 7034" />
+                    <Input
+                      {...form.register('bankIban')}
+                      readOnly={piiHidden}
+                      placeholder="e.g. BE68 5390 0754 7034"
+                    />
                     <p className="text-xs text-muted-foreground">{t('payments.ibanExampleHint')}</p>
                   </div>
                   <div className="space-y-2">
                     <Label>{t('payments.bic')}</Label>
-                    <Input {...form.register('bankBic')} readOnly={piiHidden} placeholder="e.g. BBRUBEBB" />
+                    <Input
+                      {...form.register('bankBic')}
+                      readOnly={piiHidden}
+                      placeholder="e.g. BBRUBEBB"
+                    />
                     <p className="text-xs text-muted-foreground">{t('payments.bicExampleHint')}</p>
                   </div>
                 </div>
@@ -1013,22 +1080,13 @@ export default function ShareholderDetailPage() {
               {t('household.linkTitle')}
             </CardTitle>
             {shareholder.userId ? (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={handleUnlink}
-                disabled={unlinkLoading}
-              >
+              <Button variant="outline" size="sm" onClick={handleUnlink} disabled={unlinkLoading}>
                 {unlinkLoading && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
                 <Unlink className="h-4 w-4 mr-2" />
                 {t('household.unlinkButton')}
               </Button>
             ) : (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setLinkOpen(true)}
-              >
+              <Button variant="outline" size="sm" onClick={() => setLinkOpen(true)}>
                 <Users className="h-4 w-4 mr-2" />
                 {t('household.linkButton')}
               </Button>
@@ -1083,7 +1141,12 @@ export default function ShareholderDetailPage() {
           <CardTitle>{t('admin.shareholderDetail.shareholdings')}</CardTitle>
         </CardHeader>
         <CardContent>
-          {shareholder.registrations.filter((r) => r.type === 'BUY' && (r.status === 'ACTIVE' || r.status === 'COMPLETED') && (r.sharesOwned ?? r.quantity) > 0).length === 0 ? (
+          {shareholder.registrations.filter(
+            (r) =>
+              r.type === 'BUY' &&
+              (r.status === 'ACTIVE' || r.status === 'COMPLETED') &&
+              (r.sharesOwned ?? r.quantity) > 0,
+          ).length === 0 ? (
             <p className="text-muted-foreground">{t('common.noResults')}</p>
           ) : (
             <Table>
@@ -1102,19 +1165,28 @@ export default function ShareholderDetailPage() {
               </TableHeader>
               <TableBody>
                 {shareholder.registrations
-                  .filter((reg) => reg.type === 'BUY' && (reg.status === 'ACTIVE' || reg.status === 'COMPLETED') && (reg.sharesOwned ?? reg.quantity) > 0)
+                  .filter(
+                    (reg) =>
+                      reg.type === 'BUY' &&
+                      (reg.status === 'ACTIVE' || reg.status === 'COMPLETED') &&
+                      (reg.sharesOwned ?? reg.quantity) > 0,
+                  )
                   .map((reg) => {
                     const payDate = getPaymentDate(reg);
                     return (
                       <TableRow key={reg.id}>
                         <TableCell>{reg.shareClass.name}</TableCell>
                         <TableCell>{reg.project?.name || '-'}</TableCell>
-                        <TableCell className="text-right">{reg.sharesOwned ?? reg.quantity}</TableCell>
+                        <TableCell className="text-right">
+                          {reg.sharesOwned ?? reg.quantity}
+                        </TableCell>
                         <TableCell className="text-right">
                           {fmtCurrency(reg.shareClass.pricePerShare)}
                         </TableCell>
                         <TableCell className="text-right">
-                          {fmtCurrency((reg.sharesOwned ?? reg.quantity) * reg.shareClass.pricePerShare)}
+                          {fmtCurrency(
+                            (reg.sharesOwned ?? reg.quantity) * reg.shareClass.pricePerShare,
+                          )}
                         </TableCell>
                         <TableCell>{formatDate(reg.registerDate, locale)}</TableCell>
                         <TableCell>
@@ -1122,7 +1194,9 @@ export default function ShareholderDetailPage() {
                             <Input
                               type="date"
                               className="w-36 h-8"
-                              defaultValue={payDate ? new Date(payDate).toISOString().split('T')[0] : ''}
+                              defaultValue={
+                                payDate ? new Date(payDate).toISOString().split('T')[0] : ''
+                              }
                               autoFocus
                               onBlur={(e) => {
                                 if (e.target.value) handleInlineDateSave(reg.id, e.target.value);
@@ -1135,7 +1209,9 @@ export default function ShareholderDetailPage() {
                             />
                           ) : (
                             <span
-                              className={reg.status === 'COMPLETED' ? 'cursor-pointer hover:underline' : ''}
+                              className={
+                                reg.status === 'COMPLETED' ? 'cursor-pointer hover:underline' : ''
+                              }
                               onClick={() => reg.status === 'COMPLETED' && setEditingDateId(reg.id)}
                             >
                               {payDate ? formatDate(payDate, locale) : '-'}
@@ -1195,92 +1271,101 @@ export default function ShareholderDetailPage() {
                 {shareholder.registrations.map((reg) => {
                   const payDate = getPaymentDate(reg);
                   return (
-                  <TableRow key={reg.id}>
-                    <TableCell>{formatDate(reg.createdAt, locale)}</TableCell>
-                    <TableCell>
-                      {reg.status === 'COMPLETED' && editingDateId === reg.id ? (
-                        <Input
-                          type="date"
-                          className="w-36 h-8"
-                          defaultValue={payDate ? new Date(payDate).toISOString().split('T')[0] : ''}
-                          autoFocus
-                          onBlur={(e) => {
-                            if (e.target.value) handleInlineDateSave(reg.id, e.target.value);
-                            else setEditingDateId(null);
-                          }}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
-                            if (e.key === 'Escape') setEditingDateId(null);
-                          }}
-                        />
-                      ) : (
-                        <span
-                          className={reg.status === 'COMPLETED' ? 'cursor-pointer hover:underline' : ''}
-                          onClick={() => reg.status === 'COMPLETED' && setEditingDateId(reg.id)}
-                        >
-                          {payDate ? formatDate(payDate, locale) : '-'}
-                        </span>
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant="outline">
-                        {t(`transactions.types.${reg.type}`)}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="text-right">{reg.quantity}</TableCell>
-                    <TableCell className="text-right">
-                      {fmtCurrency(reg.pricePerShare)}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      {fmtCurrency(reg.quantity * reg.pricePerShare)}
-                    </TableCell>
-                    <TableCell>
-                      <Badge
-                        variant={
-                          reg.status === 'COMPLETED' || reg.status === 'ACTIVE'
-                            ? 'default'
-                            : reg.status === 'CANCELLED'
-                              ? 'destructive'
-                              : 'secondary'
-                        }
-                      >
-                        {t(`transactions.statuses.${reg.status}`)}
-                      </Badge>
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex gap-1">
-                        {reg.status === 'PENDING' && (
-                          <>
-                            <Button variant="ghost" size="sm" onClick={() => handleApprove(reg.id)}>
-                              <Check className="h-4 w-4 text-green-600" />
-                            </Button>
-                            <Button variant="ghost" size="sm" onClick={() => openRejectDialog(reg.id)}>
-                              <X className="h-4 w-4 text-red-600" />
-                            </Button>
-                          </>
-                        )}
-                        {((reg.type === 'BUY' && ['PENDING', 'PENDING_PAYMENT'].includes(reg.status)) ||
-                          (reg.type === 'SELL' && reg.status === 'PENDING_PAYMENT')) && (
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => showPaymentDetails(reg.id, reg.status)}
-                            title={
-                              reg.type === 'SELL'
-                                ? t('admin.transactions.payRefund')
-                                : t('admin.transactions.paymentInfo')
+                    <TableRow key={reg.id}>
+                      <TableCell>{formatDate(reg.createdAt, locale)}</TableCell>
+                      <TableCell>
+                        {reg.status === 'COMPLETED' && editingDateId === reg.id ? (
+                          <Input
+                            type="date"
+                            className="w-36 h-8"
+                            defaultValue={
+                              payDate ? new Date(payDate).toISOString().split('T')[0] : ''
                             }
+                            autoFocus
+                            onBlur={(e) => {
+                              if (e.target.value) handleInlineDateSave(reg.id, e.target.value);
+                              else setEditingDateId(null);
+                            }}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
+                              if (e.key === 'Escape') setEditingDateId(null);
+                            }}
+                          />
+                        ) : (
+                          <span
+                            className={
+                              reg.status === 'COMPLETED' ? 'cursor-pointer hover:underline' : ''
+                            }
+                            onClick={() => reg.status === 'COMPLETED' && setEditingDateId(reg.id)}
                           >
-                            {reg.type === 'SELL' ? (
-                              <CreditCard className="h-4 w-4 text-blue-600" />
-                            ) : (
-                              <QrCode className="h-4 w-4 text-blue-600" />
-                            )}
-                          </Button>
+                            {payDate ? formatDate(payDate, locale) : '-'}
+                          </span>
                         )}
-                      </div>
-                    </TableCell>
-                  </TableRow>
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant="outline">{t(`transactions.types.${reg.type}`)}</Badge>
+                      </TableCell>
+                      <TableCell className="text-right">{reg.quantity}</TableCell>
+                      <TableCell className="text-right">{fmtCurrency(reg.pricePerShare)}</TableCell>
+                      <TableCell className="text-right">
+                        {fmtCurrency(reg.quantity * reg.pricePerShare)}
+                      </TableCell>
+                      <TableCell>
+                        <Badge
+                          variant={
+                            reg.status === 'COMPLETED' || reg.status === 'ACTIVE'
+                              ? 'default'
+                              : reg.status === 'CANCELLED'
+                                ? 'destructive'
+                                : 'secondary'
+                          }
+                        >
+                          {t(`transactions.statuses.${reg.status}`)}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex gap-1">
+                          {reg.status === 'PENDING' && (
+                            <>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => handleApprove(reg.id)}
+                              >
+                                <Check className="h-4 w-4 text-green-600" />
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => openRejectDialog(reg.id)}
+                              >
+                                <X className="h-4 w-4 text-red-600" />
+                              </Button>
+                            </>
+                          )}
+                          {((reg.type === 'BUY' &&
+                            ['PENDING', 'PENDING_PAYMENT'].includes(reg.status)) ||
+                            (reg.type === 'SELL' && reg.status === 'PENDING_PAYMENT')) && (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => showPaymentDetails(reg.id, reg.status)}
+                              title={
+                                reg.type === 'SELL'
+                                  ? t('admin.transactions.payRefund')
+                                  : t('admin.transactions.paymentInfo')
+                              }
+                            >
+                              {reg.type === 'SELL' ? (
+                                <CreditCard className="h-4 w-4 text-blue-600" />
+                              ) : (
+                                <QrCode className="h-4 w-4 text-blue-600" />
+                              )}
+                            </Button>
+                          )}
+                        </div>
+                      </TableCell>
+                    </TableRow>
                   );
                 })}
               </TableBody>
@@ -1319,9 +1404,7 @@ export default function ShareholderDetailPage() {
                       {formatDate(log.createdAt, locale)}
                     </TableCell>
                     <TableCell>
-                      <Badge variant="outline">
-                        {t(`audit.actions.${log.action}`)}
-                      </Badge>
+                      <Badge variant="outline">{t(`audit.actions.${log.action}`)}</Badge>
                     </TableCell>
                     <TableCell>
                       {log.changes.length === 0
@@ -1331,18 +1414,20 @@ export default function ShareholderDetailPage() {
                               <span className="font-medium">{c.field}</span>
                               {': '}
                               <span className="text-muted-foreground">
-                                {c.oldValue === '***' ? t('audit.masked') : String(c.oldValue ?? '-')}
+                                {c.oldValue === '***'
+                                  ? t('audit.masked')
+                                  : String(c.oldValue ?? '-')}
                               </span>
                               {' → '}
                               <span>
-                                {c.newValue === '***' ? t('audit.masked') : String(c.newValue ?? '-')}
+                                {c.newValue === '***'
+                                  ? t('audit.masked')
+                                  : String(c.newValue ?? '-')}
                               </span>
                             </div>
                           ))}
                     </TableCell>
-                    <TableCell>
-                      {log.actorEmail || t('audit.system')}
-                    </TableCell>
+                    <TableCell>{log.actorEmail || t('audit.system')}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -1350,6 +1435,15 @@ export default function ShareholderDetailPage() {
           )}
         </CardContent>
       </Card>
+
+      {/* Internal notes (hidden without canManageShareholders + canViewPII) */}
+      {selectedCoop && shareholderId && (
+        <ShareholderNotesCard
+          key={`${selectedCoop.id}:${shareholderId}`}
+          coopId={selectedCoop.id}
+          shareholderId={shareholderId}
+        />
+      )}
 
       {/* Buy Shares Dialog */}
       <Dialog open={buyOpen} onOpenChange={setBuyOpen}>
@@ -1435,7 +1529,9 @@ export default function ShareholderDetailPage() {
                     <SelectContent>
                       <SelectItem value="none">-</SelectItem>
                       {projects.map((p) => (
-                        <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>
+                        <SelectItem key={p.id} value={p.id}>
+                          {p.name}
+                        </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
@@ -1481,7 +1577,9 @@ export default function ShareholderDetailPage() {
                     iban={sellResult.iban}
                     amount={sellResult.amount}
                     reference={sellResult.ogmCode}
-                    unstructured={t('payments.shareRefund', { quantity: sellResult.quantity ?? '' })}
+                    unstructured={t('payments.shareRefund', {
+                      quantity: sellResult.quantity ?? '',
+                    })}
                     label={t('payments.shareRefund', { quantity: sellResult.quantity ?? '' })}
                   />
                 </div>
@@ -1524,14 +1622,22 @@ export default function ShareholderDetailPage() {
             <div className="space-y-4">
               <div className="space-y-2">
                 <Label>{t('shares.shareClass')}</Label>
-                <Select value={sellRegistrationId} onValueChange={(v) => { setSellRegistrationId(v); setSellQuantity(1); }}>
+                <Select
+                  value={sellRegistrationId}
+                  onValueChange={(v) => {
+                    setSellRegistrationId(v);
+                    setSellQuantity(1);
+                  }}
+                >
                   <SelectTrigger>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
                     {activeRegs.map((r) => (
                       <SelectItem key={r.id} value={r.id}>
-                        {r.shareClass.name} - {r.sharesOwned ?? r.quantity} {t('shares.quantity').toLowerCase()} ({fmtCurrency(r.shareClass.pricePerShare)}/{t('shares.perUnit')})
+                        {r.shareClass.name} - {r.sharesOwned ?? r.quantity}{' '}
+                        {t('shares.quantity').toLowerCase()} (
+                        {fmtCurrency(r.shareClass.pricePerShare)}/{t('shares.perUnit')})
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -1544,11 +1650,23 @@ export default function ShareholderDetailPage() {
                   min={1}
                   max={selectedSellReg?.sharesOwned ?? selectedSellReg?.quantity ?? 1}
                   value={sellQuantity}
-                  onChange={(e) => setSellQuantity(Math.max(1, Math.min(selectedSellReg?.sharesOwned ?? selectedSellReg?.quantity ?? 1, parseInt(e.target.value) || 1)))}
+                  onChange={(e) =>
+                    setSellQuantity(
+                      Math.max(
+                        1,
+                        Math.min(
+                          selectedSellReg?.sharesOwned ?? selectedSellReg?.quantity ?? 1,
+                          parseInt(e.target.value) || 1,
+                        ),
+                      ),
+                    )
+                  }
                 />
                 {selectedSellReg && (
                   <p className="text-xs text-muted-foreground">
-                    {t('shares.maxQuantity', { max: selectedSellReg.sharesOwned ?? selectedSellReg.quantity })}
+                    {t('shares.maxQuantity', {
+                      max: selectedSellReg.sharesOwned ?? selectedSellReg.quantity,
+                    })}
                   </p>
                 )}
               </div>
@@ -1624,7 +1742,9 @@ export default function ShareholderDetailPage() {
                 )}
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">{t('common.amount')}</span>
-                  <span className="font-medium tabular-nums">{fmtCurrency(paymentDetails.amount)}</span>
+                  <span className="font-medium tabular-nums">
+                    {fmtCurrency(paymentDetails.amount)}
+                  </span>
                 </div>
                 {paymentDetails.ogmCode && (
                   <div className="flex justify-between">
@@ -1658,10 +1778,16 @@ export default function ShareholderDetailPage() {
       </Dialog>
 
       {/* Send Message Dialog */}
-      <Dialog open={messageOpen} onOpenChange={(open) => {
-        setMessageOpen(open);
-        if (!open) { setMessageSubject(''); setMessageBody(''); }
-      }}>
+      <Dialog
+        open={messageOpen}
+        onOpenChange={(open) => {
+          setMessageOpen(open);
+          if (!open) {
+            setMessageSubject('');
+            setMessageBody('');
+          }
+        }}
+      >
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{t('messages.startConversation')}</DialogTitle>
