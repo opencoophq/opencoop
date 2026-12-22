@@ -1,0 +1,104 @@
+---
+title: Bankbetalingen
+description: Hoe OpenCoop inkomende bankbetalingen aan aandelenaankopen koppelt, via Ponto, een CSV-import of handmatig.
+---
+
+Elke aandelenaankoop krijgt een unieke OGM-code (gestructureerde mededeling, `+++XXX/XXXX/XXXXX+++`). De aandeelhouder vermeldt die code bij de overschrijving. OpenCoop leest de code op de inkomende betaling en koppelt de betaling aan de juiste aankoop. Is een aankoop volledig betaald, dan worden de aandelen actief en ontvangt de aandeelhouder een betalingsbevestiging per e-mail, normaal met het aandelencertificaat in bijlage.
+
+**Wat u gaat doen**
+
+- Uw bankrekening verbinden via Ponto, of een CSV-afschrift importeren.
+- De betalingen koppelen die OpenCoop niet zelf kon koppelen.
+
+**Vereisten**
+
+- Het recht **Instellingen beheren** om Ponto te verbinden en de opties ervan te wijzigen.
+- Het recht **Transacties beheren** om de pagina **Bank import** te gebruiken.
+
+Er zijn drie manieren om bankbetalingen in OpenCoop te krijgen. U kunt ze combineren.
+
+## Ponto-bankverbinding
+
+Ponto (Open Banking) verbindt de bankrekening van uw coöperatie met OpenCoop. Nieuwe inkomende betalingen komen binnen zonder dat u een bestand moet uploaden.
+
+### Inschakelen
+
+<Steps>
+<Step>
+
+Vraag OpenCoop om Ponto in te schakelen voor uw coöperatie. Alleen een systeembeheerder van OpenCoop kan dat doen.
+
+</Step>
+<Step>
+
+Ga naar **Instellingen**. De kaart **Bankverbinding** verschijnt.
+
+</Step>
+<Step>
+
+Klik op **Bankrekening verbinden** en geef via Ponto toestemming voor de rekening bij uw bank.
+
+</Step>
+</Steps>
+
+De kaart toont daarna de verbonden rekening (gemaskeerd IBAN), de naam van de bank en het tijdstip van de **Laatste synchronisatie**.
+
+### Hoe het koppelen werkt
+
+- Wanneer de bank nieuwe transacties meldt, verwerkt OpenCoop ze.
+- OpenCoop koppelt alleen inkomende betalingen. Uitgaande betalingen worden genegeerd.
+- OpenCoop koppelt op basis van de OGM-code. Is het bedrag lager dan het openstaande bedrag, dan registreert OpenCoop het als een gedeeltelijke betaling. De aandelen worden actief zodra de aankoop volledig betaald is.
+- Staat **Overeenkomende betalingen automatisch registreren** aan (de standaard), dan registreert OpenCoop een overeenkomende betaling zonder het u te vragen. Staat het uit, dan blijft een bankregel die een nieuwe betaling nodig heeft ongekoppeld tot u die zelf koppelt op de pagina **Bank import**.
+
+### De verbinding actief houden
+
+Een toestemming bij de bank vervalt na een tijd. OpenCoop controleert de verbinding elke dag en mailt de beheerders wanneer ze binnen 7 dagen vervalt.
+
+<Important>
+Is de toestemming vervallen, dan toont de kaart **Bankverbinding** een knop **Opnieuw autoriseren**. Klik erop om de toestemming te vernieuwen. Daar kunt u de verbinding ook verwijderen met **Bankrekening ontkoppelen**.
+</Important>
+
+## CSV-import
+
+<Steps>
+<Step>
+
+Ga naar **Bank import**.
+
+<Screenshot
+  src="/screenshots/nl/bank-import.webp"
+  alt="De pagina Bank import met de bankkeuze op Belfius, de knoppen CSV uploaden en Opnieuw automatisch koppelen, en een lege lijst van ongekoppelde bankregels."
+/>
+
+</Step>
+<Step>
+
+**Selecteer bank**: Belfius, KBC, BNP Paribas Fortis, ING of Generic CSV.
+
+</Step>
+<Step>
+
+**CSV uploaden**: Upload de export van het afschrift uit uw bank.
+
+</Step>
+</Steps>
+
+OpenCoop leest elke transactie, koppelt inkomende betalingen via de OGM-code en toont de regels die het niet kon koppelen. **Opnieuw automatisch koppelen** voert het koppelen opnieuw uit, bijvoorbeeld nadat u een ontbrekende aankoop hebt toegevoegd.
+
+## Handmatig koppelen
+
+Open op de pagina **Bank import** een ongekoppelde regel en klik op **Koppelen** om die zelf aan een aankoop te koppelen, bijvoorbeeld als een aandeelhouder de OGM-code vergat. Klik op **Negeren** voor regels die geen betaling voor aandelen zijn.
+
+## Betalingen voor laadpassen
+
+Gebruikt uw coöperatie [laadpassen](/nl/docs/charge-cards), dan krijgt de prijs van elke laadpas een OGM-code uit dezelfde reeks als aandelenaankopen. Ze worden op dezelfde manier gekoppeld: via Ponto, een CSV-import, **Opnieuw automatisch koppelen** of handmatig.
+
+<Important>
+Een betaling voor een laadpas wordt alleen gekoppeld als ze de volledige prijs dekt. Een lager bedrag blijft ongekoppeld. OpenCoop boekt het niet als gedeeltelijke betaling.
+</Important>
+
+## Volgende stappen
+
+- [Laadpassen](/nl/docs/charge-cards): hoe betalingen voor laadpassen en het uitgeven van passen werken.
+- [Aandeelhoudersregistratie](/nl/docs/shareholder-registration): wat de koper ziet voordat hij betaalt.
+- [Coöperatiebeheer](/nl/docs/coop-admin): rollen en rechten voor uw team.

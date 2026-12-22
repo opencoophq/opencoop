@@ -1,0 +1,4917 @@
+// Jest Snapshot v1, https://goo.gl/fbAQLP
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) additional branch cases charge-card-coop-notice (re-enable) in de 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+    <h1>Antrag auf Reaktivierung einer Ladekarte</h1>
+    <p>Jan Peeters meldet, dass die Ladekarte nicht mehr funktioniert.</p>
+    <ul>
+      <li>Anteilseigner: Jan Peeters</li>
+      
+      <li>Strukturierte Mitteilung: +++090/9337/55493+++</li>
+      
+    </ul>
+    <p>Aktivieren Sie die Karte im Portal des Anbieters erneut und klicken Sie dann unter Verwaltung → Ladekarten auf Erledigt.</p>
+  
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) additional branch cases charge-card-coop-notice (re-enable) in en 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+    <h1>Charge card re-enable request</h1>
+    <p>Jan Peeters reports that their charge card no longer works.</p>
+    <ul>
+      <li>Shareholder: Jan Peeters</li>
+      
+      <li>Structured communication: +++090/9337/55493+++</li>
+      
+    </ul>
+    <p>Re-enable the card in the provider portal, then click Done in Admin → Charge cards.</p>
+  
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) additional branch cases charge-card-coop-notice (re-enable) in fr 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+    <h1>Demande de réactivation de carte de recharge</h1>
+    <p>Jan Peeters signale que sa carte de recharge ne fonctionne plus.</p>
+    <ul>
+      <li>Actionnaire: Jan Peeters</li>
+      
+      <li>Communication structurée: +++090/9337/55493+++</li>
+      
+    </ul>
+    <p>Réactivez la carte dans le portail du fournisseur, puis cliquez sur Fait dans Administration → Cartes de recharge.</p>
+  
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) additional branch cases charge-card-coop-notice (re-enable) in nl 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+    <h1>Vraag om een laadpas opnieuw te activeren</h1>
+    <p>Jan Peeters meldt dat de laadpas niet meer werkt.</p>
+    <ul>
+      <li>Aandeelhouder: Jan Peeters</li>
+      
+      <li>Gestructureerde mededeling: +++090/9337/55493+++</li>
+      
+    </ul>
+    <p>Activeer de pas opnieuw in het portaal van de leverancier en klik daarna op Gedaan in Beheer → Laadpassen.</p>
+  
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) additional branch cases meeting-convocation (custom body) in de 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+          <div style="border-bottom: 3px solid #1e40af; padding-bottom: 14px; margin-bottom: 22px;">
+            
+            <h1 style="margin: 0; color: #1e40af; font-size: 22px;">Einladung — Coöp &amp; Co</h1>
+            <p style="margin: 4px 0 0; color: #555; font-size: 14px;">Generalversammlung</p>
+          </div><p>Beste Jan Peeters, kom naar Algemene Vergadering 2026 op Samstag, 9. Mai 2026 um 10:00 te Example Hall.</p><ol><li><strong>Eerste punt</strong><br><span style="color:#555;">Beschrijving een</span></li></ol><p>Groeten van Coöp &amp; Co.</p>
+          <p style="text-align: center; margin: 30px 0;">
+            <a href="https://opencoop.test/meetings/rsvp/token"
+               style="background-color: #1e40af; color: white; padding: 12px 24px;
+                      text-decoration: none; border-radius: 6px; display: inline-block;
+                      font-weight: 600;">
+              Auf die Einladung antworten
+            </a>
+          </p>
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) additional branch cases meeting-convocation (custom body) in en 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+          <div style="border-bottom: 3px solid #1e40af; padding-bottom: 14px; margin-bottom: 22px;">
+            
+            <h1 style="margin: 0; color: #1e40af; font-size: 22px;">Notice — Coöp &amp; Co</h1>
+            <p style="margin: 4px 0 0; color: #555; font-size: 14px;">General Meeting</p>
+          </div><p>Beste Jan Peeters, kom naar Algemene Vergadering 2026 op Saturday, May 9, 2026 at 10:00 AM te Example Hall.</p><ol><li><strong>Eerste punt</strong><br><span style="color:#555;">Beschrijving een</span></li></ol><p>Groeten van Coöp &amp; Co.</p>
+          <p style="text-align: center; margin: 30px 0;">
+            <a href="https://opencoop.test/meetings/rsvp/token"
+               style="background-color: #1e40af; color: white; padding: 12px 24px;
+                      text-decoration: none; border-radius: 6px; display: inline-block;
+                      font-weight: 600;">
+              Respond to the notice
+            </a>
+          </p>
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) additional branch cases meeting-convocation (custom body) in fr 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+          <div style="border-bottom: 3px solid #1e40af; padding-bottom: 14px; margin-bottom: 22px;">
+            
+            <h1 style="margin: 0; color: #1e40af; font-size: 22px;">Convocation — Coöp &amp; Co</h1>
+            <p style="margin: 4px 0 0; color: #555; font-size: 14px;">Assemblée Générale</p>
+          </div><p>Beste Jan Peeters, kom naar Algemene Vergadering 2026 op samedi 9 mai 2026 à 10:00 te Example Hall.</p><ol><li><strong>Eerste punt</strong><br><span style="color:#555;">Beschrijving een</span></li></ol><p>Groeten van Coöp &amp; Co.</p>
+          <p style="text-align: center; margin: 30px 0;">
+            <a href="https://opencoop.test/meetings/rsvp/token"
+               style="background-color: #1e40af; color: white; padding: 12px 24px;
+                      text-decoration: none; border-radius: 6px; display: inline-block;
+                      font-weight: 600;">
+              Répondre à la convocation
+            </a>
+          </p>
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) additional branch cases meeting-convocation (custom body) in nl 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+          <div style="border-bottom: 3px solid #1e40af; padding-bottom: 14px; margin-bottom: 22px;">
+            
+            <h1 style="margin: 0; color: #1e40af; font-size: 22px;">Oproeping Coöp &amp; Co</h1>
+            <p style="margin: 4px 0 0; color: #555; font-size: 14px;">Algemene Vergadering</p>
+          </div><p>Beste Jan Peeters, kom naar Algemene Vergadering 2026 op zaterdag 9 mei 2026 om 10:00 te Example Hall.</p><ol><li><strong>Eerste punt</strong><br><span style="color:#555;">Beschrijving een</span></li></ol><p>Groeten van Coöp &amp; Co.</p>
+          <p style="text-align: center; margin: 30px 0;">
+            <a href="https://opencoop.test/meetings/rsvp/token"
+               style="background-color: #1e40af; color: white; padding: 12px 24px;
+                      text-decoration: none; border-radius: 6px; display: inline-block;
+                      font-weight: 600;">
+              Reageer op de oproeping
+            </a>
+          </p>
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) additional branch cases meeting-rsvp-confirmation (absent) in de 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+          
+          <div style="border-bottom: 3px solid #1e40af; padding-bottom: 14px; margin-bottom: 22px;">
+            
+            <h1 style="margin: 0; color: #1e40af; font-size: 22px;">Bestätigung — Coöp &amp; Co</h1>
+            <p style="margin: 4px 0 0; color: #555; font-size: 14px;">Generalversammlung</p>
+          </div>
+          <p>Liebe/r Jan Peeters,</p>
+          <p><strong>Algemene Vergadering 2026</strong> am <strong>Samstag, 9. Mai 2026 um 10:00</strong> in <strong>Example Hall</strong>.</p>
+          <p><strong>Wir haben vermerkt, dass Sie nicht teilnehmen können.</strong></p>
+          
+          <p style="text-align: center; margin: 30px 0;">
+               <a href="https://opencoop.test/meetings/rsvp/token"
+                  style="background-color: #1e40af; color: white; padding: 12px 24px;
+                         text-decoration: none; border-radius: 6px; display: inline-block;
+                         font-weight: 600;">
+                 Antwort ändern
+               </a>
+             </p>
+          <p>Mit freundlichen Grüßen,<br><strong>Der Vorstand von Coöp &amp; Co</strong></p>
+        
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) additional branch cases meeting-rsvp-confirmation (absent) in en 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+          
+          <div style="border-bottom: 3px solid #1e40af; padding-bottom: 14px; margin-bottom: 22px;">
+            
+            <h1 style="margin: 0; color: #1e40af; font-size: 22px;">Confirmation — Coöp &amp; Co</h1>
+            <p style="margin: 4px 0 0; color: #555; font-size: 14px;">General Meeting</p>
+          </div>
+          <p>Dear Jan Peeters,</p>
+          <p><strong>Algemene Vergadering 2026</strong> on <strong>Saturday, May 9, 2026 at 10:00 AM</strong> at <strong>Example Hall</strong>.</p>
+          <p><strong>We have noted that you will not be able to attend.</strong></p>
+          
+          <p style="text-align: center; margin: 30px 0;">
+               <a href="https://opencoop.test/meetings/rsvp/token"
+                  style="background-color: #1e40af; color: white; padding: 12px 24px;
+                         text-decoration: none; border-radius: 6px; display: inline-block;
+                         font-weight: 600;">
+                 Change your answer
+               </a>
+             </p>
+          <p>Kind regards,<br><strong>The board of Coöp &amp; Co</strong></p>
+        
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) additional branch cases meeting-rsvp-confirmation (absent) in fr 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+          
+          <div style="border-bottom: 3px solid #1e40af; padding-bottom: 14px; margin-bottom: 22px;">
+            
+            <h1 style="margin: 0; color: #1e40af; font-size: 22px;">Confirmation — Coöp &amp; Co</h1>
+            <p style="margin: 4px 0 0; color: #555; font-size: 14px;">Assemblée Générale</p>
+          </div>
+          <p>Cher/Chère Jan Peeters,</p>
+          <p><strong>Algemene Vergadering 2026</strong> le <strong>samedi 9 mai 2026 à 10:00</strong> à <strong>Example Hall</strong>.</p>
+          <p><strong>Nous avons noté que vous ne pourrez pas être présent(e).</strong></p>
+          
+          <p style="text-align: center; margin: 30px 0;">
+               <a href="https://opencoop.test/meetings/rsvp/token"
+                  style="background-color: #1e40af; color: white; padding: 12px 24px;
+                         text-decoration: none; border-radius: 6px; display: inline-block;
+                         font-weight: 600;">
+                 Modifier votre réponse
+               </a>
+             </p>
+          <p>Cordialement,<br><strong>Le conseil d'administration de Coöp &amp; Co</strong></p>
+        
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) additional branch cases meeting-rsvp-confirmation (absent) in nl 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+          
+          <div style="border-bottom: 3px solid #1e40af; padding-bottom: 14px; margin-bottom: 22px;">
+            
+            <h1 style="margin: 0; color: #1e40af; font-size: 22px;">Bevestiging — Coöp &amp; Co</h1>
+            <p style="margin: 4px 0 0; color: #555; font-size: 14px;">Algemene Vergadering</p>
+          </div>
+          <p>Beste Jan Peeters,</p>
+          <p><strong>Algemene Vergadering 2026</strong> op <strong>zaterdag 9 mei 2026 om 10:00</strong> te <strong>Example Hall</strong>.</p>
+          <p><strong>We hebben genoteerd dat u niet aanwezig kunt zijn.</strong></p>
+          
+          <p style="text-align: center; margin: 30px 0;">
+               <a href="https://opencoop.test/meetings/rsvp/token"
+                  style="background-color: #1e40af; color: white; padding: 12px 24px;
+                         text-decoration: none; border-radius: 6px; display: inline-block;
+                         font-weight: 600;">
+                 Wijzig uw antwoord
+               </a>
+             </p>
+          <p>Met vriendelijke groet,<br><strong>Het bestuur van Coöp &amp; Co</strong></p>
+        
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) additional branch cases meeting-rsvp-confirmation (attending, no location/logo) in de 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+          
+          <div style="border-bottom: 3px solid #1e40af; padding-bottom: 14px; margin-bottom: 22px;">
+            
+            <h1 style="margin: 0; color: #1e40af; font-size: 22px;">Bestätigung — Coöp &amp; Co</h1>
+            <p style="margin: 4px 0 0; color: #555; font-size: 14px;">Generalversammlung</p>
+          </div>
+          <p>Liebe/r Jan Peeters,</p>
+          <p><strong>Algemene Vergadering 2026</strong> am <strong>Samstag, 9. Mai 2026 um 10:00</strong>.</p>
+          <p><strong>Vielen Dank für Ihre Bestätigung. Wir freuen uns auf Ihre Teilnahme.</strong></p>
+          <p style="color: #666; font-size: 12px;">Eine Kalendereinladung (.ics) ist angehängt — funktioniert mit Apple Calendar, Google Kalender, Outlook und Thunderbird.</p>
+          
+          <p>Mit freundlichen Grüßen,<br><strong>Der Vorstand von Coöp &amp; Co</strong></p>
+        
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) additional branch cases meeting-rsvp-confirmation (attending, no location/logo) in en 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+          
+          <div style="border-bottom: 3px solid #1e40af; padding-bottom: 14px; margin-bottom: 22px;">
+            
+            <h1 style="margin: 0; color: #1e40af; font-size: 22px;">Confirmation — Coöp &amp; Co</h1>
+            <p style="margin: 4px 0 0; color: #555; font-size: 14px;">General Meeting</p>
+          </div>
+          <p>Dear Jan Peeters,</p>
+          <p><strong>Algemene Vergadering 2026</strong> on <strong>Saturday, May 9, 2026 at 10:00 AM</strong>.</p>
+          <p><strong>Thank you for confirming. We look forward to your attendance.</strong></p>
+          <p style="color: #666; font-size: 12px;">A calendar invite (.ics) is attached — works with Apple Calendar, Google Calendar, Outlook, and Thunderbird.</p>
+          
+          <p>Kind regards,<br><strong>The board of Coöp &amp; Co</strong></p>
+        
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) additional branch cases meeting-rsvp-confirmation (attending, no location/logo) in fr 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+          
+          <div style="border-bottom: 3px solid #1e40af; padding-bottom: 14px; margin-bottom: 22px;">
+            
+            <h1 style="margin: 0; color: #1e40af; font-size: 22px;">Confirmation — Coöp &amp; Co</h1>
+            <p style="margin: 4px 0 0; color: #555; font-size: 14px;">Assemblée Générale</p>
+          </div>
+          <p>Cher/Chère Jan Peeters,</p>
+          <p><strong>Algemene Vergadering 2026</strong> le <strong>samedi 9 mai 2026 à 10:00</strong>.</p>
+          <p><strong>Merci pour votre confirmation. Nous attendons votre présence.</strong></p>
+          <p style="color: #666; font-size: 12px;">Une invitation calendrier (.ics) est jointe — compatible Apple Calendar, Google Calendar, Outlook et Thunderbird.</p>
+          
+          <p>Cordialement,<br><strong>Le conseil d'administration de Coöp &amp; Co</strong></p>
+        
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) additional branch cases meeting-rsvp-confirmation (attending, no location/logo) in nl 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+          
+          <div style="border-bottom: 3px solid #1e40af; padding-bottom: 14px; margin-bottom: 22px;">
+            
+            <h1 style="margin: 0; color: #1e40af; font-size: 22px;">Bevestiging — Coöp &amp; Co</h1>
+            <p style="margin: 4px 0 0; color: #555; font-size: 14px;">Algemene Vergadering</p>
+          </div>
+          <p>Beste Jan Peeters,</p>
+          <p><strong>Algemene Vergadering 2026</strong> op <strong>zaterdag 9 mei 2026 om 10:00</strong>.</p>
+          <p><strong>Bedankt voor uw bevestiging. We kijken uit naar uw aanwezigheid.</strong></p>
+          <p style="color: #666; font-size: 12px;">In bijlage vindt u een agenda-uitnodiging (.ics) die u kan toevoegen aan Apple Calendar, Google Calendar, Outlook of Thunderbird.</p>
+          
+          <p>Met vriendelijke groet,<br><strong>Het bestuur van Coöp &amp; Co</strong></p>
+        
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) additional branch cases trial-reminder (1 day left) in de 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+          <h1>Ihre Testphase endet bald.</h1>
+          <p>Guten Tag,</p>
+          <p>Die Testphase von Coöp &amp; Co endet am 9. Dezember 2026. Wenn Sie jetzt einen Tarif wählen, beginnt die Zahlung sofort. Alle Ihre Daten bleiben erhalten.</p>
+          
+          <p style="text-align: center; margin: 30px 0;">
+            <a href="https://opencoop.test/nl/dashboard/admin/billing"
+               style="background-color: #1e40af; color: white; padding: 12px 24px;
+                      text-decoration: none; border-radius: 6px; display: inline-block;">
+              Tarif wählen
+            </a>
+          </p>
+          
+        
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) additional branch cases trial-reminder (1 day left) in en 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+          <h1>Your trial is almost over.</h1>
+          <p>Hello,</p>
+          <p>The trial of Coöp &amp; Co ends on December 9, 2026. If you choose a plan now, payment starts immediately. All your data is kept.</p>
+          
+          <p style="text-align: center; margin: 30px 0;">
+            <a href="https://opencoop.test/nl/dashboard/admin/billing"
+               style="background-color: #1e40af; color: white; padding: 12px 24px;
+                      text-decoration: none; border-radius: 6px; display: inline-block;">
+              Choose a plan
+            </a>
+          </p>
+          
+        
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) additional branch cases trial-reminder (1 day left) in fr 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+          <h1>Votre période d'essai est presque terminée.</h1>
+          <p>Bonjour,</p>
+          <p>La période d'essai de Coöp &amp; Co se termine le 9 décembre 2026. Si vous choisissez une formule maintenant, le paiement commence immédiatement. Toutes vos données sont conservées.</p>
+          
+          <p style="text-align: center; margin: 30px 0;">
+            <a href="https://opencoop.test/nl/dashboard/admin/billing"
+               style="background-color: #1e40af; color: white; padding: 12px 24px;
+                      text-decoration: none; border-radius: 6px; display: inline-block;">
+              Choisir une formule
+            </a>
+          </p>
+          
+        
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) additional branch cases trial-reminder (1 day left) in nl 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+          <h1>Uw proefperiode is bijna afgelopen.</h1>
+          <p>Beste beheerder,</p>
+          <p>De proefperiode van Coöp &amp; Co eindigt op 9 december 2026. Als u nu een plan kiest, start de betaling meteen. Al uw gegevens blijven bewaard.</p>
+          
+          <p style="text-align: center; margin: 30px 0;">
+            <a href="https://opencoop.test/nl/dashboard/admin/billing"
+               style="background-color: #1e40af; color: white; padding: 12px 24px;
+                      text-decoration: none; border-radius: 6px; display: inline-block;">
+              Plan kiezen
+            </a>
+          </p>
+          
+        
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) additional branch cases trial-reminder (trial ended) in de 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+          <h1>Ihre Testphase ist abgelaufen.</h1>
+          <p>Guten Tag,</p>
+          <p>Die Testphase von Coöp &amp; Co ist am 9. Dezember 2026 abgelaufen. Alle Ihre Daten bleiben sichtbar und nichts geht verloren, aber Sie können nichts ändern, bis Sie einen Tarif wählen.</p>
+          
+          <p style="text-align: center; margin: 30px 0;">
+            <a href="https://opencoop.test/nl/dashboard/admin/billing"
+               style="background-color: #1e40af; color: white; padding: 12px 24px;
+                      text-decoration: none; border-radius: 6px; display: inline-block;">
+              Tarif wählen
+            </a>
+          </p>
+          
+        
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) additional branch cases trial-reminder (trial ended) in en 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+          <h1>Your trial has ended.</h1>
+          <p>Hello,</p>
+          <p>The trial of Coöp &amp; Co ended on December 9, 2026. All your data stays visible and nothing is lost, but you cannot change anything until you choose a plan.</p>
+          
+          <p style="text-align: center; margin: 30px 0;">
+            <a href="https://opencoop.test/nl/dashboard/admin/billing"
+               style="background-color: #1e40af; color: white; padding: 12px 24px;
+                      text-decoration: none; border-radius: 6px; display: inline-block;">
+              Choose a plan
+            </a>
+          </p>
+          
+        
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) additional branch cases trial-reminder (trial ended) in fr 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+          <h1>Votre période d'essai est terminée.</h1>
+          <p>Bonjour,</p>
+          <p>La période d'essai de Coöp &amp; Co s'est terminée le 9 décembre 2026. Toutes vos données restent visibles et rien n'est perdu, mais vous ne pouvez rien modifier tant que vous n'avez pas choisi de formule.</p>
+          
+          <p style="text-align: center; margin: 30px 0;">
+            <a href="https://opencoop.test/nl/dashboard/admin/billing"
+               style="background-color: #1e40af; color: white; padding: 12px 24px;
+                      text-decoration: none; border-radius: 6px; display: inline-block;">
+              Choisir une formule
+            </a>
+          </p>
+          
+        
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) additional branch cases trial-reminder (trial ended) in nl 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+          <h1>Uw proefperiode is afgelopen.</h1>
+          <p>Beste beheerder,</p>
+          <p>De proefperiode van Coöp &amp; Co is afgelopen op 9 december 2026. Al uw gegevens blijven zichtbaar en er gaat niets verloren, maar u kunt niets wijzigen tot u een plan kiest.</p>
+          
+          <p style="text-align: center; margin: 30px 0;">
+            <a href="https://opencoop.test/nl/dashboard/admin/billing"
+               style="background-color: #1e40af; color: white; padding: 12px 24px;
+                      text-decoration: none; border-radius: 6px; display: inline-block;">
+              Plan kiezen
+            </a>
+          </p>
+          
+        
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) renders message-notification with the full body 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+          <h1>Bericht van Bronsgroen</h1>
+          <p>Beste Christiane,</p>
+          <p><strong>Onderwerp:</strong> Uw aandelen</p>
+          <div style="margin: 16px 0; line-height: 1.5;"><h2>Wat er is beslist</h2><p>Een <strong>vet</strong> woord.</p></div>
+          <p>Dit bericht bevat bijlagen. U vindt ze in uw postvak.</p>
+          <p style="color:#555;">Antwoorden kan via uw postvak op het platform.</p>
+          <p style="text-align: center; margin: 30px 0;">
+            <a href="https://opencoop.be/nl/dashboard/inbox/c1"
+               style="background-color: #1e40af; color: white; padding: 12px 24px;
+                      text-decoration: none; border-radius: 6px; display: inline-block;">
+              Bekijk het bericht
+            </a>
+          </p>
+        
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Bronsgroen via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) share-purchase EPC-QR inline image renders the QR above the payment details in de 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+    <h1>Ihre Bestellung ist bestätigt</h1>
+    <p>Liebe/r Jan Peeters,</p>
+    <p>Vielen Dank für Ihre Bestellung bei Coöp &amp; Co. Wir haben sie erhalten — auf unserer Website müssen Sie nichts weiter tun. Mit den untenstehenden Daten überweisen Sie den Betrag über Ihre Banking-App.</p>
+
+    <h2>Ihre Bestellung</h2>
+    <ul>
+      <li>Anteilsklasse: Aandeel A</li>
+      <li>Anzahl: 3</li>
+      <li>Gesamtbetrag: €75.00</li>
+    </ul>
+
+    
+    <h2>Zahlungsdetails</h2>
+    <img src="cid:epc-qr@opencoop" alt="QR-Code für die Zahlung" width="200" height="200" style="display:block;width:200px;height:200px;border:0;margin:8px 0 4px;">
+    <p style="margin:0 0 16px;font-size:13px;color:#555;">Scannen Sie diesen QR-Code mit Ihrer Banking-App, um zu bezahlen.</p>
+    <p>Empfänger: <strong>Coöp &amp; Co</strong></p>
+    <p>IBAN: <strong>BE68 5390 0754 7034</strong></p>
+    <p>Betrag: <strong>€75.00</strong></p>
+    <p>Strukturierte Mitteilung: <strong>+++123/4567/89012+++</strong></p>
+    
+
+    <h2>Wie geht es weiter?</h2>
+    <ol>
+      <li>Ihre Bestellung ist erfasst</li>
+      <li>Überweisen Sie den Betrag über Ihre Banking-App mit den obigen Angaben</li>
+      <li>Sobald wir Ihre Zahlung zugeordnet haben (in der Regel innerhalb von 1–2 Werktagen), erhalten Sie eine zweite E-Mail. Erst dann sind Ihre Anteile aktiv.</li>
+    </ol>
+    <p><em>Kein Stress — Sie können auch später zahlen, wann es Ihnen passt.</em></p>
+
+    <p>Vielen Dank für Ihre Investition in Coöp &amp; Co!</p>
+  
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) share-purchase EPC-QR inline image renders the QR above the payment details in en 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+    <h1>Your order is confirmed</h1>
+    <p>Dear Jan Peeters,</p>
+    <p>Thank you for your order with Coöp &amp; Co. We've received it — there's nothing more to do on our website. Use the details below to transfer the amount via your banking app.</p>
+
+    <h2>Your order</h2>
+    <ul>
+      <li>Share class: Aandeel A</li>
+      <li>Quantity: 3</li>
+      <li>Total amount: €75.00</li>
+    </ul>
+
+    
+    <h2>Payment details</h2>
+    <img src="cid:epc-qr@opencoop" alt="QR code for the payment" width="200" height="200" style="display:block;width:200px;height:200px;border:0;margin:8px 0 4px;">
+    <p style="margin:0 0 16px;font-size:13px;color:#555;">Scan this QR code with your banking app to pay.</p>
+    <p>Beneficiary: <strong>Coöp &amp; Co</strong></p>
+    <p>IBAN: <strong>BE68 5390 0754 7034</strong></p>
+    <p>Amount: <strong>€75.00</strong></p>
+    <p>Structured communication: <strong>+++123/4567/89012+++</strong></p>
+    
+
+    <h2>What happens next?</h2>
+    <ol>
+      <li>Your order is recorded</li>
+      <li>Transfer the amount via your banking app using the details above</li>
+      <li>You'll get a second email once we've matched your payment (usually within 1–2 business days). Only then are your shares active.</li>
+    </ol>
+    <p><em>No rush — you can still pay whenever it suits you.</em></p>
+
+    <p>Thank you for investing in Coöp &amp; Co!</p>
+  
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) share-purchase EPC-QR inline image renders the QR above the payment details in fr 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+    <h1>Votre commande est confirmée</h1>
+    <p>Cher/Chère Jan Peeters,</p>
+    <p>Merci pour votre commande auprès de Coöp &amp; Co. Nous l'avons bien reçue — vous n'avez plus rien à faire sur notre site. Utilisez les informations ci-dessous pour effectuer le virement via votre application bancaire.</p>
+
+    <h2>Votre commande</h2>
+    <ul>
+      <li>Classe d'actions: Aandeel A</li>
+      <li>Quantité: 3</li>
+      <li>Montant total: €75.00</li>
+    </ul>
+
+    
+    <h2>Détails de paiement</h2>
+    <img src="cid:epc-qr@opencoop" alt="Code QR pour le paiement" width="200" height="200" style="display:block;width:200px;height:200px;border:0;margin:8px 0 4px;">
+    <p style="margin:0 0 16px;font-size:13px;color:#555;">Scannez ce code QR avec votre application bancaire pour payer.</p>
+    <p>Bénéficiaire: <strong>Coöp &amp; Co</strong></p>
+    <p>IBAN: <strong>BE68 5390 0754 7034</strong></p>
+    <p>Montant: <strong>€75.00</strong></p>
+    <p>Communication structurée: <strong>+++123/4567/89012+++</strong></p>
+    
+
+    <h2>Et maintenant ?</h2>
+    <ol>
+      <li>Votre commande est enregistrée</li>
+      <li>Effectuez le virement via votre application bancaire avec les informations ci-dessus</li>
+      <li>Vous recevrez un second e-mail dès que nous aurons réconcilié votre paiement (généralement sous 1 à 2 jours ouvrables). Vos actions seront alors actives.</li>
+    </ol>
+    <p><em>Pas de précipitation — vous pouvez encore payer quand cela vous convient.</em></p>
+
+    <p>Merci d'investir dans Coöp &amp; Co !</p>
+  
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) share-purchase EPC-QR inline image renders the QR above the payment details in nl 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+    <h1>Uw bestelling is bevestigd</h1>
+    <p>Beste Jan Peeters,</p>
+    <p>Bedankt voor uw bestelling bij Coöp &amp; Co. We hebben deze goed ontvangen. U hoeft niets meer te doen op onze website. Onderstaande gegevens hebt u nodig om het bedrag over te schrijven via uw bankapp.</p>
+
+    <h2>Uw bestelling</h2>
+    <ul>
+      <li>Aandelenklasse: Aandeel A</li>
+      <li>Aantal: 3</li>
+      <li>Totaalbedrag: €75.00</li>
+    </ul>
+
+    
+    <h2>Betalingsgegevens</h2>
+    <img src="cid:epc-qr@opencoop" alt="QR-code voor de betaling" width="200" height="200" style="display:block;width:200px;height:200px;border:0;margin:8px 0 4px;">
+    <p style="margin:0 0 16px;font-size:13px;color:#555;">Scan deze QR-code met uw bankapp om te betalen.</p>
+    <p>Begunstigde: <strong>Coöp &amp; Co</strong></p>
+    <p>IBAN: <strong>BE68 5390 0754 7034</strong></p>
+    <p>Bedrag: <strong>€75.00</strong></p>
+    <p>Gestructureerde mededeling: <strong>+++123/4567/89012+++</strong></p>
+    
+
+    <h2>Wat gebeurt er nu?</h2>
+    <ol>
+      <li>Uw bestelling is geregistreerd</li>
+      <li>Schrijf het bedrag over via uw bankapp met de bovenstaande gegevens</li>
+      <li>U ontvangt een tweede e-mail zodra we uw betaling gekoppeld hebben (doorgaans binnen 1 à 2 werkdagen). Pas daarna zijn uw aandelen actief.</li>
+    </ol>
+    <p><em>Er is geen haast bij — u kunt nog steeds betalen wanneer het u uitkomt.</em></p>
+
+    <p>Bedankt om te investeren in Coöp &amp; Co!</p>
+  
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "admin-digest" renders in de 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+          <h1>Your weekly digest for Coöp &amp; Co</h1>
+          <p>Dear Beheerder,</p>
+          <p>Here is a summary of activity in <strong>Coöp &amp; Co</strong> over the past 7 days:</p>
+          <table style="width: 100%; border-collapse: collapse; margin: 16px 0;">
+            <thead>
+              <tr>
+                <th style="text-align: left; padding: 8px; background: #f5f5f5; border-bottom: 2px solid #ddd;">Event</th>
+                <th style="text-align: left; padding: 8px; background: #f5f5f5; border-bottom: 2px solid #ddd;">Details</th>
+              </tr>
+            </thead>
+            <tbody><tr>
+            <td style="padding: 8px; border-bottom: 1px solid #eee;">New shareholder registered</td>
+            <td style="padding: 8px; border-bottom: 1px solid #eee; color: #555;">Jan Peeters</td>
+          </tr><tr>
+            <td style="padding: 8px; border-bottom: 1px solid #eee;">Share purchase</td>
+            <td style="padding: 8px; border-bottom: 1px solid #eee; color: #555;">Marie Dubois — 2 × Aandeel A — €50.00</td>
+          </tr><tr>
+            <td style="padding: 8px; border-bottom: 1px solid #eee;">Payment received</td>
+            <td style="padding: 8px; border-bottom: 1px solid #eee; color: #555;">Marie Dubois — €50.00</td>
+          </tr></tbody>
+          </table>
+          <p style="color: #666; font-size: 12px;">
+            You are receiving this weekly digest because you enabled it in your admin profile.
+          </p>
+        
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "admin-digest" renders in en 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+          <h1>Your weekly digest for Coöp &amp; Co</h1>
+          <p>Dear Beheerder,</p>
+          <p>Here is a summary of activity in <strong>Coöp &amp; Co</strong> over the past 7 days:</p>
+          <table style="width: 100%; border-collapse: collapse; margin: 16px 0;">
+            <thead>
+              <tr>
+                <th style="text-align: left; padding: 8px; background: #f5f5f5; border-bottom: 2px solid #ddd;">Event</th>
+                <th style="text-align: left; padding: 8px; background: #f5f5f5; border-bottom: 2px solid #ddd;">Details</th>
+              </tr>
+            </thead>
+            <tbody><tr>
+            <td style="padding: 8px; border-bottom: 1px solid #eee;">New shareholder registered</td>
+            <td style="padding: 8px; border-bottom: 1px solid #eee; color: #555;">Jan Peeters</td>
+          </tr><tr>
+            <td style="padding: 8px; border-bottom: 1px solid #eee;">Share purchase</td>
+            <td style="padding: 8px; border-bottom: 1px solid #eee; color: #555;">Marie Dubois — 2 × Aandeel A — €50.00</td>
+          </tr><tr>
+            <td style="padding: 8px; border-bottom: 1px solid #eee;">Payment received</td>
+            <td style="padding: 8px; border-bottom: 1px solid #eee; color: #555;">Marie Dubois — €50.00</td>
+          </tr></tbody>
+          </table>
+          <p style="color: #666; font-size: 12px;">
+            You are receiving this weekly digest because you enabled it in your admin profile.
+          </p>
+        
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "admin-digest" renders in fr 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+          <h1>Your weekly digest for Coöp &amp; Co</h1>
+          <p>Dear Beheerder,</p>
+          <p>Here is a summary of activity in <strong>Coöp &amp; Co</strong> over the past 7 days:</p>
+          <table style="width: 100%; border-collapse: collapse; margin: 16px 0;">
+            <thead>
+              <tr>
+                <th style="text-align: left; padding: 8px; background: #f5f5f5; border-bottom: 2px solid #ddd;">Event</th>
+                <th style="text-align: left; padding: 8px; background: #f5f5f5; border-bottom: 2px solid #ddd;">Details</th>
+              </tr>
+            </thead>
+            <tbody><tr>
+            <td style="padding: 8px; border-bottom: 1px solid #eee;">New shareholder registered</td>
+            <td style="padding: 8px; border-bottom: 1px solid #eee; color: #555;">Jan Peeters</td>
+          </tr><tr>
+            <td style="padding: 8px; border-bottom: 1px solid #eee;">Share purchase</td>
+            <td style="padding: 8px; border-bottom: 1px solid #eee; color: #555;">Marie Dubois — 2 × Aandeel A — €50.00</td>
+          </tr><tr>
+            <td style="padding: 8px; border-bottom: 1px solid #eee;">Payment received</td>
+            <td style="padding: 8px; border-bottom: 1px solid #eee; color: #555;">Marie Dubois — €50.00</td>
+          </tr></tbody>
+          </table>
+          <p style="color: #666; font-size: 12px;">
+            You are receiving this weekly digest because you enabled it in your admin profile.
+          </p>
+        
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "admin-digest" renders in nl 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+          <h1>Your weekly digest for Coöp &amp; Co</h1>
+          <p>Dear Beheerder,</p>
+          <p>Here is a summary of activity in <strong>Coöp &amp; Co</strong> over the past 7 days:</p>
+          <table style="width: 100%; border-collapse: collapse; margin: 16px 0;">
+            <thead>
+              <tr>
+                <th style="text-align: left; padding: 8px; background: #f5f5f5; border-bottom: 2px solid #ddd;">Event</th>
+                <th style="text-align: left; padding: 8px; background: #f5f5f5; border-bottom: 2px solid #ddd;">Details</th>
+              </tr>
+            </thead>
+            <tbody><tr>
+            <td style="padding: 8px; border-bottom: 1px solid #eee;">New shareholder registered</td>
+            <td style="padding: 8px; border-bottom: 1px solid #eee; color: #555;">Jan Peeters</td>
+          </tr><tr>
+            <td style="padding: 8px; border-bottom: 1px solid #eee;">Share purchase</td>
+            <td style="padding: 8px; border-bottom: 1px solid #eee; color: #555;">Marie Dubois — 2 × Aandeel A — €50.00</td>
+          </tr><tr>
+            <td style="padding: 8px; border-bottom: 1px solid #eee;">Payment received</td>
+            <td style="padding: 8px; border-bottom: 1px solid #eee; color: #555;">Marie Dubois — €50.00</td>
+          </tr></tbody>
+          </table>
+          <p style="color: #666; font-size: 12px;">
+            You are receiving this weekly digest because you enabled it in your admin profile.
+          </p>
+        
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "admin-event-notification" renders in de 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+          <h1>Share purchase</h1>
+          <p>Dear Beheerder,</p>
+          <p>A new event has occurred in <strong>Coöp &amp; Co</strong>:</p>
+          <ul><li><strong>Shareholder:</strong> Jan Peeters</li><li><strong>Share class:</strong> Aandeel A</li><li><strong>Quantity:</strong> 3</li><li><strong>Total amount:</strong> €75.00</li><li><strong>Payment amount:</strong> €75.00</li></ul>
+          <p style="color: #666; font-size: 12px;">
+            You are receiving this because you enabled this notification in your admin profile.
+          </p>
+        
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "admin-event-notification" renders in en 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+          <h1>Share purchase</h1>
+          <p>Dear Beheerder,</p>
+          <p>A new event has occurred in <strong>Coöp &amp; Co</strong>:</p>
+          <ul><li><strong>Shareholder:</strong> Jan Peeters</li><li><strong>Share class:</strong> Aandeel A</li><li><strong>Quantity:</strong> 3</li><li><strong>Total amount:</strong> €75.00</li><li><strong>Payment amount:</strong> €75.00</li></ul>
+          <p style="color: #666; font-size: 12px;">
+            You are receiving this because you enabled this notification in your admin profile.
+          </p>
+        
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "admin-event-notification" renders in fr 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+          <h1>Share purchase</h1>
+          <p>Dear Beheerder,</p>
+          <p>A new event has occurred in <strong>Coöp &amp; Co</strong>:</p>
+          <ul><li><strong>Shareholder:</strong> Jan Peeters</li><li><strong>Share class:</strong> Aandeel A</li><li><strong>Quantity:</strong> 3</li><li><strong>Total amount:</strong> €75.00</li><li><strong>Payment amount:</strong> €75.00</li></ul>
+          <p style="color: #666; font-size: 12px;">
+            You are receiving this because you enabled this notification in your admin profile.
+          </p>
+        
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "admin-event-notification" renders in nl 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+          <h1>Share purchase</h1>
+          <p>Dear Beheerder,</p>
+          <p>A new event has occurred in <strong>Coöp &amp; Co</strong>:</p>
+          <ul><li><strong>Shareholder:</strong> Jan Peeters</li><li><strong>Share class:</strong> Aandeel A</li><li><strong>Quantity:</strong> 3</li><li><strong>Total amount:</strong> €75.00</li><li><strong>Payment amount:</strong> €75.00</li></ul>
+          <p style="color: #666; font-size: 12px;">
+            You are receiving this because you enabled this notification in your admin profile.
+          </p>
+        
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "admin-message-notification" renders in de 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+        <h1>Nieuw bericht ontvangen</h1>
+        <p>Beste Beheerder,</p>
+        <p>Er is een nieuw bericht ontvangen in Coöp &amp; Co.</p>
+        <p><strong>Onderwerp:</strong> Belangrijk nieuws</p>
+        <blockquote style="border-left: 3px solid #1e40af; padding-left: 12px; color: #555;">
+          Dit is een voorbeeld van een bericht....
+        </blockquote>
+        <p>Log in op het dashboard om het bericht te bekijken en te beantwoorden.</p>
+      
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "admin-message-notification" renders in en 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+        <h1>Nieuw bericht ontvangen</h1>
+        <p>Beste Beheerder,</p>
+        <p>Er is een nieuw bericht ontvangen in Coöp &amp; Co.</p>
+        <p><strong>Onderwerp:</strong> Belangrijk nieuws</p>
+        <blockquote style="border-left: 3px solid #1e40af; padding-left: 12px; color: #555;">
+          Dit is een voorbeeld van een bericht....
+        </blockquote>
+        <p>Log in op het dashboard om het bericht te bekijken en te beantwoorden.</p>
+      
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "admin-message-notification" renders in fr 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+        <h1>Nieuw bericht ontvangen</h1>
+        <p>Beste Beheerder,</p>
+        <p>Er is een nieuw bericht ontvangen in Coöp &amp; Co.</p>
+        <p><strong>Onderwerp:</strong> Belangrijk nieuws</p>
+        <blockquote style="border-left: 3px solid #1e40af; padding-left: 12px; color: #555;">
+          Dit is een voorbeeld van een bericht....
+        </blockquote>
+        <p>Log in op het dashboard om het bericht te bekijken en te beantwoorden.</p>
+      
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "admin-message-notification" renders in nl 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+        <h1>Nieuw bericht ontvangen</h1>
+        <p>Beste Beheerder,</p>
+        <p>Er is een nieuw bericht ontvangen in Coöp &amp; Co.</p>
+        <p><strong>Onderwerp:</strong> Belangrijk nieuws</p>
+        <blockquote style="border-left: 3px solid #1e40af; padding-left: 12px; color: #555;">
+          Dit is een voorbeeld van een bericht....
+        </blockquote>
+        <p>Log in op het dashboard om het bericht te bekijken en te beantwoorden.</p>
+      
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "agenda-documents" renders in de 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+    <h2>Algemene Vergadering 2026</h2>
+    <p>9 mei 2026 om 10:00</p>
+    <p>Beste aandeelhouder, hier zijn de documenten.</p>
+    <h3>Documenten</h3>
+    
+        <p style="margin: 8px 0;">
+          <a href="https://opencoop.test/doc/1" style="background:#0E7C66;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none;display:inline-block;">
+            Jaarverslag.pdf
+          </a>
+        </p>
+
+        <p style="margin: 8px 0;">
+          <a href="https://opencoop.test/doc/2" style="background:#0E7C66;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none;display:inline-block;">
+            Balans.xlsx
+          </a>
+        </p>
+    <hr style="margin:24px 0;border:none;border-top:1px solid #e5e5e5;" />
+    <p style="font-size:14px;color:#666;">
+      Heb je je aanwezigheid nog niet bevestigd? <a href="https://opencoop.test/meetings/rsvp/token">Bevestig hier</a>.
+    </p>
+    <img src="https://opencoop.test/pixel.gif" width="1" height="1" alt="" style="display:block" />
+  
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "agenda-documents" renders in en 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+    <h2>Algemene Vergadering 2026</h2>
+    <p>9 mei 2026 om 10:00</p>
+    <p>Beste aandeelhouder, hier zijn de documenten.</p>
+    <h3>Documenten</h3>
+    
+        <p style="margin: 8px 0;">
+          <a href="https://opencoop.test/doc/1" style="background:#0E7C66;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none;display:inline-block;">
+            Jaarverslag.pdf
+          </a>
+        </p>
+
+        <p style="margin: 8px 0;">
+          <a href="https://opencoop.test/doc/2" style="background:#0E7C66;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none;display:inline-block;">
+            Balans.xlsx
+          </a>
+        </p>
+    <hr style="margin:24px 0;border:none;border-top:1px solid #e5e5e5;" />
+    <p style="font-size:14px;color:#666;">
+      Heb je je aanwezigheid nog niet bevestigd? <a href="https://opencoop.test/meetings/rsvp/token">Bevestig hier</a>.
+    </p>
+    <img src="https://opencoop.test/pixel.gif" width="1" height="1" alt="" style="display:block" />
+  
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "agenda-documents" renders in fr 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+    <h2>Algemene Vergadering 2026</h2>
+    <p>9 mei 2026 om 10:00</p>
+    <p>Beste aandeelhouder, hier zijn de documenten.</p>
+    <h3>Documenten</h3>
+    
+        <p style="margin: 8px 0;">
+          <a href="https://opencoop.test/doc/1" style="background:#0E7C66;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none;display:inline-block;">
+            Jaarverslag.pdf
+          </a>
+        </p>
+
+        <p style="margin: 8px 0;">
+          <a href="https://opencoop.test/doc/2" style="background:#0E7C66;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none;display:inline-block;">
+            Balans.xlsx
+          </a>
+        </p>
+    <hr style="margin:24px 0;border:none;border-top:1px solid #e5e5e5;" />
+    <p style="font-size:14px;color:#666;">
+      Heb je je aanwezigheid nog niet bevestigd? <a href="https://opencoop.test/meetings/rsvp/token">Bevestig hier</a>.
+    </p>
+    <img src="https://opencoop.test/pixel.gif" width="1" height="1" alt="" style="display:block" />
+  
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "agenda-documents" renders in nl 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+    <h2>Algemene Vergadering 2026</h2>
+    <p>9 mei 2026 om 10:00</p>
+    <p>Beste aandeelhouder, hier zijn de documenten.</p>
+    <h3>Documenten</h3>
+    
+        <p style="margin: 8px 0;">
+          <a href="https://opencoop.test/doc/1" style="background:#0E7C66;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none;display:inline-block;">
+            Jaarverslag.pdf
+          </a>
+        </p>
+
+        <p style="margin: 8px 0;">
+          <a href="https://opencoop.test/doc/2" style="background:#0E7C66;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none;display:inline-block;">
+            Balans.xlsx
+          </a>
+        </p>
+    <hr style="margin:24px 0;border:none;border-top:1px solid #e5e5e5;" />
+    <p style="font-size:14px;color:#666;">
+      Heb je je aanwezigheid nog niet bevestigd? <a href="https://opencoop.test/meetings/rsvp/token">Bevestig hier</a>.
+    </p>
+    <img src="https://opencoop.test/pixel.gif" width="1" height="1" alt="" style="display:block" />
+  
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "charge-card-coop-notice" renders in de 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+    <h1>Neuer Antrag auf Ladekarte</h1>
+    <p>Jan Peeters hat eine Ladekarte beantragt.</p>
+    <ul>
+      <li>Anteilseigner: Jan Peeters</li>
+      <li>Bezeichnung: Auto &lt;Anna&gt;</li>
+      <li>Strukturierte Mitteilung: +++090/9337/55493+++</li>
+      <li>Betrag: €6.00 (Ersatz für eine verlorene Karte)</li>
+    </ul>
+    <p>Die Karte wechselt zu Bezahlt, sobald die Zahlung eingeht. Geben Sie sie dann unter Verwaltung → Ladekarten aus.</p>
+  
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "charge-card-coop-notice" renders in en 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+    <h1>New charge card request</h1>
+    <p>Jan Peeters requested a charge card.</p>
+    <ul>
+      <li>Shareholder: Jan Peeters</li>
+      <li>Label: Auto &lt;Anna&gt;</li>
+      <li>Structured communication: +++090/9337/55493+++</li>
+      <li>Amount: €6.00 (replacement for a lost card)</li>
+    </ul>
+    <p>The card moves to Paid when the payment arrives. Then issue it in Admin → Charge cards.</p>
+  
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "charge-card-coop-notice" renders in fr 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+    <h1>Nouvelle demande de carte de recharge</h1>
+    <p>Jan Peeters a demandé une carte de recharge.</p>
+    <ul>
+      <li>Actionnaire: Jan Peeters</li>
+      <li>Libellé: Auto &lt;Anna&gt;</li>
+      <li>Communication structurée: +++090/9337/55493+++</li>
+      <li>Montant: €6.00 (remplacement d’une carte perdue)</li>
+    </ul>
+    <p>La carte passe à Payée dès réception du paiement. Délivrez-la ensuite via Administration → Cartes de recharge.</p>
+  
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "charge-card-coop-notice" renders in nl 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+    <h1>Nieuwe aanvraag laadpas</h1>
+    <p>Jan Peeters vroeg een laadpas aan.</p>
+    <ul>
+      <li>Aandeelhouder: Jan Peeters</li>
+      <li>Label: Auto &lt;Anna&gt;</li>
+      <li>Gestructureerde mededeling: +++090/9337/55493+++</li>
+      <li>Bedrag: €6.00 (vervanging van een verloren pas)</li>
+    </ul>
+    <p>De pas gaat naar Betaald zodra de betaling binnen is. Geef hem daarna uit via Beheer → Laadpassen.</p>
+  
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "charge-card-issued" renders in de 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+    <h1>Ihre Ladekarte ist bereit</h1>
+    <p>Liebe/r Jan Peeters,</p>
+    <p>Ihre Ladekarte wurde ausgegeben und aktiviert. Sie können jetzt laden.</p>
+    <ul>
+      <li>Bezeichnung: Auto &lt;Anna&gt;</li>
+      <li>Kartennummer: <strong>NL-ABC-123</strong></li>
+    </ul>
+    
+    <p style="text-align: center; margin: 30px 0;">
+      <a href="https://opencoop.test/dashboard/charge-cards"
+         style="background-color: #1e40af; color: white; padding: 12px 24px;
+                text-decoration: none; border-radius: 6px; display: inline-block;">
+        Meine Ladekarten ansehen
+      </a>
+    </p>
+    
+    <p>Mit freundlichen Grüßen, Coöp &amp; Co</p>
+  
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "charge-card-issued" renders in en 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+    <h1>Your charge card is ready</h1>
+    <p>Dear Jan Peeters,</p>
+    <p>Your charge card has been issued and activated. You can start charging.</p>
+    <ul>
+      <li>Label: Auto &lt;Anna&gt;</li>
+      <li>Card number: <strong>NL-ABC-123</strong></li>
+    </ul>
+    
+    <p style="text-align: center; margin: 30px 0;">
+      <a href="https://opencoop.test/dashboard/charge-cards"
+         style="background-color: #1e40af; color: white; padding: 12px 24px;
+                text-decoration: none; border-radius: 6px; display: inline-block;">
+        View my charge cards
+      </a>
+    </p>
+    
+    <p>Kind regards, Coöp &amp; Co</p>
+  
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "charge-card-issued" renders in fr 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+    <h1>Votre carte de recharge est prête</h1>
+    <p>Cher/Chère Jan Peeters,</p>
+    <p>Votre carte de recharge a été délivrée et activée. Vous pouvez commencer à recharger.</p>
+    <ul>
+      <li>Libellé: Auto &lt;Anna&gt;</li>
+      <li>Numéro de carte: <strong>NL-ABC-123</strong></li>
+    </ul>
+    
+    <p style="text-align: center; margin: 30px 0;">
+      <a href="https://opencoop.test/dashboard/charge-cards"
+         style="background-color: #1e40af; color: white; padding: 12px 24px;
+                text-decoration: none; border-radius: 6px; display: inline-block;">
+        Voir mes cartes de recharge
+      </a>
+    </p>
+    
+    <p>Cordialement, Coöp &amp; Co</p>
+  
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "charge-card-issued" renders in nl 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+    <h1>Je laadpas is klaar</h1>
+    <p>Beste Jan Peeters,</p>
+    <p>Je laadpas is uitgegeven en geactiveerd. Je kunt nu laden.</p>
+    <ul>
+      <li>Label: Auto &lt;Anna&gt;</li>
+      <li>Kaartnummer: <strong>NL-ABC-123</strong></li>
+    </ul>
+    
+    <p style="text-align: center; margin: 30px 0;">
+      <a href="https://opencoop.test/dashboard/charge-cards"
+         style="background-color: #1e40af; color: white; padding: 12px 24px;
+                text-decoration: none; border-radius: 6px; display: inline-block;">
+        Bekijk mijn laadpassen
+      </a>
+    </p>
+    
+    <p>Met vriendelijke groeten, Coöp &amp; Co</p>
+  
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "emancipation-household" renders in de 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+        <h1>Lotte kan een eigen account aanmaken</h1>
+        <p>Beste,</p>
+        <p>Lotte Janssens kan nu een eigen account aanmaken bij Coöp &amp; Co.</p>
+        <p>Geef onderstaande link door aan Lotte:</p>
+        <p style="text-align: center; margin: 30px 0;">
+          <a href="https://opencoop.test/emancipate/abc123"
+             style="background-color: #1e40af; color: white; padding: 12px 24px;
+                    text-decoration: none; border-radius: 6px; display: inline-block;">
+            Account aanmaken
+          </a>
+        </p>
+        <p style="color: #666; font-size: 12px;">
+          Deze link is 30 dagen geldig.
+        </p>
+      
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "emancipation-household" renders in en 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+        <h1>Lotte kan een eigen account aanmaken</h1>
+        <p>Beste,</p>
+        <p>Lotte Janssens kan nu een eigen account aanmaken bij Coöp &amp; Co.</p>
+        <p>Geef onderstaande link door aan Lotte:</p>
+        <p style="text-align: center; margin: 30px 0;">
+          <a href="https://opencoop.test/emancipate/abc123"
+             style="background-color: #1e40af; color: white; padding: 12px 24px;
+                    text-decoration: none; border-radius: 6px; display: inline-block;">
+            Account aanmaken
+          </a>
+        </p>
+        <p style="color: #666; font-size: 12px;">
+          Deze link is 30 dagen geldig.
+        </p>
+      
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "emancipation-household" renders in fr 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+        <h1>Lotte kan een eigen account aanmaken</h1>
+        <p>Beste,</p>
+        <p>Lotte Janssens kan nu een eigen account aanmaken bij Coöp &amp; Co.</p>
+        <p>Geef onderstaande link door aan Lotte:</p>
+        <p style="text-align: center; margin: 30px 0;">
+          <a href="https://opencoop.test/emancipate/abc123"
+             style="background-color: #1e40af; color: white; padding: 12px 24px;
+                    text-decoration: none; border-radius: 6px; display: inline-block;">
+            Account aanmaken
+          </a>
+        </p>
+        <p style="color: #666; font-size: 12px;">
+          Deze link is 30 dagen geldig.
+        </p>
+      
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "emancipation-household" renders in nl 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+        <h1>Lotte kan een eigen account aanmaken</h1>
+        <p>Beste,</p>
+        <p>Lotte Janssens kan nu een eigen account aanmaken bij Coöp &amp; Co.</p>
+        <p>Geef onderstaande link door aan Lotte:</p>
+        <p style="text-align: center; margin: 30px 0;">
+          <a href="https://opencoop.test/emancipate/abc123"
+             style="background-color: #1e40af; color: white; padding: 12px 24px;
+                    text-decoration: none; border-radius: 6px; display: inline-block;">
+            Account aanmaken
+          </a>
+        </p>
+        <p style="color: #666; font-size: 12px;">
+          Deze link is 30 dagen geldig.
+        </p>
+      
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "gift-certificate" renders in de 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+    <h1>Ihr Geschenkgutschein</h1>
+    <p>Liebe/r Marie Dubois,</p>
+    <p>Vielen Dank für den Kauf eines Geschenkgutscheins bei Coöp &amp; Co!</p>
+    <p>Ihre Zahlung wurde erhalten und der Geschenkgutschein ist dieser E-Mail beigefügt.</p>
+    <ul>
+      <li>Anteilsklasse: Aandeel A</li>
+      <li>Anzahl: 2</li>
+      <li>Gesamtwert: €50.00</li>
+    </ul>
+    <p>Geschenkcode: <strong>GIFT-1234</strong></p>
+    <p>Teilen Sie diesen Gutschein mit dem Empfänger. Er kann den Code oder QR-Code verwenden, um seine Anteile einzulösen.</p>
+    <p>Vielen Dank, dass Sie Anteilseigner von Coöp &amp; Co sind!</p>
+  
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "gift-certificate" renders in en 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+    <h1>Your Gift Certificate</h1>
+    <p>Dear Marie Dubois,</p>
+    <p>Thank you for purchasing a gift certificate at Coöp &amp; Co!</p>
+    <p>Your payment has been received and the gift certificate is attached to this email.</p>
+    <ul>
+      <li>Share Class: Aandeel A</li>
+      <li>Quantity: 2</li>
+      <li>Total Value: €50.00</li>
+    </ul>
+    <p>Gift code: <strong>GIFT-1234</strong></p>
+    <p>Share this certificate with the recipient. They can use the code or QR code to claim their shares.</p>
+    <p>Thank you for being a shareholder of Coöp &amp; Co!</p>
+  
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "gift-certificate" renders in fr 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+    <h1>Votre bon cadeau</h1>
+    <p>Cher/Chère Marie Dubois,</p>
+    <p>Merci d'avoir acheté un bon cadeau chez Coöp &amp; Co !</p>
+    <p>Votre paiement a été reçu et le bon cadeau est joint à cet e-mail.</p>
+    <ul>
+      <li>Classe d'actions: Aandeel A</li>
+      <li>Quantité: 2</li>
+      <li>Valeur totale: €50.00</li>
+    </ul>
+    <p>Code cadeau: <strong>GIFT-1234</strong></p>
+    <p>Partagez ce bon avec le destinataire. Il peut utiliser le code ou le QR code pour réclamer ses actions.</p>
+    <p>Merci d'être actionnaire de Coöp &amp; Co !</p>
+  
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "gift-certificate" renders in nl 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+    <h1>Je cadeaubon</h1>
+    <p>Beste Marie Dubois,</p>
+    <p>Bedankt voor het aankopen van een cadeaubon bij Coöp &amp; Co!</p>
+    <p>Je betaling is ontvangen en de cadeaubon is als bijlage toegevoegd.</p>
+    <ul>
+      <li>Aandelenklasse: Aandeel A</li>
+      <li>Aantal: 2</li>
+      <li>Totale waarde: €50.00</li>
+    </ul>
+    <p>Cadeaucode: <strong>GIFT-1234</strong></p>
+    <p>Deel de cadeaubon met de ontvanger. Ze kunnen de code of QR-code gebruiken om hun aandelen op te vragen.</p>
+    <p>Bedankt om aandeelhouder te zijn van Coöp &amp; Co!</p>
+  
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "meeting-convocation" renders in de 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+          
+          <div style="border-bottom: 3px solid #0E7C66; padding-bottom: 14px; margin-bottom: 22px;">
+            <div style="text-align: center; margin-bottom: 24px;">
+               <img src="https://opencoop.test/logo.png" alt="Coöp &amp; Co" style="max-height: 80px; max-width: 240px;" />
+             </div>
+            <h1 style="margin: 0; color: #0E7C66; font-size: 22px;">Einladung — Coöp &amp; Co</h1>
+            <p style="margin: 4px 0 0; color: #555; font-size: 14px;">Generalversammlung</p>
+          </div>
+          <p>Liebe/r Jan Peeters,</p>
+          <p>Im Namen von <strong>Coöp &amp; Co</strong> laden wir Sie zur <strong>Algemene Vergadering 2026</strong> am <strong>Samstag, 9. Mai 2026 um 10:00</strong> in <strong>Example Hall</strong> ein.</p>
+          <h2 style="color: #0E7C66;">Tagesordnung</h2>
+          <ol><li><strong>Eerste punt</strong><br><span style="color:#555;">Beschrijving een</span></li><li><strong>Tweede punt</strong><br><span style="color:#555;">Beschrijving twee</span></li></ol>
+          
+          <p style="text-align: center; margin: 30px 0;">
+            <a href="https://opencoop.test/meetings/rsvp/token?a=1&b=2"
+               style="background-color: #0E7C66; color: white; padding: 12px 24px;
+                      text-decoration: none; border-radius: 6px; display: inline-block;
+                      font-weight: 600;">
+              Auf die Einladung antworten
+            </a>
+          </p>
+          <p>Klicken Sie oben auf die Schaltfläche, um anzugeben, ob Sie teilnehmen werden, nicht teilnehmen werden, oder Ihre Stimme an einen anderen Anteilseigner zu delegieren (Vollmacht).</p>
+          <p style="color: #666; font-size: 12px;">Die offizielle Einladung ist als PDF beigefügt.</p>
+          <p>Mit freundlichen Grüßen,<br><strong>Der Vorstand von Coöp &amp; Co</strong></p>
+        
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "meeting-convocation" renders in en 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+          
+          <div style="border-bottom: 3px solid #0E7C66; padding-bottom: 14px; margin-bottom: 22px;">
+            <div style="text-align: center; margin-bottom: 24px;">
+               <img src="https://opencoop.test/logo.png" alt="Coöp &amp; Co" style="max-height: 80px; max-width: 240px;" />
+             </div>
+            <h1 style="margin: 0; color: #0E7C66; font-size: 22px;">Notice — Coöp &amp; Co</h1>
+            <p style="margin: 4px 0 0; color: #555; font-size: 14px;">General Meeting</p>
+          </div>
+          <p>Dear Jan Peeters,</p>
+          <p>On behalf of <strong>Coöp &amp; Co</strong>, you are invited to the <strong>Algemene Vergadering 2026</strong> on <strong>Saturday, May 9, 2026 at 10:00 AM</strong> at <strong>Example Hall</strong>.</p>
+          <h2 style="color: #0E7C66;">Agenda</h2>
+          <ol><li><strong>Eerste punt</strong><br><span style="color:#555;">Beschrijving een</span></li><li><strong>Tweede punt</strong><br><span style="color:#555;">Beschrijving twee</span></li></ol>
+          
+          <p style="text-align: center; margin: 30px 0;">
+            <a href="https://opencoop.test/meetings/rsvp/token?a=1&b=2"
+               style="background-color: #0E7C66; color: white; padding: 12px 24px;
+                      text-decoration: none; border-radius: 6px; display: inline-block;
+                      font-weight: 600;">
+              Respond to the notice
+            </a>
+          </p>
+          <p>Click the button above to indicate whether you will attend, will not attend, or to delegate your vote to another shareholder (proxy).</p>
+          <p style="color: #666; font-size: 12px;">The official notice is attached as a PDF.</p>
+          <p>Kind regards,<br><strong>The board of Coöp &amp; Co</strong></p>
+        
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "meeting-convocation" renders in fr 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+          
+          <div style="border-bottom: 3px solid #0E7C66; padding-bottom: 14px; margin-bottom: 22px;">
+            <div style="text-align: center; margin-bottom: 24px;">
+               <img src="https://opencoop.test/logo.png" alt="Coöp &amp; Co" style="max-height: 80px; max-width: 240px;" />
+             </div>
+            <h1 style="margin: 0; color: #0E7C66; font-size: 22px;">Convocation — Coöp &amp; Co</h1>
+            <p style="margin: 4px 0 0; color: #555; font-size: 14px;">Assemblée Générale</p>
+          </div>
+          <p>Cher/Chère Jan Peeters,</p>
+          <p>Au nom de <strong>Coöp &amp; Co</strong>, vous êtes invité(e) à <strong>Algemene Vergadering 2026</strong> le <strong>samedi 9 mai 2026 à 10:00</strong> à <strong>Example Hall</strong>.</p>
+          <h2 style="color: #0E7C66;">Ordre du jour</h2>
+          <ol><li><strong>Eerste punt</strong><br><span style="color:#555;">Beschrijving een</span></li><li><strong>Tweede punt</strong><br><span style="color:#555;">Beschrijving twee</span></li></ol>
+          
+          <p style="text-align: center; margin: 30px 0;">
+            <a href="https://opencoop.test/meetings/rsvp/token?a=1&b=2"
+               style="background-color: #0E7C66; color: white; padding: 12px 24px;
+                      text-decoration: none; border-radius: 6px; display: inline-block;
+                      font-weight: 600;">
+              Répondre à la convocation
+            </a>
+          </p>
+          <p>Cliquez sur le bouton ci-dessus pour indiquer si vous serez présent(e), absent(e), ou pour déléguer votre voix à un autre actionnaire (procuration).</p>
+          <p style="color: #666; font-size: 12px;">La convocation officielle est jointe en PDF.</p>
+          <p>Cordialement,<br><strong>Le conseil d'administration de Coöp &amp; Co</strong></p>
+        
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "meeting-convocation" renders in nl 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+          
+          <div style="border-bottom: 3px solid #0E7C66; padding-bottom: 14px; margin-bottom: 22px;">
+            <div style="text-align: center; margin-bottom: 24px;">
+               <img src="https://opencoop.test/logo.png" alt="Coöp &amp; Co" style="max-height: 80px; max-width: 240px;" />
+             </div>
+            <h1 style="margin: 0; color: #0E7C66; font-size: 22px;">Oproeping Coöp &amp; Co</h1>
+            <p style="margin: 4px 0 0; color: #555; font-size: 14px;">Algemene Vergadering</p>
+          </div>
+          <p>Beste Jan Peeters,</p>
+          <p>Namens <strong>Coöp &amp; Co</strong> nodigen wij u uit voor de <strong>Algemene Vergadering 2026</strong> op <strong>zaterdag 9 mei 2026 om 10:00</strong> te <strong>Example Hall</strong>.</p>
+          <h2 style="color: #0E7C66;">Agenda</h2>
+          <ol><li><strong>Eerste punt</strong><br><span style="color:#555;">Beschrijving een</span></li><li><strong>Tweede punt</strong><br><span style="color:#555;">Beschrijving twee</span></li></ol>
+          
+          <p style="text-align: center; margin: 30px 0;">
+            <a href="https://opencoop.test/meetings/rsvp/token?a=1&b=2"
+               style="background-color: #0E7C66; color: white; padding: 12px 24px;
+                      text-decoration: none; border-radius: 6px; display: inline-block;
+                      font-weight: 600;">
+              Reageer op de oproeping
+            </a>
+          </p>
+          <p>Klik op de knop hierboven om aan te geven of u aanwezig zult zijn, niet aanwezig zult zijn, of om uw stem te delegeren aan een andere aandeelhouder (volmacht).</p>
+          <p style="color: #666; font-size: 12px;">In bijlage vindt u de officiële oproeping als PDF.</p>
+          <p>Met vriendelijke groet,<br><strong>Het bestuur van Coöp &amp; Co</strong></p>
+        
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "meeting-reminder" renders in de 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+          <h1>Erinnerung: Generalversammlung</h1>
+          <p>Liebe/r Jan Peeters,</p>
+          <p>Erinnerung: die <strong>Algemene Vergadering 2026</strong> findet in <strong>3</strong> Tag(en) am <strong>Samstag, 9. Mai 2026 um 10:00</strong> statt. Sie haben noch nicht geantwortet. Bitte bestätigen Sie:</p>
+          <p style="text-align: center; margin: 30px 0;">
+            <a href="https://opencoop.test/meetings/rsvp/token"
+               style="background-color: #1e40af; color: white; padding: 12px 24px;
+                      text-decoration: none; border-radius: 6px; display: inline-block;">
+              Hier antworten
+            </a>
+          </p>
+        
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "meeting-reminder" renders in en 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+          <h1>Reminder: General Meeting</h1>
+          <p>Dear Jan Peeters,</p>
+          <p>Reminder: the <strong>Algemene Vergadering 2026</strong> is in <strong>3</strong> day(s) on <strong>Saturday, May 9, 2026 at 10:00 AM</strong>. You haven't yet responded. Please RSVP:</p>
+          <p style="text-align: center; margin: 30px 0;">
+            <a href="https://opencoop.test/meetings/rsvp/token"
+               style="background-color: #1e40af; color: white; padding: 12px 24px;
+                      text-decoration: none; border-radius: 6px; display: inline-block;">
+              RSVP here
+            </a>
+          </p>
+        
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "meeting-reminder" renders in fr 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+          <h1>Rappel : Assemblée Générale</h1>
+          <p>Cher/Chère Jan Peeters,</p>
+          <p>Rappel : <strong>Algemene Vergadering 2026</strong> aura lieu dans <strong>3</strong> jour(s), le <strong>samedi 9 mai 2026 à 10:00</strong>. Vous n'avez pas encore répondu. Veuillez confirmer :</p>
+          <p style="text-align: center; margin: 30px 0;">
+            <a href="https://opencoop.test/meetings/rsvp/token"
+               style="background-color: #1e40af; color: white; padding: 12px 24px;
+                      text-decoration: none; border-radius: 6px; display: inline-block;">
+              Répondre ici
+            </a>
+          </p>
+        
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "meeting-reminder" renders in nl 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+          <h1>Herinnering: Algemene Vergadering</h1>
+          <p>Beste Jan Peeters,</p>
+          <p>Herinnering: de <strong>Algemene Vergadering 2026</strong> vindt plaats over <strong>3</strong> dag(en) op <strong>zaterdag 9 mei 2026 om 10:00</strong>. U heeft nog niet geantwoord. Gelieve te bevestigen:</p>
+          <p style="text-align: center; margin: 30px 0;">
+            <a href="https://opencoop.test/meetings/rsvp/token"
+               style="background-color: #1e40af; color: white; padding: 12px 24px;
+                      text-decoration: none; border-radius: 6px; display: inline-block;">
+              RSVP hier
+            </a>
+          </p>
+        
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "meeting-rsvp-confirmation" renders in de 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+          
+          <div style="border-bottom: 3px solid #0E7C66; padding-bottom: 14px; margin-bottom: 22px;">
+            <div style="text-align: center; margin-bottom: 24px;">
+               <img src="https://opencoop.test/logo.png" alt="Coöp &amp; Co" style="max-height: 80px; max-width: 240px;" />
+             </div>
+            <h1 style="margin: 0; color: #0E7C66; font-size: 22px;">Bestätigung — Coöp &amp; Co</h1>
+            <p style="margin: 4px 0 0; color: #555; font-size: 14px;">Generalversammlung</p>
+          </div>
+          <p>Liebe/r Jan Peeters,</p>
+          <p><strong>Algemene Vergadering 2026</strong> am <strong>Samstag, 9. Mai 2026 um 10:00</strong> in <strong>Example Hall</strong>.</p>
+          <p><strong>Sie haben Ihre Stimme an <strong>Marie Dubois</strong> delegiert.</strong></p>
+          <p style="color: #666; font-size: 12px;">Eine Kalendereinladung (.ics) ist angehängt — funktioniert mit Apple Calendar, Google Kalender, Outlook und Thunderbird.</p>
+          <p style="text-align: center; margin: 30px 0;">
+               <a href="https://opencoop.test/meetings/rsvp/token"
+                  style="background-color: #0E7C66; color: white; padding: 12px 24px;
+                         text-decoration: none; border-radius: 6px; display: inline-block;
+                         font-weight: 600;">
+                 Antwort ändern
+               </a>
+             </p>
+          <p>Mit freundlichen Grüßen,<br><strong>Der Vorstand von Coöp &amp; Co</strong></p>
+        
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "meeting-rsvp-confirmation" renders in en 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+          
+          <div style="border-bottom: 3px solid #0E7C66; padding-bottom: 14px; margin-bottom: 22px;">
+            <div style="text-align: center; margin-bottom: 24px;">
+               <img src="https://opencoop.test/logo.png" alt="Coöp &amp; Co" style="max-height: 80px; max-width: 240px;" />
+             </div>
+            <h1 style="margin: 0; color: #0E7C66; font-size: 22px;">Confirmation — Coöp &amp; Co</h1>
+            <p style="margin: 4px 0 0; color: #555; font-size: 14px;">General Meeting</p>
+          </div>
+          <p>Dear Jan Peeters,</p>
+          <p><strong>Algemene Vergadering 2026</strong> on <strong>Saturday, May 9, 2026 at 10:00 AM</strong> at <strong>Example Hall</strong>.</p>
+          <p><strong>You have delegated your vote to <strong>Marie Dubois</strong>.</strong></p>
+          <p style="color: #666; font-size: 12px;">A calendar invite (.ics) is attached — works with Apple Calendar, Google Calendar, Outlook, and Thunderbird.</p>
+          <p style="text-align: center; margin: 30px 0;">
+               <a href="https://opencoop.test/meetings/rsvp/token"
+                  style="background-color: #0E7C66; color: white; padding: 12px 24px;
+                         text-decoration: none; border-radius: 6px; display: inline-block;
+                         font-weight: 600;">
+                 Change your answer
+               </a>
+             </p>
+          <p>Kind regards,<br><strong>The board of Coöp &amp; Co</strong></p>
+        
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "meeting-rsvp-confirmation" renders in fr 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+          
+          <div style="border-bottom: 3px solid #0E7C66; padding-bottom: 14px; margin-bottom: 22px;">
+            <div style="text-align: center; margin-bottom: 24px;">
+               <img src="https://opencoop.test/logo.png" alt="Coöp &amp; Co" style="max-height: 80px; max-width: 240px;" />
+             </div>
+            <h1 style="margin: 0; color: #0E7C66; font-size: 22px;">Confirmation — Coöp &amp; Co</h1>
+            <p style="margin: 4px 0 0; color: #555; font-size: 14px;">Assemblée Générale</p>
+          </div>
+          <p>Cher/Chère Jan Peeters,</p>
+          <p><strong>Algemene Vergadering 2026</strong> le <strong>samedi 9 mai 2026 à 10:00</strong> à <strong>Example Hall</strong>.</p>
+          <p><strong>Vous avez délégué votre vote à <strong>Marie Dubois</strong>.</strong></p>
+          <p style="color: #666; font-size: 12px;">Une invitation calendrier (.ics) est jointe — compatible Apple Calendar, Google Calendar, Outlook et Thunderbird.</p>
+          <p style="text-align: center; margin: 30px 0;">
+               <a href="https://opencoop.test/meetings/rsvp/token"
+                  style="background-color: #0E7C66; color: white; padding: 12px 24px;
+                         text-decoration: none; border-radius: 6px; display: inline-block;
+                         font-weight: 600;">
+                 Modifier votre réponse
+               </a>
+             </p>
+          <p>Cordialement,<br><strong>Le conseil d'administration de Coöp &amp; Co</strong></p>
+        
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "meeting-rsvp-confirmation" renders in nl 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+          
+          <div style="border-bottom: 3px solid #0E7C66; padding-bottom: 14px; margin-bottom: 22px;">
+            <div style="text-align: center; margin-bottom: 24px;">
+               <img src="https://opencoop.test/logo.png" alt="Coöp &amp; Co" style="max-height: 80px; max-width: 240px;" />
+             </div>
+            <h1 style="margin: 0; color: #0E7C66; font-size: 22px;">Bevestiging — Coöp &amp; Co</h1>
+            <p style="margin: 4px 0 0; color: #555; font-size: 14px;">Algemene Vergadering</p>
+          </div>
+          <p>Beste Jan Peeters,</p>
+          <p><strong>Algemene Vergadering 2026</strong> op <strong>zaterdag 9 mei 2026 om 10:00</strong> te <strong>Example Hall</strong>.</p>
+          <p><strong>U heeft uw stem gedelegeerd aan <strong>Marie Dubois</strong>.</strong></p>
+          <p style="color: #666; font-size: 12px;">In bijlage vindt u een agenda-uitnodiging (.ics) die u kan toevoegen aan Apple Calendar, Google Calendar, Outlook of Thunderbird.</p>
+          <p style="text-align: center; margin: 30px 0;">
+               <a href="https://opencoop.test/meetings/rsvp/token"
+                  style="background-color: #0E7C66; color: white; padding: 12px 24px;
+                         text-decoration: none; border-radius: 6px; display: inline-block;
+                         font-weight: 600;">
+                 Wijzig uw antwoord
+               </a>
+             </p>
+          <p>Met vriendelijke groet,<br><strong>Het bestuur van Coöp &amp; Co</strong></p>
+        
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "message-notification" renders in de 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+          <h1>Nachricht von Coöp &amp; Co</h1>
+          <p>Liebe(r) Jan Peeters,</p>
+          <p><strong>Betreff:</strong> Belangrijk nieuws</p>
+          <div style="margin: 16px 0; line-height: 1.5;"><p>Dit is een voorbeeld van een bericht.</p></div>
+          
+          <p style="color:#555;">Antworten können Sie über Ihren Posteingang auf der Plattform.</p>
+          <p style="text-align: center; margin: 30px 0;">
+            <a href="https://opencoop.test/inbox/1"
+               style="background-color: #1e40af; color: white; padding: 12px 24px;
+                      text-decoration: none; border-radius: 6px; display: inline-block;">
+              Nachricht ansehen
+            </a>
+          </p>
+        
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "message-notification" renders in en 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+          <h1>Message from Coöp &amp; Co</h1>
+          <p>Dear Jan Peeters,</p>
+          <p><strong>Subject:</strong> Belangrijk nieuws</p>
+          <div style="margin: 16px 0; line-height: 1.5;"><p>Dit is een voorbeeld van een bericht.</p></div>
+          
+          <p style="color:#555;">You can reply through your inbox on the platform.</p>
+          <p style="text-align: center; margin: 30px 0;">
+            <a href="https://opencoop.test/inbox/1"
+               style="background-color: #1e40af; color: white; padding: 12px 24px;
+                      text-decoration: none; border-radius: 6px; display: inline-block;">
+              View the message
+            </a>
+          </p>
+        
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "message-notification" renders in fr 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+          <h1>Message de Coöp &amp; Co</h1>
+          <p>Bonjour Jan Peeters,</p>
+          <p><strong>Objet:</strong> Belangrijk nieuws</p>
+          <div style="margin: 16px 0; line-height: 1.5;"><p>Dit is een voorbeeld van een bericht.</p></div>
+          
+          <p style="color:#555;">Vous pouvez répondre via votre boîte de réception sur la plateforme.</p>
+          <p style="text-align: center; margin: 30px 0;">
+            <a href="https://opencoop.test/inbox/1"
+               style="background-color: #1e40af; color: white; padding: 12px 24px;
+                      text-decoration: none; border-radius: 6px; display: inline-block;">
+              Voir le message
+            </a>
+          </p>
+        
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "message-notification" renders in nl 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+          <h1>Bericht van Coöp &amp; Co</h1>
+          <p>Beste Jan Peeters,</p>
+          <p><strong>Onderwerp:</strong> Belangrijk nieuws</p>
+          <div style="margin: 16px 0; line-height: 1.5;"><p>Dit is een voorbeeld van een bericht.</p></div>
+          
+          <p style="color:#555;">Antwoorden kan via uw postvak op het platform.</p>
+          <p style="text-align: center; margin: 30px 0;">
+            <a href="https://opencoop.test/inbox/1"
+               style="background-color: #1e40af; color: white; padding: 12px 24px;
+                      text-decoration: none; border-radius: 6px; display: inline-block;">
+              Bekijk het bericht
+            </a>
+          </p>
+        
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "minor-turned-adult" renders in de 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+        <h1>Welkom bij Coöp &amp; Co, Lotte!</h1>
+        <p>Gefeliciteerd met je 18de verjaardag! 🎉</p>
+        <p>Je bent nu volwassen en beheert voortaan zelf je aandelen bij Coöp &amp; Co.</p>
+        <p>Log in op je account om je aandelen te bekijken:</p>
+        <p style="text-align: center; margin: 30px 0;">
+          <a href="https://opencoop.test/login"
+             style="background-color: #1e40af; color: white; padding: 12px 24px;
+                    text-decoration: none; border-radius: 6px; display: inline-block;">
+            Inloggen
+          </a>
+        </p>
+      
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "minor-turned-adult" renders in en 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+        <h1>Welkom bij Coöp &amp; Co, Lotte!</h1>
+        <p>Gefeliciteerd met je 18de verjaardag! 🎉</p>
+        <p>Je bent nu volwassen en beheert voortaan zelf je aandelen bij Coöp &amp; Co.</p>
+        <p>Log in op je account om je aandelen te bekijken:</p>
+        <p style="text-align: center; margin: 30px 0;">
+          <a href="https://opencoop.test/login"
+             style="background-color: #1e40af; color: white; padding: 12px 24px;
+                    text-decoration: none; border-radius: 6px; display: inline-block;">
+            Inloggen
+          </a>
+        </p>
+      
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "minor-turned-adult" renders in fr 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+        <h1>Welkom bij Coöp &amp; Co, Lotte!</h1>
+        <p>Gefeliciteerd met je 18de verjaardag! 🎉</p>
+        <p>Je bent nu volwassen en beheert voortaan zelf je aandelen bij Coöp &amp; Co.</p>
+        <p>Log in op je account om je aandelen te bekijken:</p>
+        <p style="text-align: center; margin: 30px 0;">
+          <a href="https://opencoop.test/login"
+             style="background-color: #1e40af; color: white; padding: 12px 24px;
+                    text-decoration: none; border-radius: 6px; display: inline-block;">
+            Inloggen
+          </a>
+        </p>
+      
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "minor-turned-adult" renders in nl 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+        <h1>Welkom bij Coöp &amp; Co, Lotte!</h1>
+        <p>Gefeliciteerd met je 18de verjaardag! 🎉</p>
+        <p>Je bent nu volwassen en beheert voortaan zelf je aandelen bij Coöp &amp; Co.</p>
+        <p>Log in op je account om je aandelen te bekijken:</p>
+        <p style="text-align: center; margin: 30px 0;">
+          <a href="https://opencoop.test/login"
+             style="background-color: #1e40af; color: white; padding: 12px 24px;
+                    text-decoration: none; border-radius: 6px; display: inline-block;">
+            Inloggen
+          </a>
+        </p>
+      
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "minor-upgrade-notification" renders in de 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+        <h1>Lotte is 18 geworden</h1>
+        <p>Beste ouder/voogd,</p>
+        <p>Lotte Janssens is 18 geworden en kan nu een eigen account aanmaken bij Coöp &amp; Co.</p>
+        <p>Omdat er geen e-mailadres gekend is voor Lotte, vragen we u om onderstaande link door te geven:</p>
+        <p style="text-align: center; margin: 30px 0;">
+          <a href="https://opencoop.test/upgrade?token=abc123"
+             style="background-color: #1e40af; color: white; padding: 12px 24px;
+                    text-decoration: none; border-radius: 6px; display: inline-block;">
+            Account aanmaken
+          </a>
+        </p>
+        <p style="color: #666; font-size: 12px;">
+          Deze link is 90 dagen geldig.
+        </p>
+      
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "minor-upgrade-notification" renders in en 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+        <h1>Lotte is 18 geworden</h1>
+        <p>Beste ouder/voogd,</p>
+        <p>Lotte Janssens is 18 geworden en kan nu een eigen account aanmaken bij Coöp &amp; Co.</p>
+        <p>Omdat er geen e-mailadres gekend is voor Lotte, vragen we u om onderstaande link door te geven:</p>
+        <p style="text-align: center; margin: 30px 0;">
+          <a href="https://opencoop.test/upgrade?token=abc123"
+             style="background-color: #1e40af; color: white; padding: 12px 24px;
+                    text-decoration: none; border-radius: 6px; display: inline-block;">
+            Account aanmaken
+          </a>
+        </p>
+        <p style="color: #666; font-size: 12px;">
+          Deze link is 90 dagen geldig.
+        </p>
+      
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "minor-upgrade-notification" renders in fr 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+        <h1>Lotte is 18 geworden</h1>
+        <p>Beste ouder/voogd,</p>
+        <p>Lotte Janssens is 18 geworden en kan nu een eigen account aanmaken bij Coöp &amp; Co.</p>
+        <p>Omdat er geen e-mailadres gekend is voor Lotte, vragen we u om onderstaande link door te geven:</p>
+        <p style="text-align: center; margin: 30px 0;">
+          <a href="https://opencoop.test/upgrade?token=abc123"
+             style="background-color: #1e40af; color: white; padding: 12px 24px;
+                    text-decoration: none; border-radius: 6px; display: inline-block;">
+            Account aanmaken
+          </a>
+        </p>
+        <p style="color: #666; font-size: 12px;">
+          Deze link is 90 dagen geldig.
+        </p>
+      
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "minor-upgrade-notification" renders in nl 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+        <h1>Lotte is 18 geworden</h1>
+        <p>Beste ouder/voogd,</p>
+        <p>Lotte Janssens is 18 geworden en kan nu een eigen account aanmaken bij Coöp &amp; Co.</p>
+        <p>Omdat er geen e-mailadres gekend is voor Lotte, vragen we u om onderstaande link door te geven:</p>
+        <p style="text-align: center; margin: 30px 0;">
+          <a href="https://opencoop.test/upgrade?token=abc123"
+             style="background-color: #1e40af; color: white; padding: 12px 24px;
+                    text-decoration: none; border-radius: 6px; display: inline-block;">
+            Account aanmaken
+          </a>
+        </p>
+        <p style="color: #666; font-size: 12px;">
+          Deze link is 90 dagen geldig.
+        </p>
+      
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "minor-upgrade-reminder" renders in de 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+        <h1>Herinnering: account aanmaken voor Lotte</h1>
+        <p>Beste ouder/voogd,</p>
+        <p>We hebben u eerder gevraagd om onderstaande link door te geven aan Lotte Janssens voor het aanmaken van een eigen account bij Coöp &amp; Co.</p>
+        <p>De link is nog 30 dagen geldig:</p>
+        <p style="text-align: center; margin: 30px 0;">
+          <a href="https://opencoop.test/upgrade?token=abc123"
+             style="background-color: #1e40af; color: white; padding: 12px 24px;
+                    text-decoration: none; border-radius: 6px; display: inline-block;">
+            Account aanmaken
+          </a>
+        </p>
+      
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "minor-upgrade-reminder" renders in en 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+        <h1>Herinnering: account aanmaken voor Lotte</h1>
+        <p>Beste ouder/voogd,</p>
+        <p>We hebben u eerder gevraagd om onderstaande link door te geven aan Lotte Janssens voor het aanmaken van een eigen account bij Coöp &amp; Co.</p>
+        <p>De link is nog 30 dagen geldig:</p>
+        <p style="text-align: center; margin: 30px 0;">
+          <a href="https://opencoop.test/upgrade?token=abc123"
+             style="background-color: #1e40af; color: white; padding: 12px 24px;
+                    text-decoration: none; border-radius: 6px; display: inline-block;">
+            Account aanmaken
+          </a>
+        </p>
+      
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "minor-upgrade-reminder" renders in fr 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+        <h1>Herinnering: account aanmaken voor Lotte</h1>
+        <p>Beste ouder/voogd,</p>
+        <p>We hebben u eerder gevraagd om onderstaande link door te geven aan Lotte Janssens voor het aanmaken van een eigen account bij Coöp &amp; Co.</p>
+        <p>De link is nog 30 dagen geldig:</p>
+        <p style="text-align: center; margin: 30px 0;">
+          <a href="https://opencoop.test/upgrade?token=abc123"
+             style="background-color: #1e40af; color: white; padding: 12px 24px;
+                    text-decoration: none; border-radius: 6px; display: inline-block;">
+            Account aanmaken
+          </a>
+        </p>
+      
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "minor-upgrade-reminder" renders in nl 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+        <h1>Herinnering: account aanmaken voor Lotte</h1>
+        <p>Beste ouder/voogd,</p>
+        <p>We hebben u eerder gevraagd om onderstaande link door te geven aan Lotte Janssens voor het aanmaken van een eigen account bij Coöp &amp; Co.</p>
+        <p>De link is nog 30 dagen geldig:</p>
+        <p style="text-align: center; margin: 30px 0;">
+          <a href="https://opencoop.test/upgrade?token=abc123"
+             style="background-color: #1e40af; color: white; padding: 12px 24px;
+                    text-decoration: none; border-radius: 6px; display: inline-block;">
+            Account aanmaken
+          </a>
+        </p>
+      
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "parent-minor-turned-adult" renders in de 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+        <h1>Lotte beheert nu zelf de aandelen</h1>
+        <p>Beste ouder/voogd,</p>
+        <p>Lotte Janssens is 18 geworden en beheert voortaan zelf de aandelen bij Coöp &amp; Co.</p>
+        <p>U hoeft hier verder niets voor te doen. Lotte kan nu zelfstandig inloggen.</p>
+      
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "parent-minor-turned-adult" renders in en 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+        <h1>Lotte beheert nu zelf de aandelen</h1>
+        <p>Beste ouder/voogd,</p>
+        <p>Lotte Janssens is 18 geworden en beheert voortaan zelf de aandelen bij Coöp &amp; Co.</p>
+        <p>U hoeft hier verder niets voor te doen. Lotte kan nu zelfstandig inloggen.</p>
+      
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "parent-minor-turned-adult" renders in fr 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+        <h1>Lotte beheert nu zelf de aandelen</h1>
+        <p>Beste ouder/voogd,</p>
+        <p>Lotte Janssens is 18 geworden en beheert voortaan zelf de aandelen bij Coöp &amp; Co.</p>
+        <p>U hoeft hier verder niets voor te doen. Lotte kan nu zelfstandig inloggen.</p>
+      
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "parent-minor-turned-adult" renders in nl 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+        <h1>Lotte beheert nu zelf de aandelen</h1>
+        <p>Beste ouder/voogd,</p>
+        <p>Lotte Janssens is 18 geworden en beheert voortaan zelf de aandelen bij Coöp &amp; Co.</p>
+        <p>U hoeft hier verder niets voor te doen. Lotte kan nu zelfstandig inloggen.</p>
+      
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "payment-action-required" renders in de 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+          <h1>Ihre Zahlung muss bestätigt werden.</h1>
+          <p>Ihre Bank verlangt eine zusätzliche Bestätigung für die Abonnementzahlung von Coöp &amp; Co, zum Beispiel in Ihrer Banking-App. Bestätigen Sie die Zahlung, damit das Abonnement weiterlaufen kann.</p>
+          
+          <p style="text-align: center; margin: 30px 0;">
+            <a href="https://invoice.stripe.test/i/acct_1?s=ap&amp;locale=nl"
+               style="background-color: #1e40af; color: white; padding: 12px 24px;
+                      text-decoration: none; border-radius: 6px; display: inline-block;">
+              Zahlung bestätigen
+            </a>
+          </p>
+          
+        
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "payment-action-required" renders in en 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+          <h1>Your payment needs confirmation.</h1>
+          <p>Your bank is asking for an extra confirmation of the subscription payment for Coöp &amp; Co, for example in your banking app. Confirm the payment so the subscription can continue.</p>
+          
+          <p style="text-align: center; margin: 30px 0;">
+            <a href="https://invoice.stripe.test/i/acct_1?s=ap&amp;locale=nl"
+               style="background-color: #1e40af; color: white; padding: 12px 24px;
+                      text-decoration: none; border-radius: 6px; display: inline-block;">
+              Confirm payment
+            </a>
+          </p>
+          
+        
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "payment-action-required" renders in fr 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+          <h1>Votre paiement doit être confirmé.</h1>
+          <p>Votre banque demande une confirmation supplémentaire pour le paiement de l'abonnement de Coöp &amp; Co, par exemple dans votre application bancaire. Confirmez le paiement afin que l'abonnement puisse se poursuivre.</p>
+          
+          <p style="text-align: center; margin: 30px 0;">
+            <a href="https://invoice.stripe.test/i/acct_1?s=ap&amp;locale=nl"
+               style="background-color: #1e40af; color: white; padding: 12px 24px;
+                      text-decoration: none; border-radius: 6px; display: inline-block;">
+              Confirmer le paiement
+            </a>
+          </p>
+          
+        
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "payment-action-required" renders in nl 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+          <h1>Uw betaling wacht op een bevestiging.</h1>
+          <p>Uw bank vraagt een extra bevestiging voor de betaling van het abonnement van Coöp &amp; Co, bijvoorbeeld in uw bankapp. Bevestig de betaling zodat het abonnement kan doorlopen.</p>
+          
+          <p style="text-align: center; margin: 30px 0;">
+            <a href="https://invoice.stripe.test/i/acct_1?s=ap&amp;locale=nl"
+               style="background-color: #1e40af; color: white; padding: 12px 24px;
+                      text-decoration: none; border-radius: 6px; display: inline-block;">
+              Betaling bevestigen
+            </a>
+          </p>
+          
+        
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "payment-confirmed" renders in de 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+          <h1>Zahlung bestätigt</h1>
+          <p>Liebe/r Jan Peeters,</p>
+          <p>Wir haben Ihre Zahlung von €75.00 erhalten.</p>
+          <p>Ihre Anteile sind jetzt aktiv. Bitte finden Sie Ihr Anteilszertifikat im Anhang.</p>
+          
+          <p style="text-align: center; margin: 30px 0;">
+            <a href="https://opencoop.test/dashboard"
+               style="background-color: #1e40af; color: white; padding: 12px 24px;
+                      text-decoration: none; border-radius: 6px; display: inline-block;">
+              Mein Dashboard anzeigen
+            </a>
+          </p>
+          
+          <p>Vielen Dank, dass Sie Anteilseigner von Coöp &amp; Co sind!</p>
+        
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "payment-confirmed" renders in en 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+          <h1>Payment Confirmed</h1>
+          <p>Dear Jan Peeters,</p>
+          <p>We have received your payment of €75.00.</p>
+          <p>Your shares are now active. Please find your share certificate attached.</p>
+          
+          <p style="text-align: center; margin: 30px 0;">
+            <a href="https://opencoop.test/dashboard"
+               style="background-color: #1e40af; color: white; padding: 12px 24px;
+                      text-decoration: none; border-radius: 6px; display: inline-block;">
+              View my dashboard
+            </a>
+          </p>
+          
+          <p>Thank you for being a shareholder of Coöp &amp; Co!</p>
+        
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "payment-confirmed" renders in fr 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+          <h1>Paiement confirmé</h1>
+          <p>Cher/Chère Jan Peeters,</p>
+          <p>Nous avons reçu votre paiement de €75.00.</p>
+          <p>Vos actions sont maintenant actives. Veuillez trouver votre certificat d'actionnaire en pièce jointe.</p>
+          
+          <p style="text-align: center; margin: 30px 0;">
+            <a href="https://opencoop.test/dashboard"
+               style="background-color: #1e40af; color: white; padding: 12px 24px;
+                      text-decoration: none; border-radius: 6px; display: inline-block;">
+              Voir mon tableau de bord
+            </a>
+          </p>
+          
+          <p>Merci d'être actionnaire de Coöp &amp; Co!</p>
+        
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "payment-confirmed" renders in nl 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+          <h1>Betaling bevestigd</h1>
+          <p>Beste Jan Peeters,</p>
+          <p>We hebben uw betaling van €75.00 ontvangen.</p>
+          <p>Uw aandelen zijn nu actief. Uw aandeelhoudersattest vindt u als bijlage.</p>
+          
+          <p style="text-align: center; margin: 30px 0;">
+            <a href="https://opencoop.test/dashboard"
+               style="background-color: #1e40af; color: white; padding: 12px 24px;
+                      text-decoration: none; border-radius: 6px; display: inline-block;">
+              Bekijk mijn dashboard
+            </a>
+          </p>
+          
+          <p>Bedankt om aandeelhouder te zijn van Coöp &amp; Co!</p>
+        
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "ponto-expiry-warning" renders in de 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+        <h1>Ponto bank connection expiring</h1>
+        <p>Hello,</p>
+        <p>The Ponto bank connection for <strong>Coöp &amp; Co</strong> expires in 5 days.</p>
+        <ul>
+          <li><strong>Bank:</strong> Belfius</li>
+          <li><strong>IBAN:</strong> BE68 5390 0754 7034</li>
+        </ul>
+        <p>Reauthorize the connection in your cooperative settings to keep bank transactions coming in.</p>
+      
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "ponto-expiry-warning" renders in en 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+        <h1>Ponto bank connection expiring</h1>
+        <p>Hello,</p>
+        <p>The Ponto bank connection for <strong>Coöp &amp; Co</strong> expires in 5 days.</p>
+        <ul>
+          <li><strong>Bank:</strong> Belfius</li>
+          <li><strong>IBAN:</strong> BE68 5390 0754 7034</li>
+        </ul>
+        <p>Reauthorize the connection in your cooperative settings to keep bank transactions coming in.</p>
+      
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "ponto-expiry-warning" renders in fr 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+        <h1>Ponto bank connection expiring</h1>
+        <p>Hello,</p>
+        <p>The Ponto bank connection for <strong>Coöp &amp; Co</strong> expires in 5 days.</p>
+        <ul>
+          <li><strong>Bank:</strong> Belfius</li>
+          <li><strong>IBAN:</strong> BE68 5390 0754 7034</li>
+        </ul>
+        <p>Reauthorize the connection in your cooperative settings to keep bank transactions coming in.</p>
+      
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "ponto-expiry-warning" renders in nl 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+        <h1>Ponto bank connection expiring</h1>
+        <p>Hello,</p>
+        <p>The Ponto bank connection for <strong>Coöp &amp; Co</strong> expires in 5 days.</p>
+        <ul>
+          <li><strong>Bank:</strong> Belfius</li>
+          <li><strong>IBAN:</strong> BE68 5390 0754 7034</li>
+        </ul>
+        <p>Reauthorize the connection in your cooperative settings to keep bank transactions coming in.</p>
+      
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "referral-success" renders in de 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+        <h1>Iemand heeft je uitnodiging aanvaard!</h1>
+        <p>Beste Jan Peeters,</p>
+        <p><strong>Marie Dubois</strong> heeft zich via jouw persoonlijke link aangemeld als coöperant bij Coöp &amp; Co.</p>
+        <p>Bedankt om Coöp &amp; Co te helpen groeien! Deel je link gerust verder om meer mensen te bereiken.</p>
+        
+        <p style="text-align: center; margin: 30px 0;">
+          <a href="https://opencoop.test/dashboard"
+             style="background-color: #1e40af; color: white; padding: 12px 24px;
+                    text-decoration: none; border-radius: 6px; display: inline-block;">
+            Bekijk je doorverwijzingen
+          </a>
+        </p>
+        
+      
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "referral-success" renders in en 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+        <h1>Iemand heeft je uitnodiging aanvaard!</h1>
+        <p>Beste Jan Peeters,</p>
+        <p><strong>Marie Dubois</strong> heeft zich via jouw persoonlijke link aangemeld als coöperant bij Coöp &amp; Co.</p>
+        <p>Bedankt om Coöp &amp; Co te helpen groeien! Deel je link gerust verder om meer mensen te bereiken.</p>
+        
+        <p style="text-align: center; margin: 30px 0;">
+          <a href="https://opencoop.test/dashboard"
+             style="background-color: #1e40af; color: white; padding: 12px 24px;
+                    text-decoration: none; border-radius: 6px; display: inline-block;">
+            Bekijk je doorverwijzingen
+          </a>
+        </p>
+        
+      
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "referral-success" renders in fr 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+        <h1>Iemand heeft je uitnodiging aanvaard!</h1>
+        <p>Beste Jan Peeters,</p>
+        <p><strong>Marie Dubois</strong> heeft zich via jouw persoonlijke link aangemeld als coöperant bij Coöp &amp; Co.</p>
+        <p>Bedankt om Coöp &amp; Co te helpen groeien! Deel je link gerust verder om meer mensen te bereiken.</p>
+        
+        <p style="text-align: center; margin: 30px 0;">
+          <a href="https://opencoop.test/dashboard"
+             style="background-color: #1e40af; color: white; padding: 12px 24px;
+                    text-decoration: none; border-radius: 6px; display: inline-block;">
+            Bekijk je doorverwijzingen
+          </a>
+        </p>
+        
+      
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "referral-success" renders in nl 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+        <h1>Iemand heeft je uitnodiging aanvaard!</h1>
+        <p>Beste Jan Peeters,</p>
+        <p><strong>Marie Dubois</strong> heeft zich via jouw persoonlijke link aangemeld als coöperant bij Coöp &amp; Co.</p>
+        <p>Bedankt om Coöp &amp; Co te helpen groeien! Deel je link gerust verder om meer mensen te bereiken.</p>
+        
+        <p style="text-align: center; margin: 30px 0;">
+          <a href="https://opencoop.test/dashboard"
+             style="background-color: #1e40af; color: white; padding: 12px 24px;
+                    text-decoration: none; border-radius: 6px; display: inline-block;">
+            Bekijk je doorverwijzingen
+          </a>
+        </p>
+        
+      
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "set-minor-email-reminder" renders in de 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+        <h1>E-mailadres toevoegen voor Lotte</h1>
+        <p>Beste ouder/voogd,</p>
+        <p>Lotte Janssens is aandeelhouder bij Coöp &amp; Co en wordt over 4 jaar 18.</p>
+        <p>Op dat moment krijgt Lotte een eigen account. Om dit automatisch te laten verlopen, kunt u nu al een e-mailadres toevoegen in het dashboard:</p>
+        <p style="text-align: center; margin: 30px 0;">
+          <a href="https://opencoop.test/dashboard"
+             style="background-color: #1e40af; color: white; padding: 12px 24px;
+                    text-decoration: none; border-radius: 6px; display: inline-block;">
+            Naar dashboard
+          </a>
+        </p>
+        <p style="color: #666; font-size: 12px;">
+          Als Lotte nog geen e-mailadres heeft, kunt u dit later alsnog doen. We sturen u jaarlijks een herinnering.
+        </p>
+      
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "set-minor-email-reminder" renders in en 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+        <h1>E-mailadres toevoegen voor Lotte</h1>
+        <p>Beste ouder/voogd,</p>
+        <p>Lotte Janssens is aandeelhouder bij Coöp &amp; Co en wordt over 4 jaar 18.</p>
+        <p>Op dat moment krijgt Lotte een eigen account. Om dit automatisch te laten verlopen, kunt u nu al een e-mailadres toevoegen in het dashboard:</p>
+        <p style="text-align: center; margin: 30px 0;">
+          <a href="https://opencoop.test/dashboard"
+             style="background-color: #1e40af; color: white; padding: 12px 24px;
+                    text-decoration: none; border-radius: 6px; display: inline-block;">
+            Naar dashboard
+          </a>
+        </p>
+        <p style="color: #666; font-size: 12px;">
+          Als Lotte nog geen e-mailadres heeft, kunt u dit later alsnog doen. We sturen u jaarlijks een herinnering.
+        </p>
+      
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "set-minor-email-reminder" renders in fr 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+        <h1>E-mailadres toevoegen voor Lotte</h1>
+        <p>Beste ouder/voogd,</p>
+        <p>Lotte Janssens is aandeelhouder bij Coöp &amp; Co en wordt over 4 jaar 18.</p>
+        <p>Op dat moment krijgt Lotte een eigen account. Om dit automatisch te laten verlopen, kunt u nu al een e-mailadres toevoegen in het dashboard:</p>
+        <p style="text-align: center; margin: 30px 0;">
+          <a href="https://opencoop.test/dashboard"
+             style="background-color: #1e40af; color: white; padding: 12px 24px;
+                    text-decoration: none; border-radius: 6px; display: inline-block;">
+            Naar dashboard
+          </a>
+        </p>
+        <p style="color: #666; font-size: 12px;">
+          Als Lotte nog geen e-mailadres heeft, kunt u dit later alsnog doen. We sturen u jaarlijks een herinnering.
+        </p>
+      
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "set-minor-email-reminder" renders in nl 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+        <h1>E-mailadres toevoegen voor Lotte</h1>
+        <p>Beste ouder/voogd,</p>
+        <p>Lotte Janssens is aandeelhouder bij Coöp &amp; Co en wordt over 4 jaar 18.</p>
+        <p>Op dat moment krijgt Lotte een eigen account. Om dit automatisch te laten verlopen, kunt u nu al een e-mailadres toevoegen in het dashboard:</p>
+        <p style="text-align: center; margin: 30px 0;">
+          <a href="https://opencoop.test/dashboard"
+             style="background-color: #1e40af; color: white; padding: 12px 24px;
+                    text-decoration: none; border-radius: 6px; display: inline-block;">
+            Naar dashboard
+          </a>
+        </p>
+        <p style="color: #666; font-size: 12px;">
+          Als Lotte nog geen e-mailadres heeft, kunt u dit later alsnog doen. We sturen u jaarlijks een herinnering.
+        </p>
+      
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "share-purchase" renders in de 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+    <h1>Ihre Bestellung ist bestätigt</h1>
+    <p>Liebe/r Jan Peeters,</p>
+    <p>Vielen Dank für Ihre Bestellung bei Coöp &amp; Co. Wir haben sie erhalten — auf unserer Website müssen Sie nichts weiter tun. Mit den untenstehenden Daten überweisen Sie den Betrag über Ihre Banking-App.</p>
+
+    <h2>Ihre Bestellung</h2>
+    <ul>
+      <li>Anteilsklasse: Aandeel A</li>
+      <li>Anzahl: 3</li>
+      <li>Gesamtbetrag: €75.00</li>
+    </ul>
+
+    
+    <h2>Zahlungsdetails</h2>
+    <p>Empfänger: <strong>Coöp &amp; Co</strong></p>
+    <p>IBAN: <strong>BE68 5390 0754 7034</strong></p>
+    <p>Betrag: <strong>€75.00</strong></p>
+    <p>Strukturierte Mitteilung: <strong>+++123/4567/89012+++</strong></p>
+    
+
+    <h2>Wie geht es weiter?</h2>
+    <ol>
+      <li>Ihre Bestellung ist erfasst</li>
+      <li>Überweisen Sie den Betrag über Ihre Banking-App mit den obigen Angaben</li>
+      <li>Sobald wir Ihre Zahlung zugeordnet haben (in der Regel innerhalb von 1–2 Werktagen), erhalten Sie eine zweite E-Mail. Erst dann sind Ihre Anteile aktiv.</li>
+    </ol>
+    <p><em>Kein Stress — Sie können auch später zahlen, wann es Ihnen passt.</em></p>
+
+    <p>Vielen Dank für Ihre Investition in Coöp &amp; Co!</p>
+  
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "share-purchase" renders in en 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+    <h1>Your order is confirmed</h1>
+    <p>Dear Jan Peeters,</p>
+    <p>Thank you for your order with Coöp &amp; Co. We've received it — there's nothing more to do on our website. Use the details below to transfer the amount via your banking app.</p>
+
+    <h2>Your order</h2>
+    <ul>
+      <li>Share class: Aandeel A</li>
+      <li>Quantity: 3</li>
+      <li>Total amount: €75.00</li>
+    </ul>
+
+    
+    <h2>Payment details</h2>
+    <p>Beneficiary: <strong>Coöp &amp; Co</strong></p>
+    <p>IBAN: <strong>BE68 5390 0754 7034</strong></p>
+    <p>Amount: <strong>€75.00</strong></p>
+    <p>Structured communication: <strong>+++123/4567/89012+++</strong></p>
+    
+
+    <h2>What happens next?</h2>
+    <ol>
+      <li>Your order is recorded</li>
+      <li>Transfer the amount via your banking app using the details above</li>
+      <li>You'll get a second email once we've matched your payment (usually within 1–2 business days). Only then are your shares active.</li>
+    </ol>
+    <p><em>No rush — you can still pay whenever it suits you.</em></p>
+
+    <p>Thank you for investing in Coöp &amp; Co!</p>
+  
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "share-purchase" renders in fr 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+    <h1>Votre commande est confirmée</h1>
+    <p>Cher/Chère Jan Peeters,</p>
+    <p>Merci pour votre commande auprès de Coöp &amp; Co. Nous l'avons bien reçue — vous n'avez plus rien à faire sur notre site. Utilisez les informations ci-dessous pour effectuer le virement via votre application bancaire.</p>
+
+    <h2>Votre commande</h2>
+    <ul>
+      <li>Classe d'actions: Aandeel A</li>
+      <li>Quantité: 3</li>
+      <li>Montant total: €75.00</li>
+    </ul>
+
+    
+    <h2>Détails de paiement</h2>
+    <p>Bénéficiaire: <strong>Coöp &amp; Co</strong></p>
+    <p>IBAN: <strong>BE68 5390 0754 7034</strong></p>
+    <p>Montant: <strong>€75.00</strong></p>
+    <p>Communication structurée: <strong>+++123/4567/89012+++</strong></p>
+    
+
+    <h2>Et maintenant ?</h2>
+    <ol>
+      <li>Votre commande est enregistrée</li>
+      <li>Effectuez le virement via votre application bancaire avec les informations ci-dessus</li>
+      <li>Vous recevrez un second e-mail dès que nous aurons réconcilié votre paiement (généralement sous 1 à 2 jours ouvrables). Vos actions seront alors actives.</li>
+    </ol>
+    <p><em>Pas de précipitation — vous pouvez encore payer quand cela vous convient.</em></p>
+
+    <p>Merci d'investir dans Coöp &amp; Co !</p>
+  
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "share-purchase" renders in nl 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+    <h1>Uw bestelling is bevestigd</h1>
+    <p>Beste Jan Peeters,</p>
+    <p>Bedankt voor uw bestelling bij Coöp &amp; Co. We hebben deze goed ontvangen. U hoeft niets meer te doen op onze website. Onderstaande gegevens hebt u nodig om het bedrag over te schrijven via uw bankapp.</p>
+
+    <h2>Uw bestelling</h2>
+    <ul>
+      <li>Aandelenklasse: Aandeel A</li>
+      <li>Aantal: 3</li>
+      <li>Totaalbedrag: €75.00</li>
+    </ul>
+
+    
+    <h2>Betalingsgegevens</h2>
+    <p>Begunstigde: <strong>Coöp &amp; Co</strong></p>
+    <p>IBAN: <strong>BE68 5390 0754 7034</strong></p>
+    <p>Bedrag: <strong>€75.00</strong></p>
+    <p>Gestructureerde mededeling: <strong>+++123/4567/89012+++</strong></p>
+    
+
+    <h2>Wat gebeurt er nu?</h2>
+    <ol>
+      <li>Uw bestelling is geregistreerd</li>
+      <li>Schrijf het bedrag over via uw bankapp met de bovenstaande gegevens</li>
+      <li>U ontvangt een tweede e-mail zodra we uw betaling gekoppeld hebben (doorgaans binnen 1 à 2 werkdagen). Pas daarna zijn uw aandelen actief.</li>
+    </ol>
+    <p><em>Er is geen haast bij — u kunt nog steeds betalen wanneer het u uitkomt.</em></p>
+
+    <p>Bedankt om te investeren in Coöp &amp; Co!</p>
+  
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "trial-reminder" renders in de 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+          <h1>Ihre Testphase endet in 7 Tagen.</h1>
+          <p>Guten Tag,</p>
+          <p>Die Testphase von Coöp &amp; Co endet am 9. Dezember 2026. Wenn Sie jetzt einen Tarif wählen, speichern wir Ihre Zahlungsdaten und der Betrag wird erst an diesem Tag eingezogen. Alle Ihre Daten bleiben erhalten.</p>
+          
+          <p style="text-align: center; margin: 30px 0;">
+            <a href="https://opencoop.test/nl/dashboard/admin/billing"
+               style="background-color: #1e40af; color: white; padding: 12px 24px;
+                      text-decoration: none; border-radius: 6px; display: inline-block;">
+              Tarif wählen
+            </a>
+          </p>
+          
+        
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "trial-reminder" renders in en 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+          <h1>Your trial ends in 7 days.</h1>
+          <p>Hello,</p>
+          <p>The trial of Coöp &amp; Co ends on December 9, 2026. If you choose a plan now, we store your payment details and charge you only on that day. All your data is kept.</p>
+          
+          <p style="text-align: center; margin: 30px 0;">
+            <a href="https://opencoop.test/nl/dashboard/admin/billing"
+               style="background-color: #1e40af; color: white; padding: 12px 24px;
+                      text-decoration: none; border-radius: 6px; display: inline-block;">
+              Choose a plan
+            </a>
+          </p>
+          
+        
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "trial-reminder" renders in fr 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+          <h1>Votre période d'essai se termine dans 7 jours.</h1>
+          <p>Bonjour,</p>
+          <p>La période d'essai de Coöp &amp; Co se termine le 9 décembre 2026. Si vous choisissez une formule maintenant, nous enregistrons vos données de paiement et le paiement ne commence que ce jour-là. Toutes vos données sont conservées.</p>
+          
+          <p style="text-align: center; margin: 30px 0;">
+            <a href="https://opencoop.test/nl/dashboard/admin/billing"
+               style="background-color: #1e40af; color: white; padding: 12px 24px;
+                      text-decoration: none; border-radius: 6px; display: inline-block;">
+              Choisir une formule
+            </a>
+          </p>
+          
+        
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "trial-reminder" renders in nl 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+          <h1>Uw proefperiode eindigt over 7 dagen.</h1>
+          <p>Beste beheerder,</p>
+          <p>De proefperiode van Coöp &amp; Co eindigt op 9 december 2026. Als u nu een plan kiest, bewaren we uw betaalgegevens en start de betaling pas op die dag. Al uw gegevens blijven bewaard.</p>
+          
+          <p style="text-align: center; margin: 30px 0;">
+            <a href="https://opencoop.test/nl/dashboard/admin/billing"
+               style="background-color: #1e40af; color: white; padding: 12px 24px;
+                      text-decoration: none; border-radius: 6px; display: inline-block;">
+              Plan kiezen
+            </a>
+          </p>
+          
+        
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "volunteer-confirm" renders in de 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+          <h1>Bestätigen Sie Ihre Registrierung</h1>
+          <p>Guten Tag Jan Peeters,</p>
+          <p>Danke, dass Sie Coöp &amp; Co helfen möchten. Bestätigen Sie Ihre E-Mail-Adresse, damit die Genossenschaft Sie zu Freiwilligenaufgaben kontaktieren darf.</p>
+          <p style="text-align: center; margin: 30px 0;">
+            <a href="https://opencoop.test/nl/vrijwilligers/bevestig/token"
+               style="background-color: #1e40af; color: white; padding: 12px 24px;
+                      text-decoration: none; border-radius: 6px; display: inline-block;">
+              Registrierung bestätigen
+            </a>
+          </p>
+          <p>Wenn Sie das nicht angefordert haben, können Sie diese E-Mail ignorieren.</p>
+          <p style="color:#666;font-size:12px;">Dieser Link läuft nach 14 Tagen ab.</p>
+        
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "volunteer-confirm" renders in en 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+          <h1>Confirm your registration</h1>
+          <p>Dear Jan Peeters,</p>
+          <p>Thanks for offering to help Coöp &amp; Co. Confirm your email address so the cooperative may contact you about volunteer tasks.</p>
+          <p style="text-align: center; margin: 30px 0;">
+            <a href="https://opencoop.test/nl/vrijwilligers/bevestig/token"
+               style="background-color: #1e40af; color: white; padding: 12px 24px;
+                      text-decoration: none; border-radius: 6px; display: inline-block;">
+              Confirm my registration
+            </a>
+          </p>
+          <p>If you did not request this, you can ignore this email.</p>
+          <p style="color:#666;font-size:12px;">This link expires in 14 days.</p>
+        
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "volunteer-confirm" renders in fr 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+          <h1>Confirmez votre inscription</h1>
+          <p>Bonjour Jan Peeters,</p>
+          <p>Merci de vouloir aider Coöp &amp; Co. Confirmez votre adresse e-mail pour que la coopérative puisse vous contacter pour des tâches de bénévolat.</p>
+          <p style="text-align: center; margin: 30px 0;">
+            <a href="https://opencoop.test/nl/vrijwilligers/bevestig/token"
+               style="background-color: #1e40af; color: white; padding: 12px 24px;
+                      text-decoration: none; border-radius: 6px; display: inline-block;">
+              Confirmer mon inscription
+            </a>
+          </p>
+          <p>Si vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail.</p>
+          <p style="color:#666;font-size:12px;">Ce lien expire dans 14 jours.</p>
+        
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "volunteer-confirm" renders in nl 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+          <h1>Bevestig uw registratie</h1>
+          <p>Beste Jan Peeters,</p>
+          <p>Bedankt dat u Coöp &amp; Co wilt helpen. Bevestig uw e-mailadres zodat de coöperatie u mag contacteren voor vrijwilligerstaken.</p>
+          <p style="text-align: center; margin: 30px 0;">
+            <a href="https://opencoop.test/nl/vrijwilligers/bevestig/token"
+               style="background-color: #1e40af; color: white; padding: 12px 24px;
+                      text-decoration: none; border-radius: 6px; display: inline-block;">
+              Bevestig mijn registratie
+            </a>
+          </p>
+          <p>Hebt u dit niet aangevraagd, dan mag u deze e-mail negeren.</p>
+          <p style="color:#666;font-size:12px;">Deze link vervalt na 14 dagen.</p>
+        
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "volunteer-message" renders in de 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+          <h1>Nachricht von Coöp &amp; Co</h1>
+          <p>Guten Tag Jan Peeters,</p>
+          <p><strong>Betreff:</strong> Flyers in Genk</p>
+          <div style="margin: 16px 0; line-height: 1.5;"><p>Kan je helpen op zaterdag?</p></div>
+          <p>Sie können Ihre Freiwilligenregistrierung jederzeit zurückziehen.</p>
+          <p style="text-align: center; margin: 30px 0;">
+            <a href="https://opencoop.test/nl/vrijwilligers/afmelden/token"
+               style="background-color: #1e40af; color: white; padding: 12px 24px;
+                      text-decoration: none; border-radius: 6px; display: inline-block;">
+              Registrierung zurückziehen
+            </a>
+          </p>
+        
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "volunteer-message" renders in en 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+          <h1>Message from Coöp &amp; Co</h1>
+          <p>Dear Jan Peeters,</p>
+          <p><strong>Subject:</strong> Flyers in Genk</p>
+          <div style="margin: 16px 0; line-height: 1.5;"><p>Kan je helpen op zaterdag?</p></div>
+          <p>You can withdraw your volunteer registration at any time.</p>
+          <p style="text-align: center; margin: 30px 0;">
+            <a href="https://opencoop.test/nl/vrijwilligers/afmelden/token"
+               style="background-color: #1e40af; color: white; padding: 12px 24px;
+                      text-decoration: none; border-radius: 6px; display: inline-block;">
+              Withdraw my registration
+            </a>
+          </p>
+        
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "volunteer-message" renders in fr 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+          <h1>Message de Coöp &amp; Co</h1>
+          <p>Bonjour Jan Peeters,</p>
+          <p><strong>Objet:</strong> Flyers in Genk</p>
+          <div style="margin: 16px 0; line-height: 1.5;"><p>Kan je helpen op zaterdag?</p></div>
+          <p>Vous pouvez retirer votre inscription de bénévole à tout moment.</p>
+          <p style="text-align: center; margin: 30px 0;">
+            <a href="https://opencoop.test/nl/vrijwilligers/afmelden/token"
+               style="background-color: #1e40af; color: white; padding: 12px 24px;
+                      text-decoration: none; border-radius: 6px; display: inline-block;">
+              Retirer mon inscription
+            </a>
+          </p>
+        
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "volunteer-message" renders in nl 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+          <h1>Bericht van Coöp &amp; Co</h1>
+          <p>Beste Jan Peeters,</p>
+          <p><strong>Onderwerp:</strong> Flyers in Genk</p>
+          <div style="margin: 16px 0; line-height: 1.5;"><p>Kan je helpen op zaterdag?</p></div>
+          <p>U kunt uw vrijwilligersregistratie altijd intrekken.</p>
+          <p style="text-align: center; margin: 30px 0;">
+            <a href="https://opencoop.test/nl/vrijwilligers/afmelden/token"
+               style="background-color: #1e40af; color: white; padding: 12px 24px;
+                      text-decoration: none; border-radius: 6px; display: inline-block;">
+              Trek mijn registratie in
+            </a>
+          </p>
+        
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "volunteer-welcome" renders in de 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+          <h1>Sie sind registriert</h1>
+          <p>Guten Tag Jan Peeters,</p>
+          <p>Danke. Coöp &amp; Co darf Sie zu den Freiwilligenaufgaben kontaktieren, für die Sie sich gemeldet haben.</p>
+          <p>Sie können diese Einwilligung jederzeit widerrufen.</p>
+          <p style="text-align: center; margin: 30px 0;">
+            <a href="https://opencoop.test/nl/vrijwilligers/afmelden/token"
+               style="background-color: #1e40af; color: white; padding: 12px 24px;
+                      text-decoration: none; border-radius: 6px; display: inline-block;">
+              Registrierung zurückziehen
+            </a>
+          </p>
+        
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "volunteer-welcome" renders in en 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+          <h1>You are registered</h1>
+          <p>Dear Jan Peeters,</p>
+          <p>Thank you. Coöp &amp; Co may contact you about volunteer tasks you signed up for.</p>
+          <p>You can withdraw this consent at any time.</p>
+          <p style="text-align: center; margin: 30px 0;">
+            <a href="https://opencoop.test/nl/vrijwilligers/afmelden/token"
+               style="background-color: #1e40af; color: white; padding: 12px 24px;
+                      text-decoration: none; border-radius: 6px; display: inline-block;">
+              Withdraw my registration
+            </a>
+          </p>
+        
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "volunteer-welcome" renders in fr 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+          <h1>Vous êtes inscrit</h1>
+          <p>Bonjour Jan Peeters,</p>
+          <p>Merci. Coöp &amp; Co peut vous contacter pour les tâches de bénévolat auxquelles vous vous êtes inscrit.</p>
+          <p>Vous pouvez retirer ce consentement à tout moment.</p>
+          <p style="text-align: center; margin: 30px 0;">
+            <a href="https://opencoop.test/nl/vrijwilligers/afmelden/token"
+               style="background-color: #1e40af; color: white; padding: 12px 24px;
+                      text-decoration: none; border-radius: 6px; display: inline-block;">
+              Retirer mon inscription
+            </a>
+          </p>
+        
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;
+
+exports[`EmailProcessor render snapshots (byte-exact baseline) template "volunteer-welcome" renders in nl 1`] = `
+"
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          h1 { color: #1e40af; }
+        </style>
+      </head>
+      <body>
+        
+          <h1>U bent geregistreerd</h1>
+          <p>Beste Jan Peeters,</p>
+          <p>Bedankt. Coöp &amp; Co mag u contacteren voor de vrijwilligerstaken waarvoor u zich hebt opgegeven.</p>
+          <p>U kunt deze toestemming altijd intrekken.</p>
+          <p style="text-align: center; margin: 30px 0;">
+            <a href="https://opencoop.test/nl/vrijwilligers/afmelden/token"
+               style="background-color: #1e40af; color: white; padding: 12px 24px;
+                      text-decoration: none; border-radius: 6px; display: inline-block;">
+              Trek mijn registratie in
+            </a>
+          </p>
+        
+        <hr>
+        <p style="color: #666; font-size: 12px;">
+          This email was sent by Coöp &amp; Co via OpenCoop.
+        </p>
+      </body>
+      </html>
+    "
+`;

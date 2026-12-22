@@ -1,0 +1,150 @@
+{
+  "share-purchase": {
+    "title": "Ihre Bestellung ist bestätigt",
+    "dear": "Liebe/r {shareholderName},",
+    "intro": "Vielen Dank für Ihre Bestellung bei {coopName}. Wir haben sie erhalten — auf unserer Website müssen Sie nichts weiter tun. Mit den untenstehenden Daten überweisen Sie den Betrag über Ihre Banking-App.",
+    "orderTitle": "Ihre Bestellung",
+    "shareClass": "Anteilsklasse",
+    "quantity": "Anzahl",
+    "totalAmount": "Gesamtbetrag",
+    "paymentDetailsTitle": "Zahlungsdetails",
+    "iban": "IBAN",
+    "ogm": "Strukturierte Mitteilung",
+    "amount": "Betrag",
+    "beneficiary": "Empfänger",
+    "qrCaption": "Scannen Sie diesen QR-Code mit Ihrer Banking-App, um zu bezahlen.",
+    "qrAlt": "QR-Code für die Zahlung",
+    "nextTitle": "Wie geht es weiter?",
+    "step1": "Ihre Bestellung ist erfasst",
+    "step2": "Überweisen Sie den Betrag über Ihre Banking-App mit den obigen Angaben",
+    "step3": "Sobald wir Ihre Zahlung zugeordnet haben (in der Regel innerhalb von 1–2 Werktagen), erhalten Sie eine zweite E-Mail. Erst dann sind Ihre Anteile aktiv.",
+    "noHaste": "Kein Stress — Sie können auch später zahlen, wann es Ihnen passt.",
+    "thanks": "Vielen Dank für Ihre Investition in {coopName}!"
+  },
+  "payment-confirmed": {
+    "title": "Zahlung bestätigt",
+    "dear": "Liebe/r {shareholderName},",
+    "received": "Wir haben Ihre Zahlung von €{amount} erhalten.",
+    "active": "Ihre Anteile sind jetzt aktiv. Bitte finden Sie Ihr Anteilszertifikat im Anhang.",
+    "dashboard": "Mein Dashboard anzeigen",
+    "thanks": "Vielen Dank, dass Sie Anteilseigner von {coopName} sind!"
+  },
+  "gift-certificate": {
+    "title": "Ihr Geschenkgutschein",
+    "dear": "Liebe/r {buyerName},",
+    "thanks": "Vielen Dank für den Kauf eines Geschenkgutscheins bei {coopName}!",
+    "received": "Ihre Zahlung wurde erhalten und der Geschenkgutschein ist dieser E-Mail beigefügt.",
+    "shareClass": "Anteilsklasse",
+    "quantity": "Anzahl",
+    "totalValue": "Gesamtwert",
+    "giftCode": "Geschenkcode",
+    "share": "Teilen Sie diesen Gutschein mit dem Empfänger. Er kann den Code oder QR-Code verwenden, um seine Anteile einzulösen.",
+    "thanksEnd": "Vielen Dank, dass Sie Anteilseigner von {coopName} sind!"
+  },
+  "message-notification": {
+    "title": "Nachricht von {coopName}",
+    "dear": "Liebe(r) {shareholderName},",
+    "subject": "Betreff",
+    "replyHint": "Antworten können Sie über Ihren Posteingang auf der Plattform.",
+    "attachmentsHint": "Diese Nachricht enthält Anhänge. Sie finden sie in Ihrem Posteingang.",
+    "viewMessage": "Nachricht ansehen"
+  },
+  "meeting-convocation": {
+    "title": "Einladung — {coopName}",
+    "subtitle": "Generalversammlung",
+    "dear": "Liebe/r {shareholderName},",
+    "intro": "Im Namen von <strong>{coopName}</strong> laden wir Sie zur <strong>{meetingTitle}</strong> am <strong>{humanDate}</strong> in <strong>{meetingLocation}</strong> ein.",
+    "locationTbd": "noch zu bestimmen",
+    "agendaTitle": "Tagesordnung",
+    "cta": "Auf die Einladung antworten",
+    "proxy": "Klicken Sie oben auf die Schaltfläche, um anzugeben, ob Sie teilnehmen werden, nicht teilnehmen werden, oder Ihre Stimme an einen anderen Anteilseigner zu delegieren (Vollmacht).",
+    "attachment": "Die offizielle Einladung ist als PDF beigefügt.",
+    "closing": "Mit freundlichen Grüßen,",
+    "signoff": "Der Vorstand von {coopName}"
+  },
+  "meeting-rsvp-confirmation": {
+    "title": "Bestätigung — {coopName}",
+    "subtitle": "Generalversammlung",
+    "dear": "Liebe/r {shareholderName},",
+    "meetingWithLocation": "<strong>{meetingTitle}</strong> am <strong>{humanDate}</strong> in <strong>{meetingLocation}</strong>.",
+    "meetingNoLocation": "<strong>{meetingTitle}</strong> am <strong>{humanDate}</strong>.",
+    "attending": "Vielen Dank für Ihre Bestätigung. Wir freuen uns auf Ihre Teilnahme.",
+    "absent": "Wir haben vermerkt, dass Sie nicht teilnehmen können.",
+    "proxy": "Sie haben Ihre Stimme an <strong>{delegateName}</strong> delegiert.",
+    "attachment": "Eine Kalendereinladung (.ics) ist angehängt — funktioniert mit Apple Calendar, Google Kalender, Outlook und Thunderbird.",
+    "change": "Antwort ändern",
+    "closing": "Mit freundlichen Grüßen,",
+    "signoff": "Der Vorstand von {coopName}"
+  },
+  "meeting-reminder": {
+    "title": "Erinnerung: Generalversammlung",
+    "dear": "Liebe/r {shareholderName},",
+    "body": "Erinnerung: die <strong>{meetingTitle}</strong> findet in <strong>{days}</strong> Tag(en) am <strong>{humanDate}</strong> statt. Sie haben noch nicht geantwortet. Bitte bestätigen Sie:",
+    "cta": "Hier antworten"
+  },
+  "charge-card-coop-notice": {
+    "requestedTitle": "Neuer Antrag auf Ladekarte",
+    "requestedIntro": "{shareholderName} hat eine Ladekarte beantragt.",
+    "requestedAction": "Die Karte wechselt zu Bezahlt, sobald die Zahlung eingeht. Geben Sie sie dann unter Verwaltung → Ladekarten aus.",
+    "reenableTitle": "Antrag auf Reaktivierung einer Ladekarte",
+    "reenableIntro": "{shareholderName} meldet, dass die Ladekarte nicht mehr funktioniert.",
+    "reenableAction": "Aktivieren Sie die Karte im Portal des Anbieters erneut und klicken Sie dann unter Verwaltung → Ladekarten auf Erledigt.",
+    "shareholder": "Anteilseigner",
+    "label": "Bezeichnung",
+    "ogm": "Strukturierte Mitteilung",
+    "amount": "Betrag",
+    "replacement": "Ersatz für eine verlorene Karte"
+  },
+  "charge-card-issued": {
+    "title": "Ihre Ladekarte ist bereit",
+    "dear": "Liebe/r {shareholderName},",
+    "intro": "Ihre Ladekarte wurde ausgegeben und aktiviert. Sie können jetzt laden.",
+    "label": "Bezeichnung",
+    "cardNumber": "Kartennummer",
+    "dashboard": "Meine Ladekarten ansehen",
+    "thanks": "Mit freundlichen Grüßen, {coopName}"
+  },
+  "volunteer-confirm": {
+    "subject": "Bestätigen Sie Ihre Freiwilligenregistrierung bei {coopName}",
+    "title": "Bestätigen Sie Ihre Registrierung",
+    "dear": "Guten Tag {volunteerName},",
+    "intro": "Danke, dass Sie {coopName} helfen möchten. Bestätigen Sie Ihre E-Mail-Adresse, damit die Genossenschaft Sie zu Freiwilligenaufgaben kontaktieren darf.",
+    "confirm": "Registrierung bestätigen",
+    "ignore": "Wenn Sie das nicht angefordert haben, können Sie diese E-Mail ignorieren.",
+    "expires": "Dieser Link läuft nach 14 Tagen ab."
+  },
+  "volunteer-welcome": {
+    "subject": "Sie sind als Freiwillige/r bei {coopName} registriert",
+    "title": "Sie sind registriert",
+    "dear": "Guten Tag {volunteerName},",
+    "thanks": "Danke. {coopName} darf Sie zu den Freiwilligenaufgaben kontaktieren, für die Sie sich gemeldet haben.",
+    "withdrawHint": "Sie können diese Einwilligung jederzeit widerrufen.",
+    "withdraw": "Registrierung zurückziehen"
+  },
+  "volunteer-message": {
+    "title": "Nachricht von {coopName}",
+    "dear": "Guten Tag {volunteerName},",
+    "subject": "Betreff",
+    "withdrawHint": "Sie können Ihre Freiwilligenregistrierung jederzeit zurückziehen.",
+    "withdraw": "Registrierung zurückziehen"
+  },
+  "trial-reminder": {
+    "subjectDays7": "{coopName}: Ihre Testphase endet in 7 Tagen",
+    "subjectDays1": "{coopName}: Ihre Testphase endet bald",
+    "subjectEnded": "{coopName}: Ihre Testphase ist abgelaufen",
+    "dear": "Guten Tag,",
+    "titleDays7": "Ihre Testphase endet in 7 Tagen.",
+    "bodyDays7": "Die Testphase von {coopName} endet am {date}. Wenn Sie jetzt einen Tarif wählen, speichern wir Ihre Zahlungsdaten und der Betrag wird erst an diesem Tag eingezogen. Alle Ihre Daten bleiben erhalten.",
+    "titleDays1": "Ihre Testphase endet bald.",
+    "bodyDays1": "Die Testphase von {coopName} endet am {date}. Wenn Sie jetzt einen Tarif wählen, beginnt die Zahlung sofort. Alle Ihre Daten bleiben erhalten.",
+    "titleEnded": "Ihre Testphase ist abgelaufen.",
+    "bodyEnded": "Die Testphase von {coopName} ist am {date} abgelaufen. Alle Ihre Daten bleiben sichtbar und nichts geht verloren, aber Sie können nichts ändern, bis Sie einen Tarif wählen.",
+    "cta": "Tarif wählen"
+  },
+  "payment-action-required": {
+    "subject": "{coopName}: Bestätigen Sie Ihre Zahlung",
+    "heading": "Ihre Zahlung muss bestätigt werden.",
+    "body": "Ihre Bank verlangt eine zusätzliche Bestätigung für die Abonnementzahlung von {coopName}, zum Beispiel in Ihrer Banking-App. Bestätigen Sie die Zahlung, damit das Abonnement weiterlaufen kann.",
+    "button": "Zahlung bestätigen"
+  }
+}

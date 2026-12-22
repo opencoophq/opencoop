@@ -1,0 +1,197 @@
+---
+title: Coop Administration
+description: A guide for cooperative administrators on managing shareholders, transactions, and settings.
+---
+
+This guide covers the administrative features available to coop admins in OpenCoop.
+
+**What you'll do**
+
+- Manage shareholders, share classes, transactions, and dividends.
+- Give other administrators access with roles.
+- Turn on optional features such as volunteers and charge cards.
+
+**Prerequisites**
+
+- An administrator account in your cooperative. What you see depends on the permissions of your role. See [Team and roles](#team-and-roles).
+
+## Dashboard overview
+
+The admin dashboard gives you an overview of your cooperative:
+
+- **Total shareholders** and the number of active shareholders.
+- **Total capital** raised across all share classes.
+- **Pending transactions** that need approval or payment.
+- **Recent activity** with the latest changes.
+
+<Screenshot
+  src="/screenshots/en/dashboard-overview.webp"
+  alt="The admin dashboard with totals for shareholders, active shareholders, capital, and pending items, above charts of the capital."
+/>
+
+## Managing shareholders
+
+The **Shareholders** page shows all registered shareholders in a searchable, sortable table. You can filter by status (active, pending, inactive) and type (individual, company, minor).
+
+<Screenshot
+  src="/screenshots/en/shareholders-list.webp"
+  alt="The Shareholders page with filters for status and type above a table of shareholders."
+/>
+
+### Add a shareholder
+
+<Steps>
+<Step>
+
+Click **Add Shareholder**.
+
+</Step>
+<Step>
+
+Fill in the required information:
+
+- **Type**: Individual, Company, or Minor.
+- **Personal details**: Name, email, address, national register number.
+- **Company details** (if applicable): Company name, KBO/BCE number, VAT number.
+- **Legal representative** (for minors): Name and relationship.
+
+</Step>
+<Step>
+
+Save the shareholder.
+
+</Step>
+</Steps>
+
+### Edit a shareholder
+
+Click a shareholder to open the full profile. There you can update the details, view the share portfolio, and see the transaction history.
+
+## Managing share classes
+
+Go to **Share Classes** to configure the types of shares your cooperative offers:
+
+- **Name**: A descriptive name, for example "Part A" or "Part B".
+- **Nominal value**: The price per share.
+- **Minimum shares**: The minimum number of shares a shareholder must hold.
+- **Maximum shares**: The maximum number of shares per shareholder (optional).
+
+## Processing transactions
+
+### Purchase flow
+
+By default, a share purchase is set to **awaiting payment** at once. The shareholder receives an OGM payment code and an EPC QR code right away. No admin action is needed.
+
+If your cooperative has **Require approval** enabled in **Settings**, purchases start as **pending**. An admin must approve them before OpenCoop sends the payment details:
+
+1. **Approve**: Move the transaction to awaiting payment, so the shareholder can pay.
+2. **Reject**: Decline the transaction, with an optional reason.
+
+### Payment tracking
+
+Each purchase transaction gets a unique OGM code (`+++XXX/XXXX/XXXXX+++`). OpenCoop uses this code to match the incoming bank payment to the transaction. You can match payments in three ways:
+
+- **Ponto bank connection**: Payments arrive and are matched automatically. A system admin must enable Ponto for your cooperative first.
+- **CSV import**: Upload a statement from your bank on the **Bank Import** page.
+- **By hand**: Match a bank line to a transaction yourself.
+
+See [Bank Payments](/en/docs/bank-payments) for the details.
+
+## Dividends
+
+<Steps>
+<Step>
+
+Go to **Dividends** and create a dividend round. Set the fiscal year and the dividend rate (%).
+
+</Step>
+<Step>
+
+Calculate. OpenCoop computes each shareholder's dividend, including Belgian withholding tax (30%).
+
+</Step>
+<Step>
+
+Approve and distribute. OpenCoop generates dividend statements and tax documents.
+
+</Step>
+</Steps>
+
+## Documents
+
+When a payment is complete, the shareholder receives a payment confirmation email. The share certificate is normally attached as a PDF.
+
+<Note>
+Gift purchases and shareholders without an email address get no payment confirmation email. If the PDF can't be generated, the email goes out without the attachment.
+</Note>
+
+Shareholders can also create a new certificate once at least one of their shares is paid: on their **Documents** page they click **Generate Certificate**. The certificate uses the signatory name and signature that you set in **Settings**.
+
+## Reports
+
+The **Reports** section provides exportable data:
+
+- Shareholder register (PDF/CSV)
+- Transaction overview
+- Capital overview by share class
+- Dividend distribution reports
+
+## Settings
+
+In **Settings** you manage:
+
+- **General**: Cooperative name, slug, contact details.
+- **Branding**: Logo, primary color, custom email templates.
+- **Email**: SMTP configuration and notification preferences.
+- **Bank account**: IBAN and BIC for payment matching.
+- **AI API Keys**: Personal API keys for AI assistants. See [AI Assistants (MCP)](/en/docs/mcp).
+
+You need the **Manage settings** permission to open **Settings**. Your subscription is on a separate **Billing** page. See [Plans & Billing](/en/docs/billing).
+
+## Team and roles
+
+On the **Team** page you invite other administrators and give them one or more roles. You need the **Manage team** permission to open it.
+
+Every cooperative starts with five default roles: Admin, Viewer, Meeting Admin, GDPR Viewer, and GDPR Admin. You can create custom roles under **Team → Roles**, and override single permissions for one administrator.
+
+<Screenshot
+  src="/screenshots/en/team-roles.webp"
+  alt="The edit dialog of a role under Team, Roles, with its permission list. The last three permissions are View and contact volunteers, View charge cards (who registered), and Manage charge cards (mark paid and issue)."
+  caption="In this demo cooperative, the three opt-in permissions were added to the Admin role by hand."
+/>
+
+<Important>
+Some permissions are not part of any default role: **View and contact volunteers** and **View charge cards (who registered)**. You must assign them yourself. **Manage charge cards (mark paid, issue, see shipping contact)** is on in the default **Admin** role of a new coop; in an existing coop, switch it on yourself.
+</Important>
+
+## Optional features
+
+These features are off for every cooperative until they are turned on. Coops that don't use them see no change.
+
+<Screenshot
+  src="/screenshots/en/settings-optional-features.webp"
+  alt="The Settings page with the Volunteers card, its Enable volunteer registration checkbox, and the Interest tags field. The Formal share register and Charge cards cards follow below."
+/>
+
+### Volunteers
+
+Members and non-members sign up to help your cooperative. Turn it on in **Settings → Volunteers** with **Enable volunteer registration**. The board sees only the people who signed up, never the share register. See [Volunteers](/en/docs/volunteers).
+
+### Charge cards
+
+Shareholders request a charge card for their electric car and pay a one-time fee by bank transfer. Turn it on in **Settings → Charge cards** with **Enable charge cards**. See [Charge Cards](/en/docs/charge-cards).
+
+### Formal share register
+
+**Settings → Formal share register** adds the **Share register** page: the register on a chosen date and PDF extracts per member or for the full register. Each extract has a fingerprint that can be verified later. An extract binds the cooperative only once a director signs it.
+
+<Important>
+A cooperative created through sign-up or by an OpenCoop administrator can turn this on right away. A cooperative that existed before this feature needs a one-time preparation of its register by OpenCoop first. Until then, OpenCoop refuses to turn the setting on. Contact OpenCoop in that case.
+</Important>
+
+## Next steps
+
+- [Volunteers](/en/docs/volunteers): set up volunteer sign-up and see who wants to help.
+- [Charge Cards](/en/docs/charge-cards): let shareholders request and pay for charge cards.
+- [Bank Payments](/en/docs/bank-payments): connect Ponto or import bank statements.
+- [Plans & Billing](/en/docs/billing): manage your subscription.

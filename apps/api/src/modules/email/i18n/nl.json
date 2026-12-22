@@ -1,0 +1,150 @@
+{
+  "share-purchase": {
+    "title": "Uw bestelling is bevestigd",
+    "dear": "Beste {shareholderName},",
+    "intro": "Bedankt voor uw bestelling bij {coopName}. We hebben deze goed ontvangen. U hoeft niets meer te doen op onze website. Onderstaande gegevens hebt u nodig om het bedrag over te schrijven via uw bankapp.",
+    "orderTitle": "Uw bestelling",
+    "shareClass": "Aandelenklasse",
+    "quantity": "Aantal",
+    "totalAmount": "Totaalbedrag",
+    "paymentDetailsTitle": "Betalingsgegevens",
+    "iban": "IBAN",
+    "ogm": "Gestructureerde mededeling",
+    "amount": "Bedrag",
+    "beneficiary": "Begunstigde",
+    "qrCaption": "Scan deze QR-code met uw bankapp om te betalen.",
+    "qrAlt": "QR-code voor de betaling",
+    "nextTitle": "Wat gebeurt er nu?",
+    "step1": "Uw bestelling is geregistreerd",
+    "step2": "Schrijf het bedrag over via uw bankapp met de bovenstaande gegevens",
+    "step3": "U ontvangt een tweede e-mail zodra we uw betaling gekoppeld hebben (doorgaans binnen 1 à 2 werkdagen). Pas daarna zijn uw aandelen actief.",
+    "noHaste": "Er is geen haast bij — u kunt nog steeds betalen wanneer het u uitkomt.",
+    "thanks": "Bedankt om te investeren in {coopName}!"
+  },
+  "payment-confirmed": {
+    "title": "Betaling bevestigd",
+    "dear": "Beste {shareholderName},",
+    "received": "We hebben uw betaling van €{amount} ontvangen.",
+    "active": "Uw aandelen zijn nu actief. Uw aandeelhoudersattest vindt u als bijlage.",
+    "dashboard": "Bekijk mijn dashboard",
+    "thanks": "Bedankt om aandeelhouder te zijn van {coopName}!"
+  },
+  "gift-certificate": {
+    "title": "Je cadeaubon",
+    "dear": "Beste {buyerName},",
+    "thanks": "Bedankt voor het aankopen van een cadeaubon bij {coopName}!",
+    "received": "Je betaling is ontvangen en de cadeaubon is als bijlage toegevoegd.",
+    "shareClass": "Aandelenklasse",
+    "quantity": "Aantal",
+    "totalValue": "Totale waarde",
+    "giftCode": "Cadeaucode",
+    "share": "Deel de cadeaubon met de ontvanger. Ze kunnen de code of QR-code gebruiken om hun aandelen op te vragen.",
+    "thanksEnd": "Bedankt om aandeelhouder te zijn van {coopName}!"
+  },
+  "message-notification": {
+    "title": "Bericht van {coopName}",
+    "dear": "Beste {shareholderName},",
+    "subject": "Onderwerp",
+    "replyHint": "Antwoorden kan via uw postvak op het platform.",
+    "attachmentsHint": "Dit bericht bevat bijlagen. U vindt ze in uw postvak.",
+    "viewMessage": "Bekijk het bericht"
+  },
+  "meeting-convocation": {
+    "title": "Oproeping {coopName}",
+    "subtitle": "Algemene Vergadering",
+    "dear": "Beste {shareholderName},",
+    "intro": "Namens <strong>{coopName}</strong> nodigen wij u uit voor de <strong>{meetingTitle}</strong> op <strong>{humanDate}</strong> te <strong>{meetingLocation}</strong>.",
+    "locationTbd": "nader te bepalen",
+    "agendaTitle": "Agenda",
+    "cta": "Reageer op de oproeping",
+    "proxy": "Klik op de knop hierboven om aan te geven of u aanwezig zult zijn, niet aanwezig zult zijn, of om uw stem te delegeren aan een andere aandeelhouder (volmacht).",
+    "attachment": "In bijlage vindt u de officiële oproeping als PDF.",
+    "closing": "Met vriendelijke groet,",
+    "signoff": "Het bestuur van {coopName}"
+  },
+  "meeting-rsvp-confirmation": {
+    "title": "Bevestiging — {coopName}",
+    "subtitle": "Algemene Vergadering",
+    "dear": "Beste {shareholderName},",
+    "meetingWithLocation": "<strong>{meetingTitle}</strong> op <strong>{humanDate}</strong> te <strong>{meetingLocation}</strong>.",
+    "meetingNoLocation": "<strong>{meetingTitle}</strong> op <strong>{humanDate}</strong>.",
+    "attending": "Bedankt voor uw bevestiging. We kijken uit naar uw aanwezigheid.",
+    "absent": "We hebben genoteerd dat u niet aanwezig kunt zijn.",
+    "proxy": "U heeft uw stem gedelegeerd aan <strong>{delegateName}</strong>.",
+    "attachment": "In bijlage vindt u een agenda-uitnodiging (.ics) die u kan toevoegen aan Apple Calendar, Google Calendar, Outlook of Thunderbird.",
+    "change": "Wijzig uw antwoord",
+    "closing": "Met vriendelijke groet,",
+    "signoff": "Het bestuur van {coopName}"
+  },
+  "meeting-reminder": {
+    "title": "Herinnering: Algemene Vergadering",
+    "dear": "Beste {shareholderName},",
+    "body": "Herinnering: de <strong>{meetingTitle}</strong> vindt plaats over <strong>{days}</strong> dag(en) op <strong>{humanDate}</strong>. U heeft nog niet geantwoord. Gelieve te bevestigen:",
+    "cta": "RSVP hier"
+  },
+  "charge-card-coop-notice": {
+    "requestedTitle": "Nieuwe aanvraag laadpas",
+    "requestedIntro": "{shareholderName} vroeg een laadpas aan.",
+    "requestedAction": "De pas gaat naar Betaald zodra de betaling binnen is. Geef hem daarna uit via Beheer → Laadpassen.",
+    "reenableTitle": "Vraag om een laadpas opnieuw te activeren",
+    "reenableIntro": "{shareholderName} meldt dat de laadpas niet meer werkt.",
+    "reenableAction": "Activeer de pas opnieuw in het portaal van de leverancier en klik daarna op Gedaan in Beheer → Laadpassen.",
+    "shareholder": "Aandeelhouder",
+    "label": "Label",
+    "ogm": "Gestructureerde mededeling",
+    "amount": "Bedrag",
+    "replacement": "vervanging van een verloren pas"
+  },
+  "charge-card-issued": {
+    "title": "Je laadpas is klaar",
+    "dear": "Beste {shareholderName},",
+    "intro": "Je laadpas is uitgegeven en geactiveerd. Je kunt nu laden.",
+    "label": "Label",
+    "cardNumber": "Kaartnummer",
+    "dashboard": "Bekijk mijn laadpassen",
+    "thanks": "Met vriendelijke groeten, {coopName}"
+  },
+  "volunteer-confirm": {
+    "subject": "Bevestig uw vrijwilligersregistratie bij {coopName}",
+    "title": "Bevestig uw registratie",
+    "dear": "Beste {volunteerName},",
+    "intro": "Bedankt dat u {coopName} wilt helpen. Bevestig uw e-mailadres zodat de coöperatie u mag contacteren voor vrijwilligerstaken.",
+    "confirm": "Bevestig mijn registratie",
+    "ignore": "Hebt u dit niet aangevraagd, dan mag u deze e-mail negeren.",
+    "expires": "Deze link vervalt na 14 dagen."
+  },
+  "volunteer-welcome": {
+    "subject": "U bent geregistreerd als vrijwilliger bij {coopName}",
+    "title": "U bent geregistreerd",
+    "dear": "Beste {volunteerName},",
+    "thanks": "Bedankt. {coopName} mag u contacteren voor de vrijwilligerstaken waarvoor u zich hebt opgegeven.",
+    "withdrawHint": "U kunt deze toestemming altijd intrekken.",
+    "withdraw": "Trek mijn registratie in"
+  },
+  "volunteer-message": {
+    "title": "Bericht van {coopName}",
+    "dear": "Beste {volunteerName},",
+    "subject": "Onderwerp",
+    "withdrawHint": "U kunt uw vrijwilligersregistratie altijd intrekken.",
+    "withdraw": "Trek mijn registratie in"
+  },
+  "trial-reminder": {
+    "subjectDays7": "{coopName}: uw proefperiode eindigt over 7 dagen",
+    "subjectDays1": "{coopName}: uw proefperiode is bijna afgelopen",
+    "subjectEnded": "{coopName}: uw proefperiode is afgelopen",
+    "dear": "Beste beheerder,",
+    "titleDays7": "Uw proefperiode eindigt over 7 dagen.",
+    "bodyDays7": "De proefperiode van {coopName} eindigt op {date}. Als u nu een plan kiest, bewaren we uw betaalgegevens en start de betaling pas op die dag. Al uw gegevens blijven bewaard.",
+    "titleDays1": "Uw proefperiode is bijna afgelopen.",
+    "bodyDays1": "De proefperiode van {coopName} eindigt op {date}. Als u nu een plan kiest, start de betaling meteen. Al uw gegevens blijven bewaard.",
+    "titleEnded": "Uw proefperiode is afgelopen.",
+    "bodyEnded": "De proefperiode van {coopName} is afgelopen op {date}. Al uw gegevens blijven zichtbaar en er gaat niets verloren, maar u kunt niets wijzigen tot u een plan kiest.",
+    "cta": "Plan kiezen"
+  },
+  "payment-action-required": {
+    "subject": "{coopName}: bevestig uw betaling",
+    "heading": "Uw betaling wacht op een bevestiging.",
+    "body": "Uw bank vraagt een extra bevestiging voor de betaling van het abonnement van {coopName}, bijvoorbeeld in uw bankapp. Bevestig de betaling zodat het abonnement kan doorlopen.",
+    "button": "Betaling bevestigen"
+  }
+}

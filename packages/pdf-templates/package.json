@@ -1,0 +1,21 @@
+{
+  "name": "@opencoop/pdf-templates",
+  "version": "0.1.0",
+  "private": true,
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "clean": "rm -rf dist",
+    "generate:dpa-pdfs": "tsx scripts/generate-dpa-pdfs.tsx"
+  },
+  "dependencies": {
+    "@react-pdf/renderer": "^4.1.0",
+    "react": "^18.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.0",
+    "typescript": "^5.7.0",
+    "tsx": "^4.7.0"
+  }
+}

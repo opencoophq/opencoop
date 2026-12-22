@@ -1,0 +1,475 @@
+'use client';
+
+import { useTranslations, useLocale } from 'next-intl';
+import { Link } from '@/i18n/routing';
+import { PLAN_PRICES } from '@/lib/plan-pricing';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { HeroTitle } from '@/components/marketing/hero-title';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { SiteShell } from '@/components/site/site-shell';
+import { FadeIn } from '@/components/marketing/fade-in';
+import { AnimatedGridBg, CtaGlow } from '@/components/marketing/animated-grid-bg';
+import {
+  Check,
+  ChevronDown,
+  Github,
+  ArrowRight,
+  Server,
+  Shield,
+  Database,
+  Loader2,
+} from 'lucide-react';
+import { useState } from 'react';
+
+const GITHUB_URL = 'https://github.com/opencoophq/opencoop';
+
+const ESSENTIALS_FEATURES = [
+  'unlimitedShareholders',
+  'shareholders',
+  'oneShareClass',
+  'dividendWithholding',
+  'documents',
+  'emailNotifications',
+] as const;
+
+const PROFESSIONAL_FEATURES = [
+  'unlimitedShareholders',
+  'shareholders',
+  'unlimitedShareClasses',
+  'dividendWithholding',
+  'banking',
+  'documents',
+  'branding',
+  'emailNotifications',
+  'prioritySupport',
+] as const;
+
+const FAQ_ITEMS = [
+  { q: 'faq.q1', a: 'faq.a1' },
+  { q: 'faq.q2', a: 'faq.a2' },
+  { q: 'faq.q3', a: 'faq.a3' },
+  { q: 'faq.q4', a: 'faq.a4' },
+  { q: 'faq.q5', a: 'faq.a5' },
+  { q: 'faq.q6', a: 'faq.a6' },
+] as const;
+
+// Every plan button starts the same trial: 30 days of Essentials.
+const TRIAL_HREF = '/onboarding?plan=essentials';
+
+export function PricingPage({ isWaitlistMode }: { isWaitlistMode: boolean }) {
+  const t = useTranslations('pricing');
+  const tCommon = useTranslations('common');
+  const locale = useLocale();
+  const [yearly, setYearly] = useState(false);
+  const [openFaq, setOpenFaq] = useState<string | null>(null);
+
+  // Waitlist state
+  const [waitlistOpen, setWaitlistOpen] = useState(false);
+  const [waitlistPlan, setWaitlistPlan] = useState<string | null>(null);
+  const [waitlistEmail, setWaitlistEmail] = useState('');
+  const [waitlistSubmitting, setWaitlistSubmitting] = useState(false);
+  const [waitlistSuccess, setWaitlistSuccess] = useState(false);
+  const [waitlistError, setWaitlistError] = useState(false);
+
+  /** Link to the trial signup, or the waitlist dialog while LAUNCH_MODE=waitlist. */
+  function renderTrialCta(
+    label: string,
+    {
+      variant,
+      className,
+      waitlistPlan = 'essentials',
+    }: { variant?: 'outline'; className: string; waitlistPlan?: 'essentials' | 'professional' },
+  ) {
+    const button = (
+      <Button
+        size="lg"
+        variant={variant}
+        className={className}
+        onClick={isWaitlistMode ? () => openWaitlistDialog(waitlistPlan) : undefined}
+      >
+        {label}
+        <ArrowRight className="w-4 h-4 ml-1" />
+      </Button>
+    );
+    return isWaitlistMode ? button : <Link href={TRIAL_HREF}>{button}</Link>;
+  }
+
+  function openWaitlistDialog(plan: string) {
+    setWaitlistPlan(plan);
+    setWaitlistEmail('');
+    setWaitlistSuccess(false);
+    setWaitlistError(false);
+    setWaitlistOpen(true);
+  }
+
+  async function submitWaitlist(e: React.FormEvent) {
+    e.preventDefault();
+    setWaitlistSubmitting(true);
+    setWaitlistError(false);
+
+    try {
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+      const res = await fetch(`${apiUrl}/auth/waitlist`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: waitlistEmail, plan: waitlistPlan, locale }),
+      });
+
+      if (!res.ok) throw new Error();
+      setWaitlistSuccess(true);
+    } catch {
+      setWaitlistError(true);
+    } finally {
+      setWaitlistSubmitting(false);
+    }
+  }
+
+  return (
+    <SiteShell>
+      {/* Hero */}
+      <section className="relative pt-16 pb-16 md:pt-24 md:pb-24">
+        <AnimatedGridBg />
+        <div className="relative max-w-4xl mx-auto px-6 text-center">
+          <FadeIn>
+            <Badge variant="secondary" className="mb-6 px-4 py-1.5 text-sm font-medium">
+              {t('hero.badge')}
+            </Badge>
+          </FadeIn>
+          <FadeIn delay={80}>
+            <HeroTitle>{t('hero.title')}</HeroTitle>
+          </FadeIn>
+          <FadeIn delay={160}>
+            <p className="mt-6 text-lg md:text-xl text-muted-foreground max-w-[62ch] mx-auto leading-normal text-balance">
+              {t('hero.subtitle')}
+            </p>
+          </FadeIn>
+        </div>
+      </section>
+
+      {/* Billing toggle */}
+      <FadeIn className="flex justify-center mb-12">
+        <div className="inline-flex items-center gap-3 rounded-full bg-muted p-1">
+          <button
+            onClick={() => setYearly(false)}
+            className={`px-5 py-2 rounded-full text-sm font-medium transition-[color,background-color,box-shadow] duration-150 ease-out ${
+              !yearly
+                ? 'bg-background shadow-sm text-foreground'
+                : 'text-muted-foreground hover:text-foreground'
+            }`}
+          >
+            {t('billing.monthly')}
+          </button>
+          <button
+            onClick={() => setYearly(true)}
+            className={`px-5 py-2 rounded-full text-sm font-medium transition-[color,background-color,box-shadow] duration-150 ease-out ${
+              yearly
+                ? 'bg-background shadow-sm text-foreground'
+                : 'text-muted-foreground hover:text-foreground'
+            }`}
+          >
+            {t('billing.yearly')}
+          </button>
+          {yearly && (
+            <Badge className="bg-success/10 text-success border-0 text-xs">
+              {t('billing.save')}
+            </Badge>
+          )}
+        </div>
+      </FadeIn>
+
+      {/* Trial bar */}
+      <section className="max-w-4xl mx-auto px-6 pb-10">
+        <FadeIn>
+          <div className="rounded-2xl border border-primary/30 bg-primary/5 p-6 md:p-8 flex flex-col md:flex-row md:items-center gap-6">
+            <div className="flex-1 min-w-0">
+              <h2 className="text-xl md:text-2xl font-bold tracking-tight">{t('trial.title')}</h2>
+              <p className="mt-2 text-muted-foreground leading-normal">{t('trial.text')}</p>
+            </div>
+            <div className="md:shrink-0">
+              {renderTrialCta(t('trial.cta'), { className: 'w-full md:w-auto text-base h-12' })}
+            </div>
+          </div>
+        </FadeIn>
+      </section>
+
+      {/* Pricing cards */}
+      <section className="max-w-4xl mx-auto px-6 pb-12">
+        <div className="grid md:grid-cols-2 gap-8">
+          {/* Essentials */}
+          <FadeIn>
+            <div className="rounded-2xl border bg-card p-8 flex flex-col h-full">
+              <div className="mb-6">
+                <h3 className="text-xl font-bold">{t('essentials.name')}</h3>
+                <p className="text-sm text-muted-foreground mt-1">{t('essentials.description')}</p>
+              </div>
+
+              <div className="mb-8">
+                <div className="flex flex-wrap items-baseline gap-x-1">
+                  <span className="text-5xl font-extrabold tracking-tight tabular-nums">
+                    &euro;
+                    {yearly
+                      ? PLAN_PRICES.ESSENTIALS.yearlyPerMonth
+                      : PLAN_PRICES.ESSENTIALS.monthly}
+                  </span>
+                  <span className="text-muted-foreground text-lg">{t('billing.perMonth')}</span>
+                  <span className="text-muted-foreground text-sm">{tCommon('exclVat')}</span>
+                </div>
+                <p className="text-sm text-muted-foreground mt-1 tabular-nums">
+                  {yearly
+                    ? `${t('billing.billedYearlyAt', { total: PLAN_PRICES.ESSENTIALS.yearly })} (${tCommon('exclVat')})`
+                    : t('billing.billedMonthly')}
+                </p>
+                <p className="text-sm text-primary font-medium mt-1 md:min-h-10">
+                  {t('essentials.trialLine')}
+                </p>
+              </div>
+
+              {renderTrialCta(t('essentials.cta'), {
+                variant: 'outline',
+                className: 'w-full text-base h-12 mb-8',
+              })}
+
+              <ul className="space-y-3 flex-1">
+                {ESSENTIALS_FEATURES.map((key) => (
+                  <li key={key} className="flex items-start gap-3 text-sm">
+                    <Check className="w-4 h-4 text-primary mt-0.5 shrink-0" />
+                    <span>{t(`features.${key}`)}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </FadeIn>
+
+          {/* Professional */}
+          <FadeIn delay={100}>
+            <div className="rounded-2xl border-2 border-primary bg-card p-8 flex flex-col h-full relative">
+              <Badge className="absolute -top-3 left-8 bg-primary text-primary-foreground">
+                {t('professional.badge')}
+              </Badge>
+
+              <div className="mb-6">
+                <h3 className="text-xl font-bold">{t('professional.name')}</h3>
+                <p className="text-sm text-muted-foreground mt-1">
+                  {t('professional.description')}
+                </p>
+              </div>
+
+              <div className="mb-8">
+                <div className="flex flex-wrap items-baseline gap-x-1">
+                  <span className="text-5xl font-extrabold tracking-tight tabular-nums">
+                    &euro;
+                    {yearly
+                      ? PLAN_PRICES.PROFESSIONAL.yearlyPerMonth
+                      : PLAN_PRICES.PROFESSIONAL.monthly}
+                  </span>
+                  <span className="text-muted-foreground text-lg">{t('billing.perMonth')}</span>
+                  <span className="text-muted-foreground text-sm">{tCommon('exclVat')}</span>
+                </div>
+                <p className="text-sm text-muted-foreground mt-1 tabular-nums">
+                  {yearly
+                    ? `${t('billing.billedYearlyAt', { total: PLAN_PRICES.PROFESSIONAL.yearly })} (${tCommon('exclVat')})`
+                    : t('billing.billedMonthly')}
+                </p>
+                <p className="text-sm text-primary font-medium mt-1 md:min-h-10">
+                  {t('professional.switchLine')}
+                </p>
+              </div>
+
+              {renderTrialCta(t('professional.cta'), {
+                className: 'w-full text-base h-12 mb-8',
+                // The waitlist records interest in Professional, as before EE-75.
+                waitlistPlan: 'professional',
+              })}
+
+              <ul className="space-y-3 flex-1">
+                {PROFESSIONAL_FEATURES.map((key) => (
+                  <li key={key} className="flex items-start gap-3 text-sm">
+                    <Check className="w-4 h-4 text-primary mt-0.5 shrink-0" />
+                    <span>{t(`features.${key}`)}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </FadeIn>
+        </div>
+      </section>
+
+      {/* REScoop discount and what happens after the trial */}
+      <section className="max-w-4xl mx-auto px-6 pb-24 text-center space-y-4">
+        <p className="text-sm md:text-base text-foreground leading-normal text-balance">
+          {t.rich('rescoop', {
+            link: (chunks) => (
+              <Link
+                href="/contact"
+                className="font-medium text-primary underline underline-offset-4 [@media(hover:hover)]:hover:no-underline"
+              >
+                {chunks}
+              </Link>
+            ),
+          })}
+        </p>
+        <p className="text-sm text-muted-foreground leading-normal max-w-[70ch] mx-auto text-balance">
+          {t('afterTrial')}
+        </p>
+      </section>
+
+      {/* Self-hosted banner */}
+      <section className="bg-muted/40 py-16">
+        <FadeIn className="max-w-4xl mx-auto px-6">
+          <div className="rounded-2xl border bg-card p-8 md:p-12 text-center">
+            <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-primary/10 text-primary mb-6">
+              <Server className="w-6 h-6" />
+            </div>
+            <h2 className="text-2xl md:text-3xl font-bold tracking-tight mb-3">
+              {t('selfHosted.title')}
+            </h2>
+            <p className="text-muted-foreground max-w-xl mx-auto mb-8 leading-normal">
+              {t('selfHosted.description')}
+            </p>
+            <div className="flex flex-wrap justify-center gap-6 mb-8 text-sm">
+              <div className="flex items-center gap-2">
+                <Shield className="w-4 h-4 text-primary" />
+                <span>{t('selfHosted.free')}</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <Database className="w-4 h-4 text-primary" />
+                <span>{t('selfHosted.dataOwnership')}</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <Github className="w-4 h-4 text-primary" />
+                <span>{t('selfHosted.community')}</span>
+              </div>
+            </div>
+            <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer">
+              <Button size="lg" variant="outline" className="text-base px-8 h-12">
+                <Github className="w-4 h-4" />
+                {t('selfHosted.cta')}
+              </Button>
+            </a>
+            <p className="text-xs text-muted-foreground mt-4">{t('selfHosted.paidSupport')}</p>
+          </div>
+        </FadeIn>
+      </section>
+
+      {/* FAQ */}
+      <section className="py-24 md:py-32">
+        <div className="max-w-3xl mx-auto px-6">
+          <FadeIn className="text-center mb-14">
+            <h2 className="text-3xl md:text-4xl font-bold tracking-tight">{t('faq.title')}</h2>
+          </FadeIn>
+
+          <div className="space-y-4">
+            {FAQ_ITEMS.map((item, i) => {
+              const key = item.q;
+              return (
+                <FadeIn key={key} delay={i * 60}>
+                  <div className="rounded-xl border bg-card">
+                    <button
+                      onClick={() => setOpenFaq(openFaq === key ? null : key)}
+                      className="w-full flex items-center justify-between p-5 text-left"
+                    >
+                      <span className="font-medium pr-4">{t(item.q)}</span>
+                      <ChevronDown
+                        className={`w-5 h-5 text-muted-foreground shrink-0 transition-transform duration-200 ${
+                          openFaq === key ? 'rotate-180' : ''
+                        }`}
+                      />
+                    </button>
+                    <div
+                      className={`grid transition-[grid-template-rows] duration-200 ease-out ${
+                        openFaq === key ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'
+                      }`}
+                    >
+                      <div className="overflow-hidden">
+                        <p className="px-5 pb-5 text-sm text-muted-foreground leading-normal">
+                          {t(item.a)}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                </FadeIn>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* CTA */}
+      <section className="relative py-24 md:py-32">
+        <CtaGlow />
+        <FadeIn className="relative max-w-3xl mx-auto px-6 text-center">
+          <h2 className="text-3xl md:text-4xl font-bold tracking-tight">{t('cta.title')}</h2>
+          <p className="mt-4 text-lg text-muted-foreground max-w-xl mx-auto">{t('cta.subtitle')}</p>
+          <div className="mt-10 flex flex-col sm:flex-row gap-4 justify-center">
+            {renderTrialCta(t('cta.primary'), {
+              className: 'w-full sm:w-auto text-base px-8 h-12',
+            })}
+            <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer">
+              <Button size="lg" variant="outline" className="w-full sm:w-auto text-base px-8 h-12">
+                <Github className="w-4 h-4" />
+                {t('cta.secondary')}
+              </Button>
+            </a>
+          </div>
+        </FadeIn>
+      </section>
+
+      {/* Waitlist dialog */}
+      <Dialog open={waitlistOpen} onOpenChange={setWaitlistOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>{t('waitlist.title')}</DialogTitle>
+            <DialogDescription>{t('waitlist.subtitle')}</DialogDescription>
+          </DialogHeader>
+
+          {waitlistSuccess ? (
+            <div className="py-4">
+              <div className="flex items-center gap-2 text-success">
+                <Check className="w-5 h-5" />
+                <p className="font-medium">{t('waitlist.success')}</p>
+              </div>
+            </div>
+          ) : (
+            <form onSubmit={submitWaitlist} className="space-y-4">
+              {waitlistPlan && (
+                <div className="flex items-center gap-2">
+                  <Badge variant="secondary" className="capitalize">
+                    {waitlistPlan}
+                  </Badge>
+                </div>
+              )}
+
+              <div className="space-y-2">
+                <Label htmlFor="waitlist-email">{t('waitlist.email')}</Label>
+                <Input
+                  id="waitlist-email"
+                  type="email"
+                  required
+                  value={waitlistEmail}
+                  onChange={(e) => setWaitlistEmail(e.target.value)}
+                  placeholder="your@email.com"
+                />
+              </div>
+
+              {waitlistError && <p className="text-sm text-destructive">{t('waitlist.error')}</p>}
+
+              <Button type="submit" className="w-full" disabled={waitlistSubmitting}>
+                {waitlistSubmitting && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+                {t('waitlist.submit')}
+              </Button>
+            </form>
+          )}
+        </DialogContent>
+      </Dialog>
+    </SiteShell>
+  );
+}

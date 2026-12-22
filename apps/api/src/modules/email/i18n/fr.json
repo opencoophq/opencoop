@@ -1,0 +1,150 @@
+{
+  "share-purchase": {
+    "title": "Votre commande est confirmée",
+    "dear": "Cher/Chère {shareholderName},",
+    "intro": "Merci pour votre commande auprès de {coopName}. Nous l'avons bien reçue — vous n'avez plus rien à faire sur notre site. Utilisez les informations ci-dessous pour effectuer le virement via votre application bancaire.",
+    "orderTitle": "Votre commande",
+    "shareClass": "Classe d'actions",
+    "quantity": "Quantité",
+    "totalAmount": "Montant total",
+    "paymentDetailsTitle": "Détails de paiement",
+    "iban": "IBAN",
+    "ogm": "Communication structurée",
+    "amount": "Montant",
+    "beneficiary": "Bénéficiaire",
+    "qrCaption": "Scannez ce code QR avec votre application bancaire pour payer.",
+    "qrAlt": "Code QR pour le paiement",
+    "nextTitle": "Et maintenant ?",
+    "step1": "Votre commande est enregistrée",
+    "step2": "Effectuez le virement via votre application bancaire avec les informations ci-dessus",
+    "step3": "Vous recevrez un second e-mail dès que nous aurons réconcilié votre paiement (généralement sous 1 à 2 jours ouvrables). Vos actions seront alors actives.",
+    "noHaste": "Pas de précipitation — vous pouvez encore payer quand cela vous convient.",
+    "thanks": "Merci d'investir dans {coopName} !"
+  },
+  "payment-confirmed": {
+    "title": "Paiement confirmé",
+    "dear": "Cher/Chère {shareholderName},",
+    "received": "Nous avons reçu votre paiement de €{amount}.",
+    "active": "Vos actions sont maintenant actives. Veuillez trouver votre certificat d'actionnaire en pièce jointe.",
+    "dashboard": "Voir mon tableau de bord",
+    "thanks": "Merci d'être actionnaire de {coopName}!"
+  },
+  "gift-certificate": {
+    "title": "Votre bon cadeau",
+    "dear": "Cher/Chère {buyerName},",
+    "thanks": "Merci d'avoir acheté un bon cadeau chez {coopName} !",
+    "received": "Votre paiement a été reçu et le bon cadeau est joint à cet e-mail.",
+    "shareClass": "Classe d'actions",
+    "quantity": "Quantité",
+    "totalValue": "Valeur totale",
+    "giftCode": "Code cadeau",
+    "share": "Partagez ce bon avec le destinataire. Il peut utiliser le code ou le QR code pour réclamer ses actions.",
+    "thanksEnd": "Merci d'être actionnaire de {coopName} !"
+  },
+  "message-notification": {
+    "title": "Message de {coopName}",
+    "dear": "Bonjour {shareholderName},",
+    "subject": "Objet",
+    "replyHint": "Vous pouvez répondre via votre boîte de réception sur la plateforme.",
+    "attachmentsHint": "Ce message contient des pièces jointes. Vous les trouverez dans votre boîte de réception.",
+    "viewMessage": "Voir le message"
+  },
+  "meeting-convocation": {
+    "title": "Convocation — {coopName}",
+    "subtitle": "Assemblée Générale",
+    "dear": "Cher/Chère {shareholderName},",
+    "intro": "Au nom de <strong>{coopName}</strong>, vous êtes invité(e) à <strong>{meetingTitle}</strong> le <strong>{humanDate}</strong> à <strong>{meetingLocation}</strong>.",
+    "locationTbd": "à déterminer",
+    "agendaTitle": "Ordre du jour",
+    "cta": "Répondre à la convocation",
+    "proxy": "Cliquez sur le bouton ci-dessus pour indiquer si vous serez présent(e), absent(e), ou pour déléguer votre voix à un autre actionnaire (procuration).",
+    "attachment": "La convocation officielle est jointe en PDF.",
+    "closing": "Cordialement,",
+    "signoff": "Le conseil d'administration de {coopName}"
+  },
+  "meeting-rsvp-confirmation": {
+    "title": "Confirmation — {coopName}",
+    "subtitle": "Assemblée Générale",
+    "dear": "Cher/Chère {shareholderName},",
+    "meetingWithLocation": "<strong>{meetingTitle}</strong> le <strong>{humanDate}</strong> à <strong>{meetingLocation}</strong>.",
+    "meetingNoLocation": "<strong>{meetingTitle}</strong> le <strong>{humanDate}</strong>.",
+    "attending": "Merci pour votre confirmation. Nous attendons votre présence.",
+    "absent": "Nous avons noté que vous ne pourrez pas être présent(e).",
+    "proxy": "Vous avez délégué votre vote à <strong>{delegateName}</strong>.",
+    "attachment": "Une invitation calendrier (.ics) est jointe — compatible Apple Calendar, Google Calendar, Outlook et Thunderbird.",
+    "change": "Modifier votre réponse",
+    "closing": "Cordialement,",
+    "signoff": "Le conseil d'administration de {coopName}"
+  },
+  "meeting-reminder": {
+    "title": "Rappel : Assemblée Générale",
+    "dear": "Cher/Chère {shareholderName},",
+    "body": "Rappel : <strong>{meetingTitle}</strong> aura lieu dans <strong>{days}</strong> jour(s), le <strong>{humanDate}</strong>. Vous n'avez pas encore répondu. Veuillez confirmer :",
+    "cta": "Répondre ici"
+  },
+  "charge-card-coop-notice": {
+    "requestedTitle": "Nouvelle demande de carte de recharge",
+    "requestedIntro": "{shareholderName} a demandé une carte de recharge.",
+    "requestedAction": "La carte passe à Payée dès réception du paiement. Délivrez-la ensuite via Administration → Cartes de recharge.",
+    "reenableTitle": "Demande de réactivation de carte de recharge",
+    "reenableIntro": "{shareholderName} signale que sa carte de recharge ne fonctionne plus.",
+    "reenableAction": "Réactivez la carte dans le portail du fournisseur, puis cliquez sur Fait dans Administration → Cartes de recharge.",
+    "shareholder": "Actionnaire",
+    "label": "Libellé",
+    "ogm": "Communication structurée",
+    "amount": "Montant",
+    "replacement": "remplacement d’une carte perdue"
+  },
+  "charge-card-issued": {
+    "title": "Votre carte de recharge est prête",
+    "dear": "Cher/Chère {shareholderName},",
+    "intro": "Votre carte de recharge a été délivrée et activée. Vous pouvez commencer à recharger.",
+    "label": "Libellé",
+    "cardNumber": "Numéro de carte",
+    "dashboard": "Voir mes cartes de recharge",
+    "thanks": "Cordialement, {coopName}"
+  },
+  "volunteer-confirm": {
+    "subject": "Confirmez votre inscription comme bénévole chez {coopName}",
+    "title": "Confirmez votre inscription",
+    "dear": "Bonjour {volunteerName},",
+    "intro": "Merci de vouloir aider {coopName}. Confirmez votre adresse e-mail pour que la coopérative puisse vous contacter pour des tâches de bénévolat.",
+    "confirm": "Confirmer mon inscription",
+    "ignore": "Si vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail.",
+    "expires": "Ce lien expire dans 14 jours."
+  },
+  "volunteer-welcome": {
+    "subject": "Vous êtes inscrit comme bénévole chez {coopName}",
+    "title": "Vous êtes inscrit",
+    "dear": "Bonjour {volunteerName},",
+    "thanks": "Merci. {coopName} peut vous contacter pour les tâches de bénévolat auxquelles vous vous êtes inscrit.",
+    "withdrawHint": "Vous pouvez retirer ce consentement à tout moment.",
+    "withdraw": "Retirer mon inscription"
+  },
+  "volunteer-message": {
+    "title": "Message de {coopName}",
+    "dear": "Bonjour {volunteerName},",
+    "subject": "Objet",
+    "withdrawHint": "Vous pouvez retirer votre inscription de bénévole à tout moment.",
+    "withdraw": "Retirer mon inscription"
+  },
+  "trial-reminder": {
+    "subjectDays7": "{coopName} : votre période d'essai se termine dans 7 jours",
+    "subjectDays1": "{coopName} : votre période d'essai est presque terminée",
+    "subjectEnded": "{coopName} : votre période d'essai est terminée",
+    "dear": "Bonjour,",
+    "titleDays7": "Votre période d'essai se termine dans 7 jours.",
+    "bodyDays7": "La période d'essai de {coopName} se termine le {date}. Si vous choisissez une formule maintenant, nous enregistrons vos données de paiement et le paiement ne commence que ce jour-là. Toutes vos données sont conservées.",
+    "titleDays1": "Votre période d'essai est presque terminée.",
+    "bodyDays1": "La période d'essai de {coopName} se termine le {date}. Si vous choisissez une formule maintenant, le paiement commence immédiatement. Toutes vos données sont conservées.",
+    "titleEnded": "Votre période d'essai est terminée.",
+    "bodyEnded": "La période d'essai de {coopName} s'est terminée le {date}. Toutes vos données restent visibles et rien n'est perdu, mais vous ne pouvez rien modifier tant que vous n'avez pas choisi de formule.",
+    "cta": "Choisir une formule"
+  },
+  "payment-action-required": {
+    "subject": "{coopName} : confirmez votre paiement",
+    "heading": "Votre paiement doit être confirmé.",
+    "body": "Votre banque demande une confirmation supplémentaire pour le paiement de l'abonnement de {coopName}, par exemple dans votre application bancaire. Confirmez le paiement afin que l'abonnement puisse se poursuivre.",
+    "button": "Confirmer le paiement"
+  }
+}

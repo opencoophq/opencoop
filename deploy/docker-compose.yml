@@ -1,0 +1,174 @@
+services:
+  postgres:
+    image: postgres:16.15-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: opencoop
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: opencoop
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - internal
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U opencoop"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7.4.11-alpine
+    restart: unless-stopped
+    volumes:
+      - redis_data:/var/lib/redis/data
+    networks:
+      - internal
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  migrate:
+    image: ghcr.io/${GHCR_OWNER}/opencoop-migrate:${TAG}
+    restart: "no"
+    environment:
+      DATABASE_URL: ${DATABASE_URL}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - internal
+
+  api:
+    image: ghcr.io/${GHCR_OWNER}/opencoop-api:${TAG}
+    container_name: opencoop-${ENV_NAME}-api
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: ${DATABASE_URL}
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: ${JWT_SECRET}
+      FRONTEND_URL: ${FRONTEND_URL}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+      SMTP_REPLY_TO: ${SMTP_REPLY_TO:-}
+      BREVO_API_KEY: ${BREVO_API_KEY:-}
+      COOP_SIGNUP_NOTIFY_EMAIL: ${COOP_SIGNUP_NOTIFY_EMAIL:-}
+      GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+      FIELD_ENCRYPTION_KEY: ${FIELD_ENCRYPTION_KEY}
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+      STRIPE_ESSENTIALS_MONTHLY_PRICE_ID: ${STRIPE_ESSENTIALS_MONTHLY_PRICE_ID:-}
+      STRIPE_ESSENTIALS_YEARLY_PRICE_ID: ${STRIPE_ESSENTIALS_YEARLY_PRICE_ID:-}
+      STRIPE_PROFESSIONAL_MONTHLY_PRICE_ID: ${STRIPE_PROFESSIONAL_MONTHLY_PRICE_ID:-}
+      STRIPE_PROFESSIONAL_YEARLY_PRICE_ID: ${STRIPE_PROFESSIONAL_YEARLY_PRICE_ID:-}
+      STRIPE_TAX_RATE_ID: ${STRIPE_TAX_RATE_ID:-}
+      STRIPE_REVERSE_CHARGE_TAX_RATE_ID: ${STRIPE_REVERSE_CHARGE_TAX_RATE_ID:-}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      GOOGLE_CALLBACK_URL: ${GOOGLE_CALLBACK_URL:-}
+      APPLE_CLIENT_ID: ${APPLE_CLIENT_ID:-}
+      APPLE_TEAM_ID: ${APPLE_TEAM_ID:-}
+      APPLE_KEY_ID: ${APPLE_KEY_ID:-}
+      APPLE_KEY_PATH: /app/apple-auth-key.p8
+      APPLE_CALLBACK_URL: ${APPLE_CALLBACK_URL:-}
+      PONTO_CLIENT_ID: ${PONTO_CLIENT_ID:-}
+      PONTO_CLIENT_SECRET: ${PONTO_CLIENT_SECRET:-}
+      PONTO_REDIRECT_URI: ${PONTO_REDIRECT_URI:-}
+      PONTO_CERT_PATH: ${PONTO_CERT_PATH:-}
+      PONTO_KEY_PATH: ${PONTO_KEY_PATH:-}
+      PONTO_KEY_PASSPHRASE: ${PONTO_KEY_PASSPHRASE:-}
+      PONTO_WEBHOOK_SIGNING_KEY: ${PONTO_WEBHOOK_SIGNING_KEY:-}
+      PONTO_SANDBOX: ${PONTO_SANDBOX:-}
+      SENTRY_DSN: ${SENTRY_DSN:-}
+      MCP_FEEDBACK_GITHUB_TOKEN: ${MCP_FEEDBACK_GITHUB_TOKEN:-}
+      MCP_FEEDBACK_GITHUB_REPO: ${MCP_FEEDBACK_GITHUB_REPO:-}
+      # Public newsletter signup (Armlab Brevo account). Empty key = signup disabled.
+      NEWSLETTER_BREVO_API_KEY: ${NEWSLETTER_BREVO_API_KEY:-}
+      NEWSLETTER_BREVO_LIST_ID: ${NEWSLETTER_BREVO_LIST_ID:-}
+      NEWSLETTER_BREVO_DOI_TEMPLATE_ID_NL: ${NEWSLETTER_BREVO_DOI_TEMPLATE_ID_NL:-}
+      NEWSLETTER_BREVO_DOI_TEMPLATE_ID_EN: ${NEWSLETTER_BREVO_DOI_TEMPLATE_ID_EN:-}
+      NEWSLETTER_BREVO_DOI_TEMPLATE_ID_FR: ${NEWSLETTER_BREVO_DOI_TEMPLATE_ID_FR:-}
+      NEWSLETTER_BREVO_DOI_TEMPLATE_ID_DE: ${NEWSLETTER_BREVO_DOI_TEMPLATE_ID_DE:-}
+      APP_VERSION: ${TAG:-}
+      WEBAUTHN_RP_NAME: ${WEBAUTHN_RP_NAME:-OpenCoop}
+      # Custom domains (epic #316). Off unless exactly "true". The secret is shared with web.
+      CUSTOM_DOMAINS_ENABLED: ${CUSTOM_DOMAINS_ENABLED:-false}
+      HOST_RESOLVER_SECRET: ${HOST_RESOLVER_SECRET:-}
+      # Cloudflare for SaaS custom hostnames (api only; the token never goes to web). Off unless
+      # exactly "true". The origin is per environment: acc.opencoop.be on acc, set explicitly on prod.
+      CLOUDFLARE_SAAS_ENABLED: ${CLOUDFLARE_SAAS_ENABLED:-false}
+      CLOUDFLARE_SAAS_ZONE_ID: ${CLOUDFLARE_SAAS_ZONE_ID:-}
+      CLOUDFLARE_SAAS_API_TOKEN: ${CLOUDFLARE_SAAS_API_TOKEN:-}
+      CLOUDFLARE_SAAS_CUSTOM_ORIGIN_SERVER: ${CLOUDFLARE_SAAS_CUSTOM_ORIGIN_SERVER:-}
+      NODE_ENV: production
+    volumes:
+      - api_uploads:/app/uploads
+      - ./AuthKey_3M95C28C22.p8:/app/apple-auth-key.p8:ro
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    networks:
+      - internal
+      - proxy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3001/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  web:
+    image: ghcr.io/${GHCR_OWNER}/opencoop-web:${TAG}
+    container_name: opencoop-${ENV_NAME}-web
+    restart: unless-stopped
+    environment:
+      NEXT_PUBLIC_API_URL: /api
+      API_URL: http://api:3001
+      NEXTAUTH_URL: ${FRONTEND_URL}
+      NEXTAUTH_SECRET: ${JWT_SECRET}
+      LAUNCH_MODE: ${LAUNCH_MODE:-}
+      MCP_PUBLIC_URL: ${MCP_PUBLIC_URL:-}
+      SENTRY_DSN: ${SENTRY_DSN:-}
+      FRONTEND_URL: ${FRONTEND_URL}
+      CUSTOM_DOMAINS_ENABLED: ${CUSTOM_DOMAINS_ENABLED:-false}
+      HOST_RESOLVER_SECRET: ${HOST_RESOLVER_SECRET:-}
+    depends_on:
+      - api
+    networks:
+      - internal
+      - proxy
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  docs:
+    image: ghcr.io/${GHCR_OWNER}/opencoop-docs:${DOCS_TAG}
+    container_name: opencoop-${ENV_NAME}-docs
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+    networks:
+      - proxy
+
+volumes:
+  postgres_data:
+  redis_data:
+  api_uploads:
+
+networks:
+  internal:
+  proxy:
+    external: true

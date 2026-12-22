@@ -1,0 +1,150 @@
+{
+  "share-purchase": {
+    "title": "Your order is confirmed",
+    "dear": "Dear {shareholderName},",
+    "intro": "Thank you for your order with {coopName}. We've received it — there's nothing more to do on our website. Use the details below to transfer the amount via your banking app.",
+    "orderTitle": "Your order",
+    "shareClass": "Share class",
+    "quantity": "Quantity",
+    "totalAmount": "Total amount",
+    "paymentDetailsTitle": "Payment details",
+    "iban": "IBAN",
+    "ogm": "Structured communication",
+    "amount": "Amount",
+    "beneficiary": "Beneficiary",
+    "qrCaption": "Scan this QR code with your banking app to pay.",
+    "qrAlt": "QR code for the payment",
+    "nextTitle": "What happens next?",
+    "step1": "Your order is recorded",
+    "step2": "Transfer the amount via your banking app using the details above",
+    "step3": "You'll get a second email once we've matched your payment (usually within 1–2 business days). Only then are your shares active.",
+    "noHaste": "No rush — you can still pay whenever it suits you.",
+    "thanks": "Thank you for investing in {coopName}!"
+  },
+  "payment-confirmed": {
+    "title": "Payment Confirmed",
+    "dear": "Dear {shareholderName},",
+    "received": "We have received your payment of €{amount}.",
+    "active": "Your shares are now active. Please find your share certificate attached.",
+    "dashboard": "View my dashboard",
+    "thanks": "Thank you for being a shareholder of {coopName}!"
+  },
+  "gift-certificate": {
+    "title": "Your Gift Certificate",
+    "dear": "Dear {buyerName},",
+    "thanks": "Thank you for purchasing a gift certificate at {coopName}!",
+    "received": "Your payment has been received and the gift certificate is attached to this email.",
+    "shareClass": "Share Class",
+    "quantity": "Quantity",
+    "totalValue": "Total Value",
+    "giftCode": "Gift code",
+    "share": "Share this certificate with the recipient. They can use the code or QR code to claim their shares.",
+    "thanksEnd": "Thank you for being a shareholder of {coopName}!"
+  },
+  "message-notification": {
+    "title": "Message from {coopName}",
+    "dear": "Dear {shareholderName},",
+    "subject": "Subject",
+    "replyHint": "You can reply through your inbox on the platform.",
+    "attachmentsHint": "This message has attachments. You will find them in your inbox.",
+    "viewMessage": "View the message"
+  },
+  "meeting-convocation": {
+    "title": "Notice — {coopName}",
+    "subtitle": "General Meeting",
+    "dear": "Dear {shareholderName},",
+    "intro": "On behalf of <strong>{coopName}</strong>, you are invited to the <strong>{meetingTitle}</strong> on <strong>{humanDate}</strong> at <strong>{meetingLocation}</strong>.",
+    "locationTbd": "to be determined",
+    "agendaTitle": "Agenda",
+    "cta": "Respond to the notice",
+    "proxy": "Click the button above to indicate whether you will attend, will not attend, or to delegate your vote to another shareholder (proxy).",
+    "attachment": "The official notice is attached as a PDF.",
+    "closing": "Kind regards,",
+    "signoff": "The board of {coopName}"
+  },
+  "meeting-rsvp-confirmation": {
+    "title": "Confirmation — {coopName}",
+    "subtitle": "General Meeting",
+    "dear": "Dear {shareholderName},",
+    "meetingWithLocation": "<strong>{meetingTitle}</strong> on <strong>{humanDate}</strong> at <strong>{meetingLocation}</strong>.",
+    "meetingNoLocation": "<strong>{meetingTitle}</strong> on <strong>{humanDate}</strong>.",
+    "attending": "Thank you for confirming. We look forward to your attendance.",
+    "absent": "We have noted that you will not be able to attend.",
+    "proxy": "You have delegated your vote to <strong>{delegateName}</strong>.",
+    "attachment": "A calendar invite (.ics) is attached — works with Apple Calendar, Google Calendar, Outlook, and Thunderbird.",
+    "change": "Change your answer",
+    "closing": "Kind regards,",
+    "signoff": "The board of {coopName}"
+  },
+  "meeting-reminder": {
+    "title": "Reminder: General Meeting",
+    "dear": "Dear {shareholderName},",
+    "body": "Reminder: the <strong>{meetingTitle}</strong> is in <strong>{days}</strong> day(s) on <strong>{humanDate}</strong>. You haven't yet responded. Please RSVP:",
+    "cta": "RSVP here"
+  },
+  "charge-card-coop-notice": {
+    "requestedTitle": "New charge card request",
+    "requestedIntro": "{shareholderName} requested a charge card.",
+    "requestedAction": "The card moves to Paid when the payment arrives. Then issue it in Admin → Charge cards.",
+    "reenableTitle": "Charge card re-enable request",
+    "reenableIntro": "{shareholderName} reports that their charge card no longer works.",
+    "reenableAction": "Re-enable the card in the provider portal, then click Done in Admin → Charge cards.",
+    "shareholder": "Shareholder",
+    "label": "Label",
+    "ogm": "Structured communication",
+    "amount": "Amount",
+    "replacement": "replacement for a lost card"
+  },
+  "charge-card-issued": {
+    "title": "Your charge card is ready",
+    "dear": "Dear {shareholderName},",
+    "intro": "Your charge card has been issued and activated. You can start charging.",
+    "label": "Label",
+    "cardNumber": "Card number",
+    "dashboard": "View my charge cards",
+    "thanks": "Kind regards, {coopName}"
+  },
+  "volunteer-confirm": {
+    "subject": "Confirm your volunteer registration at {coopName}",
+    "title": "Confirm your registration",
+    "dear": "Dear {volunteerName},",
+    "intro": "Thanks for offering to help {coopName}. Confirm your email address so the cooperative may contact you about volunteer tasks.",
+    "confirm": "Confirm my registration",
+    "ignore": "If you did not request this, you can ignore this email.",
+    "expires": "This link expires in 14 days."
+  },
+  "volunteer-welcome": {
+    "subject": "You are registered as a volunteer at {coopName}",
+    "title": "You are registered",
+    "dear": "Dear {volunteerName},",
+    "thanks": "Thank you. {coopName} may contact you about volunteer tasks you signed up for.",
+    "withdrawHint": "You can withdraw this consent at any time.",
+    "withdraw": "Withdraw my registration"
+  },
+  "volunteer-message": {
+    "title": "Message from {coopName}",
+    "dear": "Dear {volunteerName},",
+    "subject": "Subject",
+    "withdrawHint": "You can withdraw your volunteer registration at any time.",
+    "withdraw": "Withdraw my registration"
+  },
+  "trial-reminder": {
+    "subjectDays7": "{coopName}: your trial ends in 7 days",
+    "subjectDays1": "{coopName}: your trial is almost over",
+    "subjectEnded": "{coopName}: your trial has ended",
+    "dear": "Hello,",
+    "titleDays7": "Your trial ends in 7 days.",
+    "bodyDays7": "The trial of {coopName} ends on {date}. If you choose a plan now, we store your payment details and charge you only on that day. All your data is kept.",
+    "titleDays1": "Your trial is almost over.",
+    "bodyDays1": "The trial of {coopName} ends on {date}. If you choose a plan now, payment starts immediately. All your data is kept.",
+    "titleEnded": "Your trial has ended.",
+    "bodyEnded": "The trial of {coopName} ended on {date}. All your data stays visible and nothing is lost, but you cannot change anything until you choose a plan.",
+    "cta": "Choose a plan"
+  },
+  "payment-action-required": {
+    "subject": "{coopName}: confirm your payment",
+    "heading": "Your payment needs confirmation.",
+    "body": "Your bank is asking for an extra confirmation of the subscription payment for {coopName}, for example in your banking app. Confirm the payment so the subscription can continue.",
+    "button": "Confirm payment"
+  }
+}

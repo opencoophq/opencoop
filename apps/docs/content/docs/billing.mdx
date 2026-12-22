@@ -1,0 +1,93 @@
+---
+title: Plans & Billing
+description: OpenCoop plans, prices, VAT, the free trial, and what happens when a subscription ends.
+---
+
+This page explains OpenCoop's plans and prices, and how you subscribe and manage your subscription.
+
+**What you'll do**
+
+- Choose a plan and subscribe on the **Billing** page.
+- Manage your payment details and invoices in the Stripe billing portal.
+
+**Prerequisites**
+
+- The **Manage settings** permission. Without it, you don't see the **Billing** page.
+
+## Plans and prices
+
+| Plan | Monthly | Yearly |
+|------|---------|--------|
+| Early Access | Free (€0) | Free (€0) |
+| Essentials | €39 per month excl. VAT | €399 per year excl. VAT |
+| Professional | €89 per month excl. VAT | €899 per year excl. VAT |
+
+Early Access is free during the early access period. Yearly billing costs about 15% less than 12 monthly payments.
+
+The [pricing page](https://opencoop.be/en/pricing) shows what each plan includes.
+
+## VAT
+
+Prices are shown excluding VAT. At checkout, OpenCoop adds Belgian VAT at **21%**. The VAT is on the first invoice and on every renewal.
+
+<Note>
+OpenCoop serves cooperatives in Belgium. Reverse charge for VAT-registered customers in other EU countries is not available.
+</Note>
+
+## Free trial
+
+A new cooperative on Essentials or Professional gets a **30-day free trial**. You don't need to pay during the trial. The Early Access plan has no trial, because it is free.
+
+## Subscribe
+
+<Steps>
+<Step>
+
+Go to **Billing** in the admin sidebar. **Current Plan** shows your plan and its status: active, days left in the trial, payment failed, trial expired, or no subscription.
+
+<Screenshot
+  src="/screenshots/en/billing-page.webp"
+  alt="The Billing page with only the Current Plan card, which shows the FREE plan."
+  caption="The demo cooperative is on the free Early Access plan, so this page shows no Subscribe buttons."
+/>
+
+</Step>
+<Step>
+
+Click **Subscribe** for a monthly or a yearly subscription. The buttons show the price excluding VAT.
+
+</Step>
+<Step>
+
+Complete the checkout. OpenCoop adds 21% VAT there.
+
+</Step>
+</Steps>
+
+<Note>
+An Early Access cooperative has no **Subscribe** buttons, so this page offers it no upgrade.
+</Note>
+
+## Manage your subscription
+
+**Open Billing Portal** opens the Stripe billing portal, where you manage your payment details, invoices, and subscription. This button appears as soon as you have started a checkout, even if you did not finish it.
+
+## When a subscription ends
+
+On a paid plan, your cooperative becomes **read-only** when the trial has ended and there is no active subscription:
+
+- You can still view all data and download reports.
+- You can't change data. A banner at the top of the dashboard says that the cooperative needs a subscription, with a **Subscribe** button that opens the **Billing** page. OpenCoop refuses every change until you subscribe.
+- AI assistants connected through [MCP](/en/docs/mcp) can still read, but can't write.
+
+<Important>
+When a paid subscription lapses, public shareholder registration stays open for 14 more days, then closes. When a trial ends without a subscription, public registration stays open with no end date.
+</Important>
+
+Subscribe again on the **Billing** page to unlock your cooperative. The Early Access plan never becomes read-only.
+
+## Next steps
+
+- [Getting Started](/en/docs/getting-started): set up your cooperative.
+- [Coop Administration](/en/docs/coop-admin): give the **Manage settings** permission to the right people.
+- [AI Assistants (MCP)](/en/docs/mcp): what an assistant can do on a read-only cooperative.

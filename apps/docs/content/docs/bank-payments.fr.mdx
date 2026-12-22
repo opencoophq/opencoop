@@ -1,0 +1,104 @@
+---
+title: Paiements bancaires
+description: Comment OpenCoop rapproche les paiements bancaires entrants des achats de parts, via Ponto, par import CSV ou manuellement.
+---
+
+Chaque achat de parts reçoit un code OGM unique (communication structurée, `+++XXX/XXXX/XXXXX+++`). Le coopérateur indique ce code sur son virement. OpenCoop lit le code sur le paiement entrant et relie le paiement au bon achat. Lorsqu'un achat est entièrement payé, les parts deviennent actives et le coopérateur reçoit un e-mail de confirmation de paiement, normalement avec son certificat de parts en pièce jointe.
+
+**Ce que vous allez faire**
+
+- Connecter votre compte bancaire via Ponto, ou importer un relevé CSV.
+- Rapprocher les paiements qu'OpenCoop n'a pas pu rapprocher lui-même.
+
+**Prérequis**
+
+- La permission **Gérer les paramètres** pour connecter Ponto et modifier ses options.
+- La permission **Gérer les transactions** pour utiliser la page **Import bancaire**.
+
+Il existe trois façons d'intégrer les paiements bancaires dans OpenCoop. Vous pouvez les combiner.
+
+## Connexion bancaire Ponto
+
+Ponto (Open Banking) relie le compte bancaire de votre coopérative à OpenCoop. Les nouveaux paiements entrants arrivent sans téléversement de fichier.
+
+### Activation
+
+<Steps>
+<Step>
+
+Demandez à OpenCoop d'activer Ponto pour votre coopérative. Seul un administrateur système d'OpenCoop peut le faire.
+
+</Step>
+<Step>
+
+Allez dans **Paramètres**. La carte **Connexion bancaire** apparaît.
+
+</Step>
+<Step>
+
+Cliquez sur **Connecter le compte bancaire** et autorisez le compte auprès de votre banque via Ponto.
+
+</Step>
+</Steps>
+
+La carte affiche ensuite le compte connecté (IBAN masqué), le nom de la banque et l'heure de la **Dernière synchronisation**.
+
+### Fonctionnement du rapprochement
+
+- Lorsque la banque signale de nouvelles transactions, OpenCoop les traite.
+- OpenCoop rapproche uniquement les paiements entrants. Les paiements sortants sont ignorés.
+- OpenCoop rapproche les paiements grâce au code OGM. Si le montant est inférieur au montant restant dû, OpenCoop l'enregistre comme paiement partiel. Les parts deviennent actives lorsque l'achat est entièrement payé.
+- Avec **Enregistrer automatiquement les paiements correspondants** activé (par défaut), OpenCoop enregistre un paiement correspondant sans vous le demander. Si l'option est désactivée, une ligne bancaire qui nécessite un nouveau paiement reste non rapprochée jusqu'à ce que vous la rapprochiez vous-même sur la page **Import bancaire**.
+
+### Maintenir la connexion active
+
+Une autorisation bancaire expire après un certain temps. OpenCoop vérifie la connexion chaque jour et envoie un e-mail aux administrateurs lorsqu'elle expire dans les 7 jours.
+
+<Important>
+Une fois l'autorisation expirée, la carte **Connexion bancaire** affiche un bouton **Ré-autoriser**. Cliquez dessus pour renouveler l'autorisation. Vous pouvez aussi y supprimer la connexion avec **Déconnecter le compte bancaire**.
+</Important>
+
+## Import CSV
+
+<Steps>
+<Step>
+
+Allez dans **Import bancaire**.
+
+<Screenshot
+  src="/screenshots/fr/bank-import.webp"
+  alt="La page Import bancaire avec le sélecteur de banque réglé sur Belfius, les boutons Téléverser un CSV et Rapprocher automatiquement à nouveau, et une liste vide de lignes bancaires non rapprochées."
+/>
+
+</Step>
+<Step>
+
+**Sélectionner la banque** : Belfius, KBC, BNP Paribas Fortis, ING ou Generic CSV.
+
+</Step>
+<Step>
+
+**Téléverser un CSV** : téléversez l'export de relevé de votre banque.
+
+</Step>
+</Steps>
+
+OpenCoop lit chaque transaction, rapproche les paiements entrants par code OGM et liste les lignes qu'il n'a pas pu rapprocher. **Rapprocher automatiquement à nouveau** relance le rapprochement, par exemple après l'ajout d'un achat manquant.
+
+## Rapprochement manuel
+
+Sur la page **Import bancaire**, ouvrez une ligne non rapprochée et cliquez sur **Rapprocher** pour la relier vous-même à un achat, par exemple lorsqu'un coopérateur a oublié le code OGM. Cliquez sur **Ignorer** pour les lignes qui ne sont pas des paiements de parts.
+
+## Paiements des cartes de recharge
+
+Si votre coopérative utilise les [cartes de recharge](/fr/docs/charge-cards), les frais de carte reçoivent un code OGM de la même série que les achats de parts. Ils sont rapprochés de la même manière : Ponto, import CSV, **Rapprocher automatiquement à nouveau** ou manuellement.
+
+<Important>
+Un paiement de carte n'est rapproché que s'il couvre la totalité des frais. Un montant inférieur reste non rapproché. OpenCoop ne l'enregistre pas comme paiement partiel.
+</Important>
+
+## Étapes suivantes
+
+- [Cartes de recharge](/fr/docs/charge-cards) : comment fonctionnent les paiements et la délivrance des cartes.
+- [Inscription des coopérateurs](/fr/docs/shareholder-registration) : ce que voit l'acheteur avant de payer.
+- [Administration de la coopérative](/fr/docs/coop-admin) : rôles et permissions de votre équipe.

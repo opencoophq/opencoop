@@ -1,0 +1,152 @@
+---
+title: Bénévoles
+description: Permettez aux membres et aux non-membres de s'inscrire comme bénévoles, et voyez qui veut aider sans ouvrir le registre des parts.
+---
+
+Avec l'inscription des bénévoles, des personnes indiquent à votre coopérative qu'elles veulent aider, par exemple avec des flyers, des événements ou des ateliers. Les membres s'inscrivent depuis leur tableau de bord. Toute autre personne s'inscrit sur une page publique. Le conseil voit uniquement les personnes qui se sont inscrites, jamais le registre des parts.
+
+<Note>
+Cette fonctionnalité est optionnelle. Elle reste désactivée tant que votre coopérative ne l'active pas.
+</Note>
+
+**Ce que vous allez faire**
+
+- Activer l'inscription des bénévoles et choisir les étiquettes d'intérêt.
+- Donner aux bons administrateurs l'accès à la liste des bénévoles.
+- Partager la page d'inscription, puis filtrer, exporter et contacter les bénévoles.
+
+**Prérequis**
+
+- La permission **Gérer les paramètres**, pour activer la fonctionnalité et modifier les étiquettes d'intérêt.
+- La permission **Gérer l'équipe**, pour attribuer la permission **Voir et contacter les bénévoles** sous **Équipe → Rôles**.
+
+## Activer l'inscription des bénévoles
+
+<Steps>
+<Step>
+
+Allez dans **Paramètres** et trouvez la carte **Bénévoles**.
+
+<Screenshot
+  src="/screenshots/fr/settings-optional-features.webp"
+  alt="La carte Bénévoles dans Paramètres, avec la case Activer l'inscription des bénévoles et le champ Étiquettes d'intérêt."
+/>
+
+</Step>
+<Step>
+
+Cochez **Activer l'inscription des bénévoles**.
+
+</Step>
+<Step>
+
+Dans **Étiquettes d'intérêt**, saisissez les étiquettes que les gens peuvent choisir, séparées par des virgules. Laissez le champ vide pour utiliser les valeurs par défaut : flyers, événements et stands, ateliers, technique et administration. Vos propres étiquettes remplacent cette liste.
+
+<Tip>
+Ajoutez l'étiquette `board` pour que les gens puissent montrer leur intérêt pour le conseil d'administration. OpenCoop la traduit dans chaque langue. Elle ne fait pas partie de la liste par défaut.
+</Tip>
+
+</Step>
+<Step>
+
+Enregistrez les paramètres.
+
+</Step>
+</Steps>
+
+Tout administrateur qui a **Gérer les paramètres** peut activer ou désactiver la fonctionnalité. Un administrateur système d'OpenCoop peut aussi le faire. Modifier la liste des étiquettes ne change pas les étiquettes déjà enregistrées sur une inscription.
+
+## Donner accès à la liste des bénévoles
+
+La liste des bénévoles, l'export CSV et les messages aux bénévoles nécessitent la permission **Voir et contacter les bénévoles**.
+
+<Important>
+Aucun rôle par défaut n'a cette permission, pas même le rôle Admin. Attribuez-la vous-même sous **Équipe → Rôles**, à un rôle personnalisé ou comme permission pour un seul administrateur. Voir [Équipe et rôles](/fr/docs/coop-admin#équipe-et-rôles).
+</Important>
+
+<Screenshot
+  src="/screenshots/fr/team-roles.webp"
+  alt="La boîte de dialogue de modification d'un rôle sous Équipe, Rôles, avec Voir et contacter les bénévoles dans sa liste de permissions."
+  caption="Dans cette coopérative de démonstration, la permission a été ajoutée manuellement au rôle Admin."
+/>
+
+## Comment les gens s'inscrivent
+
+### Membres
+
+Un membre voit une carte **Je veux aider** sur son tableau de bord. OpenCoop remplit le code postal et la commune à partir de la fiche du membre, et le membre peut les modifier. Le membre coche **Je veux aider**, choisit ses intérêts et clique sur **Enregistrer**. L'inscription est active immédiatement, et le membre reçoit un e-mail de bienvenue avec un lien pour se retirer. Le membre peut aussi se retirer depuis la même carte.
+
+### Toute autre personne
+
+Toute personne, membre ou non, peut s'inscrire sur la page publique :
+
+```
+https://opencoop.be/{locale}/{your-coop-slug}/vrijwilligers
+```
+
+Vous trouvez ce lien dans **Paramètres**, dans la carte **Liens coopérateurs**, sous le nom **Inscription bénévoles**. Le lien n'y apparaît que tant que l'inscription des bénévoles est activée.
+
+<Screenshot
+  src="/screenshots/fr/volunteers-signup.webp"
+  alt="La page publique Je veux aider d'une coopérative d'exemple, avec des champs pour le nom, l'e-mail, le téléphone, le code postal, la commune, les intérêts et une case de consentement."
+/>
+
+<Steps>
+<Step>
+
+Le visiteur remplit son nom, son e-mail, son téléphone (facultatif), son code postal, sa commune et ses intérêts, donne son consentement et clique sur **S'inscrire**.
+
+</Step>
+<Step>
+
+OpenCoop envoie un e-mail de confirmation. L'inscription reste inactive jusqu'à ce que le visiteur clique sur le lien. Le lien est valable 14 jours.
+
+</Step>
+<Step>
+
+Après la confirmation, le visiteur reçoit un e-mail de bienvenue avec un lien pour se retirer. Ce lien ouvre une page avec **Retirer mon inscription**.
+
+</Step>
+</Steps>
+
+<Note>
+Une inscription publique est liée à un coopérateur uniquement si le visiteur est connecté et que l'adresse e-mail correspond à celle de l'utilisateur connecté. Une inscription non confirmée est supprimée après 30 jours.
+</Note>
+
+## Travailler avec la liste des bénévoles
+
+La page **Bénévoles** dans la barre latérale d'administration est la vue du conseil sur les bénévoles. Elle apparaît lorsque l'inscription des bénévoles est activée et que vous avez la permission **Voir et contacter les bénévoles**.
+
+<Screenshot
+  src="/screenshots/fr/volunteers-admin.webp"
+  alt="La page d'administration Bénévoles, avec des filtres par commune, code postal, intérêt et statut, et une liste de bénévoles avec leurs intérêts."
+/>
+
+La liste affiche le nom, l'e-mail, la commune, le code postal, les intérêts, le statut, si la personne est membre, et le consentement. Elle n'affiche jamais le registre des parts.
+
+- **Filtrer** : par **Commune**, **Code postal**, **Intérêt** et **Statut**. Le filtre de statut est d'abord réglé sur **Actif**. Vous pouvez aussi afficher **En attente de confirmation** et **Retiré**.
+- **Exporter en CSV** : télécharge les bénévoles qui correspondent aux filtres actuels.
+- **Écrire à ce groupe** : envoie un e-mail aux bénévoles actifs qui correspondent à la commune, au code postal et à l'intérêt actuels. Le bouton fonctionne uniquement lorsque le filtre de statut est sur **Actif**.
+- **Retirer** : la coopérative cesse de contacter la personne. La fiche reste jusqu'à ce que vous la supprimiez.
+- **Supprimer** : supprime la fiche définitivement.
+
+<Important>
+Chaque export CSV, chaque retrait et chaque suppression sont inscrits dans le journal d'audit.
+</Important>
+
+## Assistants IA
+
+Le [serveur MCP](/fr/docs/mcp) propose des outils pour les bénévoles de la coopérative de la clé API :
+
+- `list_volunteers` et `get_volunteer` : lister et consulter les bénévoles et les inscriptions non confirmées. Filtrez par statut, intérêt, commune ou code postal.
+- `list_volunteer_interests` : les étiquettes du formulaire d'inscription, avec leurs libellés dans chaque langue.
+- `update_volunteer` : remplacer les étiquettes d'un bénévole, ou retirer un bénévole. Un retrait n'est pas annulé. Nécessite une clé **Lecture et écriture**.
+- `update_volunteer_interests` : ajouter, renommer, réordonner, désactiver ou remplacer les étiquettes du formulaire. Nécessite une clé **Lecture et écriture** et aussi **Gérer les paramètres**.
+
+Tous les outils pour les bénévoles nécessitent la permission **Voir et contacter les bénévoles**. Ils ne vérifient pas si l'inscription des bénévoles est activée. Ils montrent donc aussi les inscriptions existantes après la désactivation de la fonctionnalité.
+
+## Étapes suivantes
+
+- [Administration de la coopérative](/fr/docs/coop-admin#équipe-et-rôles) : attribuez la permission **Voir et contacter les bénévoles**.
+- [Cartes de recharge](/fr/docs/charge-cards) : l'autre fonctionnalité optionnelle.
+- [Assistants IA (MCP)](/fr/docs/mcp) : connectez un assistant qui peut lire la liste des bénévoles.
