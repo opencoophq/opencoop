@@ -23,6 +23,7 @@ import {
   type CoopSenderFields,
   type MailEnvelope,
 } from './sender-domain';
+import { smtpTlsOptions } from './smtp-tls';
 import { applyTokens, getCopy } from './email-copy';
 
 export type TrialReminderKind = 'DAYS_7' | 'DAYS_1' | 'ENDED';
@@ -96,7 +97,7 @@ export class EmailService {
     const transporter = nodemailer.createTransport({
       host,
       port,
-      secure: port === 465,
+      ...smtpTlsOptions(port),
       auth: user && pass ? { user, pass } : undefined,
     });
 

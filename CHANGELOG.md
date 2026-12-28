@@ -17,6 +17,14 @@ original SemVer-style tags.
 
 ## [Unreleased]
 
+### Security
+
+- **Outgoing mail refuses to fall back to plaintext.** Updated Nodemailer to 11.4.1 (CVE-2026-160626). The platform relay and a coop's own SMTP server must now offer STARTTLS on every port except 465, which stays TLS from the start. A server without STARTTLS fails the send.
+
+### Fixed
+
+- **Coop names with special characters no longer break the sender.** Names with an `@`, a quote or a bracket are quoted in the From header, which Nodemailer 11 requires.
+
 ## [2026.52.3] - 2026-12-22
 
 ### Changed

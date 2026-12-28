@@ -191,10 +191,16 @@ function envelope(
 ): MailEnvelope {
   const reply = normalizeEmail(replyTo);
   return {
-    from: name ? `${formatDisplayName(name)} <${address}>` : address,
+    from: formatFrom(name, address),
     fromAddress: address,
     replyTo: reply && reply !== address ? reply : undefined,
   };
+}
+
+/** From header for a display name and a bare mailbox. The name is cleaned and quoted when needed. */
+export function formatFrom(name: string | null | undefined, address: string): string {
+  const displayName = sanitizeDisplayName(name);
+  return displayName ? `${formatDisplayName(displayName)} <${address}>` : address;
 }
 
 /**

@@ -13,7 +13,8 @@ import { effectiveHideBranding } from '../coops/hide-branding';
 import { decryptStoredSecret } from '../../common/crypto/stored-secret';
 import { EmailAttachment, FileEmailAttachment, toGraphAttachment } from './email-attachments';
 import { buildEpcQrInlineAttachment } from './epc-qr-attachment';
-import { platformFromAddress } from './sender-domain';
+import { formatFrom, platformFromAddress } from './sender-domain';
+import { smtpTlsOptions } from './smtp-tls';
 
 interface EmailJob {
   emailLogId: string;
@@ -225,7 +226,7 @@ export class EmailProcessor {
 
     // Always use coop name as display name; the address comes from SMTP_FROM
     // or the AP-01 platform default.
-    const from = `${coopName} <${platformFromAddress()}>`;
+    const from = formatFrom(coopName, platformFromAddress());
 
     if (!host) {
       throw new Error('Platform SMTP not configured');
@@ -234,7 +235,7 @@ export class EmailProcessor {
     const transporter = nodemailer.createTransport({
       host,
       port,
-      secure: port === 465,
+      ...smtpTlsOptions(port),
       auth: user && pass ? { user, pass } : undefined,
     });
 
@@ -267,10 +268,11 @@ export class EmailProcessor {
       throw new Error('Custom SMTP not configured');
     }
 
+    const port = coop.smtpPort || 587;
     const transporter = nodemailer.createTransport({
       host: coop.smtpHost,
-      port: coop.smtpPort || 587,
-      secure: coop.smtpPort === 465,
+      port,
+      ...smtpTlsOptions(port),
       auth:
         coop.smtpUser && coop.smtpPass
           ? { user: coop.smtpUser, pass: decryptStoredSecret(coop.smtpPass) }
@@ -278,7 +280,7 @@ export class EmailProcessor {
     });
 
     await transporter.sendMail({
-      from: coop.smtpFrom || `${coop.name} <noreply@opencoop.be>`,
+      from: coop.smtpFrom || formatFrom(coop.name, 'noreply@opencoop.be'),
       replyTo: coop.coopEmail ?? undefined,
       to,
       subject,
